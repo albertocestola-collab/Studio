@@ -175,6 +175,17 @@ h1,h2,h3,h4{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spaci
 .sim-score b{font-family:var(--f-display);font-size:44px;line-height:1}
 .sim-score span{font-size:18px;color:var(--muted);font-weight:700}
 .sim-rq .btnrow{margin-top:10px}
+/* simulazioni d'esame fisse (v32): il riquadro in Prove, la riga in Adesso, i pulsanti nel calendario dell'esame */
+.pv-fix{border-left:6px solid var(--accent);scroll-margin-top:12px}
+.pv-fix>.eyebrow,.fix-now .eyebrow{color:var(--accent)}
+.fix-h{font-weight:800;margin-top:6px}
+.fix-res b{color:var(--ink)}
+.fix-res .chip{padding:0 8px}
+.fix-now{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;border-left:6px solid var(--accent)}
+.fix-now-t{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.fix-now .btn{flex:0 0 auto}
+.cal-go{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media (min-width:900px){.pv-fix{scroll-margin-top:calc(var(--topbar-h,70px) + 12px)}}
 @media (prefers-reduced-motion:reduce){.pv-det summary::before{transition:none}}
 
 /* card e testi */
@@ -764,7 +775,7 @@ const LS_TIP='st-tip-seen', LS_TAB='st-tab';
 const LEVELS={intuizione:'Intuizione',definizione:'Definizione',ragionamento:'Ragionamento',errori_comuni:'Errori comuni',riepilogo:'Riepilogo'};
 const LVL_ORDER=Object.keys(LEVELS);
 const EX_LEVELS={base:'Base',medio:'Medio',difficile:'Difficile'};
-const TIPI=['nuovo_esame','contenuti','piano_studio','guida_esami','aggiornamento_piano','ripasso'];
+const TIPI=['nuovo_esame','contenuti','piano_studio','guida_esami','simulazioni','aggiornamento_piano','ripasso'];
 const MAX_KB=250;/* sopra si avvisa soltanto; era 80 con i pacchetti incollati a mano, 120 fino alla v19: gli strumenti interattivi pesano */
 const MSH=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 const GSH=['dom','lun','mar','mer','gio','ven','sab'];
@@ -1629,6 +1640,38 @@ function validate(p,bytes){
     strArr(G,'da_verificare',w);
   }
 
+  /* simulazioni d'esame fisse (v32): test preparati da Claude, sempre le stesse domande nello stesso ordine */
+  if(p.tipo==='simulazioni'){
+    if(!S.esami.has(eid))W(`L'esame ${esc(eid)} non c'è ancora nell'app: importo lo stesso le simulazioni.`);
+    let noLez=0;
+    if(need(p,'simulazioni','Nel pacchetto','arr')){
+      if(!p.simulazioni.length)E("L'elenco simulazioni è vuoto.");
+      p.simulazioni.forEach((m,j)=>{
+        if(!m||typeof m!=='object'){E(`La simulazione ${j+1} non è un oggetto.`);return}
+        const w=isStr(m.id)?`Nella simulazione ${esc(m.id)}`:`Nella simulazione ${j+1}`;
+        idOk(m.id,w,eid);need(m,'titolo',w,'str');opt(m,'prova',w,'str');opt(m,'nota',w,'str');
+        if(need(m,'minuti',w,'num')&&!(m.minuti>0&&m.minuti<=300))E(`${w} minuti deve essere un numero tra 1 e 300.`);
+        if(!need(m,'domande',w,'arr'))return;
+        const n=m.domande.length,qi=new Set();
+        if(!n||n>100)E(`${w} servono da 1 a 100 domande.`);
+        if(m.soglia!==undefined&&m.soglia!==null&&!(Number.isInteger(m.soglia)&&m.soglia>=0&&m.soglia<=n))E(`${w} soglia deve essere un numero intero tra 0 e ${n} (le domande).`);
+        m.domande.forEach((q,i)=>{
+          if(!q||typeof q!=='object'){E(`${w} la domanda ${i+1} non è un oggetto.`);return}
+          const wq=isStr(q.id)?`${w}, nella domanda ${esc(q.id)},`:`${w}, nella domanda ${i+1},`;
+          if(!isStr(q.id)||!ID_RE.test(q.id))E(`${wq} l'id manca o non va bene: usa solo lettere minuscole, cifre, punto, trattino e trattino basso.`);
+          else if(qi.has(q.id))E(`${w} la domanda ${esc(q.id)} compare due volte.`);
+          qi.add(q.id);
+          need(q,'domanda',wq,'str');opt(q,'spiegazione',wq,'str');opt(q,'fonte',wq,'str');
+          if(opt(q,'lezione',wq,'str')&&isStr(q.lezione)){if(!ID_RE.test(q.lezione))E(`${wq} lezione non è un ID valido.`);else if(!S.arg.has(q.lezione)&&!(S.batchIds&&S.batchIds.has(q.lezione)))noLez++}
+          if(need(q,'opzioni',wq,'arr')){if(q.opzioni.length<2||q.opzioni.length>6)E(`${wq} servono da 2 a 6 opzioni.`);strArr(q,'opzioni',wq)}
+          if(need(q,'corretta',wq,'num')&&Array.isArray(q.opzioni)&&!(Number.isInteger(q.corretta)&&q.corretta>=0&&q.corretta<q.opzioni.length))
+            E(`${wq} il campo corretta deve essere il numero di un'opzione, contando da 0 (qui da 0 a ${q.opzioni.length-1}).`);
+        });
+      });
+    }
+    if(noLez)W(`${pl(noLez,'domanda indica','domande indicano')} una lezione che non c'è ancora nell'app: «Apri l'argomento» comparirà quando la importerai.`);
+  }
+
   if(p.tipo==='nuovo_esame'){
     if(need(p,'esame','Nel pacchetto','obj')){
       const e=p.esame,w="Nell'esame";
@@ -1811,10 +1854,13 @@ function buildPlan(p){
   const esami=new Map([...S.esami].map(([k,v])=>[k,clone(v)]));
   const arg=new Map([...S.arg].map(([k,v])=>[k,clone(v)]));
   const tE=new Set(),tA=new Set(),dE=new Set(),dA=new Set(),warns=[],lines=[];
+  /* le simulazioni fisse (v32) stanno in impostazioni.sim_fisse: {id simulazione: simulazione} */
+  const fixM={...obj(S.imp[FIX_K])};let fixCh=false;
   /* 1. rimuovi */
   let removed=0,missing=0;
   for(const id of arr(p.rimuovi)){
     let found=false;
+    if(fixM[id]){delete fixM[id];fixCh=true;found=true}
     if(esami.has(id)){esami.delete(id);dE.add(id);tE.delete(id);found=true;
       for(const [k,a] of arg)if(a.esame_id===id){arg.delete(k);dA.add(k);tA.delete(k)}}
     if(arg.has(id)){arg.delete(id);dA.add(id);tA.delete(id);found=true}
@@ -1889,9 +1935,21 @@ function buildPlan(p){
     lines.push(`${S.imp.guida_esami?'Aggiorno':'Aggiungo'} la guida alle prove: ${pl(arr(G.strade).length,'modo','modi')} di fare l'esame, ${pl(arr(G.regole).length,'gruppo','gruppi')} di regole e ${pl(arr(G.sessioni_finali).length,'periodo','periodi')} di prove finali. La trovi nella pagina <b>Prove</b>.`);
     guida={...G,id_pacchetto:p.id_pacchetto,generato_il:p.generato_il};
   }
+  if(p.tipo==='simulazioni'){
+    /* una simulazione con lo stesso id si sostituisce intera (niente unione per domanda); tiene il suo posto nell'elenco */
+    let mx=Object.values(fixM).reduce((t,x)=>Math.max(t,+obj(x).ord||0),0),nNew=0,nUpd=0;
+    for(const m of arr(p.simulazioni)){const old=obj(fixM[m.id]);if(old.id)nUpd++;else nNew++;
+      fixM[m.id]={id:m.id,esame_id:p.esame_id,titolo:m.titolo,prova:m.prova||'',nota:m.nota||'',minuti:m.minuti,soglia:Number.isInteger(m.soglia)?m.soglia:null,
+        domande:m.domande.map(q=>({id:q.id,lezione:q.lezione||'',domanda:q.domanda,opzioni:q.opzioni.map(String),corretta:q.corretta,spiegazione:q.spiegazione||'',fonte:q.fonte||''})),
+        ord:old.ord||++mx,id_pacchetto:p.id_pacchetto}}
+    fixCh=true;
+    const e=esami.get(p.esame_id),nq=arr(p.simulazioni).reduce((t,m)=>t+arr(m.domande).length,0);
+    lines.push(`${nNew?'Aggiungo '+pl(nNew,'simulazione d\'esame','simulazioni d\'esame'):''}${nNew&&nUpd?' e ':''}${nUpd?(nNew?'sostituisco ':'Sostituisco ')+pl(nUpd,'simulazione già presente','simulazioni già presenti'):''}${e?' di <b>'+esc(e.nome)+'</b>':''} (${pl(nq,'domanda','domande')} in tutto). Le trovi nella pagina <b>Prove</b>.`);
+    if(nUpd)lines.push('I risultati delle volte passate restano.');
+  }
   if(removed)lines.push(`Tolgo ${pl(removed,'elemento','elementi')} indicati da Claude.`);
   const prev=pacchetti()[p.id_pacchetto];
-  return {p,lines,warns,prev,piano,guida,
+  return {p,lines,warns,prev,piano,guida,fix:fixCh?fixM:null,
     putE:[...tE].map(k=>esami.get(k)).filter(Boolean),putA:[...tA].map(k=>arg.get(k)).filter(Boolean),delE:[...dE],delA:[...dA],esami,arg};
 }
 async function applyPlan(plan){
@@ -1905,10 +1963,12 @@ async function applyPlan(plan){
     t.objectStore('impostazioni').put({k:'pacchetti',v:pk});
     if(plan.piano)t.objectStore('impostazioni').put({k:'piano_studio',v:plan.piano});
     if(plan.guida)t.objectStore('impostazioni').put({k:'guida_esami',v:plan.guida});
+    if(plan.fix)t.objectStore('impostazioni').put({k:FIX_K,v:plan.fix});
   });
   S.esami=plan.esami;S.arg=plan.arg;S.imp.pacchetti=pk;mdCache.clear();
   if(plan.piano)S.imp.piano_studio=plan.piano;
   if(plan.guida)S.imp.guida_esami=plan.guida;
+  if(plan.fix)S.imp[FIX_K]=plan.fix;
 }
 
 /* ---------- contenuti dal sito ----------
@@ -2020,7 +2080,7 @@ function calendarHTML(e){const prove=arr(e.prove),req=arr(e.requisiti);if(!prove
       ${pr.nota?`<div class="muted small">${esc(pr.nota)}</div>`:''}${simBtn(e,pr)}</div>`};
   const done=req.filter(r=>reqDone(e.id,r)).length;
   return `<section class="card cal stack-s"><div class="eyebrow">Calendario</div>${prove.map(prova).join('')}
-    ${prove.length?'<button class="btn small" data-act="goto-prove" style="align-self:flex-start">Tutte le prove e le regole</button>':''}
+    ${prove.length||fixList(e.id).length?`<div class="cal-go">${prove.length?'<button class="btn small" data-act="goto-prove">Tutte le prove e le regole</button>':''}${fixList(e.id).length?`<button class="btn small primary" data-act="goto-sims">Simulazioni d'esame (${fixList(e.id).length})</button>`:''}</div>`:''}
     ${req.length?`<div class="cal-req"><div class="cal-h"><b>Cosa manca per prenotare</b><span class="muted small">${done} di ${req.length} fatte</span></div>
       ${req.map(r=>{const ok=reqDone(e.id,r),fromC=!!r.fatto;
         return `<button class="req${ok?' ok':''}" data-act="req-toggle" data-id="${esc(e.id)}" data-r="${esc(r.id)}"${fromC?' disabled':''} aria-pressed="${ok}">
@@ -2123,7 +2183,7 @@ function proveOther(G){const ss=arr(G.strade).filter(x=>x&&typeof x==='object'),
     detList(x.nome,`<div class="stack-s">${arr(x.parti).filter(q=>q&&typeof q==='object').map(partDL).join('')}${x.nota?`<p class="pv-p">${mdInline(x.nota)}</p>`:''}</div>`,'',x.sottotitolo||'')).join('')}</section>`}
 function renderProve(){
   if(simRun()){if(!S.sim||S.sim.view!=='run'){const r=simRun(),k=r.ids.findIndex(id=>!Number.isInteger(r.ans[id]));S.sim={view:'run',i:k<0?0:k,confirm:null}}return simRunView($('#v-prove'))}
-  if(S.sim&&S.sim.view==='start')return simStartView($('#v-prove'));
+  if(S.sim&&S.sim.view==='start')return S.sim.fix?fixStartView($('#v-prove')):simStartView($('#v-prove'));
   if(S.sim&&S.sim.view==='res')return simResView($('#v-prove'));
   const v=$('#v-prove'),G=guidaS(),list=proveList(),nextI=list.findIndex(x=>!x.past&&x.k);
   let tl='',m=null;
@@ -2133,6 +2193,7 @@ function renderProve(){
   const dv=G?arr(G.da_verificare).filter(x=>typeof x==='string'&&x.trim()):[];
   v.innerHTML=`<div><h1 class="page-h">Prove</h1><p class="muted" style="margin:6px 0 0">Come sono fatti i tuoi esami e quando sono le prove.</p></div>
     ${proveHero(list)}
+    ${fixBox()}
     ${G?proveHow(G):''}
     ${list.length?`<section class="card stack-s"><div class="eyebrow">Il tuo calendario</div><div class="tl">${tl}</div>
       <p class="pv-p muted">Sono le date della sede di Roma, per gli esami in corso. Per cambiarle, chiedilo a Claude.</p></section>`
@@ -2240,9 +2301,9 @@ async function simStart(eid,pid,modo){const f=simFind(eid,pid);if(!f)return;
   S.sim={view:'run',i:0,confirm:null};S.tab='prove';lsSet(LS_TAB,'prove');render();window.scrollTo(0,0)}
 async function simFinish(scaduto){const r=simRun();if(!r)return;
   const ts=Date.now(),ans=r.ids.map(id=>Number.isInteger(r.ans[id])?r.ans[id]:-1),sbagliate=[];let giuste=0;
-  r.ids.forEach((id,i)=>{const f=refFindQuiz(id);if(f&&ans[i]===f.q.corretta)giuste++;else sbagliate.push(id)});
+  r.ids.forEach((id,i)=>{const f=simQ(r,id);if(f&&ans[i]===f.q.corretta)giuste++;else sbagliate.push(id)});
   const rec={id:`sim:${r.eid}:${r.pid}:${ts}`,tipo:'simulazione',rif:r.pid,esame:r.eid,esame_nome:r.esame,prova:r.prova,data:todayKey(),ts,
-    n:r.ids.length,giuste,soglia:r.soglia,sec:r.sec,usati:Math.min(r.sec,Math.round((ts-r.start)/1000)),scaduto:!!scaduto,ridotta:!!r.ridotta,modo:r.modo||'tutto',ids:r.ids,ans,sbagliate};
+    n:r.ids.length,giuste,soglia:r.soglia,sec:r.sec,usati:Math.min(r.sec,Math.round((ts-r.start)/1000)),scaduto:!!scaduto,ridotta:!!r.ridotta,modo:r.modo||'tutto',ids:r.ids,ans,sbagliate,...(r.fix?{fix:r.fix}:{})};
   S.prog.set(rec.id,rec);await put('progressi',rec);
   delete S.imp[SIM_K];await del('impostazioni',SIM_K);
   S.sim={view:'res',rec:rec.id}}
@@ -2270,17 +2331,13 @@ function simStartView(v){const f=simFind(S.sim.eid,S.sim.pid);if(!f){S.sim=null;
     ${z.ridotta&&avail?`<div class="tl-nota warn">Le domande pronte sono ${avail}: la simulazione è più corta, ma con lo stesso tempo a domanda dell'esame.</div>`:''}
     ${miss&&modo==='tutto'?`<div class="tl-nota">Per ${pl(miss,'argomento','argomenti')} di questa prova non ci sono ancora i quiz nell'app.</div>`:''}
     <button class="btn primary big" data-act="sim-start"${avail?'':' disabled'}>Inizia: parte il cronometro</button></section>
-  <section class="card stack-s"><div class="eyebrow">Come funziona</div><ul class="pv-ul">
-    <li>Una domanda alla volta, con 4 risposte. Puoi tornare indietro e cambiare finché non <b>consegni</b>.</li>
-    <li>Niente spiegazioni durante: le vedi tutte alla fine, con l'argomento da ripassare.</li>
-    <li>Il tempo corre anche se esci dall'app, come all'esame: scegli ${z.sec/60} minuti tranquilli.</li>
-    <li>Al PC: tasti <b>A B C D</b> per rispondere, frecce <b>← →</b> per spostarti.</li></ul></section>
+  ${simHow(z.sec/60)}
   ${past.length?`<section class="card stack-s"><div class="eyebrow">Le tue simulazioni</div><div class="stack-s">${limited('simp:'+f.pr.id,past,simPastRow,3)}</div></section>`:''}</div>`}
 function simPastRow(r){const ok=r.soglia!=null?r.giuste>=r.soglia:null;
   return `<button class="row" data-act="sim-show" data-id="${esc(r.id)}"><span class="n">${esc(r.giuste)}</span><span class="txt"><span class="t">${esc(r.giuste)} giuste su ${esc(r.n)}${ok===true?' · superata':ok===false?' · non ancora':''}</span>
     <span class="m">${esc(shortDate(r.data))} · ${r.scaduto?'tempo scaduto':esc(durText(r.usati))}${r.ridotta?' · più corta':''}${r.modo==='iniziati'?' · solo lezioni iniziate':''}</span></span>${IC.right}</button>`}
 function simRunView(v){const r=simRun(),n=r.ids.length,i=Math.max(0,Math.min(n-1,S.sim.i|0));S.sim.i=i;
-  const id=r.ids[i],f=refFindQuiz(id),q=f&&f.q,ch=r.ans[id],left=simLeft(r),done=simAnswered(r),miss=n-done,cf=S.sim.confirm;
+  const id=r.ids[i],f=simQ(r,id),q=f&&f.q,ch=r.ans[id],left=simLeft(r),done=simAnswered(r),miss=n-done,cf=S.sim.confirm;
   const conf=cf==='end'?`<section class="card stack-s sim-cf" role="alert"><b>${miss===1?"C'è una domanda senza risposta: conta come sbagliata.":`Ci sono ${miss} domande senza risposta: contano come sbagliate.`}</b>
       <div class="btnrow"><button class="btn primary" data-act="sim-cf-no">Torna alle domande</button><button class="btn" data-act="sim-end-ok">Consegna lo stesso</button></div></section>`
     :cf==='quit'?`<section class="card stack-s sim-cf" role="alert"><b>Vuoi interrompere? Questa simulazione non viene salvata.</b>
@@ -2288,7 +2345,7 @@ function simRunView(v){const r=simRun(),n=r.ids.length,i=Math.max(0,Math.min(n-1
   v.innerHTML=`<div class="stack sim-page"><div class="sim-bar"><span class="t"><b>Domanda ${i+1}</b> di ${n}</span><span class="muted small">${done} ${done===1?'risposta':'risposte'}</span>
       <b id="sim-clock" class="sim-clock num${left<=300?' warn':''}" role="timer" aria-label="Tempo rimasto">${mmss(left)}</b></div>
     ${conf}
-    <section class="card qz">${q?`<div class="eyebrow" style="margin-bottom:6px">${esc(r.esame)}</div><div class="qz-d">${md(q.domanda)}</div>
+    <section class="card qz">${q?`<div class="eyebrow" style="margin-bottom:6px">${esc(r.esame)}${r.fix?' · '+esc(r.prova):''}</div><div class="qz-d">${md(q.domanda)}</div>
       <div class="qz-ops">${arr(q.opzioni).map((o,j)=>`<button class="qz-op${ch===j?' sel':''}" data-act="sim-pick" data-o="${j}" aria-pressed="${ch===j}"><span class="qz-l">${'ABCDEF'[j]||j+1}</span><span class="qz-t">${md(String(o))}</span></button>`).join('')}</div>`
       :`<p class="muted" style="margin:0">Questa domanda non c'è più nei contenuti: passa alla prossima.</p>`}</section>
     <div class="sim-nav"><button class="btn" data-act="sim-go" data-i="${i-1}"${i?'':' disabled'}>${IC.left}Indietro</button>
@@ -2298,20 +2355,20 @@ function simRunView(v){const r=simRun(),n=r.ids.length,i=Math.max(0,Math.min(n-1
     <div class="sim-foot"><button class="btn ghost small" data-act="sim-end">Consegna adesso</button><button class="btn ghost small" data-act="sim-quit">Interrompi</button></div></div>`}
 function simResView(v){const rec=S.prog.get(S.sim.rec);if(!rec){S.sim=null;renderProve();return}
   const ok=rec.soglia!=null?rec.giuste>=rec.soglia:null,ans=arr(rec.ans);
-  const items=arr(rec.ids).map((id,i)=>({id,i,f:refFindQuiz(id),s:Number.isInteger(ans[i])?ans[i]:-1}));
+  const items=arr(rec.ids).map((id,i)=>({id,i,f:simQ(rec,id),s:Number.isInteger(ans[i])?ans[i]:-1}));
   const right=items.filter(x=>x.f&&x.s===x.f.q.corretta),wrong=items.filter(x=>!right.includes(x)),blank=items.filter(x=>x.s<0).length;
-  const by=new Map();for(const x of wrong)if(x.f)by.set(x.f.a.id,(by.get(x.f.a.id)||0)+1);
+  const by=new Map();for(const x of wrong)if(x.f&&x.f.a.id)by.set(x.f.a.id,(by.get(x.f.a.id)||0)+1);
   const P=obj(obj(guidaS()).punteggio),need=Number.isInteger(P.minimo)?P.minimo-rec.giuste:null;
-  const msg=ok===true?`Superata: ne servivano ${rec.soglia}.`:ok===false?`Non ancora: ne servivano ${rec.soglia}, ne sono mancate ${rec.soglia-rec.giuste}. Qui sotto vedi dove ripassare.`:'';
+  const msg=ok===true?`Superata: ne servivano ${rec.soglia}.`:ok===false?`Non ancora: ne servivano ${rec.soglia}, ${rec.soglia-rec.giuste===1?'ne è mancata 1':'ne sono mancate '+(rec.soglia-rec.giuste)}. Qui sotto vedi dove ripassare.`:'';
   const qCard=x=>{if(!x.f)return `<section class="card"><p class="muted" style="margin:0">Domanda ${x.i+1}: non c'è più nei contenuti.</p></section>`;
     const q=x.f.q,g=x.s===q.corretta;
     return `<section class="card qz sim-rq"><div class="qz-h"><span class="eyebrow">Domanda ${x.i+1} · ${esc(x.f.a.titolo)}</span>${g?'<span class="chip ok">✓ Giusta</span>':x.s<0?'<span class="chip warn">Senza risposta</span>':'<span class="chip red">Sbagliata</span>'}</div>
       <div class="qz-d">${md(q.domanda)}</div>
       <div class="qz-ops">${arr(q.opzioni).map((o,j)=>`<div class="qz-op${j===q.corretta?' ok':j===x.s?' bad':' off'}"><span class="qz-l">${'ABCDEF'[j]||j+1}</span><span class="qz-t">${md(String(o))}</span></div>`).join('')}</div>
       ${q.spiegazione?`<div class="box${g?' sol':''}"><span class="eyebrow">${g?'Giusto':'La risposta giusta è la '+('ABCDEF'[q.corretta]||'')}</span>${md(q.spiegazione)}</div>`:''}
-      <div class="btnrow"><button class="btn small" data-act="open-topic" data-id="${esc(x.f.a.id)}">Apri l'argomento</button></div></section>`};
+      ${S.arg.has(x.f.a.id)||(q.fonte&&refFind(q.fonte))?`<div class="btnrow">${q.fonte&&refFind(q.fonte)&&q.fonte!==x.f.a.id?`<button class="btn small" data-act="xref" data-id="${esc(q.fonte)}">Rivedi la sezione</button>`:''}${S.arg.has(x.f.a.id)?`<button class="btn small" data-act="open-topic" data-id="${esc(x.f.a.id)}">Apri l'argomento</button>`:''}</div>`:''}</section>`};
   v.innerHTML=`<div class="stack sim-page"><div><button class="back" data-act="sim-close">${IC.left}Prove</button></div>
-  <div><h1 class="page-h">Com'è andata</h1><p class="muted" style="margin:6px 0 0">Simulazione · ${esc(rec.esame_nome)} · ${esc(rec.prova)} · ${esc(shortDate(rec.data))}</p></div>
+  <div><h1 class="page-h">Com'è andata</h1><p class="muted" style="margin:6px 0 0">${rec.fix?`${esc(rec.prova)} · ${esc(rec.esame_nome)}`:`Simulazione · ${esc(rec.esame_nome)} · ${esc(rec.prova)}`} · ${esc(shortDate(rec.data))}</p></div>
   <section class="card stack-s"><div class="sim-score"><b class="num">${esc(rec.giuste)}</b><span>giuste su ${esc(rec.n)}</span></div>
     ${msg?`<p class="pv-msg ${ok?'good':'bad'}">${msg}</p>`:''}
     <p class="pv-p muted">${rec.scaduto?`Tempo scaduto (${rec.sec/60} minuti).`:`Consegnata in ${esc(durText(rec.usati))}, su ${rec.sec/60} minuti.`}${blank?` ${blank===1?'Una domanda senza risposta.':blank+' domande senza risposta.'}`:''}${rec.ridotta?' Simulazione più corta: le domande pronte erano poche.':''}</p>
@@ -2319,10 +2376,73 @@ function simResView(v){const rec=S.prog.get(S.sim.rec);if(!rec){S.sim=null;rende
     ${ok==null?`<p class="pv-p muted">Alla finale conta la somma con le giuste dell'intermedia: almeno ${Number.isInteger(P.minimo)?P.minimo:18} in tutto.</p>`:''}
     <p class="pv-p">È un allenamento: ogni errore che trovi qui è uno in meno all'esame.</p></section>
   ${by.size?`<section class="card stack-s"><div class="eyebrow">Dove ripassare</div><div class="stack-s">${limited('simt:'+rec.id,[...by.entries()].sort((a,b)=>b[1]-a[1]),([k,c])=>{const a=S.arg.get(k);
-    return `<button class="row" data-act="open-topic" data-id="${esc(k)}"><span class="n">${c}</span><span class="txt"><span class="t">${esc(a?a.titolo:k)}</span><span class="m">${pl(c,'errore','errori')}</span></span>${IC.right}</button>`})}</div></section>`:''}
+    return a?`<button class="row" data-act="open-topic" data-id="${esc(k)}"><span class="n">${c}</span><span class="txt"><span class="t">${esc(a.titolo)}</span><span class="m">${pl(c,'errore','errori')}</span></span>${IC.right}</button>`
+      :`<div class="row off"><span class="n">${c}</span><span class="txt"><span class="t">${esc(lezLabel(k))}</span><span class="m">${pl(c,'errore','errori')} · lezione non ancora nell'app</span></span></div>`})}</div></section>`:''}
   ${wrong.length?`<h2 class="sec-h">Da rivedere · ${wrong.length}</h2><div class="stack-s">${limited('simw:'+rec.id,wrong,qCard,5)}</div>`:'<section class="card"><p style="margin:0"><b>Tutte giuste.</b> Bravissimo.</p></section>'}
   ${right.length?`<section class="card"><details class="pv-det"><summary><b>Le giuste</b><span class="muted small">${right.length}</span></summary><div class="stack-s">${right.map(qCard).join('')}</div></details></section>`:''}
-  <div class="btnrow"><button class="btn primary" data-act="sim-open" data-e="${esc(rec.esame)}" data-p="${esc(rec.rif)}">Fai un'altra simulazione</button><button class="btn" data-act="sim-close">Torna alle prove</button></div></div>`}
+  <div class="btnrow">${rec.fix?`<button class="btn primary" data-act="fix-open" data-id="${esc(rec.fix)}">Rifai questa simulazione</button><button class="btn" data-act="goto-sims">Le altre simulazioni</button>`
+    :`<button class="btn primary" data-act="sim-open" data-e="${esc(rec.esame)}" data-p="${esc(rec.rif)}">Fai un'altra simulazione</button><button class="btn" data-act="sim-close">Torna alle prove</button>`}</div></div>`}
+
+const simHow=min=>`<section class="card stack-s"><div class="eyebrow">Come funziona</div><ul class="pv-ul">
+    <li>Una domanda alla volta, con 4 risposte. Puoi tornare indietro e cambiare finché non <b>consegni</b>.</li>
+    <li>Niente spiegazioni durante: le vedi tutte alla fine, con l'argomento da ripassare.</li>
+    <li>Il tempo corre anche se esci dall'app, come all'esame: scegli ${esc(min)} minuti tranquilli.</li>
+    <li>Al PC: tasti <b>A B C D</b> per rispondere, frecce <b>← →</b> per spostarti.</li></ul></section>`;
+
+/* ---------- simulazioni d'esame fisse (dal 2 dicembre 2026, v32) ----------
+   Test preparati da Claude (pacchetto tipo «simulazioni»), come la prova vera: sempre le stesse domande, nello stesso ordine.
+   Stanno in impostazioni.sim_fisse ({id: simulazione}); un pacchetto nuovo con lo stesso id la sostituisce intera.
+   Usano il motore della v28: sim_corrente con «fix» = id della simulazione, stesse viste run e res, stesso orologio.
+   L'esito va nei progressi come le altre (sim:<esame>:<id simulazione>:<ora>, rif = id della simulazione, fix = id). */
+const FIX_K='sim_fisse';
+const fixAll=()=>Object.values(obj(S.imp[FIX_K])).filter(m=>m&&typeof m.id==='string'&&arr(m.domande).length).sort((a,b)=>(a.ord||0)-(b.ord||0));
+const fixGet=id=>{const m=obj(S.imp[FIX_K])[id];return m&&typeof m.id==='string'&&arr(m.domande).length?m:null};
+const examName=eid=>{const e=S.esami.get(eid);return e?e.nome:eid};
+/* quelle di un esame; senza esame, tutte tranne quelle degli esami in pausa */
+const fixList=eid=>fixAll().filter(m=>{if(eid)return m.esame_id===eid;const e=S.esami.get(m.esame_id);return !e||!effExam(e).pausa});
+const lezLabel=id=>{const m=/\.l0*(\d+)$/.exec(id||'');return m?'Lezione '+m[1]:id||''};
+/* la domanda di una simulazione (in corso o già fatta): dai quiz delle lezioni (v28) oppure dalla simulazione fissa.
+   a = l'argomento della domanda; se la lezione non è ancora nell'app, un segnaposto con il suo nome */
+function simQ(r,id){if(!r.fix)return refFindQuiz(id);
+  const m=fixGet(r.fix),q=m&&m.domande.find(x=>x&&x.id===id);if(!q)return null;
+  return {a:S.arg.get(q.lezione)||{id:q.lezione||'',titolo:lezLabel(q.lezione)},q}}
+/* il migliore e l'ultimo risultato (con il loro numero di domande: se Claude cambia la simulazione, le volte vecchie restano come erano) */
+function fixStats(m){const rs=simRecs(m.esame_id,m.id);return {n:rs.length,best:rs.reduce((t,r)=>!t||(+r.giuste||0)>(+t.giuste||0)?r:t,null),last:rs[0]}}
+const fixScore=r=>esc(r.giuste)+'/'+esc(r.n);
+async function fixStart(fid){const m=fixGet(fid);if(!m)return;
+  await setImp(SIM_K,{eid:m.esame_id,pid:m.id,fix:m.id,esame:examName(m.esame_id),prova:m.titolo,ids:m.domande.map(q=>q.id),ans:{},start:Date.now(),
+    sec:Math.max(60,Math.round(m.minuti*60)),soglia:Number.isInteger(m.soglia)?m.soglia:null,ridotta:false,modo:'fissa'});
+  S.sim={view:'run',i:0,confirm:null};S.tab='prove';lsSet(LS_TAB,'prove');render();window.scrollTo(0,0)}
+function fixResult(m,st){if(!st.n)return '<span>Non ancora fatta</span>';
+  const B=st.best,ok=B.soglia!=null&&B.giuste>=B.soglia;
+  return `<span>Fatta ${st.n===1?'1 volta':st.n+' volte'} · ${st.n===1?'':'migliore '}<b class="num">${fixScore(B)}</b>${st.n>1?` · ultima <span class="num">${fixScore(st.last)}</span>`:''}</span>${ok?'<span class="chip ok">superata</span>':''}`}
+function fixRow(m,i){const n=m.domande.length;
+  return `<button class="row fix-row" data-act="fix-open" data-id="${esc(m.id)}"><span class="n">${i+1}</span><span class="txt"><span class="t">${esc(m.titolo)}</span>
+    <span class="m">${m.nota?`<span>${esc(m.nota)}</span>`:''}<span>${n} domande · ${esc(m.minuti)} min</span></span>
+    <span class="m fix-res">${fixResult(m,fixStats(m))}</span></span>${IC.right}</button>`}
+/* il riquadro della pagina Prove, subito sotto la prossima prova */
+function fixBox(){const L=fixList();if(!L.length)return '';
+  const g=new Map();for(const m of L){if(!g.has(m.esame_id))g.set(m.esame_id,[]);g.get(m.esame_id).push(m)}
+  return `<section class="card stack-s pv-fix" id="pv-fix"><div class="eyebrow">Simulazioni d'esame</div>
+    <p class="pv-p muted">Test fissi preparati da Claude, fatti come la prova vera. Rifalli quante volte vuoi: qui vedi come sono andati.</p>
+    ${[...g.entries()].map(([eid,ms])=>`${g.size>1?`<div class="fix-h">${esc(examName(eid))}</div>`:''}<div class="stack-s">${ms.map(fixRow).join('')}</div>`).join('')}</section>`}
+/* in Adesso: una riga con il pulsante, se c'è una prova entro 14 giorni e per il suo esame ci sono simulazioni */
+function fixNowCard(){if(simRun())return '';const t=todayKey();
+  const x=proveList().find(y=>!y.past&&y.k&&diffDays(t,y.k)<=14&&fixList(y.e.id).length);if(!x)return '';
+  const ms=fixList(x.e.id),done=ms.filter(m=>simRecs(m.esame_id,m.id).length).length;
+  return `<section class="card fix-now"><div class="fix-now-t"><span class="eyebrow">Allenati per la prova</span>
+    <span>${esc(x.e.nome)} · ${esc(x.pr.nome.charAt(0).toLowerCase()+x.pr.nome.slice(1))} ${esc(whenText(x))}: ${ms.length===1?'una simulazione pronta':ms.length+' simulazioni pronte'}${done?`, ${done===ms.length?(done===1?"l'hai già fatta":'le hai fatte tutte'):'ne hai fatte '+done}`:''}.</span></div>
+    <button class="btn primary" data-act="goto-sims">Simulazioni d'esame</button></section>`}
+function fixStartView(v){const m=fixGet(S.sim.fix);if(!m){S.sim=null;renderProve();return}
+  const n=m.domande.length,past=simRecs(m.esame_id,m.id),st=fixStats(m);
+  v.innerHTML=`<div class="stack sim-page"><div><button class="back" data-act="goto-sims">${IC.left}Simulazioni</button></div>
+  <div><h1 class="page-h">${esc(m.titolo)}</h1><p class="muted" style="margin:6px 0 0">${esc(examName(m.esame_id))}${m.prova?' · prova '+esc(m.prova):''}${m.nota?' · '+esc(m.nota):''}</p></div>
+  <section class="card stack-s">
+    <div class="pv-nums"><span><b class="num">${n}</b>domande</span><span><b class="num">${esc(m.minuti)}</b>minuti</span>${m.soglia!=null?`<span><b class="num">${esc(m.soglia)}</b>giuste per passare</span>`:''}</div>
+    <p class="pv-p muted">Un test fisso preparato da Claude: sempre le stesse domande, nello stesso ordine, come una prova vera. Puoi rifarlo quante volte vuoi.</p>
+    <button class="btn primary big" data-act="fix-start">Inizia: parte il cronometro</button></section>
+  ${simHow(m.minuti)}
+  ${past.length?`<section class="card stack-s"><div class="eyebrow">Le tue volte</div><div class="muted small">${fixResult(m,st)}</div><div class="stack-s">${limited('simp:'+m.id,past,simPastRow,3)}</div></section>`:''}</div>`}
 
 /* ---------- piano di studio (dal 12 novembre 2026, v16) ----------
    Claude decide COSA fare: per ogni esame un «binario» con le attività in ordine e i minuti stimati (pacchetto piano_studio).
@@ -2522,7 +2642,7 @@ function renderAdesso(){
   const st=planState();
   if(st){
     const tot=st.oggi.reduce((s,i)=>s+i.min,0),done=st.oggi.reduce((s,i)=>s+i.doneMin,0);
-    v.innerHTML=`<h1 class="page-h">Adesso</h1>${upd}${simNowCard()}${planNowCard(st)}
+    v.innerHTML=`<h1 class="page-h">Adesso</h1>${upd}${simNowCard()}${planNowCard(st)}${fixNowCard()}
     ${st.oggi.length?`<section class="card stack-s"><div class="day-h"><span class="eyebrow">Il piano di oggi</span><span class="muted small num">${fmtMin(done)} di ${fmtMin(tot)} consigliati</span></div>
       <span class="bar"><b style="width:${tot?Math.round(done/tot*100):0}%"></b></span>
       <div class="pl-list">${st.oggi.map(x=>planRow(x,st.sem.length>1,true)).join('')}</div>
@@ -2534,7 +2654,7 @@ function renderAdesso(){
     <p class="note">Il piano si ricalcola da solo ogni volta che leggi una sezione o spunti un'attività.</p>`;
     return;
   }
-  const a=resumeTopic();let h='<h1 class="page-h">Adesso</h1>'+upd+simNowCard()+deadlineCard();
+  const a=resumeTopic();let h='<h1 class="page-h">Adesso</h1>'+upd+simNowCard()+deadlineCard()+fixNowCard();
   if(a){const e=S.esami.get(a.esame_id),st=topicStats(a);
     h+=`<section class="card now stack-s"><div class="eyebrow">Riprendi · ${esc(e?e.nome:'')}</div>
       <div class="what">${esc(a.titolo)}</div>
@@ -2861,7 +2981,7 @@ function renderVittorie(){
   <section class="card"><div class="eyebrow" style="margin-bottom:6px">Ultime cose fatte</div>
     ${reads.length||acts.length?limited('wins',reads.concat(acts).sort((a,b)=>b.ts-a.ts),r=>{
       if(r.tipo==='esercizio'){const f=refFind(r.rif);return `<div class="win"><span class="d num">${esc(shortDate(r.data))}</span><span class="w">Risolto l'esercizio <b>${esc(r.rif.split('.').pop())}</b>${f?' · '+esc(f.a.titolo):''}</span></div>`}
-      if(r.tipo==='simulazione')return `<div class="win"><span class="d num">${esc(shortDate(r.data))}</span><span class="w">Simulazione · ${esc(r.esame_nome)}: <b>${esc(r.giuste)} giuste su ${esc(r.n)}</b>${r.soglia!=null&&r.giuste>=r.soglia?' ✓':''}</span></div>`;
+      if(r.tipo==='simulazione')return `<div class="win"><span class="d num">${esc(shortDate(r.data))}</span><span class="w">${r.fix?esc(r.prova):'Simulazione'} · ${esc(r.esame_nome)}: <b>${esc(r.giuste)} giuste su ${esc(r.n)}</b>${r.soglia!=null&&r.giuste>=r.soglia?' ✓':''}</span></div>`;
       if(r.tipo==='attivita')return `<div class="win"><span class="d num">${esc(shortDate(r.data))}</span><span class="w">Fatto <b>${esc(attT[r.rif]||r.rif)}</b></span></div>`;
       const t=secTitle[r.rif];
       return `<div class="win"><span class="d num">${esc(shortDate(r.data))}</span><span class="w">Letto <b>${esc(t?t[0]:r.rif)}</b>${t?' · '+esc(t[1]):''}</span></div>`})
@@ -3017,6 +3137,7 @@ const ACT={
     S.draft='';closeSheet();toast('Importato');
     if(plan.piano){S.planPage=true;go('adesso');return}
     if(plan.guida){go('prove');return}
+    if(plan.p.tipo==='simulazioni'){S.sim=null;go('prove');return}
     S.route={esame:plan.p.esame_id,arg:null};S.open=null;
     if(!S.esami.has(plan.p.esame_id))S.route={esame:null,arg:null};
     go('esami');
@@ -3028,7 +3149,7 @@ const ACT={
     catch(e){closeSheet();toast(`Mi sono fermato dopo ${pl(n,'pacchetto','pacchetti')}: ${e&&e.message||e}`);render();return}
     S.draft='';closeSheet();toast(`Importati ${pl(n,'pacchetto','pacchetti')}`);
     if(list.some(d=>d.tipo==='piano_studio')){S.planPage=true;go('adesso');return}
-    if(list.some(d=>d.tipo==='guida_esami')){go('prove');return}
+    if(list.some(d=>d.tipo==='guida_esami'||d.tipo==='simulazioni')){S.sim=null;go('prove');return}
     S.route={esame:S.esami.has(last)?last:null,arg:null};S.open=null;
     go('esami');
   },
@@ -3122,11 +3243,15 @@ const ACT={
     await simFinish(false);render();window.scrollTo(0,0)},
   'sim-end-ok':async()=>{await simFinish(false);render();window.scrollTo(0,0)},
   'sim-quit':()=>{if(!S.sim)return;S.sim.confirm='quit';render();window.scrollTo(0,0)},
-  'sim-quit-ok':async()=>{const r=simRun();if(r){delete S.imp[SIM_K];await del('impostazioni',SIM_K);S.sim={view:'start',eid:r.eid,pid:r.pid,modo:r.modo}}
+  'sim-quit-ok':async()=>{const r=simRun();if(r){delete S.imp[SIM_K];await del('impostazioni',SIM_K);S.sim=r.fix?{view:'start',fix:r.fix}:{view:'start',eid:r.eid,pid:r.pid,modo:r.modo}}
     toast('Simulazione interrotta');render();window.scrollTo(0,0)},
   'sim-cf-no':()=>{if(S.sim){S.sim.confirm=null;render()}},
   'sim-show':b=>{S.sim={view:'res',rec:b.dataset.id};go('prove')},
   'sim-close':()=>{S.sim=null;render();window.scrollTo(0,0)},
+  /* simulazioni d'esame fisse (v32) */
+  'fix-open':b=>{closeSheet();if(!simRun())S.sim={view:'start',fix:b.dataset.id};go('prove')},
+  'fix-start':async b=>{if(!S.sim||!S.sim.fix||simRun())return;b.disabled=true;await fixStart(S.sim.fix)},
+  'goto-sims':()=>{closeSheet();if(!simRun())S.sim=null;go('prove');const el=$('#pv-fix');if(el)el.scrollIntoView({block:'start'})},
   /* quante giuste servono alla finale: ridisegna solo il suo riquadro, così le regole aperte restano aperte */
   'pv-x':b=>{const P=obj(obj(guidaS()).punteggio),cur=S.pvX==null?P.soglia:S.pvX,d=+b.dataset.d;
     S.pvX=Math.max(0,Math.min(P.intermedia,cur+d));const el=$('#pv-calc');if(el)el.outerHTML=proveCalc(guidaS());
