@@ -1,0 +1,788 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l26",
+  "titolo": "Lezione 26: Firewall",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 26 («Firewall»): 1. Caratteristiche, 2. Tipologie, 3. Posizioni e configurazioni",
+  "incerto": [
+    "Ordine delle regole: la dispensa dice che, se una regola corrisponde, «quella regola viene attivata». Ho precisato che si valuta la prima che corrisponde, come si fa in pratica (precisazione segnalata nel testo).",
+    "Porte: «porta remota sotto 1024, porta locale tra 1024 e 65.535» vale dal punto di vista del client che apre la connessione; precisato nel testo.",
+    "Posizione del firewall esterno: la dispensa dice «prima del router»; nel testo ho scritto «subito dentro il router di confine», che è la stessa posizione vista dall'interno.",
+    "Le regole del firewall di esempio, gli indirizzi e i pacchetti P1-P6 sono inventati (indirizzi riservati alla documentazione e rete privata 192.168.1.x).",
+    "Il testo della dispensa ha alcuni refusi («sorgendo» per sorgente, «allora» per all'ora): letti nel senso corretto."
+  ],
+  "prossimo_passo": "Leggi fino a «Un pacchetto attraversa le regole», guarda lo strumento con i cinque pacchetti, poi prova gli esercizi e02, e03 ed e07.",
+  "mappa": "Il firewall è la prima difesa di rete del corso; la lezione precedente ([[sic.l25]]) lo citava contro il SYN flood. La dispensa ha **tre parti**:\n\n```text\n Firewall\n ├─ 1. Caratteristiche\n │    ├─ 3 obiettivi\n │    ├─ 4 caratteristiche per filtrare\n │    └─ 4 limiti\n ├─ 2. Tipologie (4)\n │    ├─ packet filtering (+ default)\n │    ├─ stateful inspection\n │    ├─ application-level gateway\n │    └─ circuit-level gateway\n └─ 3. Posizioni e configurazioni\n      ├─ DMZ: firewall esterno e interno\n      ├─ VPN\n      └─ firewall distribuiti\n```\nDopo: chi controlla quello che il firewall lascia passare, l'**IDS** (lezione 27).",
+  "prerequisiti": [
+    {
+      "rif": "prg.reti.v2.s15",
+      "perche": "Router, switch e dove sta il firewall in una rete."
+    },
+    {
+      "rif": "prg.reti.v2.s18",
+      "perche": "TCP, UDP, le porte e i livelli di TCP/IP."
+    },
+    {
+      "rif": "prg.reti.v2.s19",
+      "perche": "Gli indirizzi IP che compaiono nelle regole."
+    },
+    {
+      "rif": "sic.l11",
+      "perche": "La policy di controllo degli accessi."
+    },
+    {
+      "rif": "sic.l25",
+      "perche": "Il three-way handshake e i flag SYN, ACK, RST."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l26.g.firewall",
+      "termine": "firewall",
+      "tipo": "ufficiale",
+      "docente": "Tecnologia che protegge un sistema locale o una rete dalle minacce senza impedire l'accesso alle reti esterne; crea un perimetro e un unico collo di bottiglia.",
+      "spiegato_in": "sic.l26.s1",
+      "inglese": "firewall"
+    },
+    {
+      "id": "sic.l26.g.policy",
+      "termine": "policy di sicurezza locale",
+      "tipo": "ufficiale",
+      "docente": "Definisce quale traffico è autorizzato a passare dal firewall.",
+      "spiegato_in": "sic.l26.s2",
+      "inglese": "local security policy"
+    },
+    {
+      "id": "sic.l26.g.packet-filter",
+      "termine": "packet filtering firewall",
+      "tipo": "ufficiale",
+      "docente": "Applica un insieme di regole a ogni pacchetto in entrata e in uscita e lo inoltra o lo scarta.",
+      "spiegato_in": "sic.l26.s6",
+      "inglese": "packet filtering firewall"
+    },
+    {
+      "id": "sic.l26.g.discard",
+      "termine": "discard / forward",
+      "tipo": "ufficiale",
+      "docente": "Azioni di default: discard, ciò che non è espressamente permesso è proibito; forward, ciò che non è espressamente proibito è permesso.",
+      "spiegato_in": "sic.l26.s6",
+      "inglese": "default discard / default forward"
+    },
+    {
+      "id": "sic.l26.g.stateful",
+      "termine": "stateful inspection firewall",
+      "tipo": "ufficiale",
+      "docente": "Restringe le regole per il TCP con una directory delle connessioni TCP in uscita.",
+      "spiegato_in": "sic.l26.s9",
+      "inglese": "stateful packet inspection firewall"
+    },
+    {
+      "id": "sic.l26.g.app-gateway",
+      "termine": "application-level gateway",
+      "tipo": "ufficiale",
+      "docente": "Ripetitore del traffico a livello di applicazione: l'utente contatta il gateway, che contatta l'host remoto e ritrasmette i dati.",
+      "spiegato_in": "sic.l26.s10",
+      "inglese": "application-level gateway (application proxy)"
+    },
+    {
+      "id": "sic.l26.g.circuit-gateway",
+      "termine": "circuit-level gateway",
+      "tipo": "ufficiale",
+      "docente": "Stabilisce due connessioni TCP e ritrasmette i segmenti senza esaminarne il contenuto; decide quali connessioni permettere.",
+      "spiegato_in": "sic.l26.s11",
+      "inglese": "circuit-level gateway (circuit-level proxy)"
+    },
+    {
+      "id": "sic.l26.g.dmz",
+      "termine": "DMZ",
+      "tipo": "ufficiale",
+      "docente": "Zona demilitarizzata: segmento di rete tra firewall esterno e interno, con i sistemi accessibili dall'esterno ma da proteggere.",
+      "spiegato_in": "sic.l26.s12",
+      "inglese": "demilitarized zone"
+    },
+    {
+      "id": "sic.l26.g.vpn",
+      "termine": "VPN",
+      "tipo": "ufficiale",
+      "docente": "Computer collegati da una rete relativamente non sicura che usano crittografia e protocolli speciali per lavorare in sicurezza.",
+      "spiegato_in": "sic.l26.s13",
+      "inglese": "Virtual Private Network"
+    },
+    {
+      "id": "sic.l26.g.distribuito",
+      "termine": "firewall distribuito",
+      "tipo": "ufficiale",
+      "docente": "Dispositivi firewall autonomi e firewall a bordo dei sistemi che collaborano sotto un'unità amministrativa centrale.",
+      "spiegato_in": "sic.l26.s14",
+      "inglese": "distributed firewall configuration"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l26.s1",
+      "livello": "intuizione",
+      "titolo": "Un collo di bottiglia controllato",
+      "testo": "**Definizione del docente.** I **firewall** sono una tecnologia che può essere estremamente efficace nel **proteggere un sistema locale o una rete** dalle minacce, **senza impedire l'accesso alle reti esterne**.\n\nDi solito il firewall si mette **tra la rete locale e Internet**. Così il collegamento diventa **estremamente controllato**:\n\n```text\n Internet\n    │   tutto il traffico passa di qui\n    ▼\n ┌──────────┐\n │ firewall │  ◄ unico collo di bottiglia:\n └──────────┘    controlli e monitoraggio\n    │\n    ▼\n rete locale (il perimetro protetto)\n```\n- Si crea un **perimetro**: dentro la rete protetta, fuori Internet.\n- Si forma un **unico collo di bottiglia**, dove si possono applicare **tutte** le misure di sicurezza e di monitoraggio.\n- Il firewall può essere **un solo sistema** o **più sistemi** che cooperano.\n\nNel router di casa c'è spesso anche un firewall ([[prg.reti.v2.s15]]): è la stessa idea in piccolo."
+    },
+    {
+      "id": "sic.l26.s2",
+      "livello": "definizione",
+      "titolo": "I tre obiettivi",
+      "testo": "La dispensa elenca **tre obiettivi** (in inglese *design goals*) del firewall:\n\n1. **Tutto il traffico**, dall'interno verso l'esterno e viceversa, **deve passare dal firewall**. Si ottiene bloccando ogni altro accesso alla rete locale.\n2. **Solo il traffico autorizzato** può passare, come stabilito da una **policy di sicurezza locale** (l'insieme di regole della tua organizzazione; il controllo degli accessi l'hai visto in [[sic.l11]]). I vari tipi di firewall applicano tipi diversi di regole.\n3. Il firewall stesso è **immune alla penetrazione**: serve un sistema robusto, con un **sistema operativo messo in sicurezza**.\n\nPerché il terzo? Se l'attaccante prende il controllo del firewall, gli altri due obiettivi cadono insieme: tutto il traffico passa da una macchina che comanda lui."
+    },
+    {
+      "id": "sic.l26.s3",
+      "livello": "definizione",
+      "titolo": "Le quattro caratteristiche per filtrare",
+      "testo": "Una **policy di accesso** del firewall dovrebbe filtrare il traffico usando **quattro** caratteristiche:\n\n- **Indirizzi IP e valori di protocollo**: sorgente e destinazione degli indirizzi e dei **numeri di porta**, direzione del flusso, altre caratteristiche del livello di rete e di trasporto. Serve tipicamente a **limitare l'accesso a servizi specifici**.\n- **Protocollo di applicazione**: si guardano i dati dei protocolli applicativi autorizzati. È il filtraggio dei **gateway a livello applicazione**, che controllano per esempio **SMTP** (la posta) e le richieste **HTTP**.\n- **Identità dell'utente**: per gli utenti **interni** che si identificano con una tecnologia di autenticazione, per esempio **IPsec** (lezione 30).\n- **Attività di rete**: considerazioni sull'**ora** o sulla **richiesta**. Esempi: bloccare il traffico fuori da orari stabiliti, o in base alla **frequenza** delle richieste.\n\n### Un esempio di regola per ognuna\n\n| caratteristica | che cosa guarda | esempio di regola |\n| --- | --- | --- |\n| **indirizzi IP e valori di protocollo** | indirizzi, porte, direzione | blocca il TCP verso la porta 23 da qualsiasi indirizzo esterno |\n| **protocollo di applicazione** | i dati dei protocolli applicativi | lascia passare solo le richieste HTTP ben formate |\n| **identità dell'utente** | l'utente interno autenticato | solo gli utenti autenticati con IPsec raggiungono il server |\n| **attività di rete** | l'ora, la frequenza delle richieste | blocca il traffico fuori orario o troppo frequente |"
+    },
+    {
+      "id": "sic.l26.s4",
+      "livello": "ragionamento",
+      "titolo": "I quattro limiti",
+      "testo": "Il firewall protegge solo il traffico che **lo attraversa**. Da qui vengono i **quattro limiti** della dispensa:\n\n1. **Attacchi che lo aggirano** (*bypass*): un sistema interno può avere una **propria connessione**, via cavo o senza fili, con un provider (ISP). Quel traffico non passa dal firewall.\n2. **Minacce interne**: non protegge del tutto da **impiegati** che collaborano di proposito con l'esterno.\n3. **LAN wireless non sicura**: si può raggiungere dall'esterno. Un firewall interno non protegge le reti wireless tra sistemi locali che stanno in zone diverse rispetto a lui.\n4. **Dispositivi portatili**: un portatile usato fuori dalla rete si **infetta**, poi viene riportato dentro e usato.\n\n\n| limite | un esempio | perché il firewall non lo ferma |\n| --- | --- | --- |\n| **attacchi che lo aggirano** (*bypass*) | un server con una sua linea di riserva verso un provider | il traffico **non passa** dal firewall |\n| **minacce interne** | un amministratore apre di proposito un accesso a un complice | parte da **dentro**, da un utente autorizzato |\n| **LAN wireless non sicura** | un access point senza password, raggiungibile dal parcheggio | si entra dalla rete senza fili, **senza attraversare** il firewall |\n| **dispositivi portatili** | un tablet infettato in albergo e poi collegato in ufficio | l'infezione entra **fisicamente**, con il dispositivo |\n\nIn tutti e quattro i casi il problema **non passa dal collo di bottiglia**, oppure ci passa già «dall'interno»."
+    },
+    {
+      "id": "sic.l26.s5",
+      "livello": "definizione",
+      "titolo": "Quattro tipologie: che cosa guarda ciascuna",
+      "testo": "Un firewall può osservare il traffico a **livelli diversi**: dai pacchetti di basso livello fino ai protocolli di applicazione (i livelli li hai visti in [[prg.reti.v2.s17]] e [[prg.reti.v2.s18]]). Secondo il tipo, esamina:\n\n- uno o più **header** di protocollo di ogni pacchetto;\n- il **payload** (il contenuto) di ogni pacchetto;\n- lo **schema** generato da una **sequenza** di pacchetti.\n\nLa scelta del livello dipende dalle regole di accesso che vuoi. Le **quattro categorie** della dispensa:\n\n1. **Packet Filtering Firewall**\n2. **Stateful Inspection Firewall**\n3. **Application-Level Gateway**\n4. **Circuit-Level Gateway**\n\nLe vediamo una alla volta; alla fine (sezione «Circuit-level gateway») le trovi affiancate."
+    },
+    {
+      "id": "sic.l26.s6",
+      "livello": "definizione",
+      "titolo": "Packet filtering: campi e regole",
+      "testo": "**Definizione del docente.** Un **packet filtering firewall** applica un insieme di **regole** a ogni pacchetto **in entrata e in uscita**, poi lo **inoltra** o lo **scarta**. Di solito filtra in **entrambe le direzioni**.\n\nLe regole usano le informazioni del pacchetto:\n\n- **indirizzo IP sorgente**;\n- **indirizzo IP destinazione**;\n- **indirizzi a livello di trasporto** (sorgente e destinazione): i **numeri di porta**, che indicano l'applicazione, per esempio HTTP o SNMP;\n- **campo protocollo IP**: dice quale protocollo di trasporto c'è dentro (TCP, UDP...);\n- **interfaccia**: da quale scheda di rete del firewall arriva il pacchetto e verso quale va.\n\n### La lista di regole\n\nIl filtraggio usa una **lista di regole** che si confrontano con i campi degli header IP e TCP. Se una regola **corrisponde**, decide lei: inoltra o scarta. Precisazione: le regole si scorrono **in ordine** e decide la **prima** che corrisponde (è la convenzione usata in pratica; la dispensa non lo dice esplicitamente). Ecco l'esempio che useremo:\n\n| n | direzione | sorgente | destinazione | protocollo | porta | azione |\n| --- | --- | --- | --- | --- | --- | --- |\n| 1 | in | `*` | `192.168.1.10` | TCP | 80 | **passa** |\n| 2 | in | `*` | `192.168.1.20` | TCP | 25 | **passa** |\n| 3 | out | `192.168.1.*` | `*` | TCP | 80 | **passa** |\n| 4 | in | `203.0.113.66` | `*` | `*` | `*` | **blocca** |\n| default | – | – | – | – | – | **blocca** (discard) |\n\nSe **nessuna** regola corrisponde, si applica un'**azione di default**:\n\n- **Discard**: ciò che non è espressamente permesso è **proibito**;\n- **Forward**: ciò che non è espressamente proibito è **permesso**."
+    },
+    {
+      "id": "sic.l26.s7",
+      "livello": "ragionamento",
+      "titolo": "Un pacchetto attraversa le regole",
+      "testo": "Ora fai passare cinque pacchetti attraverso le regole della sezione precedente. Ogni pacchetto è scritto così: direzione, sorgente:porta → destinazione:porta, protocollo.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l26.x2\",\"titolo\":\"Cinque pacchetti attraverso le regole: quale regola decide?\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo è un pacchetto. Nei passi chiave prevedi tu; poi la riga blu delle regole mostra chi ha deciso.\",\"cosa_osservare\":\"1. Vale la **prima** regola che corrisponde, e corrisponde solo se **tutti** i suoi campi corrispondono.\\n2. P4 è la risposta a P3, ma un filtro che guarda **un pacchetto alla volta** non lo sa: la blocca.\\n3. P5 passa perché la regola che lo bloccherebbe è **più in basso**: l'ordine conta.\",\"passi\":[{\"nota\":\"Le regole si leggono **dall'alto in basso**: la prima che corrisponde decide. Se nessuna corrisponde, vale il **default** (qui *discard*: blocca). Ogni pacchetto è scritto così: direzione, sorgente:porta → destinazione:porta.\",\"pannelli\":[{\"titolo\":\"regole del firewall\",\"intestazione\":[\"n\",\"dir\",\"sorgente\",\"destinazione\",\"prot.\",\"porta\",\"azione\"],\"righe\":[[\"1\",\"in\",\"*\",\"192.168.1.10\",\"TCP\",\"80\",\"passa\"],[\"2\",\"in\",\"*\",\"192.168.1.20\",\"TCP\",\"25\",\"passa\"],[\"3\",\"out\",\"192.168.1.*\",\"*\",\"TCP\",\"80\",\"passa\"],[\"4\",\"in\",\"203.0.113.66\",\"*\",\"*\",\"*\",\"blocca\"],[\"def.\",\"–\",\"–\",\"–\",\"–\",\"–\",\"blocca\"]],\"toni\":{\"passa\":\"verde\",\"blocca\":\"rosso\"}},{\"titolo\":\"pacchetti arrivati\",\"intestazione\":[\"pacchetto\",\"dir\",\"sorgente → destinazione\",\"decide\",\"esito\"],\"righe\":[[\"(nessuno)\",\"\",\"\",\"\",\"\"]],\"toni\":{\"passa\":\"verde\",\"blocca\":\"rosso\"}}]},{\"nota\":\"**P1**: Un client esterno chiede il **web server** (porta 80): la regola 1 corrisponde. Risultato: **passa** (regola 1).\",\"pannelli\":[{\"titolo\":\"regole del firewall\",\"intestazione\":[\"n\",\"dir\",\"sorgente\",\"destinazione\",\"prot.\",\"porta\",\"azione\"],\"righe\":[[\"1\",\"in\",\"*\",\"192.168.1.10\",\"TCP\",\"80\",\"passa\"],[\"2\",\"in\",\"*\",\"192.168.1.20\",\"TCP\",\"25\",\"passa\"],[\"3\",\"out\",\"192.168.1.*\",\"*\",\"TCP\",\"80\",\"passa\"],[\"4\",\"in\",\"203.0.113.66\",\"*\",\"*\",\"*\",\"blocca\"],[\"def.\",\"–\",\"–\",\"–\",\"–\",\"–\",\"blocca\"]],\"toni\":{\"passa\":\"verde\",\"blocca\":\"rosso\"},\"evidenzia\":[0]},{\"titolo\":\"pacchetti arrivati\",\"intestazione\":[\"pacchetto\",\"dir\",\"sorgente → destinazione\",\"decide\",\"esito\"],\"righe\":[[\"P1\",\"in\",\"198.51.100.7:40001 → 192.168.1.10:80\",\"regola 1\",\"passa\"]],\"toni\":{\"passa\":\"verde\",\"blocca\":\"rosso\"},\"evidenzia\":[0],\"celle\":[[0,3],[0,4]]}]},{\"nota\":\"**P2**: Lo stesso client prova la porta **22** del web server: nessuna regola corrisponde, decide il default. Risultato: **blocca** (default).\",\"pannelli\":[{\"titolo\":\"regole del firewall\",\"intestazione\":[\"n\",\"dir\",\"sorgente\",\"destinazione\",\"prot.\",\"porta\",\"azione\"],\"righe\":[[\"1\",\"in\",\"*\",\"192.168.1.10\",\"TCP\",\"80\",\"passa\"],[\"2\",\"in\",\"*\",\"192.168.1.20\",\"TCP\",\"25\",\"passa\"],[\"3\",\"out\",\"192.168.1.*\",\"*\",\"TCP\",\"80\",\"passa\"],[\"4\",\"in\",\"203.0.113.66\",\"*\",\"*\",\"*\",\"blocca\"],[\"def.\",\"–\",\"–\",\"–\",\"–\",\"–\",\"blocca\"]],\"toni\":{\"passa\":\"verde\",\"blocca\":\"rosso\"},\"evidenzia\":[4]},{\"titolo\":\"pacchetti arrivati\",\"intestazione\":[\"pacchetto\",\"dir\",\"sorgente → destinazione\",\"decide\",\"esito\"],\"righe\":[[\"P1\",\"in\",\"198.51.100.7:40001 → 192.168.1.10:80\",\"regola 1\",\"passa\"],[\"P2\",\"in\",\"198.51.100.7:40002 → 192.168.1.10:22\",\"default\",\"blocca\"]],\"toni\":{\"passa\":\"verde\",\"blocca\":\"rosso\"},\"evidenzia\":[1],\"celle\":[[1,3],[1,4]]}],\"prevedi\":{\"domanda\":\"**P2**: lo stesso client di P1 prova la porta **22** del web server `192.168.1.10`. Che cosa succede?\",\"opzioni\":[{\"testo\":\"Bloccato dal default: nessuna regola corrisponde\",\"giusta\":true,\"perche\":\"La regola 1 apre solo la porta 80; nessun'altra riguarda la 22. Decide il default, che qui è discard.\"},{\"testo\":\"Passa con la regola 1: stesso client, stesso server\",\"giusta\":false,\"perche\":\"Una regola corrisponde solo se corrispondono **tutti** i suoi campi. Quale porta indica la regola 1?\"},{\"testo\":\"Passa: nessuna regola lo vieta\",\"giusta\":false,\"perche\":\"«Ciò che non è vietato è permesso» è il default forward. Qual è il default di questo firewall?\"}]}},{\"nota\":\"**P3**: Un PC interno apre una pagina web all'esterno: la regola 3 (uscita verso la porta 80) corrisponde. Risultato: **passa** (regola 3).\",\"pannelli\":[{\"titolo\":\"regole del firewall\",\"intestazione\":[\"n\",\"dir\",\"sorgente\",\"destinazione\",\"prot.\",\"porta\",\"azione\"],\"righe\":[[\"1\",\"in\",\"*\",\"192.168.1.10\",\"TCP\",\"80\",\"passa\"],[\"2\",\"in\",\"*\",\"192.168.1.20\",\"TCP\",\"25\",\"passa\"],[\"3\",\"out\",\"192.168.1.*\",\"*\",\"TCP\",\"80\",\"passa\"],[\"4\",\"in\",\"203.0.113.66\",\"*\",\"*\",\"*\",\"blocca\"],[\"def.\",\"–\",\"–\",\"–\",\"–\",\"–\",\"blocca\"]],\"toni\":{\"passa\":\"verde\",\"blocca\":\"rosso\"},\"evidenzia\":[2]},{\"titolo\":\"pacchetti arrivati\",\"intestazione\":[\"pacchetto\",\"dir\",\"sorgente → destinazione\",\"decide\",\"esito\"],\"righe\":[[\"P1\",\"in\",\"198.51.100.7:40001 → 192.168.1.10:80\",\"regola 1\",\"passa\"],[\"P2\",\"in\",\"198.51.100.7:40002 → 192.168.1.10:22\",\"default\",\"blocca\"],[\"P3\",\"out\",\"192.168.1.50:51000 → 192.0.2.80:80\",\"regola 3\",\"passa\"]],\"toni\":{\"passa\":\"verde\",\"blocca\":\"rosso\"},\"evidenzia\":[2],\"celle\":[[2,3],[2,4]]}]},{\"nota\":\"**P4**: Arriva la **risposta** del server web esterno, verso la porta **51000** del PC: nessuna regola la prevede. Il firewall la blocca, e la navigazione non funziona! Risultato: **blocca** (default).\",\"pannelli\":[{\"titolo\":\"regole del firewall\",\"intestazione\":[\"n\",\"dir\",\"sorgente\",\"destinazione\",\"prot.\",\"porta\",\"azione\"],\"righe\":[[\"1\",\"in\",\"*\",\"192.168.1.10\",\"TCP\",\"80\",\"passa\"],[\"2\",\"in\",\"*\",\"192.168.1.20\",\"TCP\",\"25\",\"passa\"],[\"3\",\"out\",\"192.168.1.*\",\"*\",\"TCP\",\"80\",\"passa\"],[\"4\",\"in\",\"203.0.113.66\",\"*\",\"*\",\"*\",\"blocca\"],[\"def.\",\"–\",\"–\",\"–\",\"–\",\"–\",\"blocca\"]],\"toni\":{\"passa\":\"verde\",\"blocca\":\"rosso\"},\"evidenzia\":[4]},{\"titolo\":\"pacchetti arrivati\",\"intestazione\":[\"pacchetto\",\"dir\",\"sorgente → destinazione\",\"decide\",\"esito\"],\"righe\":[[\"P1\",\"in\",\"198.51.100.7:40001 → 192.168.1.10:80\",\"regola 1\",\"passa\"],[\"P2\",\"in\",\"198.51.100.7:40002 → 192.168.1.10:22\",\"default\",\"blocca\"],[\"P3\",\"out\",\"192.168.1.50:51000 → 192.0.2.80:80\",\"regola 3\",\"passa\"],[\"P4\",\"in\",\"192.0.2.80:80 → 192.168.1.50:51000\",\"default\",\"blocca\"]],\"toni\":{\"passa\":\"verde\",\"blocca\":\"rosso\"},\"evidenzia\":[3],\"celle\":[[3,3],[3,4]]}],\"prevedi\":{\"domanda\":\"**P4** è la **risposta** del server web a P3, verso la porta 51000 del PC interno. Che cosa succede?\",\"opzioni\":[{\"testo\":\"Bloccata: nessuna regola prevede la porta 51000 in entrata\",\"giusta\":true,\"perche\":\"Il filtro guarda un pacchetto alla volta: per lui P4 è un pacchetto in entrata verso una porta che nessuna regola apre.\"},{\"testo\":\"Passa: è la risposta a P3, che è passato\",\"giusta\":false,\"perche\":\"Il packet filter decide su ogni pacchetto da solo. Che cosa sa di P3, quando arriva P4?\"},{\"testo\":\"Passa con la regola 3\",\"giusta\":false,\"perche\":\"Confronta la direzione della regola 3 con quella di P4.\"}]}},{\"nota\":\"**P5**: L'host **203.0.113.66**, che volevamo bloccare, scrive al server di posta: la regola **2** corrisponde **prima** della 4, e il pacchetto passa. Risultato: **passa** (regola 2).\",\"pannelli\":[{\"titolo\":\"regole del firewall\",\"intestazione\":[\"n\",\"dir\",\"sorgente\",\"destinazione\",\"prot.\",\"porta\",\"azione\"],\"righe\":[[\"1\",\"in\",\"*\",\"192.168.1.10\",\"TCP\",\"80\",\"passa\"],[\"2\",\"in\",\"*\",\"192.168.1.20\",\"TCP\",\"25\",\"passa\"],[\"3\",\"out\",\"192.168.1.*\",\"*\",\"TCP\",\"80\",\"passa\"],[\"4\",\"in\",\"203.0.113.66\",\"*\",\"*\",\"*\",\"blocca\"],[\"def.\",\"–\",\"–\",\"–\",\"–\",\"–\",\"blocca\"]],\"toni\":{\"passa\":\"verde\",\"blocca\":\"rosso\"},\"evidenzia\":[1]},{\"titolo\":\"pacchetti arrivati\",\"intestazione\":[\"pacchetto\",\"dir\",\"sorgente → destinazione\",\"decide\",\"esito\"],\"righe\":[[\"P1\",\"in\",\"198.51.100.7:40001 → 192.168.1.10:80\",\"regola 1\",\"passa\"],[\"P2\",\"in\",\"198.51.100.7:40002 → 192.168.1.10:22\",\"default\",\"blocca\"],[\"P3\",\"out\",\"192.168.1.50:51000 → 192.0.2.80:80\",\"regola 3\",\"passa\"],[\"P4\",\"in\",\"192.0.2.80:80 → 192.168.1.50:51000\",\"default\",\"blocca\"],[\"P5\",\"in\",\"203.0.113.66:4444 → 192.168.1.20:25\",\"regola 2\",\"passa\"]],\"toni\":{\"passa\":\"verde\",\"blocca\":\"rosso\"},\"evidenzia\":[4],\"celle\":[[4,3],[4,4]]}],\"prevedi\":{\"domanda\":\"**P5**: l'host `203.0.113.66`, che la regola 4 dovrebbe bloccare, scrive al server di posta (porta 25). Che cosa succede?\",\"opzioni\":[{\"testo\":\"Passa con la regola 2\",\"giusta\":true,\"perche\":\"Si scorre dall'alto: la regola 2 (qualsiasi sorgente verso il server di posta, porta 25) corrisponde prima della 4, e decide lei.\"},{\"testo\":\"Bloccato dalla regola 4: è scritta proprio per quell'host\",\"giusta\":false,\"perche\":\"Le regole si leggono in ordine e decide la prima che corrisponde. Si arriva mai alla 4?\"},{\"testo\":\"Bloccato: vince la regola più severa\",\"giusta\":false,\"perche\":\"Non c'è una gara tra le regole: conta solo l'ordine.\"}]}}]}\n```\n\n### Che cosa insegnano P4 e P5\n\n- **P4** è la risposta del server web a P3, ma il filtro guarda **un pacchetto alla volta**: non sa che P3 è esistito. Per farla passare servirebbe una regola sulle porte alte: è il problema della prossima sezione.\n- **P5**: la regola 4 voleva bloccare l'host `203.0.113.66`, ma è scritta **dopo** la regola 2. Le regole più specifiche (blocca questo host) vanno **prima** di quelle generali.\n\n### Discard o forward?\n\nCon **discard** dimenticare una regola blocca un servizio: lo noti subito e lo correggi. Con **forward** dimenticarla lascia aperto un buco che nessuno nota. Per questo il default più prudente è **discard**."
+    },
+    {
+      "id": "sic.l26.s8",
+      "livello": "definizione",
+      "titolo": "Porte note e porte dinamiche",
+      "testo": "Un packet filter tradizionale decide su **pacchetti singoli**, senza tenere conto del contesto dei livelli più alti. Questo crea un problema con le applicazioni **client/server** su TCP, come SMTP.\n\nQuando un'applicazione apre una connessione TCP verso un host remoto:\n\n- il server remoto usa un numero di porta **minore di 1024**: sono le porte **ben conosciute**, sempre assegnate a particolari applicazioni;\n- il client locale usa un numero **tra 1024 e 65.535**, **generato dinamicamente**: ha significato solo per la **durata** di quella connessione.\n\n```text\n PC interno (client)            server web esterno\n 192.168.1.50 : 51000  ───────► 192.0.2.80 : 80\n                ▲                            ▲\n   porta dinamica (≥ 1024),        porta nota (< 1024)\n   vale solo per questa            sempre la stessa\n   connessione                     per il servizio\n\n la risposta torna indietro:\n 192.0.2.80 : 80  ───────► 192.168.1.50 : 51000\n```\nPrecisazione: la dispensa dice «porta remota sotto 1024, porta locale sopra»; vale dal punto di vista del **client** che apre la connessione, come nel disegno.\n\n### Il problema\n\nLe risposte tornano verso una porta alta **che il firewall non conosce in anticipo**. Un packet filter tradizionale deve quindi **lasciar entrare il TCP verso tutte le porte alte**. È una **vulnerabilità**: chiunque può mandare pacchetti a quelle porte."
+    },
+    {
+      "id": "sic.l26.s9",
+      "livello": "definizione",
+      "titolo": "Stateful inspection",
+      "testo": "**Definizione del docente.** Lo **stateful packet inspection firewall** restringe le regole per il traffico TCP creando una **directory delle connessioni TCP in uscita**: c'è una voce per ogni connessione stabilita.\n\n- Il traffico in entrata verso le porte **sopra 1024** passa **solo** se corrisponde al profilo di una voce della directory.\n- Esamina le **stesse informazioni** del firewall tradizionale, ma in più **memorizza le informazioni sulle connessioni TCP**.\n\nConfronta i due filtri sugli stessi pacchetti:\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l26.x3\",\"titolo\":\"Packet filter tradizionale e stateful, sugli stessi pacchetti\",\"come_si_usa\":\"Premi **Passo successivo**. A sinistra il filtro tradizionale, a destra lo stateful: stessi tre pacchetti. Prima di P4 e P6 prevedi tu.\",\"cosa_osservare\":\"1. Per far passare la risposta P4, il filtro tradizionale deve aprire **tutte** le porte alte.\\n2. Lo stateful fa passare P4 perché ricorda P3.\\n3. P6 viene da un estraneo: il tradizionale lo lascia passare, lo stateful no. È la vulnerabilità di cui parla la dispensa.\",\"colonne\":[\"Packet filtering tradizionale\",\"Stateful inspection\"],\"passi\":[{\"note\":[\"Il filtro tradizionale ha bisogno della **regola 5**: lasciar entrare il TCP verso **tutte** le porte alte, per far passare le risposte.\",\"Il filtro stateful non ha la regola 5: tiene una **directory** delle connessioni aperte dall'interno.\"],\"colonne\":[[{\"titolo\":\"regole (tradizionale)\",\"intestazione\":[\"n\",\"dir\",\"sorgente\",\"destinazione\",\"prot.\",\"porta\",\"azione\"],\"righe\":[[\"1\",\"in\",\"*\",\"192.168.1.10\",\"TCP\",\"80\",\"passa\"],[\"2\",\"in\",\"*\",\"192.168.1.20\",\"TCP\",\"25\",\"passa\"],[\"3\",\"out\",\"192.168.1.*\",\"*\",\"TCP\",\"80\",\"passa\"],[\"4\",\"in\",\"203.0.113.66\",\"*\",\"*\",\"*\",\"blocca\"],[\"5\",\"in\",\"*\",\"192.168.1.*\",\"TCP\",\">=1024\",\"passa\"],[\"def.\",\"–\",\"–\",\"–\",\"–\",\"–\",\"blocca\"]],\"toni\":{\"passa\":\"verde\",\"blocca\":\"rosso\"}},{\"titolo\":\"pacchetto\",\"righe\":[\"(nessuno)\",\"\"]}],[{\"titolo\":\"directory delle connessioni\",\"intestazione\":[\"interno\",\"esterno\"],\"righe\":[[\"(vuota)\",\"\"]]},{\"titolo\":\"pacchetto\",\"righe\":[\"(nessuno)\",\"\"]}]]},{\"note\":[\"**P3**: Uscita verso la porta 80: regola 3, passa.\",\"**P3**: Passa con la regola 3 **e** la connessione viene registrata.\"],\"colonne\":[[{\"titolo\":\"regole (tradizionale)\",\"intestazione\":[\"n\",\"dir\",\"sorgente\",\"destinazione\",\"prot.\",\"porta\",\"azione\"],\"righe\":[[\"1\",\"in\",\"*\",\"192.168.1.10\",\"TCP\",\"80\",\"passa\"],[\"2\",\"in\",\"*\",\"192.168.1.20\",\"TCP\",\"25\",\"passa\"],[\"3\",\"out\",\"192.168.1.*\",\"*\",\"TCP\",\"80\",\"passa\"],[\"4\",\"in\",\"203.0.113.66\",\"*\",\"*\",\"*\",\"blocca\"],[\"5\",\"in\",\"*\",\"192.168.1.*\",\"TCP\",\">=1024\",\"passa\"],[\"def.\",\"–\",\"–\",\"–\",\"–\",\"–\",\"blocca\"]],\"toni\":{\"passa\":\"verde\",\"blocca\":\"rosso\"},\"evidenzia\":[2]},{\"titolo\":\"pacchetto\",\"righe\":[\"out  192.168.1.50:51000 → 192.0.2.80:80  TCP\",\"→ PASSA\"]}],[{\"titolo\":\"directory delle connessioni\",\"intestazione\":[\"interno\",\"esterno\"],\"righe\":[[\"192.168.1.50:51000\",\"192.0.2.80:80\"]]},{\"titolo\":\"pacchetto\",\"righe\":[\"out  192.168.1.50:51000 → 192.0.2.80:80  TCP\",\"→ PASSA\"]}]]},{\"note\":[\"**P4**: Risposta verso la porta 51000: passa con la regola 5.\",\"**P4**: Corrisponde alla connessione registrata: passa.\"],\"colonne\":[[{\"titolo\":\"regole (tradizionale)\",\"intestazione\":[\"n\",\"dir\",\"sorgente\",\"destinazione\",\"prot.\",\"porta\",\"azione\"],\"righe\":[[\"1\",\"in\",\"*\",\"192.168.1.10\",\"TCP\",\"80\",\"passa\"],[\"2\",\"in\",\"*\",\"192.168.1.20\",\"TCP\",\"25\",\"passa\"],[\"3\",\"out\",\"192.168.1.*\",\"*\",\"TCP\",\"80\",\"passa\"],[\"4\",\"in\",\"203.0.113.66\",\"*\",\"*\",\"*\",\"blocca\"],[\"5\",\"in\",\"*\",\"192.168.1.*\",\"TCP\",\">=1024\",\"passa\"],[\"def.\",\"–\",\"–\",\"–\",\"–\",\"–\",\"blocca\"]],\"toni\":{\"passa\":\"verde\",\"blocca\":\"rosso\"},\"evidenzia\":[4]},{\"titolo\":\"pacchetto\",\"righe\":[\"in  192.0.2.80:80 → 192.168.1.50:51000  TCP\",\"→ PASSA\"]}],[{\"titolo\":\"directory delle connessioni\",\"intestazione\":[\"interno\",\"esterno\"],\"righe\":[[\"192.168.1.50:51000\",\"192.0.2.80:80\"]]},{\"titolo\":\"pacchetto\",\"righe\":[\"in  192.0.2.80:80 → 192.168.1.50:51000  TCP\",\"→ PASSA\"]}]],\"prevedi\":{\"domanda\":\"**P4**, la risposta a P3, arriva sulla porta 51000 del PC. Che cosa fanno i due filtri?\",\"opzioni\":[{\"testo\":\"Passa in tutti e due, ma per motivi diversi\",\"giusta\":true,\"perche\":\"A sinistra la regola 5 apre tutte le porte alte; a destra P4 corrisponde alla voce registrata con P3.\"},{\"testo\":\"Passa solo a sinistra: lo stateful non ha la regola 5\",\"giusta\":false,\"perche\":\"Lo stateful ha qualcosa che il tradizionale non ha. Che cosa ha registrato quando è uscito P3?\"},{\"testo\":\"Passa solo a destra: il tradizionale non sa che è una risposta\",\"giusta\":false,\"perche\":\"È vero che non lo sa. Ma guarda la regola 5: che cosa lascia entrare?\"}]}},{\"note\":[\"**P6**: L'estraneo scrive alla porta 52222: la regola 5 lo **lascia passare**.\",\"**P6**: Nessuna connessione corrispondente nella directory: **blocca**.\"],\"colonne\":[[{\"titolo\":\"regole (tradizionale)\",\"intestazione\":[\"n\",\"dir\",\"sorgente\",\"destinazione\",\"prot.\",\"porta\",\"azione\"],\"righe\":[[\"1\",\"in\",\"*\",\"192.168.1.10\",\"TCP\",\"80\",\"passa\"],[\"2\",\"in\",\"*\",\"192.168.1.20\",\"TCP\",\"25\",\"passa\"],[\"3\",\"out\",\"192.168.1.*\",\"*\",\"TCP\",\"80\",\"passa\"],[\"4\",\"in\",\"203.0.113.66\",\"*\",\"*\",\"*\",\"blocca\"],[\"5\",\"in\",\"*\",\"192.168.1.*\",\"TCP\",\">=1024\",\"passa\"],[\"def.\",\"–\",\"–\",\"–\",\"–\",\"–\",\"blocca\"]],\"toni\":{\"passa\":\"verde\",\"blocca\":\"rosso\"},\"evidenzia\":[4]},{\"titolo\":\"pacchetto\",\"righe\":[\"in  203.0.113.9:443 → 192.168.1.50:52222  TCP\",\"→ PASSA\"]}],[{\"titolo\":\"directory delle connessioni\",\"intestazione\":[\"interno\",\"esterno\"],\"righe\":[[\"192.168.1.50:51000\",\"192.0.2.80:80\"]]},{\"titolo\":\"pacchetto\",\"righe\":[\"in  203.0.113.9:443 → 192.168.1.50:52222  TCP\",\"→ BLOCCA\"]}]],\"prevedi\":{\"domanda\":\"**P6**: un estraneo, `203.0.113.9`, manda un pacchetto alla porta **52222** del PC interno. Che cosa fanno i due filtri?\",\"opzioni\":[{\"testo\":\"Il tradizionale lo fa passare, lo stateful lo blocca\",\"giusta\":true,\"perche\":\"La regola 5 apre tutte le porte alte a chiunque; nella directory invece non c'è nessuna connessione con quell'host e quella porta.\"},{\"testo\":\"Lo bloccano tutti e due: viene da un estraneo\",\"giusta\":false,\"perche\":\"Il tradizionale non sa chi è un estraneo: controlla solo le regole. Quale regola corrisponde a P6?\"},{\"testo\":\"Lo fanno passare tutti e due: la porta è alta\",\"giusta\":false,\"perche\":\"Allo stateful la porta alta non basta. Che cosa cerca nella directory?\"}]}}]}\n```"
+    },
+    {
+      "id": "sic.l26.s10",
+      "livello": "definizione",
+      "titolo": "Application-level gateway",
+      "testo": "**Definizione del docente.** Un **application-level gateway**, detto anche **application proxy**, fa da **ripetitore** del traffico a livello di applicazione.\n\n### Come funziona\n\n1. L'utente contatta il gateway con un'applicazione TCP/IP, per esempio **Telnet** (terminale remoto) o **FTP** (trasferimento di file).\n2. Il gateway chiede all'utente il **nome dell'host remoto** a cui vuole accedere.\n3. L'utente risponde e fornisce un **ID valido** e le informazioni di **autenticazione**.\n4. Il gateway contatta l'applicazione sull'host remoto e **ritrasmette** i segmenti TCP con i dati tra i due estremi.\n\nL'utente e l'host remoto **non sono mai collegati direttamente**: in mezzo c'è sempre il gateway.\n\n### Pro e contro\n\n- **Più sicuro** del packet filtering: invece di tutte le combinazioni possibili di indirizzi e porte, analizza **poche applicazioni permesse**.\n- È **facile** registrare i **log** e monitorare tutto il traffico applicativo.\n- Svantaggio: **overhead di elaborazione** per ogni connessione."
+    },
+    {
+      "id": "sic.l26.s11",
+      "livello": "definizione",
+      "titolo": "Circuit-level gateway",
+      "testo": "**Definizione del docente.** Il **circuit-level gateway** (o **circuit-level proxy**) può essere un sistema a sé o una funzione svolta da un application-level gateway per alcune applicazioni.\n\nAnche lui **non permette connessioni TCP da un capo all'altro** (*end to end*): ne stabilisce **due**, una tra sé e l'utente interno, una tra sé e l'host esterno. Poi **ritrasmette** i segmenti TCP da una connessione all'altra **senza esaminarne il contenuto**. La sua funzione di sicurezza è decidere **quali connessioni** sono permesse.\n\n### Le quattro tipologie affiancate\n\n| tipologia | connessioni TCP | che cosa guarda | che cosa decide |\n| --- | --- | --- | --- |\n| **packet filtering** | passano da un capo all'altro | gli **header** di ogni pacchetto, uno alla volta | inoltra o scarta ogni pacchetto |\n| **stateful inspection** | passano da un capo all'altro | gli header, **più** la directory delle connessioni | porte alte solo per le connessioni registrate |\n| **application-level gateway** | **due**: utente-gateway e gateway-host | i **dati** dell'applicazione | quali applicazioni e quali dati |\n| **circuit-level gateway** | **due**: interno-gateway e gateway-esterno | **non** guarda il contenuto dei segmenti | quali connessioni sono permesse |\n\nTra i due gateway la differenza sta nella colonna «che cosa guarda»: l'application-level gateway lavora **sopra** il trasporto e capisce l'applicazione; il circuit-level si ferma al **livello di trasporto**.\n\n### Prova tu: quale firewall sta lavorando?\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l26.x40\",\"titolo\":\"Quale tipologia di firewall sta lavorando?\",\"come_si_usa\":\"Leggi che cosa fa il firewall e tocca la tipologia. Due domande: ricorda le connessioni? Guarda i dati dell'applicazione?\",\"cosa_osservare\":\"1. **Packet filtering**: un pacchetto alla volta, solo gli header (indirizzi, porte, protocollo, interfaccia).\\n2. **Stateful inspection**: gli stessi campi, più la **memoria** delle connessioni aperte dall'interno.\\n3. I due **gateway** stanno in mezzo con due connessioni: l'application-level **guarda i dati**, il circuit-level **no**.\",\"categorie\":[\"packet filtering\",\"stateful inspection\",\"application-level gateway\",\"circuit-level gateway\"],\"elementi\":[{\"testo\":\"Scarta ogni pacchetto TCP diretto alla porta 23, guardando solo l'header.\",\"in\":\"packet filtering\",\"perche\":\"Decide sul singolo pacchetto con i campi dell'header (protocollo, porta): packet filtering.\"},{\"testo\":\"Scarta i pacchetti che arrivano dall'interfaccia verso Internet con un indirizzo sorgente della rete interna.\",\"in\":\"packet filtering\",\"perche\":\"Usa l'**interfaccia** e l'indirizzo sorgente: campi che il packet filter guarda, pacchetto per pacchetto.\"},{\"testo\":\"Lascia entrare il TCP verso tutte le porte da 1024 in su, perché le risposte dei server possano tornare.\",\"in\":\"packet filtering\",\"perche\":\"Parla di risposte, ma non ricorda nessuna connessione: apre **tutte** le porte alte a chiunque. È il limite del packet filter tradizionale.\",\"indizio\":\"Ricorda le connessioni aperte, o apre le porte alte a tutti?\"},{\"testo\":\"Fa entrare un pacchetto sulla porta 51000 di un PC interno solo perché quel PC ha aperto la connessione poco prima.\",\"in\":\"stateful inspection\",\"perche\":\"Serve **memoria** delle connessioni aperte dall'interno: la directory dello stateful inspection.\"},{\"testo\":\"Un host esterno scrive alla porta 50123 di un PC interno: il pacchetto è scartato perché il PC non ha aperto nessuna connessione con lui.\",\"in\":\"stateful inspection\",\"perche\":\"La porta è alta, ma nella directory non c'è una voce corrispondente: lo stateful la blocca.\"},{\"testo\":\"Rifiuta un comando FTP che cancella file, anche se la connessione verso quel server è permessa.\",\"in\":\"application-level gateway\",\"perche\":\"Per rifiutare un comando bisogna **capire l'applicazione** (FTP): lo fa il proxy applicativo.\"},{\"testo\":\"Apre due connessioni TCP, una con l'utente e una con il server remoto, e scarta le richieste HTTP malformate.\",\"in\":\"application-level gateway\",\"perche\":\"Anche l'application-level gateway sta in mezzo con due connessioni; qui però **esamina** le richieste HTTP: capisce l'applicazione.\",\"indizio\":\"Due connessioni le aprono tutti e due i gateway: questo guarda dentro i dati, o no?\"},{\"testo\":\"Permette le connessioni dalla rete interna verso l'esterno e copia i segmenti da una all'altra, senza sapere se dentro c'è posta o web.\",\"in\":\"circuit-level gateway\",\"perche\":\"Due connessioni e ritrasmissione **senza esaminare** il contenuto: circuit-level gateway.\"},{\"testo\":\"Decide quali host interni possono collegarsi a quali server esterni, poi ritrasmette tutto senza guardarlo.\",\"in\":\"circuit-level gateway\",\"perche\":\"La sua funzione di sicurezza è decidere **quali connessioni** permettere; il contenuto non lo guarda.\",\"indizio\":\"Per decidere chi si collega con chi, serve guardare i dati dell'applicazione?\"}]}\n```"
+    },
+    {
+      "id": "sic.l26.s12",
+      "livello": "definizione",
+      "titolo": "DMZ: firewall esterno e interno",
+      "testo": "L'amministratore deve decidere **dove** mettere i firewall e **quanti** ne servono. Una configurazione comune usa un **segmento di rete in più** tra un **firewall esterno** e un **firewall interno**: la **DMZ** (zona demilitarizzata).\n\n```text\n        Internet\n           │\n   [router di confine]\n           │\n   [firewall esterno]\n           │\n ──────────┴──── DMZ ────────────\n   web server   server email   DNS\n           │\n   [firewall interno]\n           │\n ──────────┴── rete interna ─────\n   PC, server, database\n```\n- Il **firewall esterno** sta ai margini della rete locale, subito **dentro** il router che la collega a Internet (la dispensa dice «prima del router», guardando dall'interno verso l'esterno).\n- Nella **DMZ** stanno i sistemi **accessibili dall'esterno** ma che vanno protetti: tipicamente **web server**, **server email**, **server DNS**.\n- Il firewall esterno dà ai sistemi della DMZ un controllo degli accessi **adatto** al loro bisogno di connessione esterna, e un livello **base** di protezione al resto della rete.\n\n### I tre scopi del firewall interno\n\n1. Aggiunge un filtraggio **più stringente** per proteggere la rete locale dagli attacchi esterni.\n2. Dà una **protezione a due vie** rispetto alla DMZ: protegge la rete locale dagli attacchi lanciati **dai sistemi della DMZ**, e i sistemi della DMZ dagli attacchi **dalla rete interna**.\n3. Si possono usare **più firewall interni** per proteggere parti diverse della rete interna **l'una dall'altra**.\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"sic.l26.x5\",\"titolo\":\"Il web server nella DMZ è compromesso: che cosa resta in mezzo?\",\"come_si_usa\":\"Scegli una risposta: ogni opzione, giusta o sbagliata, ti dice il perché.\",\"cosa_osservare\":\"1. La DMZ è un **segmento a parte**, tra firewall esterno e firewall interno.\\n2. Il firewall interno protegge in **due direzioni**: la rete interna dalla DMZ, e la DMZ dalla rete interna.\",\"domanda\":\"Il web server dell'azienda sta nella **DMZ**. Un attaccante lo compromette. Che cosa lo separa ancora dal database dei clienti, che sta nella rete interna?\",\"opzioni\":[{\"testo\":\"Niente: la DMZ è dentro la rete interna.\",\"giusta\":false,\"perche\":\"No: la DMZ è un **segmento a parte**, tra il firewall esterno e quello interno.\"},{\"testo\":\"Il firewall interno, che protegge la rete locale anche dagli attacchi lanciati dai sistemi della DMZ.\",\"giusta\":true,\"perche\":\"Sì: è il secondo dei tre scopi del firewall interno, la **protezione a due vie** rispetto alla DMZ.\"},{\"testo\":\"Il firewall esterno, che filtra il traffico tra la DMZ e la rete interna.\",\"giusta\":false,\"perche\":\"Il firewall esterno sta tra Internet e la DMZ: il traffico tra DMZ e rete interna non lo attraversa.\"},{\"testo\":\"Il router di confine con Internet.\",\"giusta\":false,\"perche\":\"Il router collega la rete a Internet: è fuori dal firewall esterno, lontano dalla rete interna.\"}]}\n```"
+    },
+    {
+      "id": "sic.l26.s13",
+      "livello": "definizione",
+      "titolo": "VPN",
+      "testo": "**Definizione del docente.** Una **VPN** (*Virtual Private Network*) è un insieme di computer **collegati attraverso una rete relativamente non sicura** (anche Internet, o un'altra rete pubblica) che usano **crittografia e protocolli speciali** per lavorare in sicurezza.\n\n### Perché serve\n\n- Una rete privata vera costa: cavi, installazione, manutenzione. Usare Internet fa **risparmiare** questi costi.\n- Ma la rete pubblica è bersaglio di **intercettazioni** ed è una strada comoda per gli **accessi non autorizzati**.\n- La VPN risolve il problema usando **crittografia e autenticazione** sui **livelli bassi** della connessione (la cifratura simmetrica l'hai vista in [[sic.l04]]).\n\nLe funzioni di crittografia sono eseguite **dal firewall** o **dai router**, con un meccanismo di protezione a **livello IP** chiamato **IPsec** ([[sic.l30]]).\n\n```text\n sede A                                 sede B\n rete ─[firewall A]══ tunnel cifrato ══[firewall B]─ rete\n                      attraverso\n                      Internet\n```"
+    },
+    {
+      "id": "sic.l26.s14",
+      "livello": "definizione",
+      "titolo": "Firewall distribuiti",
+      "testo": "**Definizione del docente.** Una **configurazione di firewall distribuita** è composta da **dispositivi firewall autonomi** e da **firewall a bordo dei sistemi** (*host-based*), che collaborano sotto la guida di un'**unità amministrativa centrale**.\n\n- Gli amministratori configurano i firewall a bordo dei **server** e dei sistemi **locali e remoti** degli utenti, con **uno strumento** che imposta le regole e monitora la sicurezza di tutta la rete.\n- I firewall **sui sistemi** proteggono dagli **attacchi interni** e danno una protezione **su misura** per macchine e applicazioni specifiche.\n- I firewall **autonomi** danno una protezione **globale**, sia come firewall interni sia come esterni.\n\n### DMZ interna ed esterna\n\nCon i firewall distribuiti ha senso avere **due DMZ**. I web server con **meno informazioni critiche** possono stare nella **DMZ esterna**, **fuori** dal firewall esterno: la protezione la danno i firewall **a bordo** di quei server.\n\n### Il monitoraggio\n\nUn aspetto importante è il **monitoraggio della sicurezza**: **aggregazione** dei log, **analisi** dei log, **statistiche** del firewall, **monitoraggio remoto** dettagliato dei singoli host."
+    },
+    {
+      "id": "sic.l26.s15",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **«Il firewall protegge da tutto.»** No: ha **quattro limiti** (bypass, minacce interne, wireless non sicuro, portatili infettati fuori).\n- **«Le regole si valutano tutte e vince la più severa.»** No: decide la **prima** che corrisponde; l'ordine conta (pacchetto P5).\n- **«Default forward è più comodo, quindi è meglio.»** È più comodo, ma ogni regola dimenticata diventa un buco. **Discard** è il default prudente.\n- **«Lo stateful guarda il contenuto delle applicazioni.»** No: guarda le **stesse informazioni** del packet filtering, più la **directory delle connessioni**. Il contenuto lo guarda l'**application-level gateway**.\n- **«Il circuit-level gateway esamina i segmenti.»** No: li ritrasmette **senza esaminarli**; decide solo **quali connessioni** permettere.\n- **«La DMZ è dentro la rete interna.»** No: è un segmento **tra** firewall esterno e firewall interno.\n- **«La VPN è una rete fisica privata.»** No: usa una rete **non sicura** (anche Internet) e la rende sicura con **crittografia e autenticazione**."
+    },
+    {
+      "id": "sic.l26.s16",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- **3 obiettivi**: tutto il traffico passa dal firewall; passa solo quello autorizzato dalla policy; il firewall è immune alla penetrazione. **4 caratteristiche** per filtrare (IP e protocollo, applicazione, utente, attività) e **4 limiti**.\n- **4 tipologie**: packet filtering (regole e default discard/forward), stateful inspection (directory delle connessioni), application-level gateway (proxy applicativo), circuit-level gateway (due connessioni TCP, nessun esame del contenuto).\n- **Porte**: sotto 1024 ben conosciute, da 1024 a 65.535 dinamiche.\n- **DMZ** tra firewall esterno e interno; il firewall interno ha **3 scopi**.\n- **VPN** con IPsec su firewall o router; **firewall distribuiti** con gestione centrale, DMZ interna ed esterna, monitoraggio."
+    }
+  ],
+  "tecniche": [],
+  "esercizi": [
+    {
+      "id": "sic.l26.e01",
+      "livello": "base",
+      "dopo_sezione": "sic.l26.s4",
+      "testo": "Per ogni situazione scegli il **limite** del firewall che spiega il problema.\n\n(a) Un impiegato copia di proposito il database dei clienti e lo manda a un complice esterno.\n(b) Un dipendente usa il portatile a casa, lo infetta e il giorno dopo lo collega in ufficio.\n(c) Un PC dell'ufficio ha un suo modem 4G e naviga senza passare dalla rete aziendale.",
+      "suggerimento": "Chiediti: il traffico passa dal firewall? Se sì, parte dall'esterno o dall'interno?",
+      "passi": [
+        "(a) L'attacco nasce da una persona autorizzata dentro la rete: minaccia interna.",
+        "(b) L'infezione è avvenuta fuori ed entra con il dispositivo: portatile.",
+        "(c) Il traffico usa un'altra strada verso Internet: bypass."
+      ],
+      "soluzione": "(a) minacce interne; (b) dispositivo portatile infettato fuori; (c) attacco che aggira il firewall (bypass).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "bypass",
+              "minacce interne",
+              "wireless non sicuro",
+              "portatile"
+            ],
+            "accettate": [
+              "minacce interne"
+            ]
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "bypass",
+              "minacce interne",
+              "wireless non sicuro",
+              "portatile"
+            ],
+            "accettate": [
+              "portatile"
+            ]
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "bypass",
+              "minacce interne",
+              "wireless non sicuro",
+              "portatile"
+            ],
+            "accettate": [
+              "bypass"
+            ],
+            "errori": {
+              "wireless non sicuro": "Il 4G non è la LAN wireless dell'ufficio: è una connessione diretta a un provider, che aggira il firewall."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l26.e02",
+      "livello": "base",
+      "dopo_sezione": "sic.l26.s7",
+      "testo": "Usa le regole della sezione «Packet filtering: campi e regole» (default **discard**). Che cosa succede a questi pacchetti?\n\n```text\n Q1  in   198.51.100.9:50000 → 192.168.1.20:25   TCP\n Q2  in   198.51.100.9:50001 → 192.168.1.10:443  TCP\n Q3  out  192.168.1.77:52000 → 192.0.2.80:80     TCP\n```",
+      "suggerimento": "Per ogni pacchetto scorri le regole dall'alto: direzione, sorgente, destinazione, protocollo, porta.",
+      "passi": [
+        "Q1: entra, verso 192.168.1.20 porta 25: corrisponde alla regola 2, passa.",
+        "Q2: entra verso il web server, ma porta 443: le regole 1-4 non corrispondono, vale il default discard.",
+        "Q3: esce verso la porta 80: regola 3, passa."
+      ],
+      "soluzione": "Q1 passa (regola 2); Q2 **blocca** (default); Q3 passa (regola 3).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Q1",
+            "tipo": "scelta",
+            "opzioni": [
+              "passa",
+              "blocca"
+            ],
+            "accettate": [
+              "passa"
+            ]
+          },
+          {
+            "etichetta": "Q2",
+            "tipo": "scelta",
+            "opzioni": [
+              "passa",
+              "blocca"
+            ],
+            "accettate": [
+              "blocca"
+            ],
+            "errori": {
+              "passa": "La regola 1 apre solo la porta 80 del web server: 443 non è prevista, e il default è discard."
+            }
+          },
+          {
+            "etichetta": "Q3",
+            "tipo": "scelta",
+            "opzioni": [
+              "passa",
+              "blocca"
+            ],
+            "accettate": [
+              "passa"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l26.e03",
+      "livello": "base",
+      "dopo_sezione": "sic.l26.s7",
+      "testo": "Stesse regole, ma ora il default è **forward**. (a) Che cosa succede a Q2 (verso `192.168.1.10:443`)? (b) Quale dei due default è più prudente?",
+      "suggerimento": "Con forward, ciò che non è espressamente proibito è...",
+      "passi": [
+        "(a) Nessuna regola corrisponde a Q2: con forward il pacchetto passa.",
+        "(b) Con discard una regola dimenticata blocca un servizio; con forward lascia un buco. Il più prudente è discard."
+      ],
+      "soluzione": "(a) **passa**; (b) **discard**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Q2",
+            "tipo": "scelta",
+            "opzioni": [
+              "passa",
+              "blocca"
+            ],
+            "accettate": [
+              "passa"
+            ],
+            "errori": {
+              "blocca": "Con forward vale «ciò che non è espressamente proibito è permesso»: nessuna regola blocca Q2."
+            }
+          },
+          {
+            "etichetta": "(b) Default più prudente",
+            "tipo": "scelta",
+            "opzioni": [
+              "discard",
+              "forward"
+            ],
+            "accettate": [
+              "discard"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l26.e04",
+      "livello": "medio",
+      "dopo_sezione": "sic.l26.s8",
+      "testo": "Le porte TCP vanno da 0 a 65.535. Quante sono le porte **ben conosciute** (sotto 1024)? Quante quelle **dinamiche** (da 1024 a 65.535)?",
+      "suggerimento": "Conta anche lo 0 e gli estremi: da a a b ci sono b - a + 1 numeri.",
+      "passi": [
+        "Da 0 a 1023: $1023 - 0 + 1 = 1024$ porte.",
+        "Da 1024 a 65.535: $65.535 - 1024 + 1 = 64.512$ porte.",
+        "Controllo: $1024 + 64.512 = 65.536 = 2^{16}$, perché la porta è un numero di 16 bit."
+      ],
+      "soluzione": "**1024** porte ben conosciute e **64.512** dinamiche.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Ben conosciute",
+            "tipo": "numero",
+            "accettate": [
+              1024
+            ],
+            "errori": {
+              "1023": "Hai dimenticato la porta 0: da 0 a 1023 sono 1024 numeri."
+            }
+          },
+          {
+            "etichetta": "Dinamiche",
+            "tipo": "numero",
+            "accettate": [
+              64512
+            ],
+            "errori": {
+              "64511": "Da 1024 a 65.535 compresi: 65.535 - 1024 + 1.",
+              "64513": "Ricontrolla: 65.535 - 1024 + 1 = 64.512."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l26.e05",
+      "livello": "medio",
+      "dopo_sezione": "sic.l26.s9",
+      "testo": "Un firewall **stateful** ha nella directory una sola connessione: `192.168.1.50:51000 ↔ 192.0.2.80:80`. Che cosa succede a questi pacchetti in entrata?\n\n```text\n R1  192.0.2.80:80   → 192.168.1.50:51000\n R2  192.0.2.80:80   → 192.168.1.50:51001\n R3  198.51.100.66:80 → 192.168.1.50:51000\n```",
+      "suggerimento": "Un pacchetto verso una porta alta passa solo se i suoi quattro valori (due IP, due porte) corrispondono a una voce.",
+      "passi": [
+        "R1: è esattamente la risposta della connessione registrata: passa.",
+        "R2: porta 51001, che nella directory non c'è: blocca.",
+        "R3: porta giusta, ma la sorgente è un altro host: blocca."
+      ],
+      "soluzione": "R1 passa; R2 blocca; R3 blocca. Un filtro tradizionale con «porte alte aperte» li avrebbe fatti passare tutti e tre.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "R1",
+            "tipo": "scelta",
+            "opzioni": [
+              "passa",
+              "blocca"
+            ],
+            "accettate": [
+              "passa"
+            ]
+          },
+          {
+            "etichetta": "R2",
+            "tipo": "scelta",
+            "opzioni": [
+              "passa",
+              "blocca"
+            ],
+            "accettate": [
+              "blocca"
+            ],
+            "errori": {
+              "passa": "La directory ricorda la porta 51000: una porta diversa non corrisponde."
+            }
+          },
+          {
+            "etichetta": "R3",
+            "tipo": "scelta",
+            "opzioni": [
+              "passa",
+              "blocca"
+            ],
+            "accettate": [
+              "blocca"
+            ],
+            "errori": {
+              "passa": "La porta di destinazione è giusta, ma la sorgente 198.51.100.66 non è il server della connessione registrata."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l26.e06",
+      "livello": "medio",
+      "dopo_sezione": "sic.l26.s11",
+      "testo": "Quale tipologia di firewall descrive ogni frase?\n\n(a) Ricorda le connessioni aperte dall'interno e apre le porte alte solo per le loro risposte.\n(b) L'utente gli dice a quale host remoto collegarsi, si autentica, e lui ritrasmette i dati dell'applicazione.\n(c) Apre due connessioni TCP e copia i segmenti dall'una all'altra senza guardarli.\n(d) Decide su ogni pacchetto da solo, guardando indirizzi, porte, protocollo e interfaccia.",
+      "suggerimento": "Chi ha memoria? Chi capisce l'applicazione? Chi non guarda il contenuto?",
+      "passi": [
+        "(a) Memoria delle connessioni: stateful inspection.",
+        "(b) Ripetitore applicativo con autenticazione: application-level gateway.",
+        "(c) Due connessioni senza esame del contenuto: circuit-level gateway.",
+        "(d) Pacchetto per pacchetto: packet filtering."
+      ],
+      "soluzione": "(a) stateful inspection; (b) application-level gateway; (c) circuit-level gateway; (d) packet filtering.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "packet filtering",
+              "stateful inspection",
+              "application-level gateway",
+              "circuit-level gateway"
+            ],
+            "accettate": [
+              "stateful inspection"
+            ]
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "packet filtering",
+              "stateful inspection",
+              "application-level gateway",
+              "circuit-level gateway"
+            ],
+            "accettate": [
+              "application-level gateway"
+            ],
+            "errori": {
+              "circuit-level gateway": "Il circuit-level non guarda i dati dell'applicazione e non chiede il nome dell'host: qui il gateway lavora a livello applicazione."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "packet filtering",
+              "stateful inspection",
+              "application-level gateway",
+              "circuit-level gateway"
+            ],
+            "accettate": [
+              "circuit-level gateway"
+            ]
+          },
+          {
+            "etichetta": "(d)",
+            "tipo": "scelta",
+            "opzioni": [
+              "packet filtering",
+              "stateful inspection",
+              "application-level gateway",
+              "circuit-level gateway"
+            ],
+            "accettate": [
+              "packet filtering"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l26.e07",
+      "livello": "difficile",
+      "dopo_sezione": "sic.l26.s7",
+      "testo": "Il pacchetto P5 (`203.0.113.66:4444 → 192.168.1.20:25`, TCP, in entrata) attraversa le regole della sezione «Packet filtering». (a) Quale regola decide (numero)? (b) Il pacchetto passa o è bloccato? (c) In quale posizione va spostata la regola 4 perché tutto il traffico di quell'host venga bloccato?",
+      "suggerimento": "Scorri le regole dall'alto e fermati alla prima che corrisponde.",
+      "passi": [
+        "La regola 1 non corrisponde (destinazione e porta diverse).",
+        "La regola 2 sì: entrata, qualsiasi sorgente, 192.168.1.20, TCP, porta 25. Decide lei: passa.",
+        "La regola 4 non viene mai guardata. Per bloccare l'host in ogni caso deve stare prima di tutte quelle che lo farebbero passare: in posizione 1."
+      ],
+      "soluzione": "(a) regola **2**; (b) **passa**; (c) posizione **1**. Le regole specifiche (questo host) vanno prima di quelle generali (chiunque).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Regola che decide",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "4": "La regola 4 corrisponderebbe, ma prima si incontra la 2: vale la prima che corrisponde."
+            }
+          },
+          {
+            "etichetta": "(b) Esito",
+            "tipo": "scelta",
+            "opzioni": [
+              "passa",
+              "blocca"
+            ],
+            "accettate": [
+              "passa"
+            ],
+            "errori": {
+              "blocca": "La regola 4 non viene mai raggiunta: decide la 2, che fa passare."
+            }
+          },
+          {
+            "etichetta": "(c) Nuova posizione della regola 4",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l26.e08",
+      "livello": "difficile",
+      "dopo_sezione": "sic.l26.s14",
+      "testo": "Un'azienda ha firewall esterno, DMZ e firewall interno. Dove metti ogni sistema?\n\n(a) Il web server pubblico del sito.\n(b) Il database con i dati dei clienti, usato solo dagli impiegati.\n(c) Il server DNS che risponde alle richieste da Internet.\n(d) Con firewall distribuiti: un web server di sole pagine informative, senza dati critici, con un firewall a bordo.",
+      "suggerimento": "Chi deve essere raggiungibile da Internet? Quanto è critico?",
+      "passi": [
+        "(a) Deve essere raggiungibile dall'esterno ma protetto: DMZ.",
+        "(b) Non deve essere raggiungibile da Internet: rete interna, dietro il firewall interno.",
+        "(c) Come il web server: DMZ.",
+        "(d) Con i firewall distribuiti, i server con meno informazioni critiche possono stare nella DMZ esterna, protetti dal firewall a bordo."
+      ],
+      "soluzione": "(a) DMZ; (b) rete interna; (c) DMZ; (d) DMZ esterna.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "DMZ",
+              "rete interna",
+              "DMZ esterna"
+            ],
+            "accettate": [
+              "DMZ"
+            ]
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "DMZ",
+              "rete interna",
+              "DMZ esterna"
+            ],
+            "accettate": [
+              "rete interna"
+            ],
+            "errori": {
+              "DMZ": "Nella DMZ vanno i sistemi che devono essere raggiungibili dall'esterno. Il database serve solo agli impiegati: va dietro il firewall interno."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "DMZ",
+              "rete interna",
+              "DMZ esterna"
+            ],
+            "accettate": [
+              "DMZ"
+            ]
+          },
+          {
+            "etichetta": "(d)",
+            "tipo": "scelta",
+            "opzioni": [
+              "DMZ",
+              "rete interna",
+              "DMZ esterna"
+            ],
+            "accettate": [
+              "DMZ esterna"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega perché un packet filter tradizionale deve aprire tutte le porte alte e come lo stateful inspection risolve il problema.",
+      "Spiega la differenza tra application-level gateway e circuit-level gateway: quante connessioni, che cosa guardano, che cosa decidono.",
+      "Spiega a che cosa serve la DMZ e i tre scopi del firewall interno."
+    ],
+    "quiz": [
+      {
+        "id": "sic.l26.q1",
+        "domanda": "Quale NON è uno dei tre obiettivi del firewall secondo la dispensa?",
+        "opzioni": [
+          "Tutto il traffico tra interno ed esterno passa dal firewall",
+          "Passa solo il traffico autorizzato dalla policy locale",
+          "Il firewall cifra tutto il traffico in uscita",
+          "Il firewall è immune alla penetrazione"
+        ],
+        "corretta": 2,
+        "spiegazione": "La cifratura la fanno le VPN con IPsec, non è un obiettivo del firewall. Gli altri tre sono i *design goals* della dispensa."
+      },
+      {
+        "id": "sic.l26.q2",
+        "domanda": "Un packet filtering firewall NON usa quale di queste informazioni?",
+        "opzioni": [
+          "Il contenuto dei comandi HTTP",
+          "Numero di porta di destinazione",
+          "Indirizzo IP sorgente",
+          "Interfaccia di provenienza"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il packet filter guarda gli **header** (indirizzi, porte, protocollo, interfaccia). Il contenuto applicativo lo esamina l'application-level gateway."
+      },
+      {
+        "id": "sic.l26.q3",
+        "domanda": "Che cosa significa la policy di default «discard»?",
+        "opzioni": [
+          "Si scartano solo i pacchetti in entrata",
+          "Ciò che non è espressamente proibito è permesso",
+          "Si scartano i pacchetti più vecchi",
+          "Ciò che non è espressamente permesso è proibito"
+        ],
+        "corretta": 3,
+        "spiegazione": "**Discard** = proibito se non permesso. «Ciò che non è espressamente proibito è permesso» è invece **forward**."
+      },
+      {
+        "id": "sic.l26.q4",
+        "domanda": "Perché un packet filter tradizionale è vulnerabile con le connessioni TCP client/server?",
+        "opzioni": [
+          "Perché non legge gli indirizzi IP",
+          "Perché deve lasciar entrare il TCP verso tutte le porte dinamiche (da 1024 in su)",
+          "Perché blocca la porta 80",
+          "Perché apre una seconda connessione TCP"
+        ],
+        "corretta": 1,
+        "spiegazione": "Le risposte arrivano su porte alte generate dinamicamente: senza memoria delle connessioni, il filtro deve aprirle tutte."
+      },
+      {
+        "id": "sic.l26.q5",
+        "domanda": "Che cosa aggiunge lo stateful inspection firewall rispetto al packet filtering?",
+        "opzioni": [
+          "L'analisi dei comandi FTP",
+          "Due connessioni TCP separate",
+          "La cifratura IPsec",
+          "Una directory delle connessioni TCP in uscita"
+        ],
+        "corretta": 3,
+        "spiegazione": "Memorizza le connessioni e fa entrare sulle porte alte solo ciò che corrisponde. Le due connessioni sono dei gateway; i comandi FTP li guarda l'application-level gateway."
+      },
+      {
+        "id": "sic.l26.q6",
+        "domanda": "Quale svantaggio ha l'application-level gateway secondo la dispensa?",
+        "opzioni": [
+          "Non permette di registrare log",
+          "Ha un overhead di elaborazione per ogni connessione",
+          "È meno sicuro del packet filtering",
+          "Non richiede autenticazione"
+        ],
+        "corretta": 1,
+        "spiegazione": "È più sicuro e i log sono facili; il prezzo è l'**overhead** per connessione."
+      },
+      {
+        "id": "sic.l26.q7",
+        "domanda": "Che cosa fa un circuit-level gateway con i segmenti TCP?",
+        "opzioni": [
+          "Li ritrasmette da una connessione all'altra senza esaminarne il contenuto",
+          "Ne analizza il payload applicativo",
+          "Li cifra con IPsec",
+          "Li scarta tutti se il default è discard"
+        ],
+        "corretta": 0,
+        "spiegazione": "Stabilisce due connessioni e copia i segmenti **senza guardarli**: la sicurezza sta nel decidere quali connessioni permettere."
+      },
+      {
+        "id": "sic.l26.q8",
+        "domanda": "Quali sistemi si mettono tipicamente nella DMZ?",
+        "opzioni": [
+          "Le workstation degli impiegati",
+          "Il database interno dei clienti",
+          "I sistemi accessibili dall'esterno, come web server, server email e DNS",
+          "Il router di confine"
+        ],
+        "corretta": 2,
+        "spiegazione": "La DMZ ospita ciò che deve essere raggiungibile da Internet ma protetto. I dati interni stanno dietro il firewall interno."
+      },
+      {
+        "id": "sic.l26.q9",
+        "domanda": "Quale di questi è uno scopo del firewall interno?",
+        "opzioni": [
+          "Collegare la rete a Internet",
+          "Proteggere la rete locale anche dagli attacchi lanciati dai sistemi della DMZ",
+          "Ospitare il web server",
+          "Sostituire il firewall esterno"
+        ],
+        "corretta": 1,
+        "spiegazione": "È la **protezione a due vie** rispetto alla DMZ. Gli altri due scopi: filtraggio più stringente e più firewall interni per separare parti della rete."
+      },
+      {
+        "id": "sic.l26.q10",
+        "domanda": "Secondo la dispensa, dove sono eseguite le funzioni di crittografia di una VPN?",
+        "opzioni": [
+          "Solo nei browser degli utenti",
+          "Nella DMZ esterna",
+          "Nel server DNS",
+          "Sul firewall o sui router, con IPsec"
+        ],
+        "corretta": 3,
+        "spiegazione": "La dispensa: crittografia eseguita direttamente **dal firewall o dai router**, con **IPsec** a livello IP."
+      }
+    ]
+  }
+}

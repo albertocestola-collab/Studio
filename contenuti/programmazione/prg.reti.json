@@ -1,0 +1,1066 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.reti",
+  "titolo": "Introduzione alle reti di calcolatori",
+  "fonte": "Dispensa M1 L10 (prof. R. Pietrini), «Introduzione alle reti di calcolatori», paragrafi 1, 1.1, 1.2, 2, 2.1-2.7, 3, 3.1-3.3",
+  "incerto": [
+    "Classe C: la dispensa scrive «fino a 256 host». Gli indirizzi sono 256, ma quelli assegnabili ai dispositivi sono 254, perché la parte host tutta a 0 e tutta a 1 è riservata. Idem per A e B (2 in meno). Al test «256» è il numero del docente.",
+    "Nomi dei livelli TCP/IP: il testo dice Applicazione, Trasporto, Internet, Accesso alla rete (o Interfaccia di rete); la Figura 8 dice Applicazione, Trasporto, Rete, Fisico. Sono gli stessi livelli. Nelle figure 7 e 8 c'è anche il refuso «Traporto».",
+    "La dispensa scrive «doppini di classe 8 ... superiori a 40 Gbps»: nello standard si dice «categoria 8» (Cat 8), che arriva a 40 Gbps.",
+    "Nella topologia a stella la dispensa mette al centro «server o hub»; oggi il centro è quasi sempre uno switch (la dispensa stessa dice che gli switch hanno sostituito gli hub).",
+    "Unità: il docente (lezione 2) usa KB = 1024 byte; le velocità di rete si danno con prefissi decimali (1 Mbps = 1.000.000 bit/s). Gli intervalli del primo numero (A 0-127, B 128-191, C 192-223) non sono scritti nella dispensa: si ricavano dai bit iniziali."
+  ],
+  "prossimo_passo": "Leggi le sezioni fino a «Classificare per estensione», poi prova e01. Quando arrivi a «Indirizzi IP e classi», usa la tecnica t1 e prova e04.",
+  "sezioni": [
+    {
+      "id": "prg.reti.v2.s1",
+      "livello": "intuizione",
+      "titolo": "Che cos'è una rete e a cosa serve",
+      "testo": "Una **rete di calcolatori** è un insieme di **dispositivi autonomi** collegati da un'**infrastruttura di comunicazione**. Autonomi vuol dire che ognuno funziona anche da solo.\n\nQuattro vantaggi:\n\n1. **condividere risorse**, ovunque si trovino: **software** (programmi, dati) e **hardware** (stampanti, memorie di massa, calcolatori per eseguire programmi a distanza). Si risparmia: una stampante per tutti;\n2. **affidabilità**: le risorse sono **ridondanti** (ripetute). Se un computer si guasta, i file duplicati su altri restano accessibili. È essenziale nelle centrali nucleari o nel controllo del traffico aereo;\n3. **comunicare**: in modo **asincrono** (posta elettronica, forum: l'altro risponde quando vuole) o **sincrono** (chat, desktop virtuali: nello stesso momento);\n4. **pubblicare informazioni**: documenti o applicazioni usabili a distanza, come le **basi di dati distribuite**."
+    },
+    {
+      "id": "prg.reti.v2.s2",
+      "livello": "ragionamento",
+      "titolo": "Dal mainframe alle reti di reti",
+      "testo": "Un tempo l'azienda aveva un **mainframe** (grande calcolatore centrale) con tanti terminali. Con i personal computer si è passati a una struttura **distribuita**, con risorse e controllo sui posti di lavoro: il **downsizing**.\n\nPrima le reti locali delle sedi, poi i collegamenti tra sedi: sono nate le **reti di reti** (*internetworking*), dove servono regole comuni: i **protocolli**.\n\nDagli **anni Settanta** informatica e telecomunicazioni si fondono: le centrali telefoniche si collegano con reti di calcolatori, e Internet viaggia spesso sulla rete telefonica.\n\nIl docente divide i servizi per **velocità richiesta**: più scendi nella tabella, più bit al secondo servono.\n\n| velocità richiesta | servizi (esempi della dispensa) |\n| --- | --- |\n| **molto bassa** | telemetria, telecontrollo, allarmi a distanza |\n| **bassa** | telefonia, fax, POS, prenotazioni aeree |\n| **media** | audio ad alta fedeltà, video a bassa velocità, fax ad alta risoluzione |\n| **alta** | collegare reti di calcolatori, trasferire file |\n| **molto elevata** | video on demand, TV ad alta definizione, videoconferenze |"
+    },
+    {
+      "id": "prg.reti.v2.s3",
+      "livello": "definizione",
+      "titolo": "Classificare per tipo di connessione",
+      "testo": "Il docente usa due criteri: **tipologia di connessione** ed **estensione**. Partiamo dal primo.\n\n**Reti broadcast** (o **multipunto**): un unico canale **condiviso** da tutti. Ogni calcolatore ha un **indirizzo univoco**. Il messaggio porta l'indirizzo del destinatario e arriva a **tutti**, ma lo elabora **solo** quello giusto.\n\n**Reti punto-a-punto**: collegamenti tra **coppie** di dispositivi. Il caso più semplice è un canale **diretto** e dedicato. Ma con dispositivi lontani o con troppe coppie diventa poco pratico: allora un canale viene **condiviso a turno**, secondo regole di accesso. Questa connessione si chiama **commutata**, dai **commutatori** usati in passato.\n\nLe due idee a confronto, con quattro computer:\n\n```text\n BROADCAST: un solo canale, condiviso da tutti\n   A        B        C        D\n   │        │        │        │\n ──┴────────┴────────┴────────┴── canale\n A manda un messaggio con scritto «per C»: arriva a B, C e D.\n B e D vedono che non è per loro e lo ignorano; solo C lo elabora.\n\n PUNTO-A-PUNTO: collegamenti tra coppie di dispositivi\n   A ──────── B\n   │          │\n   C ──────── D\n Qui un messaggio da A a B passa solo sul filo tra A e B.\n```"
+    },
+    {
+      "id": "prg.reti.v2.s4",
+      "livello": "definizione",
+      "titolo": "Classificare per estensione",
+      "testo": "Per **estensione** (quanto spazio coprono) le reti sono:\n\n- **LAN** (*Local Area Network*, rete locale): stesso **edificio** o edifici vicini;\n- **MAN** (*Metropolitan Area Network*): un'intera **area urbana**;\n- **WAN** (*Wide Area Network*, rete geografica): **vaste aree geografiche**;\n- **reti di reti**: uniscono reti diverse tramite **dispositivi di interfaccia**, fino al livello globale, come **Internet**. Chiunque può comunicare con qualsiasi nodo, purché ne conosca l'**indirizzo**.\n\nLa Figura 1 della dispensa mostra reti diverse collegate tra loro. In piccolo:\n\n```text\n LAN (un edificio)          WAN (nodi lontani tra loro)\n PC ─┐\n PC ─┼─ LAN ─────────────── (n) ────── (n)\n PC ─┘                       │          │\n                            (n) ────── (n) ────── un'altra LAN\n (n) = nodo della WAN: riceve i dati e li passa verso la destinazione\n```\n\nUn messaggio verso l'altra LAN esce dalla sua LAN, va di nodo in nodo nella WAN ed entra nell'altra LAN."
+    },
+    {
+      "id": "prg.reti.v2.s5",
+      "livello": "definizione",
+      "titolo": "LAN e WAN da vicino",
+      "testo": "**LAN**. È di **proprietà** dell'organizzazione che la usa, che ne cura anche la manutenzione. È di solito **più veloce** di una WAN. Tradizionalmente è **broadcast**, senza nodi intermedi di commutazione: una stazione trasmette, le altre ricevono. Cinque caratteristiche: ampia larghezza di banda; modularità e facilità di connessione; elevata affidabilità; espandibilità e flessibilità; economicità.\n\nLe LAN differiscono per mezzo, topologia, metodo di accesso, architettura e protocolli.\n\n**WAN**. Collega computer lontani, separati da **suolo pubblico**: per questo i servizi sono forniti da aziende con **concessioni per la telefonia**, che usano le stesse infrastrutture. Esempio: la rete privata che unisce le sedi di un'azienda (banda esclusiva, riservatezza, costi alti). Una WAN ha **tre livelli**:\n\n1. **rete di trasmissione**: canali e nodi di instradamento (**router**, o un tempo gli **IMP**, *Interface Message Processor*);\n2. **rete di calcolatori**: gli **host**, cioè i computer collegati;\n3. **rete degli utenti**: le persone che usano le applicazioni.\n\nI dati passano da nodo a nodo, spesso su **dorsali** ad alta velocità."
+    },
+    {
+      "id": "prg.reti.v2.s6",
+      "livello": "definizione",
+      "titolo": "I mezzi di trasmissione",
+      "testo": "Il **mezzo** è ciò che fisicamente porta il segnale dal trasmettitore al ricevitore.\n\n- **Guidati**: una linea fisica. Segnali **elettrici** nel rame (variazioni di corrente o tensione) o **ottici** (luce di un laser in una fibra di silice). Esempi: doppino, cavo coassiale, fibra ottica.\n- **Non guidati**: onde elettromagnetiche nello **spazio**.\n\nLe prestazioni dipendono da:\n\n1. **capacità del canale**, detta **larghezza di banda**: quanti **bit** passano nell'unità di tempo;\n2. **attenuazione**: il segnale si indebolisce con la distanza. Il doppino attenua più del coassiale, che attenua più della fibra. Rimedio: i **ripetitori**, che amplificano e ritrasmettono;\n3. **interferenze**: disturbi tra segnali; nei cavi si riducono con la **schermatura**;\n4. **numero di ricevitori**: collegamento **punto-a-punto** o **multipunto**. Ogni connessione in più aggiunge attenuazione.\n\n**Bit o byte?** Le velocità sono in **bit al secondo** (bps): 100 Mbps = 100 milioni di bit/s. Un byte sono 8 bit (visto in *Rappresentazione binaria*), quindi 100 Mbps sono 12,5 milioni di byte al secondo."
+    },
+    {
+      "id": "prg.reti.v2.s7",
+      "livello": "definizione",
+      "titolo": "Doppino, coassiale e fibra",
+      "testo": "La Tabella 1.1 della dispensa:\n\n| cavo | lunghezza max | velocità | banda (frequenze) |\n| --- | --- | --- | --- |\n| **doppino** | 100 m | fino a centinaia di Mbps | fino a 1 GHz |\n| **coassiale** | 200-500 m | fino a decine di Gbps | fino a pochi GHz |\n| **fibra ottica** | 2-10 km | fino a centinaia di Gbps | centinaia di GHz |\n\nLeggi la tabella dall'alto in basso: ogni cavo va **più lontano** ed è **più veloce**.\n\nQui «banda» è in **GHz**: è una banda di **frequenze**, non i bit al secondo. Stessa parola, due significati.\n\n- **Doppino**: il più **economico** e diffuso (viene dalla telefonia). Coppie di fili di rame **intrecciati** per ridurre le interferenze. Ci sono «classi» da 1 a 8. Sigla **UTP** (*Unshielded Twisted Pair*): **non schermato**.\n- **Coassiale**: conduttore centrale avvolto da una **calza metallica** (schermo). Costa di più, arriva più lontano. Usato anche per la TV.\n- **Fibra ottica**: nucleo trasparente, rivestimento con indice di rifrazione **minore**, guaina opaca. La luce resta dentro per **riflessione totale interna**. Banda altissima, bassa attenuazione, **immune alle interferenze**.\n\nNota: la dispensa dice «classe 8, oltre 40 Gbps»; lo standard dice **categoria 8** (Cat 8), fino a 40 Gbps."
+    },
+    {
+      "id": "prg.reti.v2.s8",
+      "livello": "definizione",
+      "titolo": "Senza fili: radio, satelliti, cellulari",
+      "testo": "Nei mezzi **non guidati** le **antenne** irradiano onde elettromagnetiche:\n\n- **direzionali**: antenne allineate tra loro;\n- **non direzionali**: onde ricevute da più antenne.\n\nSecondo la frequenza si parla di **radiofrequenza**, **microonde** o **infrarossi**.\n\nLe **microonde** possono essere:\n\n- **terrestri**, con ripetitori per superare gli ostacoli;\n- **satellitari**, con satelliti **geostazionari** (fermi rispetto alla Terra, molto in alto) o in **orbita bassa** (**LEO**). I LEO, sempre più usati, danno **meno ritardo e meno attenuazione**. Servono per TV, telecomunicazioni, Internet veloce, reti aziendali.\n\n**Telefonia mobile**: dopo GSM, GPRS e UMTS, oggi **LTE (4G)** e **5G**. L'area è divisa in **celle**, così i canali radio si possono **riusare** in celle diverse. Il 5G offre latenze molto basse, alta velocità e moltissimi dispositivi: utile per **IoT** (*Internet of Things*), realtà aumentata, veicoli connessi."
+    },
+    {
+      "id": "prg.reti.v2.s9",
+      "livello": "definizione",
+      "titolo": "Tecniche di trasmissione",
+      "testo": "I dati viaggiano di solito **un bit alla volta** (trasmissione **seriale**), e trasmettitore e ricevitore devono essere **sincronizzati**: il ricevitore deve sapere quando inizia e finisce ogni bit. Due tecniche:\n\n- **sincrona**: **orologi sincronizzati**; il ricevitore conosce frequenza e durata di ogni bit; il sincronismo può viaggiare nei dati, con codifiche speciali;\n- **asincrona**: niente sincronia continua. Si manda **un carattere alla volta**, con un **bit di start** e un **bit di stop** che ne segnano inizio e fine.\n\nUn carattere in asincrona, per esempio la lettera «A» (codice 65 = `01000001`, visto in *Rappresentazione binaria*):\n\n| | start | dati | stop |\n| --- | --- | --- | --- |\n| **che cosa porta** | «adesso arriva un carattere» | `01000001`, la «A» | «il carattere è finito» |\n| **bit** | 1 | 8 | 1 |\n\n10 bit spediti, 8 utili: 8 su 10 = **80%**.\n\nLo start dice al ricevitore «adesso arriva un carattere», lo stop «il carattere è finito». Il prezzo: 2 bit su 10 non sono dati.\n\nIl verso della comunicazione:\n\n- **half duplex**: si trasmette nei due versi, ma **una sorgente alla volta** (come un walkie-talkie);\n- **full duplex**: nei due versi **contemporaneamente** (come una telefonata)."
+    },
+    {
+      "id": "prg.reti.v2.s10",
+      "livello": "ragionamento",
+      "titolo": "Il multiplexing",
+      "testo": "I mezzi costano e spesso sono sottoutilizzati. Il **multiplexing** (o **multiplazione**) li fa **condividere** a più sorgenti, combinando i segnali.\n\n```text\n S1 ─┐                                          ┌─► D1\n S2 ─┼─► combina ═══ un solo canale ═══ separa ─┼─► D2\n S3 ─┘                                          └─► D3\n S = sorgente, D = destinazione\n```\n\n- **TDM** (divisione di **tempo**): il tempo è diviso in intervalli fissi, uno per sorgente, a turno;\n- **FDM** (divisione di **frequenza**): ogni flusso ha una sua **banda di frequenze**, tutti insieme.\n\nLimite comune: la parte di una sorgente che **tace** va **sprecata**.\n\n**STDM** (condivisione **statistica** nel tempo): gli intervalli non sono fissi, si danno a chi ha **davvero** dati da mandare. Più efficiente, ma bisogna **limitare la durata** di ogni trasmissione, così nessuno monopolizza il canale.\n\nLe tre tecniche quando **S2 tace** (esempio inventato). Ogni cifra è un pezzo di dati di quella sorgente; `-` è uno spazio di S2 che resta vuoto.\n\n| intervallo | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| **TDM** | 1 | – | 3 | 1 | – | 3 | 1 | – | 3 |\n| **STDM** | 1 | 3 | 1 | 3 | 1 | 3 | 1 | 3 | 1 |\n\nNel TDM 1 turno su 3 è perso; nello STDM niente sprechi. Nell'**FDM** le tre sorgenti trasmettono tutte insieme, ognuna nella sua fascia:\n\n| FDM | che cosa passa, sempre |\n| --- | --- |\n| **fascia 1** | 1 1 1 1 1 1 1 1 1 |\n| **fascia 2** | – (S2 tace: la fascia è persa) |\n| **fascia 3** | 3 3 3 3 3 3 3 3 3 |\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.reti.v2.x20\",\"titolo\":\"TDM e STDM quando una sorgente tace\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo è un intervallo di tempo, le due colonne vanno avanti insieme. Nei passi chiave scegli prima tu.\",\"cosa_osservare\":\"1. Nel TDM il turno di ogni sorgente c'è **sempre**: chi tace, o ha finito, spreca il suo intervallo.\\n2. Nello STDM gli intervalli vanno solo a chi ha dati: 5 intervalli contro 9.\\n3. Il prezzo dello STDM: bisogna limitare la durata di ogni trasmissione, così nessuno monopolizza il canale.\",\"colonne\":[\"TDM\",\"STDM\"],\"passi\":[{\"note\":[\"**TDM**: un intervallo fisso a testa, a turno S1, S2, S3. S2 tace; S1 ha 2 pezzi, S3 ne ha 3.\",\"**STDM**: l'intervallo va solo a chi ha **davvero** dati da mandare. S2 tace; S1 ha 2 pezzi, S3 ne ha 3.\"],\"colonne\":[[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"–\",\"–\"]],\"toni\":{\"sprecato\":\"rosso\"}},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"1a 1b\"],[\"S2\",\"(niente)\"],[\"S3\",\"3a 3b 3c\"]]}],[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"–\",\"–\"]],\"toni\":{\"sprecato\":\"rosso\"}},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"1a 1b\"],[\"S2\",\"(niente)\"],[\"S3\",\"3a 3b 3c\"]]}]]},{\"note\":[\"Intervallo 1: tocca a **S1**, che manda 1a.\",\"Intervallo 1: tocca a **S1**, che manda 1a.\"],\"colonne\":[[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[0]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"1b\"],[\"S2\",\"(niente)\"],[\"S3\",\"3a 3b 3c\"]]}],[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[0]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"1b\"],[\"S2\",\"(niente)\"],[\"S3\",\"3a 3b 3c\"]]}]]},{\"note\":[\"Intervallo 2: tocca a **S2**, che non ha niente: intervallo **sprecato**.\",\"Intervallo 2: tocca a **S3**, che manda 3a.\"],\"colonne\":[[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"],[\"2\",\"sprecato\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[1]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"1b\"],[\"S2\",\"(niente)\"],[\"S3\",\"3a 3b 3c\"]]}],[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"],[\"2\",\"S3: 3a\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[1]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"1b\"],[\"S2\",\"(niente)\"],[\"S3\",\"3b 3c\"]]}]],\"prevedi\":{\"domanda\":\"Intervallo 2. Nel TDM il turno è di S2, che non ha dati. Che cosa passa sul canale in quell'intervallo?\",\"opzioni\":[{\"testo\":\"Niente: l'intervallo di S2 va sprecato\",\"giusta\":true,\"perche\":\"Nel TDM gli intervalli sono **fissi**, uno a testa, a turno: chi tace lo spreca.\"},{\"testo\":\"Passa S3, il prossimo che ha dati\",\"giusta\":false,\"perche\":\"Questo è lo **STDM**, che dà gli intervalli solo a chi ha dati. Il TDM non guarda chi ha dati.\"},{\"testo\":\"S2 cede metà intervallo a S1 e metà a S3\",\"giusta\":false,\"perche\":\"Nel TDM l'intervallo appartiene a S2 comunque; nessuno lo divide.\"}]}},{\"note\":[\"Intervallo 3: tocca a **S3**, che manda 3a.\",\"Intervallo 3: tocca a **S1**, che manda 1b.\"],\"colonne\":[[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"],[\"2\",\"sprecato\"],[\"3\",\"S3: 3a\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[2]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"1b\"],[\"S2\",\"(niente)\"],[\"S3\",\"3b 3c\"]]}],[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"],[\"2\",\"S3: 3a\"],[\"3\",\"S1: 1b\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[2]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"finiti\"],[\"S2\",\"(niente)\"],[\"S3\",\"3b 3c\"]]}]]},{\"note\":[\"Intervallo 4: tocca a **S1**, che manda 1b.\",\"Intervallo 4: tocca a **S3**, che manda 3b.\"],\"colonne\":[[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"],[\"2\",\"sprecato\"],[\"3\",\"S3: 3a\"],[\"4\",\"S1: 1b\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[3]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"finiti\"],[\"S2\",\"(niente)\"],[\"S3\",\"3b 3c\"]]}],[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"],[\"2\",\"S3: 3a\"],[\"3\",\"S1: 1b\"],[\"4\",\"S3: 3b\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[3]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"finiti\"],[\"S2\",\"(niente)\"],[\"S3\",\"3c\"]]}]]},{\"note\":[\"Intervallo 5: tocca a **S2**, che non ha niente: intervallo **sprecato**.\",\"Intervallo 5: tocca a **S3**, che manda 3c. Finito in **5 intervalli**, nessuno sprecato.\"],\"colonne\":[[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"],[\"2\",\"sprecato\"],[\"3\",\"S3: 3a\"],[\"4\",\"S1: 1b\"],[\"5\",\"sprecato\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[4]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"finiti\"],[\"S2\",\"(niente)\"],[\"S3\",\"3b 3c\"]]}],[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"],[\"2\",\"S3: 3a\"],[\"3\",\"S1: 1b\"],[\"4\",\"S3: 3b\"],[\"5\",\"S3: 3c\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[4]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"finiti\"],[\"S2\",\"(niente)\"],[\"S3\",\"finiti\"]]}]]},{\"note\":[\"Intervallo 6: tocca a **S3**, che manda 3b.\",\"Questa colonna ha già finito: guarda l'altra.\"],\"colonne\":[[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"],[\"2\",\"sprecato\"],[\"3\",\"S3: 3a\"],[\"4\",\"S1: 1b\"],[\"5\",\"sprecato\"],[\"6\",\"S3: 3b\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[5]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"finiti\"],[\"S2\",\"(niente)\"],[\"S3\",\"3c\"]]}],[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"],[\"2\",\"S3: 3a\"],[\"3\",\"S1: 1b\"],[\"4\",\"S3: 3b\"],[\"5\",\"S3: 3c\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[4]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"finiti\"],[\"S2\",\"(niente)\"],[\"S3\",\"finiti\"]]}]]},{\"note\":[\"Intervallo 7: tocca a **S1**, che non ha niente: intervallo **sprecato**.\",\"Questa colonna ha già finito: guarda l'altra.\"],\"colonne\":[[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"],[\"2\",\"sprecato\"],[\"3\",\"S3: 3a\"],[\"4\",\"S1: 1b\"],[\"5\",\"sprecato\"],[\"6\",\"S3: 3b\"],[\"7\",\"sprecato\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[6]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"finiti\"],[\"S2\",\"(niente)\"],[\"S3\",\"3c\"]]}],[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"],[\"2\",\"S3: 3a\"],[\"3\",\"S1: 1b\"],[\"4\",\"S3: 3b\"],[\"5\",\"S3: 3c\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[4]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"finiti\"],[\"S2\",\"(niente)\"],[\"S3\",\"finiti\"]]}]],\"prevedi\":{\"domanda\":\"Intervallo 7 del TDM: è di nuovo il turno di S1, che però ha già mandato tutti e due i suoi pezzi. Che cosa succede?\",\"opzioni\":[{\"testo\":\"L'intervallo va sprecato, come quelli di S2\",\"giusta\":true,\"perche\":\"Il turno fisso di S1 c'è **sempre**, anche quando non ha più niente da mandare.\"},{\"testo\":\"Il turno di S1 sparisce e tocca subito a S3\",\"giusta\":false,\"perche\":\"Il TDM non cambia i turni: sparirebbe solo nello STDM.\"},{\"testo\":\"Il canale si ferma: il TDM è finito\",\"giusta\":false,\"perche\":\"S3 ha ancora un pezzo, 3c: il TDM continua a girare S1, S2, S3.\"}]}},{\"note\":[\"Intervallo 8: tocca a **S2**, che non ha niente: intervallo **sprecato**.\",\"Questa colonna ha già finito: guarda l'altra.\"],\"colonne\":[[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"],[\"2\",\"sprecato\"],[\"3\",\"S3: 3a\"],[\"4\",\"S1: 1b\"],[\"5\",\"sprecato\"],[\"6\",\"S3: 3b\"],[\"7\",\"sprecato\"],[\"8\",\"sprecato\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[7]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"finiti\"],[\"S2\",\"(niente)\"],[\"S3\",\"3c\"]]}],[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"],[\"2\",\"S3: 3a\"],[\"3\",\"S1: 1b\"],[\"4\",\"S3: 3b\"],[\"5\",\"S3: 3c\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[4]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"finiti\"],[\"S2\",\"(niente)\"],[\"S3\",\"finiti\"]]}]]},{\"note\":[\"Intervallo 9: tocca a **S3**, che manda 3c. Finito in **9 intervalli**, 4 sprecati.\",\"Questa colonna ha già finito: guarda l'altra.\"],\"colonne\":[[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"],[\"2\",\"sprecato\"],[\"3\",\"S3: 3a\"],[\"4\",\"S1: 1b\"],[\"5\",\"sprecato\"],[\"6\",\"S3: 3b\"],[\"7\",\"sprecato\"],[\"8\",\"sprecato\"],[\"9\",\"S3: 3c\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[8]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"finiti\"],[\"S2\",\"(niente)\"],[\"S3\",\"finiti\"]]}],[{\"titolo\":\"canale\",\"intestazione\":[\"intervallo\",\"chi trasmette\"],\"righe\":[[\"1\",\"S1: 1a\"],[\"2\",\"S3: 3a\"],[\"3\",\"S1: 1b\"],[\"4\",\"S3: 3b\"],[\"5\",\"S3: 3c\"]],\"toni\":{\"sprecato\":\"rosso\"},\"evidenzia\":[4]},{\"titolo\":\"dati da mandare\",\"intestazione\":[\"sorgente\",\"pezzi che restano\"],\"righe\":[[\"S1\",\"finiti\"],[\"S2\",\"(niente)\"],[\"S3\",\"finiti\"]]}]]}]}\n```"
+    },
+    {
+      "id": "prg.reti.v2.s11",
+      "livello": "definizione",
+      "titolo": "Commutazione di circuito e di pacchetto",
+      "testo": "Le WAN si distinguono per come instradano i segnali: la **commutazione**.\n\n**Commutazione di circuito**: si crea un canale logico **temporaneo e dedicato** tra sorgente e destinazione. Tre fasi:\n\n1. **attivazione** del percorso: richiesta di nodo in nodo, poi **conferma** (o rifiuto);\n2. **trasferimento** dei dati;\n3. **chiusura**: le risorse vengono liberate.\n\nOttima per il **telefono**, che usa quasi tutta la banda riservata; con i dati, pieni di **pause**, la spreca.\n\n**Commutazione di pacchetto** (**anni Settanta**): il messaggio è diviso in **pacchetti** (tipicamente di qualche kilobyte), ognuno con dati, informazioni di controllo, **indirizzo** del destinatario e **numero progressivo** per rimetterli in ordine. Ogni nodo li **memorizza, esamina e inoltra**. Vantaggi:\n\n- linee usate meglio, perché condivise tra pacchetti;\n- si collegano dispositivi a **velocità diverse**;\n- con traffico alto i pacchetti partono comunque (arrivano più tardi);\n- si possono dare **priorità** diverse.\n\nDue modalità: **datagrammi** (ogni pacchetto per conto suo, anche per strade diverse) e **circuito virtuale** (un percorso logico fissato prima, uguale per tutti).\n\nLe due tecniche a confronto (nodi n1-n4 inventati per l'esempio):\n\n```text\n CIRCUITO: prima si prepara la strada, poi si parla\n 1. attivazione    A ─► n1 ─► n2 ─► B   richiesta, poi conferma\n 2. trasferimento  A ═ n1 ═ n2 ═ B      canale riservato ad A e B\n 3. chiusura       le risorse tornano libere\n\n PACCHETTO (datagrammi): il messaggio è diviso in pezzi numerati\n [1]  A ─► n1 ─► n2 ───────► B\n [2]  A ─► n1 ─► n3 ─► n4 ─► B   strade diverse\n [3]  A ─► n1 ─► n2 ───────► B\n B riceve 1, 3, 2 e li rimette in ordine con il numero progressivo\n```\n\nRegola del docente: circuito per segnali **continui** (voce, video); pacchetto per traffico dati **non continuo**.\n\n### Prova tu: circuito o pacchetto?\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.reti.v2.x40\",\"titolo\":\"Circuito o pacchetto?\",\"come_si_usa\":\"Leggi la caratteristica o l'uso e tocca il tipo di commutazione.\",\"cosa_osservare\":\"1. Circuito: **prima** si prepara una strada riservata, poi si parla; la banda è dedicata anche nelle pause.\\n2. Pacchetto: niente preparazione, linee condivise, ogni nodo memorizza e inoltra; l'ordine si ricostruisce all'arrivo.\\n3. La scelta dipende dal traffico: **continuo** (voce, video) o **a raffiche** (dati). Il circuito virtuale è un pacchetto.\",\"categorie\":[\"Commutazione di circuito\",\"Commutazione di pacchetto\"],\"elementi\":[{\"testo\":\"Prima di trasmettere si manda una richiesta di nodo in nodo e si aspetta la conferma.\",\"in\":\"Commutazione di circuito\",\"perche\":\"È la fase di **attivazione** del percorso: solo il circuito prepara la strada prima di parlare.\"},{\"testo\":\"I pezzi del messaggio possono arrivare in un ordine diverso da quello di partenza.\",\"in\":\"Commutazione di pacchetto\",\"perche\":\"Con i datagrammi ogni pacchetto può fare una strada diversa: per questo porta un numero progressivo.\"},{\"testo\":\"Durante le pause della conversazione la banda resta riservata e nessun altro la usa.\",\"in\":\"Commutazione di circuito\",\"perche\":\"Il canale è **dedicato** fino alla chiusura: è il motivo per cui con i dati, pieni di pause, il circuito spreca.\"},{\"testo\":\"Ogni nodo memorizza, esamina e inoltra ciò che riceve.\",\"in\":\"Commutazione di pacchetto\",\"perche\":\"È il lavoro dei nodi nella commutazione di pacchetto.\"},{\"testo\":\"Un'audioconferenza di un'ora tra due sedi.\",\"in\":\"Commutazione di circuito\",\"perche\":\"Voce continua per tutta la durata: la regola del docente è circuito per i segnali **continui**.\"},{\"testo\":\"Un sensore manda una misura di 20 byte ogni 10 minuti, giorno e notte.\",\"in\":\"Commutazione di pacchetto\",\"perche\":\"Il sensore è sempre acceso, ma i dati non sono continui: brevi invii e lunghe pause. Un canale riservato starebbe quasi sempre vuoto.\",\"indizio\":\"Il flusso di dati è continuo o fatto di brevi invii con lunghe pause?\"},{\"testo\":\"Un circuito virtuale: tutti i pacchetti seguono lo stesso percorso, fissato prima.\",\"in\":\"Commutazione di pacchetto\",\"perche\":\"Nonostante il nome, il circuito virtuale è una **modalità della commutazione di pacchetto**: viaggiano pacchetti, su linee condivise con altri.\",\"indizio\":\"Che cosa viaggia sulle linee: un flusso su un canale riservato o pacchetti?\"},{\"testo\":\"Una diretta video continua da una telecamera.\",\"in\":\"Commutazione di circuito\",\"perche\":\"Video continuo: per il docente è un caso da circuito.\"},{\"testo\":\"Con traffico alto i dati partono comunque, ma arrivano più tardi.\",\"in\":\"Commutazione di pacchetto\",\"perche\":\"I pacchetti aspettano nei nodi carichi; con il circuito, se la strada non c'è, la richiesta viene **rifiutata**.\",\"indizio\":\"Con il circuito, che cosa succede se i nodi non possono riservare la strada?\"}]}\n```"
+    },
+    {
+      "id": "prg.reti.v2.s12",
+      "livello": "definizione",
+      "titolo": "Topologie: bus, stella, anello",
+      "testo": "La **topologia** è la forma dei collegamenti di una LAN: decide numero di dispositivi, lunghezza dei cavi, costi, espandibilità, complessità.\n\n```text\n BUS                     STELLA                   ANELLO\n  A     B     C             A                     A ────► B\n  │     │     │             │                     ▲       │\n ─┴─────┴─────┴─ cavo  B ─[centro]─ C             │       ▼\n uno alla volta             │                     D ◄──── C\n                            D                     un solo verso\n                    centro = server o hub\n```\n\n- **Bus**: un cavo condiviso, trasmette **uno alla volta**. Semplice, flessibile, economico; ma con tanto traffico è un **collo di bottiglia**.\n- **Stella**: tutto passa da un **nodo centrale** (server o hub). Controllo centralizzato e buone prestazioni. Difetti: se cade il centro cade tutto; servono **più cavi**.\n- **Anello**: collegamento circolare, dati in **una sola direzione**; ogni stazione **rigenera** il segnale. Affidabile e adatto a distanze maggiori. Difetto: per aggiungere una stazione bisogna **sospendere la rete**.\n\nLe reti moderne usano spesso **topologie miste**. **Senza fili**: il **Wi-Fi** (standard **IEEE 802.11**) funziona in modalità **ad hoc** (dispositivi collegati direttamente) o con un **access point** (gestione centralizzata). Il **Bluetooth** collega dispositivi vicini in piccole reti chiamate **piconet**."
+    },
+    {
+      "id": "prg.reti.v2.s13",
+      "livello": "definizione",
+      "titolo": "Metodi di accesso al canale",
+      "testo": "Se più stazioni condividono un canale, serve una regola per non parlarsi sopra: il **metodo di accesso**.\n\n**A contesa**: ognuno trasmette quando trova il canale libero. Se due partono insieme c'è una **collisione**, risolta con regole di mediazione. Esempio: **CSMA/CD**, usato in **Ethernet**. Le stazioni **ascoltano** il canale; dopo una collisione aspettano un tempo **casuale** e riprovano. Casuale, perché con la stessa attesa ricollisionerebbero.\n\nUn esempio inventato, con due stazioni A e C:\n\n| tempo | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| **A** | X | . | . | A | A | A | | | |\n| **C** | X | . | . | . | . | . | C | C | C |\n\nX = A e C trovano il canale libero e partono insieme: **collisione**. Il punto = attesa casuale: A aspetta 2, C aspetta 5.\n\nA riprova per prima e trasmette; quando C riprova, A ha finito e il canale è libero.\n\n**Non a contesa**: l'accesso segue un **ordine prestabilito**. Esempio: il **token** (gettone). Il diritto di trasmettere passa da una stazione all'altra in sequenza: trasmette solo chi ha il gettone.\n\n| turno | 1 | 2 | 3 | 4 | 5 | ... |\n| --- | --- | --- | --- | --- | --- | --- |\n| **ha il gettone** | A | B | C | D | di nuovo A | ... |\n\nTrasmette solo chi ha il gettone.\n\nIl token dà **tempi di consegna certi**, ma con **poco traffico** è meno efficiente: si aspetta il turno anche a canale vuoto.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.reti.v2.x22\",\"titolo\":\"CSMA/CD: collisione e attesa casuale\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo è un'unità di tempo (riga blu). Nei passi chiave scegli prima tu.\",\"cosa_osservare\":\"1. Al tempo 0 le due stazioni partono insieme perché il canale **sembrava** libero a tutte e due.\\n2. Dopo la collisione ognuna aspetta un tempo **diverso** (casuale): riparte per prima chi ha estratto l'attesa più breve.\\n3. Quando A riprova, C ha finito: nessuna nuova collisione.\",\"passi\":[{\"nota\":\"A ha **3 unità** di dati da mandare, C ne ha **2**. Nei passi chiave scegli prima tu.\",\"pannelli\":[{\"titolo\":\"linea del tempo (. = attesa casuale)\",\"intestazione\":[\"tempo\",\"A\",\"C\",\"canale\"],\"righe\":[[\"–\",\"pronta\",\"pronta\",\"libero\"]],\"toni\":{\"COLLISIONE\":\"rosso\",\"X\":\"rosso\",\"trasmette\":\"verde\",\"lo usa A\":\"verde\",\"lo usa C\":\"verde\"}}]},{\"nota\":\"Tempo 0: A e C trovano il canale libero e partono **insieme**: **collisione**. Ognuna estrae un'attesa **casuale**: A 4, C 1.\",\"pannelli\":[{\"titolo\":\"linea del tempo (. = attesa casuale)\",\"intestazione\":[\"tempo\",\"A\",\"C\",\"canale\"],\"righe\":[[\"0\",\"X\",\"X\",\"COLLISIONE\"]],\"toni\":{\"COLLISIONE\":\"rosso\",\"X\":\"rosso\",\"trasmette\":\"verde\",\"lo usa A\":\"verde\",\"lo usa C\":\"verde\"},\"evidenzia\":[0]}],\"prevedi\":{\"domanda\":\"A e C hanno dati da mandare. Tutte e due ascoltano il canale: è libero. Partono nello stesso istante. Che cosa succede?\",\"opzioni\":[{\"testo\":\"Collisione: i due segnali si sovrappongono\",\"giusta\":true,\"perche\":\"Il canale **sembrava** libero a tutte e due: ascoltare prima non basta se si parte insieme.\"},{\"testo\":\"Trasmette A, che viene prima in ordine alfabetico\",\"giusta\":false,\"perche\":\"Nell'accesso a contesa non c'è nessun ordine: per questo è «a contesa».\"},{\"testo\":\"Il canale divide la banda a metà tra A e C\",\"giusta\":false,\"perche\":\"Questo sarebbe un multiplexing. Qui il canale è uno solo e lo usa una stazione alla volta.\"}]}},{\"nota\":\"Tempo 1: nessuno trasmette. A e C sono nella loro attesa casuale.\",\"pannelli\":[{\"titolo\":\"linea del tempo (. = attesa casuale)\",\"intestazione\":[\"tempo\",\"A\",\"C\",\"canale\"],\"righe\":[[\"0\",\"X\",\"X\",\"COLLISIONE\"],[\"1\",\".\",\".\",\"libero\"]],\"toni\":{\"COLLISIONE\":\"rosso\",\"X\":\"rosso\",\"trasmette\":\"verde\",\"lo usa A\":\"verde\",\"lo usa C\":\"verde\"},\"evidenzia\":[1]}]},{\"nota\":\"Tempo 2: l'attesa di C è finita. C ascolta il canale, lo trova libero e **trasmette**.\",\"pannelli\":[{\"titolo\":\"linea del tempo (. = attesa casuale)\",\"intestazione\":[\"tempo\",\"A\",\"C\",\"canale\"],\"righe\":[[\"0\",\"X\",\"X\",\"COLLISIONE\"],[\"1\",\".\",\".\",\"libero\"],[\"2\",\".\",\"trasmette\",\"lo usa C\"]],\"toni\":{\"COLLISIONE\":\"rosso\",\"X\":\"rosso\",\"trasmette\":\"verde\",\"lo usa A\":\"verde\",\"lo usa C\":\"verde\"},\"evidenzia\":[2]}],\"prevedi\":{\"domanda\":\"Dopo la collisione A ha estratto un'attesa di 4, C di 1. Chi trasmette per prima?\",\"opzioni\":[{\"testo\":\"C, che ha l'attesa più breve\",\"giusta\":true,\"perche\":\"C riprova al tempo 2, trova il canale libero e parte; A è ancora in attesa.\"},{\"testo\":\"A, che aveva cominciato per prima\",\"giusta\":false,\"perche\":\"Avevano cominciato insieme. Dopo la collisione conta solo l'attesa casuale.\"},{\"testo\":\"Tutte e due insieme, di nuovo\",\"giusta\":false,\"perche\":\"Succederebbe con attese **uguali**: è proprio per questo che l'attesa è casuale.\"}]}},{\"nota\":\"Tempo 3: C trasmette l'ultima unità.\",\"pannelli\":[{\"titolo\":\"linea del tempo (. = attesa casuale)\",\"intestazione\":[\"tempo\",\"A\",\"C\",\"canale\"],\"righe\":[[\"0\",\"X\",\"X\",\"COLLISIONE\"],[\"1\",\".\",\".\",\"libero\"],[\"2\",\".\",\"trasmette\",\"lo usa C\"],[\"3\",\".\",\"trasmette\",\"lo usa C\"]],\"toni\":{\"COLLISIONE\":\"rosso\",\"X\":\"rosso\",\"trasmette\":\"verde\",\"lo usa A\":\"verde\",\"lo usa C\":\"verde\"},\"evidenzia\":[3]}]},{\"nota\":\"Tempo 4: C ha finito; A è ancora nella sua attesa. Il canale è libero.\",\"pannelli\":[{\"titolo\":\"linea del tempo (. = attesa casuale)\",\"intestazione\":[\"tempo\",\"A\",\"C\",\"canale\"],\"righe\":[[\"0\",\"X\",\"X\",\"COLLISIONE\"],[\"1\",\".\",\".\",\"libero\"],[\"2\",\".\",\"trasmette\",\"lo usa C\"],[\"3\",\".\",\"trasmette\",\"lo usa C\"],[\"4\",\".\",\"\",\"libero\"]],\"toni\":{\"COLLISIONE\":\"rosso\",\"X\":\"rosso\",\"trasmette\":\"verde\",\"lo usa A\":\"verde\",\"lo usa C\":\"verde\"},\"evidenzia\":[4]}]},{\"nota\":\"Tempo 5: l'attesa di A è finita. A ascolta il canale, lo trova libero e **trasmette**.\",\"pannelli\":[{\"titolo\":\"linea del tempo (. = attesa casuale)\",\"intestazione\":[\"tempo\",\"A\",\"C\",\"canale\"],\"righe\":[[\"0\",\"X\",\"X\",\"COLLISIONE\"],[\"1\",\".\",\".\",\"libero\"],[\"2\",\".\",\"trasmette\",\"lo usa C\"],[\"3\",\".\",\"trasmette\",\"lo usa C\"],[\"4\",\".\",\"\",\"libero\"],[\"5\",\"trasmette\",\"\",\"lo usa A\"]],\"toni\":{\"COLLISIONE\":\"rosso\",\"X\":\"rosso\",\"trasmette\":\"verde\",\"lo usa A\":\"verde\",\"lo usa C\":\"verde\"},\"evidenzia\":[5]}],\"prevedi\":{\"domanda\":\"Tempo 5: finisce l'attesa di A. Che cosa trova sul canale?\",\"opzioni\":[{\"testo\":\"Il canale libero: trasmette\",\"giusta\":true,\"perche\":\"C ha finito al tempo 3: quando A riprova, nessuno usa il canale.\"},{\"testo\":\"C che sta trasmettendo: nuova collisione\",\"giusta\":false,\"perche\":\"Guarda la linea del tempo: C aveva solo 2 unità da mandare.\"},{\"testo\":\"Deve aspettare un'altra attesa casuale\",\"giusta\":false,\"perche\":\"Si riaspetta solo dopo una collisione. A ascolta, trova libero e parte.\"}]}},{\"nota\":\"Tempo 6: A trasmette.\",\"pannelli\":[{\"titolo\":\"linea del tempo (. = attesa casuale)\",\"intestazione\":[\"tempo\",\"A\",\"C\",\"canale\"],\"righe\":[[\"0\",\"X\",\"X\",\"COLLISIONE\"],[\"1\",\".\",\".\",\"libero\"],[\"2\",\".\",\"trasmette\",\"lo usa C\"],[\"3\",\".\",\"trasmette\",\"lo usa C\"],[\"4\",\".\",\"\",\"libero\"],[\"5\",\"trasmette\",\"\",\"lo usa A\"],[\"6\",\"trasmette\",\"\",\"lo usa A\"]],\"toni\":{\"COLLISIONE\":\"rosso\",\"X\":\"rosso\",\"trasmette\":\"verde\",\"lo usa A\":\"verde\",\"lo usa C\":\"verde\"},\"evidenzia\":[6]}]},{\"nota\":\"Tempo 7: A trasmette l'ultima unità. Finito: le attese **diverse** hanno evitato una seconda collisione.\",\"pannelli\":[{\"titolo\":\"linea del tempo (. = attesa casuale)\",\"intestazione\":[\"tempo\",\"A\",\"C\",\"canale\"],\"righe\":[[\"0\",\"X\",\"X\",\"COLLISIONE\"],[\"1\",\".\",\".\",\"libero\"],[\"2\",\".\",\"trasmette\",\"lo usa C\"],[\"3\",\".\",\"trasmette\",\"lo usa C\"],[\"4\",\".\",\"\",\"libero\"],[\"5\",\"trasmette\",\"\",\"lo usa A\"],[\"6\",\"trasmette\",\"\",\"lo usa A\"],[\"7\",\"trasmette\",\"\",\"lo usa A\"]],\"toni\":{\"COLLISIONE\":\"rosso\",\"X\":\"rosso\",\"trasmette\":\"verde\",\"lo usa A\":\"verde\",\"lo usa C\":\"verde\"},\"evidenzia\":[7]}]}]}\n```"
+    },
+    {
+      "id": "prg.reti.v2.s14",
+      "livello": "definizione",
+      "titolo": "Client-server e peer-to-peer",
+      "testo": "Le LAN si organizzano secondo due **modelli**.\n\n**Client-server**: uno o più **server** centrali gestiscono le risorse condivise (file, stampanti, applicazioni) e la **sicurezza**; possono curare aggiornamenti e **backup**. I **client** (i computer degli utenti) passano dal server. Esempio: in azienda il server gestisce credenziali, permessi sui file, aggiornamenti. Adatto a reti **medie e grandi**.\n\n**Peer-to-peer** (P2P, «tra pari»): stazioni **equivalenti**, che condividono risorse direttamente, senza server. Ogni dispositivo gestisce **da sé** sicurezza e backup. Adatto a reti **piccole** (casa, piccoli uffici).\n\n| | client-server | peer-to-peer |\n| --- | --- | --- |\n| **server** | uno o più, centrali | nessuno: stazioni alla pari |\n| **sicurezza** | maggiore, centralizzata | più debole: ognuno da sé |\n| **scalabilità** | **sì**, cresce bene | poca: adatto a reti piccole |\n| **gestione** | facile, centralizzata | sparsa su ogni dispositivo |\n| **costo** | alto (hardware, tecnici) | basso, semplice da configurare |\n| **adatto a** | reti medie e grandi | casa, piccoli uffici |\n\nAttenzione al test: per il docente la **scalabilità** (crescere senza problemi) è un vantaggio del **client-server**; il P2P è poco adatto a reti grandi."
+    },
+    {
+      "id": "prg.reti.v2.s15",
+      "livello": "definizione",
+      "titolo": "I dispositivi di interconnessione",
+      "testo": "Per superare i limiti di una sola LAN si collegano più reti con dispositivi appositi.\n\n- **Repeater** (ripetitore): **rigenera e amplifica** il segnale per allungare la distanza.\n- **Hub**: un repeater con **più porte**: ritrasmette ciò che riceve su **tutte** le altre porte. Non distingue i destinatari: molto **traffico inutile**.\n- **Switch**: collega più dispositivi come l'hub, ma manda i dati **solo al destinatario** giusto.\n- **Bridge** (ponte): unisce **due reti** o segmenti con lo **stesso protocollo**; **filtra**, inoltrando solo ciò che è destinato all'altra parte.\n- **Router**: unisce **reti diverse**, anche con protocolli o indirizzi diversi; sceglie il **percorso migliore**; porta a Internet.\n- **Gateway**: unisce reti con **protocolli diversi** e **traduce** i dati tra i sistemi.\n\nLa differenza tra hub e switch, quando A manda un messaggio a C:\n\n```text\n HUB      A ──► [ hub ] ──► B   non è per lui: traffico inutile\n                        ──► C   è per lui\n                        ──► D   traffico inutile\n SWITCH   A ──► [ switch ] ──► C   solo al destinatario giusto\n```\n\nOggi gli switch hanno quasi sostituito gli hub; il router di casa contiene anche switch, **access point** Wi-Fi e **firewall** (filtro di sicurezza). Collegare reti richiede sicurezza: firewall, segmentazione, autenticazione, monitoraggio."
+    },
+    {
+      "id": "prg.reti.v2.s16",
+      "livello": "definizione",
+      "titolo": "Protocolli e livelli",
+      "testo": "Una rete deve anche far **cooperare** i dispositivi, condividere risorse, essere sicura. Lo regolano i **protocolli**: regole su **formati**, **struttura dei pacchetti** e **modalità di trasmissione**. Regolano la formattazione dei blocchi, i controlli, la gestione degli **errori** e la **sincronizzazione**.\n\nI protocolli sono organizzati in **livelli** (o **strati**): ognuno si occupa di un aspetto e offre **servizi al livello superiore**. Perché? Un'architettura **modulare** permette di usare solo i protocolli necessari e di far parlare sistemi diversi.\n\nTra due calcolatori, ogni livello «parla» con il livello **corrispondente** (*peer*, «pari») dell'altro.\n\nIl bisogno di standard ha portato a due **modelli di riferimento**: **ISO-OSI** e **TCP/IP**."
+    },
+    {
+      "id": "prg.reti.v2.s17",
+      "livello": "definizione",
+      "titolo": "Il modello ISO-OSI",
+      "testo": "L'**ISO** (*International Organization for Standardization*) ha creato il modello **OSI** (*Open System Interconnection*): **sette livelli**, che la dispensa elenca **dall'alto** (applicazione) **al basso** (fisico). Spesso si numerano dal basso: 1 = fisico.\n\n- **7 Applicazione**: servizi di rete alle applicazioni dell'utente (email, web, FTP);\n- **6 Presentazione**: traduzione, cifratura e compressione dei dati;\n- **5 Sessione**: apre, chiude e gestisce le sessioni di comunicazione;\n- **4 Trasporto**: consegna **affidabile e ordinata** tra host; segmentazione, controllo di errori e di flusso (es. TCP);\n- **3 Rete**: sceglie il **percorso** (routing), con gli **indirizzi IP**;\n- **2 Collegamento dati**: trasferimento affidabile tra **due nodi collegati direttamente**;\n- **1 Fisico**: i **bit** sul mezzo (cavi, fibre, onde radio).\n\nOgni livello comunica **virtualmente** con lo stesso livello dell'altra stazione; il collegamento **reale** c'è solo tra i livelli fisici (Figura 7):\n\n```text\n    stazione A                              stazione B\n  │ 7 Applicazione      ◄- - virtuale - -►  7 Applicazione      ▲\n  │ 6 Presentazione     ◄- - - - - - - - ►  6 Presentazione     │\n  │ 5 Sessione          ◄- - - - - - - - ►  5 Sessione          │\n  │ 4 Trasporto         ◄- - - - - - - - ►  4 Trasporto         │\n  │ 3 Rete              ◄- - - - - - - - ►  3 Rete              │\n  │ 2 Collegamento dati ◄- - - - - - - - ►  2 Collegamento dati │\n  ▼ 1 Fisico            ◄═══ reale ══════►  1 Fisico            │\n```\n\nLe frecce ai lati mostrano il viaggio vero dei dati: in A **scendono** dal livello 7 al livello 1, passano sul mezzo fisico, in B **risalgono** fino al 7.\n\nOSI **non impone vincoli**: è un **linguaggio comune** per progettare e descrivere le reti."
+    },
+    {
+      "id": "prg.reti.v2.s18",
+      "livello": "definizione",
+      "titolo": "TCP/IP: quattro livelli",
+      "testo": "La suite **TCP/IP** è nata per collegare reti **eterogenee**. Secondo il testo della dispensa ha **quattro livelli**:\n\n1. **Applicazione**: protocolli usati dalle applicazioni (HTTP, FTP, SMTP, DNS);\n2. **Trasporto**: comunicazione tra host, affidabilità e controllo di flusso (TCP, UDP);\n3. **Internet**: instradamento dei pacchetti con gli indirizzi IP (IP, ICMP);\n4. **Accesso alla rete** (o **Interfaccia di rete**): trasmissione fisica sulla rete locale (Ethernet, Wi-Fi).\n\n| TCP/IP: nome nel testo | nome nella Figura 8 | livelli ISO-OSI che raccoglie |\n| --- | --- | --- |\n| **Applicazione** | Applicazione | 7 Applicazione, 6 Presentazione, 5 Sessione |\n| **Trasporto** | Trasporto | 4 Trasporto |\n| **Internet** | **Rete** | 3 Rete |\n| **Accesso alla rete** | **Fisico** | 2 Collegamento dati, 1 Fisico |\n\n**Attenzione**: nella **Figura 8** gli ultimi due livelli si chiamano **Rete** e **Fisico**. Sono gli stessi di «Internet» e «Accesso alla rete»: al test riconosci entrambi i nomi.\n\n**Incapsulamento**: IP dà a ogni host un indirizzo **globale**; TCP usa le **porte** per distinguere le applicazioni nello stesso host. Il messaggio viene **incapsulato** da TCP, che aggiunge **porta di destinazione**, **numero di sequenza** e **checksum** (un numero di controllo degli errori). Poi IP lo **instrada**, eventualmente **frammentandolo**. Come una lettera messa in una busta:\n\n| passo | chi | il dato che viaggia |\n| --- | --- | --- |\n| **1** | l'applicazione | `[ messaggio ]` |\n| **2** | TCP aggiunge | `[ porta, numero di sequenza, checksum ][ messaggio ]` |\n| **3** | IP | lo instrada verso l'indirizzo IP del destinatario, se serve diviso in frammenti |"
+    },
+    {
+      "id": "prg.reti.v2.s19",
+      "livello": "definizione",
+      "titolo": "Indirizzi IP e classi",
+      "testo": "Ogni dispositivo in una rete TCP/IP ha un **indirizzo IP** univoco di **32 bit**, scritto in **notazione decimale puntata**: quattro numeri da 0 a 255, uno per byte. Esempio del docente: `102.54.94.97`.\n\nDue parti: la **rete** (assegnata **centralmente**) e il **dispositivo** (host, gestito **localmente**). Come si dividono i 32 bit dipende dalla **classe**, che si riconosce dai **primi bit**:\n\n| classe | byte 1 | byte 2 | byte 3 | byte 4 | rete | host |\n| --- | --- | --- | --- | --- | --- | --- |\n| **A** | `0rrrrrrr` | `hhhhhhhh` | `hhhhhhhh` | `hhhhhhhh` | 1 byte | 3 byte |\n| **B** | `10rrrrrr` | `rrrrrrrr` | `hhhhhhhh` | `hhhhhhhh` | 2 byte | 2 byte |\n| **C** | `110rrrrr` | `rrrrrrrr` | `rrrrrrrr` | `hhhhhhhh` | 3 byte | 1 byte |\n| **speciali** | `111.....` | | | | | |\n\nr = bit della parte di rete, h = bit della parte host.\n\nTre esempi inventati, uno per classe. Guardi **solo il primo byte**: i suoi primi bit dicono la classe, e la classe dice dove finisce la rete.\n\n| indirizzo | primo byte | classe | rete | host |\n| --- | --- | --- | --- | --- |\n| `45.10.200.3` | 45 = `0 0101101` | **A** | 45 | 10.200.3 |\n| `130.25.7.200` | 130 = `10 000010` | **B** | 130.25 | 7.200 |\n| `210.4.18.9` | 210 = `110 10010` | **C** | 210.4.18 | 9 |\n\n- **A**: 1 byte di rete, 3 di host: circa **16 milioni** di host ($2^{24}$);\n- **B**: 2 + 2 byte: circa **65.000** host ($2^{16}$);\n- **C**: 3 + 1 byte: **256** host secondo la dispensa ($2^8$).\n\n**Nota sulla classe C**: 256 sono gli **indirizzi**; quelli assegnabili sono **254**, perché la parte host tutta a 0 indica la rete e tutta a 1 è riservata (invio a tutti). Vale anche per A e B: $2^{24} - 2$, $2^{16} - 2$.\n\nDal primo numero (ricavato dai bit, non scritto in dispensa): A 0-127, B 128-191, C 192-223, 224-255 speciali.\n\nL'**IANA** (*Internet Assigned Number Authority*) garantisce l'**unicità** mondiale e delega la gestione agli enti nazionali.\n\n### Prova tu: nove indirizzi, quattro caselle\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.reti.v2.x41\",\"titolo\":\"Di che classe è questo indirizzo?\",\"come_si_usa\":\"Converti a mente il **primo byte** in binario e tocca la classe. Gli indirizzi vicini ai confini sono i più utili.\",\"cosa_osservare\":\"1. Conta solo il **primo byte**, e di lui solo i primi bit: `0`, `10`, `110`, `111`.\\n2. I confini cadono dove cambiano i primi bit: 127/128 (A/B), 191/192 (B/C), 223/224 (C/speciali).\\n3. Un numero «grande» come 127 è ancora di classe A: in binario comincia con 0.\",\"categorie\":[\"Classe A\",\"Classe B\",\"Classe C\",\"Usi speciali\"],\"elementi\":[{\"testo\":\"`64.1.2.3`\",\"in\":\"Classe A\",\"perche\":\"64 = `01000000`, comincia con `0`: classe A, rete 1 byte. Rete `64`, host `1.2.3`.\"},{\"testo\":\"`128.0.0.1`\",\"in\":\"Classe B\",\"perche\":\"128 = `10000000`, comincia con `10`: classe B, rete 2 byte. Rete `128.0`, host `0.1`.\",\"indizio\":\"128 è il numero più piccolo che comincia con 1: dove finisce la classe A?\"},{\"testo\":\"`192.0.2.1`\",\"in\":\"Classe C\",\"perche\":\"192 = `11000000`, comincia con `110`: classe C, rete 3 byte. Rete `192.0.2`, host `1`.\"},{\"testo\":\"`127.0.0.1`\",\"in\":\"Classe A\",\"perche\":\"127 = `01111111`, comincia con `0`: classe A, rete 1 byte. Rete `127`, host `0.0.1`.\",\"indizio\":\"127 è grande, ma in binario comincia con 0 o con 1?\"},{\"testo\":\"`240.1.1.1`\",\"in\":\"Usi speciali\",\"perche\":\"240 = `11110000`, comincia con `111`: usi speciali.\"},{\"testo\":\"`191.255.0.1`\",\"in\":\"Classe B\",\"perche\":\"191 = `10111111`, comincia con `10`: classe B, rete 2 byte. Rete `191.255`, host `0.1`.\",\"indizio\":\"Conta gli 1 all'inizio di 191 in binario, prima del primo 0.\"},{\"testo\":\"`223.1.1.1`\",\"in\":\"Classe C\",\"perche\":\"223 = `11011111`, comincia con `110`: classe C, rete 3 byte. Rete `223.1.1`, host `1`.\",\"indizio\":\"223 = 11011111: quanti 1 prima del primo 0?\"},{\"testo\":\"`100.200.1.1`\",\"in\":\"Classe A\",\"perche\":\"100 = `01100100`, comincia con `0`: classe A, rete 1 byte. Rete `100`, host `200.1.1`.\",\"indizio\":\"Conta solo il primo byte: 100 in binario come comincia?\"},{\"testo\":\"`230.5.5.5`\",\"in\":\"Usi speciali\",\"perche\":\"230 = `11100110`, comincia con `111`: usi speciali.\"}]}\n```"
+    },
+    {
+      "id": "prg.reti.v2.s20",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Confondere hub e switch.** L'hub manda a tutti; lo switch solo al destinatario.\n- **Confondere bridge e gateway.** Il bridge unisce reti con lo **stesso** protocollo; il gateway **traduce** tra protocolli diversi.\n- **Dare la scalabilità al P2P.** Per il docente è un vantaggio del client-server.\n- **Dire che TCP/IP ha 7 livelli.** Ne ha 4; 7 sono quelli di OSI.\n- **Non riconoscere «Rete» e «Fisico»** come nomi alternativi dei livelli TCP/IP della Figura 8.\n- **Scambiare bit e byte.** 100 Mbps sono bit: in byte dividi per 8.\n- **Pensare che il circuito sia solo «vecchio».** Per voce e video continui resta la scelta migliore.\n- **Leggere la classe dal numero intero.** Conta il **primo byte** (i primi bit)."
+    },
+    {
+      "id": "prg.reti.v2.s21",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Reti: broadcast o punto-a-punto; LAN, MAN, WAN, reti di reti.\n- Mezzi guidati (doppino, coassiale, fibra) e non guidati; sincrona/asincrona, half/full duplex, TDM/FDM/STDM; circuito o pacchetto.\n- Topologie bus, stella, anello; accesso a contesa (CSMA/CD) o a token; client-server o P2P; repeater, hub, switch, bridge, router, gateway.\n- OSI a 7 livelli; TCP/IP a 4 (Applicazione, Trasporto, Internet, Accesso alla rete).\n- IP a 32 bit, classi A/B/C dai primi bit 0/10/110; IANA."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.reti.v2.t1",
+      "nome": "Riconoscere la classe di un indirizzo IP",
+      "quando": "Quando ti danno un indirizzo in notazione decimale puntata e chiedono la classe o la parte di rete.",
+      "esempio": {
+        "testo": "Di che classe è `172.16.254.1`? Qual è la parte di rete?",
+        "passi": [
+          "Guarda solo il **primo numero**: 172. È lui che contiene i primi bit.",
+          "Convertilo in binario a 8 bit (visto in *Rappresentazione binaria*): $172 = 128 + 32 + 8 + 4$, cioè `10101100`.\n\n| valore del bit | 128 | 64 | 32 | 16 | 8 | 4 | 2 | 1 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| **172 in binario** | **1** | **0** | 1 | 0 | 1 | 1 | 0 | 0 |\n\nI primi due bit, in grassetto: `10`.",
+          "Leggi i primi bit: `10` → classe B.",
+          "In classe B la rete occupa 2 byte: rete `172.16`, host `254.1`."
+        ]
+      }
+    },
+    {
+      "id": "prg.reti.v2.t2",
+      "nome": "Calcolare un tempo di trasmissione",
+      "quando": "Quando ti danno la dimensione di un file (in byte) e la velocità della linea (in bit al secondo).",
+      "esempio": {
+        "testo": "Un file da 1 KB (1024 byte, come usa il docente) su una linea da 1 Mbps (1.000.000 bit/s).",
+        "passi": [
+          "Porta tutto in **bit**, perché la velocità è in bit: $1024 \\cdot 8 = 8192$ bit.",
+          "Dividi per la velocità: $8192 : 1000000 \\approx 0{,}0082$ s, cioè circa 8,2 ms.",
+          "Controlla le unità: bit diviso bit al secondo dà secondi."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.reti.v2.e01",
+      "livello": "base",
+      "testo": "Classifica: (a) la rete dei computer di un laboratorio, in un solo edificio; (b) una rete che copre tutta una città; (c) Internet; (d) una rete in cui ogni messaggio arriva a tutti, ma lo elabora solo il destinatario.",
+      "suggerimento": "I primi tre riguardano l'estensione, l'ultimo il tipo di connessione.",
+      "passi": [
+        "(a) Stesso edificio: LAN.",
+        "(b) Area urbana: MAN.",
+        "(c) Unisce reti diverse in tutto il mondo: rete di reti.",
+        "(d) Canale condiviso, messaggio a tutti: rete broadcast (multipunto)."
+      ],
+      "soluzione": "(a) LAN; (b) MAN; (c) rete di reti; (d) broadcast.",
+      "dopo_sezione": "prg.reti.v2.s4",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Laboratorio in un solo edificio",
+            "tipo": "scelta",
+            "opzioni": [
+              "LAN",
+              "MAN",
+              "WAN",
+              "rete di reti",
+              "broadcast",
+              "punto-a-punto"
+            ],
+            "accettate": [
+              "LAN"
+            ]
+          },
+          {
+            "etichetta": "(b) Tutta una città",
+            "tipo": "scelta",
+            "opzioni": [
+              "LAN",
+              "MAN",
+              "WAN",
+              "rete di reti",
+              "broadcast",
+              "punto-a-punto"
+            ],
+            "accettate": [
+              "MAN"
+            ]
+          },
+          {
+            "etichetta": "(c) Internet",
+            "tipo": "scelta",
+            "opzioni": [
+              "LAN",
+              "MAN",
+              "WAN",
+              "rete di reti",
+              "broadcast",
+              "punto-a-punto"
+            ],
+            "accettate": [
+              "rete di reti"
+            ],
+            "errori": {
+              "WAN": "Internet unisce reti diverse in tutto il mondo: per la dispensa è una rete di reti."
+            }
+          },
+          {
+            "etichetta": "(d) Ogni messaggio arriva a tutti, lo elabora solo il destinatario",
+            "tipo": "scelta",
+            "opzioni": [
+              "LAN",
+              "MAN",
+              "WAN",
+              "rete di reti",
+              "broadcast",
+              "punto-a-punto"
+            ],
+            "accettate": [
+              "broadcast"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.reti.v2.e02",
+      "livello": "base",
+      "testo": "Quale dispositivo? (a) ritrasmette ciò che riceve su tutte le porte; (b) manda i dati solo alla porta del destinatario; (c) unisce due segmenti con lo stesso protocollo e filtra il traffico; (d) collega reti con protocolli diversi traducendo i dati; (e) sceglie il percorso migliore e porta a Internet; (f) rigenera un segnale attenuato.",
+      "suggerimento": "Pensa a chi «sa» di più: dal semplice ripetere fino al tradurre.",
+      "passi": [
+        "(a) Non distingue i destinatari: hub.",
+        "(b) Distingue i destinatari: switch.",
+        "(c) Stesso protocollo, filtro: bridge.",
+        "(d) Traduzione tra protocolli: gateway.",
+        "(e) Percorso e Internet: router. (f) Rigenera e amplifica: repeater."
+      ],
+      "soluzione": "(a) hub; (b) switch; (c) bridge; (d) gateway; (e) router; (f) repeater.",
+      "dopo_sezione": "prg.reti.v2.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Ritrasmette su tutte le porte",
+            "tipo": "scelta",
+            "opzioni": [
+              "repeater",
+              "hub",
+              "switch",
+              "bridge",
+              "router",
+              "gateway"
+            ],
+            "accettate": [
+              "hub"
+            ],
+            "errori": {
+              "switch": "Lo switch manda solo al destinatario."
+            }
+          },
+          {
+            "etichetta": "(b) Manda i dati solo alla porta del destinatario",
+            "tipo": "scelta",
+            "opzioni": [
+              "repeater",
+              "hub",
+              "switch",
+              "bridge",
+              "router",
+              "gateway"
+            ],
+            "accettate": [
+              "switch"
+            ],
+            "errori": {
+              "hub": "L'hub manda a tutti."
+            }
+          },
+          {
+            "etichetta": "(c) Unisce due segmenti con lo stesso protocollo e filtra",
+            "tipo": "scelta",
+            "opzioni": [
+              "repeater",
+              "hub",
+              "switch",
+              "bridge",
+              "router",
+              "gateway"
+            ],
+            "accettate": [
+              "bridge"
+            ],
+            "errori": {
+              "gateway": "Il gateway serve quando i protocolli sono diversi."
+            }
+          },
+          {
+            "etichetta": "(d) Collega reti con protocolli diversi traducendo",
+            "tipo": "scelta",
+            "opzioni": [
+              "repeater",
+              "hub",
+              "switch",
+              "bridge",
+              "router",
+              "gateway"
+            ],
+            "accettate": [
+              "gateway"
+            ],
+            "errori": {
+              "router": "Il router sceglie il percorso; chi traduce tra protocolli è un altro dispositivo.",
+              "bridge": "Il bridge unisce reti con lo stesso protocollo."
+            }
+          },
+          {
+            "etichetta": "(e) Sceglie il percorso migliore e porta a Internet",
+            "tipo": "scelta",
+            "opzioni": [
+              "repeater",
+              "hub",
+              "switch",
+              "bridge",
+              "router",
+              "gateway"
+            ],
+            "accettate": [
+              "router"
+            ]
+          },
+          {
+            "etichetta": "(f) Rigenera un segnale attenuato",
+            "tipo": "scelta",
+            "opzioni": [
+              "repeater",
+              "hub",
+              "switch",
+              "bridge",
+              "router",
+              "gateway"
+            ],
+            "accettate": [
+              "repeater"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.reti.v2.e03",
+      "livello": "base",
+      "testo": "Quale topologia o metodo? (a) per aggiungere una stazione bisogna sospendere la rete; (b) se il nodo centrale si guasta, cade tutto; (c) un solo cavo che fa da collo di bottiglia; (d) dopo una collisione si aspetta un tempo casuale; (e) trasmette solo chi ha il gettone.",
+      "suggerimento": "Le prime tre sono topologie, le ultime due metodi di accesso.",
+      "passi": [
+        "(a) Circolare, ogni stazione rigenera il segnale: anello.",
+        "(b) Tutto converge al centro: stella.",
+        "(c) Cavo unico condiviso: bus.",
+        "(d) Collisioni e attesa casuale: CSMA/CD, metodo a contesa.",
+        "(e) Ordine prestabilito: token, metodo non a contesa."
+      ],
+      "soluzione": "(a) anello; (b) stella; (c) bus; (d) CSMA/CD (a contesa); (e) token (non a contesa).",
+      "dopo_sezione": "prg.reti.v2.s13",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Per aggiungere una stazione si sospende la rete",
+            "tipo": "scelta",
+            "opzioni": [
+              "bus",
+              "stella",
+              "anello",
+              "CSMA/CD",
+              "token"
+            ],
+            "accettate": [
+              "anello"
+            ]
+          },
+          {
+            "etichetta": "(b) Se cade il nodo centrale cade tutto",
+            "tipo": "scelta",
+            "opzioni": [
+              "bus",
+              "stella",
+              "anello",
+              "CSMA/CD",
+              "token"
+            ],
+            "accettate": [
+              "stella"
+            ]
+          },
+          {
+            "etichetta": "(c) Un solo cavo, collo di bottiglia",
+            "tipo": "scelta",
+            "opzioni": [
+              "bus",
+              "stella",
+              "anello",
+              "CSMA/CD",
+              "token"
+            ],
+            "accettate": [
+              "bus"
+            ]
+          },
+          {
+            "etichetta": "(d) Dopo una collisione si aspetta un tempo casuale",
+            "tipo": "scelta",
+            "opzioni": [
+              "bus",
+              "stella",
+              "anello",
+              "CSMA/CD",
+              "token"
+            ],
+            "accettate": [
+              "CSMA/CD"
+            ],
+            "errori": {
+              "token": "Con il token non ci sono collisioni: trasmette solo chi ha il gettone."
+            }
+          },
+          {
+            "etichetta": "(e) Trasmette solo chi ha il gettone",
+            "tipo": "scelta",
+            "opzioni": [
+              "bus",
+              "stella",
+              "anello",
+              "CSMA/CD",
+              "token"
+            ],
+            "accettate": [
+              "token"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.reti.v2.e04",
+      "livello": "medio",
+      "testo": "Indica la classe: `102.54.94.97`, `192.168.1.10`, `10.0.0.1`, `224.0.0.1`, `200.10.5.1`.",
+      "suggerimento": "Converti solo il primo numero in binario a 8 bit e guarda i primi bit.",
+      "passi": [
+        "102 = 64 + 32 + 4 + 2 = `01100110`: inizia con 0 → A (è l'esempio del docente).",
+        "192 = 128 + 64 = `11000000`: inizia con 110 → C.",
+        "10 = 8 + 2 = `00001010`: inizia con 0 → A.",
+        "224 = 128 + 64 + 32 = `11100000`: inizia con 111 → usi speciali.",
+        "200 = 128 + 64 + 8 = `11001000`: inizia con 110 → C."
+      ],
+      "soluzione": "A, C, A, usi speciali, C.",
+      "dopo_sezione": "prg.reti.v2.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "102.54.94.97",
+            "tipo": "scelta",
+            "opzioni": [
+              "A",
+              "B",
+              "C",
+              "usi speciali"
+            ],
+            "accettate": [
+              "A"
+            ],
+            "errori": {
+              "B": "102 = 01100110: il primo bit è 0."
+            }
+          },
+          {
+            "etichetta": "192.168.1.10",
+            "tipo": "scelta",
+            "opzioni": [
+              "A",
+              "B",
+              "C",
+              "usi speciali"
+            ],
+            "accettate": [
+              "C"
+            ],
+            "errori": {
+              "B": "192 = 11000000: i primi tre bit sono 110."
+            }
+          },
+          {
+            "etichetta": "10.0.0.1",
+            "tipo": "scelta",
+            "opzioni": [
+              "A",
+              "B",
+              "C",
+              "usi speciali"
+            ],
+            "accettate": [
+              "A"
+            ]
+          },
+          {
+            "etichetta": "224.0.0.1",
+            "tipo": "scelta",
+            "opzioni": [
+              "A",
+              "B",
+              "C",
+              "usi speciali"
+            ],
+            "accettate": [
+              "usi speciali"
+            ],
+            "errori": {
+              "C": "224 = 11100000: i primi tre bit sono 111."
+            }
+          },
+          {
+            "etichetta": "200.10.5.1",
+            "tipo": "scelta",
+            "opzioni": [
+              "A",
+              "B",
+              "C",
+              "usi speciali"
+            ],
+            "accettate": [
+              "C"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.reti.v2.e05",
+      "livello": "medio",
+      "testo": "A quale livello OSI appartiene ciascuna funzione, e a quale livello TCP/IP corrisponde? (a) scegliere il percorso dei pacchetti; (b) cifrare e comprimere i dati; (c) consegna affidabile e ordinata tra host; (d) mandare i bit sul cavo; (e) trasferire dati tra due nodi collegati direttamente.",
+      "suggerimento": "Usa le definizioni del docente; per TCP/IP ricorda che Applicazione copre OSI 5-7 e Accesso alla rete copre OSI 1-2.",
+      "passi": [
+        "(a) Routing e indirizzi IP: Rete (OSI 3) → Internet.",
+        "(b) Traduzione, cifratura, compressione: Presentazione (OSI 6) → Applicazione.",
+        "(c) Consegna affidabile, segmentazione, flusso: Trasporto (OSI 4) → Trasporto.",
+        "(d) Bit sul mezzo: Fisico (OSI 1) → Accesso alla rete.",
+        "(e) Nodi collegati direttamente: Collegamento dati (OSI 2) → Accesso alla rete."
+      ],
+      "soluzione": "(a) Rete / Internet; (b) Presentazione / Applicazione; (c) Trasporto / Trasporto; (d) Fisico / Accesso alla rete; (e) Collegamento dati / Accesso alla rete (in Figura 8: Rete e Fisico).",
+      "dopo_sezione": "prg.reti.v2.s18",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) scegliere il percorso dei pacchetti: livello OSI",
+            "tipo": "scelta",
+            "opzioni": [
+              "Applicazione",
+              "Presentazione",
+              "Sessione",
+              "Trasporto",
+              "Rete",
+              "Collegamento dati",
+              "Fisico"
+            ],
+            "accettate": [
+              "Rete"
+            ]
+          },
+          {
+            "etichetta": "(a) scegliere il percorso dei pacchetti: livello TCP/IP",
+            "tipo": "scelta",
+            "opzioni": [
+              "Applicazione",
+              "Trasporto",
+              "Internet",
+              "Accesso alla rete"
+            ],
+            "accettate": [
+              "Internet"
+            ]
+          },
+          {
+            "etichetta": "(b) cifrare e comprimere i dati: livello OSI",
+            "tipo": "scelta",
+            "opzioni": [
+              "Applicazione",
+              "Presentazione",
+              "Sessione",
+              "Trasporto",
+              "Rete",
+              "Collegamento dati",
+              "Fisico"
+            ],
+            "accettate": [
+              "Presentazione"
+            ]
+          },
+          {
+            "etichetta": "(b) cifrare e comprimere i dati: livello TCP/IP",
+            "tipo": "scelta",
+            "opzioni": [
+              "Applicazione",
+              "Trasporto",
+              "Internet",
+              "Accesso alla rete"
+            ],
+            "accettate": [
+              "Applicazione"
+            ]
+          },
+          {
+            "etichetta": "(c) consegna affidabile e ordinata tra host: livello OSI",
+            "tipo": "scelta",
+            "opzioni": [
+              "Applicazione",
+              "Presentazione",
+              "Sessione",
+              "Trasporto",
+              "Rete",
+              "Collegamento dati",
+              "Fisico"
+            ],
+            "accettate": [
+              "Trasporto"
+            ]
+          },
+          {
+            "etichetta": "(c) consegna affidabile e ordinata tra host: livello TCP/IP",
+            "tipo": "scelta",
+            "opzioni": [
+              "Applicazione",
+              "Trasporto",
+              "Internet",
+              "Accesso alla rete"
+            ],
+            "accettate": [
+              "Trasporto"
+            ]
+          },
+          {
+            "etichetta": "(d) mandare i bit sul cavo: livello OSI",
+            "tipo": "scelta",
+            "opzioni": [
+              "Applicazione",
+              "Presentazione",
+              "Sessione",
+              "Trasporto",
+              "Rete",
+              "Collegamento dati",
+              "Fisico"
+            ],
+            "accettate": [
+              "Fisico"
+            ]
+          },
+          {
+            "etichetta": "(d) mandare i bit sul cavo: livello TCP/IP",
+            "tipo": "scelta",
+            "opzioni": [
+              "Applicazione",
+              "Trasporto",
+              "Internet",
+              "Accesso alla rete"
+            ],
+            "accettate": [
+              "Accesso alla rete"
+            ],
+            "errori": {
+              "Internet": "Il livello Internet instrada; i bit sul mezzo e i nodi vicini stanno nel livello più basso di TCP/IP."
+            }
+          },
+          {
+            "etichetta": "(e) trasferire dati tra due nodi collegati direttamente: livello OSI",
+            "tipo": "scelta",
+            "opzioni": [
+              "Applicazione",
+              "Presentazione",
+              "Sessione",
+              "Trasporto",
+              "Rete",
+              "Collegamento dati",
+              "Fisico"
+            ],
+            "accettate": [
+              "Collegamento dati"
+            ],
+            "errori": {
+              "Rete": "Il livello rete sceglie il percorso tra tante reti; tra due nodi vicini lavora il livello sotto."
+            }
+          },
+          {
+            "etichetta": "(e) trasferire dati tra due nodi collegati direttamente: livello TCP/IP",
+            "tipo": "scelta",
+            "opzioni": [
+              "Applicazione",
+              "Trasporto",
+              "Internet",
+              "Accesso alla rete"
+            ],
+            "accettate": [
+              "Accesso alla rete"
+            ],
+            "errori": {
+              "Internet": "Il livello Internet instrada; i bit sul mezzo e i nodi vicini stanno nel livello più basso di TCP/IP."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.reti.v2.e06",
+      "livello": "medio",
+      "testo": "Devi spedire un file da 2 MB su una linea da 100 Mbps. Usa le unità del docente per il file (1 MB = 1024 KB, 1 KB = 1024 byte) e quelle delle reti per la linea (1 Mbps = 1.000.000 bit/s). Quanto tempo serve, trascurando i ritardi? E se usassi 1 MB = 1.000.000 byte?",
+      "suggerimento": "La velocità è in bit: porta il file in bit, moltiplicando per 8.",
+      "passi": [
+        "Byte del file: $2 \\cdot 1024 \\cdot 1024 = 2097152$ byte.",
+        "In bit: $2097152 \\cdot 8 = 16777216$ bit.",
+        "Tempo: $16777216 : 100000000 \\approx 0{,}168$ s.",
+        "Con il MB decimale: $2000000 \\cdot 8 = 16000000$ bit, tempo $0{,}16$ s. La differenza è piccola (circa 5%), ma il fattore 8 tra bit e byte no: dimenticarlo dà un risultato 8 volte sbagliato."
+      ],
+      "soluzione": "≈ 0,168 s (con MB = 1024 KB); 0,16 s con MB decimale.",
+      "dopo_sezione": "prg.reti.v2.s6",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Tempo con 1 MB = 1024 KB (s)",
+            "tipo": "numero",
+            "accettate": [
+              0.1678
+            ],
+            "tolleranza": 0.001,
+            "errori": {
+              "0.021": "Hai dimenticato che la linea è in bit: 1 byte = 8 bit."
+            }
+          },
+          {
+            "etichetta": "Tempo con 1 MB = 1.000.000 byte (s)",
+            "tipo": "numero",
+            "accettate": [
+              0.16
+            ],
+            "tolleranza": 0.001,
+            "errori": {
+              "0.02": "Hai dimenticato che la linea è in bit: 1 byte = 8 bit."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.reti.v2.e07",
+      "livello": "difficile",
+      "testo": "(a) Quanti indirizzi ha una rete di classe C, e quanti host puoi collegarci davvero? Perché la dispensa dice 256? (b) Rifai il conto per A e B. (c) Per `150.20.7.9`: classe, parte di rete, parte host. (d) Quante reti di classe B diverse esistono?",
+      "suggerimento": "Gli indirizzi sono 2 elevato al numero di bit di host. Per (d): i bit di rete sono 16, ma alcuni sono fissati dalla classe.",
+      "passi": [
+        "(a) Classe C: 8 bit di host, $2^8 = 256$ indirizzi. Due sono riservati: host tutto a 0 (la rete stessa) e tutto a 1 (invio a tutti). Utilizzabili: 254. La dispensa conta gli indirizzi, non gli host assegnabili.",
+        "(b) A: $2^{24} = 16.777.216$ indirizzi, $16.777.214$ host. B: $2^{16} = 65.536$ indirizzi, $65.534$ host. Per questo la dispensa dice «circa».",
+        "(c) 150 = 128 + 16 + 4 + 2 = `10010110`: inizia con 10 → classe B. Rete `150.20`, host `7.9`.",
+        "(d) In B la rete ha 16 bit, ma i primi 2 sono fissi (`10`): restano 14 bit liberi, $2^{14} = 16.384$ reti."
+      ],
+      "soluzione": "(a) 256 indirizzi, 254 host; (b) A 16.777.214, B 65.534 host; (c) classe B, rete 150.20, host 7.9; (d) 16.384 reti.",
+      "dopo_sezione": "prg.reti.v2.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Indirizzi di una rete di classe C",
+            "tipo": "numero",
+            "accettate": [
+              256
+            ]
+          },
+          {
+            "etichetta": "(a) Host collegabili davvero",
+            "tipo": "numero",
+            "accettate": [
+              254
+            ],
+            "errori": {
+              "256": "Due indirizzi sono riservati: host tutti 0 (la rete) e tutti 1 (invio a tutti)."
+            }
+          },
+          {
+            "etichetta": "(b) Host di una rete di classe A",
+            "tipo": "numero",
+            "accettate": [
+              16777214
+            ],
+            "errori": {
+              "16777216": "Togli i due indirizzi riservati."
+            }
+          },
+          {
+            "etichetta": "(b) Host di una rete di classe B",
+            "tipo": "numero",
+            "accettate": [
+              65534
+            ],
+            "errori": {
+              "65536": "Togli i due indirizzi riservati."
+            }
+          },
+          {
+            "etichetta": "(c) Classe di 150.20.7.9",
+            "tipo": "scelta",
+            "opzioni": [
+              "A",
+              "B",
+              "C",
+              "usi speciali"
+            ],
+            "accettate": [
+              "B"
+            ],
+            "errori": {
+              "A": "150 = 10010110: i primi due bit sono 10."
+            }
+          },
+          {
+            "etichetta": "(c) Parte di rete",
+            "tipo": "testo",
+            "accettate": [
+              "150.20"
+            ],
+            "formato": "es. 10.4",
+            "errori": {
+              "150": "In classe B la rete occupa 2 byte.",
+              "150.20.7": "In classe B la rete occupa 2 byte, non 3."
+            }
+          },
+          {
+            "etichetta": "(c) Parte host",
+            "tipo": "testo",
+            "accettate": [
+              "7.9"
+            ],
+            "formato": "es. 1.2",
+            "errori": {
+              "20.7.9": "In classe B l'host occupa gli ultimi 2 byte.",
+              "9": "In classe B l'host occupa gli ultimi 2 byte, non 1."
+            }
+          },
+          {
+            "etichetta": "(d) Quante reti di classe B esistono",
+            "tipo": "numero",
+            "accettate": [
+              16384
+            ],
+            "errori": {
+              "65536": "I primi 2 bit sono fissi (10): per numerare le reti restano 14 bit."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.reti.v2.e08",
+      "livello": "difficile",
+      "testo": "Un canale da 40 Mbps è diviso in TDM tra 4 sorgenti. (a) Quanta capacità ha ogni sorgente? (b) Se trasmette una sola sorgente, che parte del canale resta inutilizzata? (c) Cosa cambierebbe con STDM, e a quale condizione? (d) Per una telefonata e per lo scaricamento di un file, sceglieresti circuito o pacchetto?",
+      "suggerimento": "Nel TDM gli intervalli sono fissi anche se la sorgente tace.",
+      "passi": [
+        "(a) $40 : 4 = 10$ Mbps a testa.",
+        "(b) Sono usati solo 10 Mbps su 40: resta inutilizzato $30 : 40 = 75\\%$ del canale.",
+        "(c) Con STDM gli intervalli vanno a chi ha dati: la sorgente attiva può usare molto più di 10 Mbps. Condizione: limitare la durata di ogni trasmissione, per equità.",
+        "(d) La telefonata è un segnale continuo: circuito. Il file è traffico non continuo: pacchetto."
+      ],
+      "soluzione": "(a) 10 Mbps; (b) 75%; (c) STDM assegna su richiesta, limitando la durata delle trasmissioni; (d) telefonata → circuito, file → pacchetto.",
+      "dopo_sezione": "prg.reti.v2.s11",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Capacità di ogni sorgente (Mbps)",
+            "tipo": "numero",
+            "accettate": [
+              10
+            ]
+          },
+          {
+            "etichetta": "(b) Parte del canale inutilizzata (%)",
+            "tipo": "numero",
+            "accettate": [
+              75
+            ],
+            "errori": {
+              "25": "25% è la parte usata dall'unica sorgente attiva."
+            }
+          },
+          {
+            "etichetta": "(c) Che cosa cambia con STDM",
+            "tipo": "scelta",
+            "opzioni": [
+              "gli intervalli vanno solo a chi ha dati, limitando la durata di ogni trasmissione",
+              "ogni sorgente ha una sua banda di frequenze",
+              "si crea un canale dedicato e temporaneo"
+            ],
+            "accettate": [
+              "gli intervalli vanno solo a chi ha dati, limitando la durata di ogni trasmissione"
+            ]
+          },
+          {
+            "etichetta": "(d) Una telefonata",
+            "tipo": "scelta",
+            "opzioni": [
+              "circuito",
+              "pacchetto"
+            ],
+            "accettate": [
+              "circuito"
+            ],
+            "errori": {
+              "pacchetto": "La voce è un segnale continuo: usa quasi tutta la banda riservata."
+            }
+          },
+          {
+            "etichetta": "(d) Lo scaricamento di un file",
+            "tipo": "scelta",
+            "opzioni": [
+              "circuito",
+              "pacchetto"
+            ],
+            "accettate": [
+              "pacchetto"
+            ],
+            "errori": {
+              "circuito": "I dati sono pieni di pause: un canale riservato sarebbe sprecato."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega la differenza tra hub, switch e router a qualcuno che non ha mai visto una rete.",
+      "Spiega come si riconosce la classe di un indirizzo IP e perché la classe C ha 254 host utilizzabili e non 256.",
+      "Spiega i quattro livelli di TCP/IP con i nomi del testo e quelli della Figura 8, e come corrispondono ai livelli OSI."
+    ],
+    "quiz": [
+      {
+        "id": "prg.reti.v2.q1",
+        "domanda": "Di che classe è l'indirizzo 102.54.94.97?",
+        "opzioni": [
+          "Classe A",
+          "Classe B",
+          "Classe C",
+          "Riservato a usi speciali"
+        ],
+        "corretta": 0,
+        "spiegazione": "102 = 01100110: inizia con 0, classe A. B inizia con 10, C con 110, gli usi speciali con 111."
+      },
+      {
+        "id": "prg.reti.v2.q2",
+        "domanda": "Quale dispositivo ritrasmette ciò che riceve su tutte le porte, generando traffico inutile?",
+        "opzioni": [
+          "Switch",
+          "Hub",
+          "Router"
+        ],
+        "corretta": 1,
+        "spiegazione": "L'hub non distingue i destinatari. Lo switch manda solo al destinatario giusto; il router unisce reti diverse e sceglie il percorso."
+      },
+      {
+        "id": "prg.reti.v2.q3",
+        "domanda": "In quale topologia aggiungere una stazione richiede di sospendere la rete?",
+        "opzioni": [
+          "Bus",
+          "Stella",
+          "Anello"
+        ],
+        "corretta": 2,
+        "spiegazione": "Nell'anello ogni stazione rigenera il segnale che gira in cerchio: inserirne una interrompe il cerchio."
+      },
+      {
+        "id": "prg.reti.v2.q4",
+        "domanda": "Quali sono i quattro livelli di TCP/IP nel testo della dispensa?",
+        "opzioni": [
+          "Fisico, Collegamento dati, Rete, Trasporto",
+          "Applicazione, Presentazione, Sessione, Trasporto",
+          "Applicazione, Trasporto, Internet, Accesso alla rete"
+        ],
+        "corretta": 2,
+        "spiegazione": "Sono Applicazione, Trasporto, Internet, Accesso alla rete (nella Figura 8: Rete e Fisico per gli ultimi due). Le altre due liste sono pezzi del modello OSI."
+      },
+      {
+        "id": "prg.reti.v2.q5",
+        "domanda": "Il protocollo CSMA/CD di Ethernet è un metodo di accesso:",
+        "opzioni": [
+          "a contesa",
+          "non a contesa, con token",
+          "a divisione di frequenza"
+        ],
+        "corretta": 0,
+        "spiegazione": "Si trasmette a canale libero e si gestiscono le collisioni: contesa. Il token è non a contesa; la divisione di frequenza è multiplexing (FDM)."
+      },
+      {
+        "id": "prg.reti.v2.q6",
+        "domanda": "Rispetto ai satelliti geostazionari, i satelliti LEO offrono:",
+        "opzioni": [
+          "copertura fissa senza mai muoversi",
+          "più ritardo ma più banda",
+          "meno ritardo e meno attenuazione"
+        ],
+        "corretta": 2,
+        "spiegazione": "Stanno in orbita bassa: il segnale fa meno strada. «Fermi rispetto alla Terra» descrive i geostazionari."
+      },
+      {
+        "id": "prg.reti.v2.q7",
+        "domanda": "Quale livello OSI determina il percorso dei dati (routing) usando gli indirizzi IP?",
+        "opzioni": [
+          "Trasporto",
+          "Rete",
+          "Collegamento dati",
+          "Sessione"
+        ],
+        "corretta": 1,
+        "spiegazione": "Rete (3). Trasporto: consegna affidabile e ordinata; Collegamento dati: nodi collegati direttamente; Sessione: apre e chiude le sessioni."
+      },
+      {
+        "id": "prg.reti.v2.q8",
+        "domanda": "Secondo la dispensa, quale modello di LAN offre maggiore sicurezza e scalabilità?",
+        "opzioni": [
+          "Peer-to-peer",
+          "Client-server",
+          "Nessuno dei due: sono equivalenti"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il client-server centralizza sicurezza e gestione e cresce bene, ma costa di più. Il P2P è economico ma adatto a reti piccole."
+      },
+      {
+        "id": "prg.reti.v2.q9",
+        "domanda": "Per quale traffico la dispensa preferisce la commutazione di circuito?",
+        "opzioni": [
+          "Segnali continui come voce e video",
+          "Traffico dati non continuo",
+          "Email e pagine web"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il circuito riserva un canale dedicato, utile se usato di continuo. Per traffico a raffiche conviene il pacchetto."
+      }
+    ]
+  }
+}

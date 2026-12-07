@@ -1,0 +1,925 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.bool",
+  "titolo": "Logica booleana",
+  "fonte": "Dispensa M1 L03 (prof. R. Pietrini), «Logica booleana», paragrafi 1-6",
+  "incerto": [
+    "Errore della dispensa (p. 12): l'esempio della forma PS dice di usare «la stessa tabella» dell'esempio SP, ma ha i valori di F scambiati nelle righe 101 e 111. La PS stampata, con ultimo fattore ¬A+¬B+¬C, non rappresenta la funzione SP. Nel testo uso la PS corretta (A+B+C)(A+¬B+C)(¬A+B+C)(¬A+B+¬C), verificata con Python, e spiego l'errore (sezione s16, esercizio e07).",
+    "Refuso grafico (p. 12): nel mintermine della riga 001 le barre su A e B sono stampate attaccate e sembrano una barra unica su AB; va letto ¬A·¬B·C.",
+    "Precedenza NOT > AND > OR e legge di assorbimento A + A·B = A non sono in dispensa: segnate come approfondimento (la seconda per distinguerla dall'«elemento assorbente»)."
+  ],
+  "prossimo_passo": "Leggi le sezioni fino ai teoremi di De Morgan, poi fai gli esercizi e01 ed e03. Dopo le forme canoniche e Karnaugh prova e05 ed e08.",
+  "sezioni": [
+    {
+      "id": "prg.bool.v2.s1",
+      "livello": "intuizione",
+      "titolo": "Un mondo con due soli valori",
+      "testo": "Pensa a domande che hanno solo due risposte: «la luce è accesa?», «la porta è chiusa?». O sì, o no. Niente vie di mezzo.\n\nLa **logica booleana** lavora proprio così: ogni cosa vale **1** (vero) oppure **0** (falso).\n\nDentro un circuito questi due valori sono due livelli di **tensione** elettrica (la «spinta» che fa muovere la corrente nei fili):\n\n- tensione **alta**, per esempio +5 V (volt) → valore logico **1**;\n- tensione **bassa**, 0 V → valore logico **0**.\n\nLe cifre 0 e 1 le conosci già da *Rappresentazione binaria*. Qui però non sono cifre di un numero: sono le due risposte possibili, falso e vero.\n\n**Perché ci interessa?** Ogni componente di un computer, dal più semplice interruttore al microprocessore, lavora con queste regole. Questa lezione ti dà il «linguaggio» per descrivere i circuiti."
+    },
+    {
+      "id": "prg.bool.v2.s2",
+      "livello": "intuizione",
+      "titolo": "George Boole e Claude Shannon",
+      "testo": "**George Boole** (1815-1864) era un matematico e logico britannico.\n\nNel **1854** pubblicò il libro *An Investigation of the Laws of Thought* («Un'indagine sulle leggi del pensiero»). Lì costruì un'**algebra della logica**: le variabili rappresentano **proposizioni** (frasi che possono essere solo vere o false) e gli operatori le combinano con regole precise, come si fa con i numeri.\n\nPer quasi un secolo questo lavoro restò teoria. Poi, nel **1938**, **Claude Shannon** mostrò in un articolo che l'algebra di Boole serve ad analizzare e progettare i **circuiti a relè**. Un relè è un interruttore comandato da un segnale elettrico: aperto o chiuso, cioè 0 o 1.\n\nDa lì nasce la progettazione dei computer digitali moderni.\n\nAltri testi citano il 1847 (un libro precedente di Boole). Per l'esame: **1854** e **Shannon 1938**."
+    },
+    {
+      "id": "prg.bool.v2.s3",
+      "livello": "definizione",
+      "titolo": "Che cos'è l'algebra di Boole",
+      "testo": "L'**algebra di Boole** (o algebra booleana) è una parte della matematica e della logica che usa variabili con **due soli valori**.\n\nSi basa su tre ingredienti:\n\n1. un **insieme di elementi**: $B = \\{0, 1\\}$ (le graffe indicano un insieme: qui contiene solo 0 e 1);\n2. degli **operatori logici** che agiscono su questi elementi; i principali sono **AND**, **OR** e **NOT**;\n3. dei **postulati e teoremi** che dicono come si comportano gli operatori. Un *postulato* è una regola presa come punto di partenza; un *teorema* è una regola che si dimostra a partire dai postulati.\n\nUna **variabile booleana** è una lettera, per esempio $A$, che può valere solo 0 o 1.\n\nUn operatore prende uno o più valori in ingresso (gli **operandi**) e restituisce **un solo** valore in uscita."
+    },
+    {
+      "id": "prg.bool.v2.s4",
+      "livello": "definizione",
+      "titolo": "Operatore booleano e porta logica",
+      "testo": "Il docente insiste su una distinzione. La frase da ricordare è:\n\n**L'operatore booleano è il concetto matematico; la porta logica è la sua implementazione fisica.**\n\nUna **porta logica** (in inglese *logic gate*) è un dispositivo elettronico che esegue un'operazione booleana. È il mattone di base dei circuiti digitali.\n\n- **Dominio**: il mondo dell'elettronica.\n- **Elementi**: lavora su segnali elettrici (+5 V = 1, 0 V = 0).\n- **Rappresentazione**: negli schemi elettrici ha un **simbolo standardizzato**.\n- **Scopo**: è un componente reale, costruito con **transistor** (minuscoli interruttori elettronici, li hai incontrati in *Storia dei calcolatori*). Riceve tensioni in ingresso e produce in uscita la tensione del risultato.\n\nIn questo argomento disegniamo ogni porta come una scatola con il nome dentro. Un pallino `o` all'uscita vuol dire «uscita negata»."
+    },
+    {
+      "id": "prg.bool.v2.s5",
+      "livello": "definizione",
+      "titolo": "NOT: il rovescio",
+      "testo": "**NOT** (negazione) è un operatore **unario**: agisce su **un solo** operando. Inverte il valore:\n\n- se l'ingresso è 0, l'uscita è 1;\n- se l'ingresso è 1, l'uscita è 0.\n\nSi scrive in molti modi, tutti equivalenti: barra sopra ($\\overline{A}$), apostrofo ($A'$), punto esclamativo (`!A`, lo ritroverai nei linguaggi di programmazione) oppure $\\neg A$. Nei disegni useremo `¬A`.\n\n| $A$ | $\\overline{A}$ |\n| :---: | :---: |\n| 0 | 1 |\n| 1 | 0 |\n\nLa porta:\n\n```text\n        ┌─────┐\n  A ────┤ NOT ├o──── ¬A\n        └─────┘\n```\n\nNel simbolo ufficiale la NOT è un **triangolo** con un **pallino** sulla punta: il pallino indica la negazione."
+    },
+    {
+      "id": "prg.bool.v2.s6",
+      "livello": "definizione",
+      "titolo": "AND e OR",
+      "testo": "**AND** (congiunzione, «e») è un operatore **binario**: ha due operandi. Vale **1 solo se tutti** gli ingressi sono 1.\nSi scrive $A \\cdot B$, `A & B`, $A \\land B$ o semplicemente $AB$.\n\n**OR** (disgiunzione, «o») è binario. Vale **1 se almeno uno** degli ingressi è 1; vale 0 solo se sono tutti 0.\nSi scrive $A + B$, `A | B` oppure $A \\lor B$.\n\nLe due tabelle di verità (l'uscita per ogni coppia di ingressi):\n\n| $A$ | $B$ | $A \\cdot B$ (AND) | $A + B$ (OR) |\n| :---: | :---: | :---: | :---: |\n| 0 | 0 | 0 | 0 |\n| 0 | 1 | 0 | 1 |\n| 1 | 0 | 0 | 1 |\n| 1 | 1 | 1 | 1 |\n\nL'AND ha un solo 1, in fondo: serve che **tutti** gli ingressi siano 1. L'OR ha un solo 0, in cima: basta **uno** a 1. Ecco le due porte con gli stessi ingressi, $A = 1$ e $B = 0$:\n\n```text\n       ┌─────┐                  ┌─────┐\n A=1 ──┤     │            A=1 ──┤     │\n       │ AND ├── 0              │ OR  ├── 1\n B=0 ──┤     │            B=0 ──┤     │\n       └─────┘                  └─────┘\n B è 0: non tutti 1, dà 0  A è 1: almeno uno, dà 1\n```\n\nNel simbolo ufficiale l'AND ha la forma di una **D**, l'OR quella di uno **scudo** con la punta.\n\nAttenzione: qui $1 + 1 = 1$. Il segno + è l'OR («vero o vero» è vero), non la somma tra numeri."
+    },
+    {
+      "id": "prg.bool.v2.s7",
+      "livello": "definizione",
+      "titolo": "Tabelle di verità: perché 2 alla n righe",
+      "testo": "Una **tabella di verità** elenca l'uscita per **ogni** combinazione degli ingressi. Definisce l'operatore in modo **univoco**: non lascia dubbi.\n\nQuante righe servono? Ogni variabile ha 2 valori, e ogni variabile in più **raddoppia** le combinazioni. Guarda come nasce la colonna di 3 variabili: è quella di 2 variabili scritta **due volte**.\n\nUna variabile: 0, 1 (**2** righe). Due variabili, $B\\,C$: 00, 01, 10, 11 (**4** righe). Tre variabili: le 4 righe di $B\\,C$ scritte **due volte**, la prima con $A = 0$ davanti, la seconda con $A = 1$ (**8** righe):\n\n| $A$ | $B$ | $C$ |  |\n| :---: | :---: | :---: | --- |\n| 0 | 0 | 0 | le 4 righe di $B\\,C$, con $A = 0$ davanti |\n| 0 | 0 | 1 |  |\n| 0 | 1 | 0 |  |\n| 0 | 1 | 1 |  |\n| 1 | 0 | 0 | **le stesse** 4 righe, con $A = 1$ davanti |\n| 1 | 0 | 1 |  |\n| 1 | 1 | 0 |  |\n| 1 | 1 | 1 |  |\n\nOgni volta si raddoppia: 2, 4, 8 e, con 4 variabili, 16. Con $n$ variabili le righe sono $2^n$.\n\nPer non dimenticare righe, scrivi gli ingressi **contando in binario** da 0 in su (l'abbiamo visto in *Rappresentazione binaria*), come nella tabella: 000, 001, 010, … 111.\n\n**Approfondimento** (non in dispensa): si calcola **prima NOT, poi AND, poi OR**, come in aritmetica prima × e poi +. Quindi $A + B \\cdot C$ è $A + (B \\cdot C)$."
+    },
+    {
+      "id": "prg.bool.v2.s8",
+      "livello": "definizione",
+      "titolo": "Gli operatori derivati: NAND, NOR, XOR",
+      "testo": "Oltre ai tre fondamentali ce ne sono altri, ottenuti combinandoli.\n\n- **NAND** (NOT-AND): è l'AND negato. Vale **0 solo quando tutti** gli ingressi sono 1.\n- **NOR** (NOT-OR): è l'OR negato. Vale **1 solo quando tutti** gli ingressi sono 0.\n- **XOR** (OR esclusivo): vale 1 solo se gli ingressi sono **diversi**. Si scrive $A \\oplus B$. Serve per confronti e calcoli aritmetici.\n\nAccanto a NAND e NOR rimettiamo AND e OR: vedi che ogni valore è **rovesciato**.\n\n| $A$ | $B$ | $A \\cdot B$ | **NAND** | $A + B$ | **NOR** | **XOR** |  |\n| :---: | :---: | :---: | :---: | :---: | :---: | :---: | --- |\n| 0 | 0 | 0 | **1** | 0 | **1** | **0** | uguali |\n| 0 | 1 | 0 | **1** | 1 | **0** | **1** | diversi |\n| 1 | 0 | 0 | **1** | 1 | **0** | **1** | diversi |\n| 1 | 1 | 1 | **0** | 1 | **0** | **0** | uguali |\n\nLa porta NAND (il pallino `o` è la negazione):\n\n```text\n        ┌──────┐\n  A ────┤      │\n        │ NAND ├o─── ¬(A·B)\n  B ────┤      │\n        └──────┘\n```\n\nNel simbolo ufficiale NAND e NOR sono AND e OR con il **pallino** in uscita; lo XOR è uno scudo con una **doppia linea** dal lato degli ingressi.\n\nNAND e NOR sono **universalmente completi**: con uno solo dei due si costruisce qualsiasi funzione. Lo vediamo alla fine.\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.bool.v2.x40\",\"titolo\":\"Quale porta si comporta così?\",\"come_si_usa\":\"Leggi un pezzo di tabella di verità e tocca l'unica porta che lo rispetta.\",\"cosa_osservare\":\"1. Una sola riga spesso non basta: lo 0 con 1 e 1 ce l'hanno NAND, NOR e XOR. Si **escludono** le porte riga per riga.\\n2. Ogni porta ha la sua riga «diversa»: AND un solo 1, OR un solo 0, NAND un solo 0, NOR un solo 1, XOR 1 sugli ingressi diversi.\\n3. Con più ingressi la regola non cambia: la NAND dà 0 solo quando **tutti** sono 1.\",\"categorie\":[\"AND\",\"OR\",\"NAND\",\"NOR\",\"XOR\"],\"elementi\":[{\"testo\":\"Dà 1 **soltanto** con ingressi 1 e 1.\",\"in\":\"AND\",\"perche\":\"Un solo 1, in fondo alla tabella: serve che **tutti** gli ingressi siano 1.\"},{\"testo\":\"Dà 0 **soltanto** con ingressi 0 e 0.\",\"in\":\"OR\",\"perche\":\"Un solo 0, in cima: basta **un** ingresso a 1 per avere 1.\"},{\"testo\":\"Con 0 e 1 dà 0; con 1 e 1 dà 1.\",\"in\":\"AND\",\"perche\":\"Con 1 e 1 danno 1 solo AND e OR; con 0 e 1 l'OR darebbe 1. Resta l'AND.\"},{\"testo\":\"Con 1 e 1 dà 0; con 0 e 1 dà 1; con 0 e 0 dà 1.\",\"in\":\"NAND\",\"perche\":\"Lo 0 con 1 e 1 fa pensare allo XOR, ma lo XOR con 0 e 0 dà 0. Uscita 0 solo quando tutti sono 1: è l'AND negato.\",\"indizio\":\"Guarda la riga 0 e 0: che cosa darebbe lo XOR?\"},{\"testo\":\"Con 0 e 0 dà 0; con 1 e 1 dà 0.\",\"in\":\"XOR\",\"perche\":\"Ingressi uguali, uscita 0: l'unica porta che dà 0 sia con 0 e 0 sia con 1 e 1 è lo XOR.\",\"indizio\":\"Una porta che dà 0 con 1 e 1 e anche con 0 e 0: quali porte puoi escludere per ognuna delle due righe?\"},{\"testo\":\"Dà 1 soltanto quando **nessun** ingresso è a 1.\",\"in\":\"NOR\",\"perche\":\"Uscita 1 solo con tutti gli ingressi a 0: è l'OR rovesciato, la NOR.\"},{\"testo\":\"Con 1 e 0 dà 0; con 1 e 1 dà 0.\",\"in\":\"NOR\",\"perche\":\"Con 1 e 0 l'OR, la NAND e lo XOR danno 1: restano AND e NOR. Con 1 e 1 l'AND darebbe 1. È la NOR.\",\"indizio\":\"Con 1 e 0 danno 0 solo due porte: quali? Poi guarda la riga 1 e 1.\"},{\"testo\":\"Con 1 e 0 dà 1; con 1 e 1 dà 1.\",\"in\":\"OR\",\"perche\":\"Con 1 e 1 danno 1 solo AND e OR; con 1 e 0 l'AND darebbe 0. È l'OR.\"},{\"testo\":\"Con 0 e 1 dà 1; con 1 e 1 dà 0; con 0 e 0 dà 0.\",\"in\":\"XOR\",\"perche\":\"1 con ingressi diversi, 0 con ingressi uguali: è lo XOR. La NAND con 0 e 0 darebbe 1.\",\"indizio\":\"Che cosa darebbe la NAND con 0 e 0?\"},{\"testo\":\"Ha **tre** ingressi e dà 0 soltanto con 1, 1, 1.\",\"in\":\"NAND\",\"perche\":\"La NAND vale 0 solo quando **tutti** gli ingressi sono 1, anche se sono tre: è l'AND a tre ingressi, negato.\",\"indizio\":\"Con tre ingressi, quale porta ha un solo 0, proprio nella riga 111?\"}]}\n```"
+    },
+    {
+      "id": "prg.bool.v2.s9",
+      "livello": "ragionamento",
+      "titolo": "Proprietà: commutativa, associativa, distributiva",
+      "testo": "Le proprietà sono uguaglianze vere **per ogni valore** delle variabili. Servono a riscrivere e semplificare le espressioni. Siano $A$, $B$, $C$ variabili booleane.\n\n**Commutativa**: l'ordine degli operandi non cambia il risultato.\n$$A + B = B + A \\qquad A \\cdot B = B \\cdot A$$\n\n**Associativa**: l'ordine di valutazione non cambia il risultato.\n$$(A + B) + C = A + (B + C)$$\n$$(A \\cdot B) \\cdot C = A \\cdot (B \\cdot C)$$\n\n**Distributiva**: un operatore si «distribuisce» sull'altro.\n$$A \\cdot (B + C) = A \\cdot B + A \\cdot C$$\n$$A + B \\cdot C = (A + B) \\cdot (A + C)$$\n\nLa seconda distributiva non esiste con i numeri: il docente la chiama «meno intuitiva ma valida». Controlliamola su **tutte e 8 le righe**, con le colonne di appoggio:\n\n| $A$ | $B$ | $C$ | $B \\cdot C$ | $A + B \\cdot C$ | $A + B$ | $A + C$ | $(A + B) \\cdot (A + C)$ |\n| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n| 0 | 0 | 0 | 0 | **0** | 0 | 0 | **0** |\n| 0 | 0 | 1 | 0 | **0** | 0 | 1 | **0** |\n| 0 | 1 | 0 | 0 | **0** | 1 | 0 | **0** |\n| 0 | 1 | 1 | 1 | **1** | 1 | 1 | **1** |\n| 1 | 0 | 0 | 0 | **1** | 1 | 1 | **1** |\n| 1 | 0 | 1 | 0 | **1** | 1 | 1 | **1** |\n| 1 | 1 | 0 | 0 | **1** | 1 | 1 | **1** |\n| 1 | 1 | 1 | 1 | **1** | 1 | 1 | **1** |\n\nLe due colonne in grassetto, $A + B \\cdot C$ e $(A + B) \\cdot (A + C)$, sono **uguali** riga per riga.\n\nIl perché: se $A = 1$, tutti e due i lati valgono 1 (OR con un 1). Se $A = 0$, tutti e due i lati diventano $B \\cdot C$."
+    },
+    {
+      "id": "prg.bool.v2.s10",
+      "livello": "ragionamento",
+      "titolo": "Neutro, assorbente, idempotenza, complemento, involuzione",
+      "testo": "Ecco le altre proprietà, **con i nomi del docente** (sono quelli del test).\n\n**Elemento neutro**: combinato con una variabile, la lascia com'è.\n$$A + 0 = A \\qquad A \\cdot 1 = A$$\nPerché: OR con 0 non aggiunge nessun «vero»; AND con 1 non toglie niente.\n\n**Elemento assorbente** (o **nullo**): «domina» l'operazione, il risultato è lui.\n$$A + 1 = 1 \\qquad A \\cdot 0 = 0$$\nPerché: basta un ingresso a 1 perché l'OR dia 1; basta uno 0 perché l'AND dia 0.\n\n**Idempotenza**: combinare una variabile con se stessa non cambia nulla.\n$$A + A = A \\qquad A \\cdot A = A$$\n\n**Complemento**: una variabile con la sua negazione dà una costante.\n$$A + \\overline{A} = 1 \\qquad A \\cdot \\overline{A} = 0$$\nPerché: uno dei due vale sempre 1 e l'altro 0.\n\n**Involuzione** (doppia negazione): negare due volte riporta al valore di partenza.\n$$\\overline{\\overline{A}} = A$$\n\nAltri testi chiamano l'elemento neutro «identità» e l'assorbente «elemento dominante»: è la stessa cosa."
+    },
+    {
+      "id": "prg.bool.v2.s11",
+      "livello": "ragionamento",
+      "titolo": "Attenzione ai nomi: assorbente non è assorbimento",
+      "testo": "Lo ripetiamo a parte perché in un test a crocette è una trappola facile.\n\n- **Elemento assorbente** (dispensa): $A + 1 = 1$ e $A \\cdot 0 = 0$. C'è una **costante** (1 o 0) che si «mangia» tutto.\n- **Legge di assorbimento** (in molti libri, **non** nella dispensa): $A + A \\cdot B = A$. Qui non c'è nessuna costante: è la variabile $A$ che assorbe il termine $A \\cdot B$.\n\nPerché vale l'assorbimento? Se $A = 1$, a sinistra hai $1 + \\dots = 1$. Se $A = 0$, anche $A \\cdot B = 0$ e resta $0 + 0 = 0$. In tutti e due i casi il risultato è $A$.\n\nSi dimostra anche con le proprietà del docente:\n$$A + A \\cdot B = A \\cdot 1 + A \\cdot B = A \\cdot (1 + B) = A \\cdot 1 = A$$\n(neutro, distributiva, assorbente, neutro).\n\nSe una domanda dice «elemento assorbente», pensa alla **costante**: $A + 1 = 1$.\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"prg.bool.v2.x24\",\"titolo\":\"Assorbente o assorbimento?\",\"domanda\":\"Quale di queste uguaglianze è la **legge di assorbimento** (quella che la dispensa **non** ha)?\",\"opzioni\":[{\"testo\":\"A + 1 = 1\",\"giusta\":false,\"perche\":\"Questo è l'**elemento assorbente** (nome del docente): c'è una **costante**, 1, che si mangia tutto. Nomi simili, cose diverse.\"},{\"testo\":\"A + A·B = A\",\"giusta\":true,\"perche\":\"Sì. Qui non c'è nessuna costante: è la **variabile A** che assorbe il termine A·B. Se A = 1 vale 1; se A = 0 anche A·B = 0.\"},{\"testo\":\"A + A = A\",\"giusta\":false,\"perche\":\"Questa è l'**idempotenza**: combinare una variabile con se stessa non cambia nulla.\"},{\"testo\":\"A · ¬A = 0\",\"giusta\":false,\"perche\":\"Questo è il **complemento**: una variabile AND la sua negazione dà sempre 0.\"}]}\n```"
+    },
+    {
+      "id": "prg.bool.v2.s12",
+      "livello": "ragionamento",
+      "titolo": "I teoremi di De Morgan",
+      "testo": "I **teoremi di De Morgan** legano AND, OR e NOT. Servono a semplificare e a passare da una forma all'altra.\n\n**Primo teorema**: la negazione di un AND è l'OR delle negazioni.\n$$\\overline{A \\cdot B} = \\overline{A} + \\overline{B}$$\n\n**Secondo teorema**: la negazione di un OR è l'AND delle negazioni.\n$$\\overline{A + B} = \\overline{A} \\cdot \\overline{B}$$\n\nLa regola pratica: **nega ogni pezzo e scambia** AND con OR.\n\nVerifichiamoli riga per riga:\n\n**Primo teorema**, $\\overline{A \\cdot B} = \\overline{A} + \\overline{B}$:\n\n| $A$ | $B$ | $\\overline{A}$ | $\\overline{B}$ | $A \\cdot B$ | $\\overline{A \\cdot B}$ | $\\overline{A} + \\overline{B}$ |\n| :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n| 0 | 0 | 1 | 1 | 0 | **1** | **1** |\n| 0 | 1 | 1 | 0 | 0 | **1** | **1** |\n| 1 | 0 | 0 | 1 | 0 | **1** | **1** |\n| 1 | 1 | 0 | 0 | 1 | **0** | **0** |\n\n**Secondo teorema**, $\\overline{A + B} = \\overline{A} \\cdot \\overline{B}$:\n\n| $A$ | $B$ | $\\overline{A}$ | $\\overline{B}$ | $A + B$ | $\\overline{A + B}$ | $\\overline{A} \\cdot \\overline{B}$ |\n| :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n| 0 | 0 | 1 | 1 | 0 | **1** | **1** |\n| 0 | 1 | 1 | 0 | 1 | **0** | **0** |\n| 1 | 0 | 0 | 1 | 1 | **0** | **0** |\n| 1 | 1 | 0 | 0 | 1 | **0** | **0** |\n\nIn ogni teorema le ultime due colonne coincidono: i teoremi sono veri.\n\nValgono anche con più variabili, per esempio:\n$$\\overline{A \\cdot B \\cdot C} = \\overline{A} + \\overline{B} + \\overline{C}$$\n\nEsempio: «non è vero che piove **e** fa freddo» = «non piove **oppure** non fa freddo»."
+    },
+    {
+      "id": "prg.bool.v2.s13",
+      "livello": "definizione",
+      "titolo": "Funzione booleana: tre modi di descriverla",
+      "testo": "Una **funzione booleana** prende $n$ variabili binarie in ingresso e restituisce **una sola** uscita binaria. In simboli:\n$$f : \\{0,1\\}^n \\to \\{0,1\\}$$\nSi legge: «f va dalle combinazioni di $n$ bit a un bit». $\\{0,1\\}^n$ è l'insieme di tutte le sequenze di $n$ bit: sono $2^n$, le righe della tabella.\n\nUna funzione booleana si può rappresentare in **tre modi**:\n\n1. con un'**espressione algebrica**, per esempio $F = A \\cdot B + C$;\n2. con una **tabella di verità**, che dà l'uscita per ogni combinazione;\n3. con un **circuito logico** fatto di porte.\n\nEcco i tre modi per la stessa funzione, l'esempio della dispensa $F = A \\cdot B + C$:\n\n1. **Espressione**: $F = A \\cdot B + C$.\n2. **Tabella** di verità:\n\n| $A$ | $B$ | $C$ | $A \\cdot B$ | $F$ |  |\n| :---: | :---: | :---: | :---: | :---: | --- |\n| 0 | 0 | 0 | 0 | 0 |  |\n| 0 | 0 | 1 | 0 | 1 |  |\n| 0 | 1 | 0 | 0 | 0 |  |\n| 0 | 1 | 1 | 0 | 1 |  |\n| 1 | 0 | 0 | 0 | 0 |  |\n| 1 | 0 | 1 | 0 | 1 |  |\n| 1 | 1 | 0 | 1 | 1 | ◄ la riga che seguiamo |\n| 1 | 1 | 1 | 1 | 1 |  |\n\n3. **Circuito**:\n\n```text\n        ┌─────┐\n  A ────┤     │ A·B\n        │ AND ├────┐  ┌────┐\n  B ────┤     │    └──┤    │\n        └─────┘       │ OR ├─── F\n  C ──────────────────┤    │\n                      └────┘\n```\n\nSeguiamo la riga indicata nella tabella, $A = 1$, $B = 1$, $C = 0$, nei tre modi. Espressione: $1 \\cdot 1 + 0 = 1$. Tabella: la riga 110 dice $F = 1$. Circuito: l'AND riceve 1 e 1 ed esce 1; l'OR riceve 1 e 0 ed esce 1. Sono tre descrizioni della stessa cosa. Ora impari a passare dalla tabella all'espressione (forme canoniche) e da un'espressione lunga a una corta (semplificazione).\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.bool.v2.x21\",\"titolo\":\"Le stesse porte in un altro ordine: F = (A + B)·C, riga per riga\",\"come_si_usa\":\"Premi **Passo successivo**: prima di alcuni passi scegli il valore di F, poi guardi. Bordo verde = valori appena calcolati.\",\"cosa_osservare\":\"1. L'OR dà 1 appena **un** ingresso è 1, e $1 + 1 = 1$.\\n2. L'AND finale lascia passare l'1 dell'OR **solo se C = 1**: C da solo non basta più.\\n3. Stesse porte di $F = A \\\\cdot B + C$, in ordine scambiato: funzione diversa (3 righe a 1 invece di 5).\",\"passi\":[{\"nota\":\"Il circuito di **F = (A + B)·C**: le stesse due porte di $F = A \\\\cdot B + C$, in **ordine scambiato**. A ogni passo diamo agli ingressi la riga successiva, contando in binario. Prima di alcuni passi prevedi tu.\",\"pannelli\":[{\"titolo\":\"circuito\",\"righe\":[\"        ┌─────┐\",\" A=? ───┤     │ A+B=?\",\"        │ OR  ├──────┐  ┌─────┐\",\" B=? ───┤     │      └──┤     │\",\"        └─────┘         │ AND ├─── F=?\",\" C=? ───────────────────┤     │\",\"                        └─────┘\"]},{\"titolo\":\"tabella di verità\",\"intestazione\":[\"A\",\"B\",\"C\",\"A+B\",\"F\"],\"righe\":[[\"?\",\"?\",\"?\",\"?\",\"?\"]]}]},{\"nota\":\"Ingressi **000**. L'OR riceve 0 e 0: esce **0**. L'AND riceve 0 e 0: esce **F = 0**.\",\"pannelli\":[{\"titolo\":\"circuito\",\"righe\":[\"        ┌─────┐\",\" A=0 ───┤     │ A+B=0\",\"        │ OR  ├──────┐  ┌─────┐\",\" B=0 ───┤     │      └──┤     │\",\"        └─────┘         │ AND ├─── F=0\",\" C=0 ───────────────────┤     │\",\"                        └─────┘\"],\"cambiate\":[1,4]},{\"titolo\":\"tabella di verità\",\"intestazione\":[\"A\",\"B\",\"C\",\"A+B\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"0\",\"0\"]],\"celle\":[[0,3],[0,4]]}]},{\"nota\":\"Ingressi **001**. L'OR riceve 0 e 0: esce **0**. L'AND riceve 0 e 1: esce **F = 0**.\",\"pannelli\":[{\"titolo\":\"circuito\",\"righe\":[\"        ┌─────┐\",\" A=0 ───┤     │ A+B=0\",\"        │ OR  ├──────┐  ┌─────┐\",\" B=0 ───┤     │      └──┤     │\",\"        └─────┘         │ AND ├─── F=0\",\" C=1 ───────────────────┤     │\",\"                        └─────┘\"],\"cambiate\":[1,4]},{\"titolo\":\"tabella di verità\",\"intestazione\":[\"A\",\"B\",\"C\",\"A+B\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"0\",\"0\"],[\"0\",\"0\",\"1\",\"0\",\"0\"]],\"celle\":[[1,3],[1,4]]}],\"prevedi\":{\"domanda\":\"Ingressi **001**: A = 0, B = 0, C = 1. Quanto vale F?\",\"opzioni\":[{\"testo\":\"0\",\"giusta\":true,\"perche\":\"L'OR riceve 0 e 0 ed esce 0. L'AND riceve 0 e 1: vuole **tutti** gli ingressi a 1, quindi F = 0.\"},{\"testo\":\"1: C vale 1\",\"giusta\":false,\"perche\":\"In $F = A \\\\cdot B + C$ bastava C = 1, perché C entrava in un OR. Qui C entra in un AND: che cosa vuole un AND?\"}]}},{\"nota\":\"Ingressi **010**. L'OR riceve 0 e 1: esce **1**. L'AND riceve 1 e 0: esce **F = 0**.\",\"pannelli\":[{\"titolo\":\"circuito\",\"righe\":[\"        ┌─────┐\",\" A=0 ───┤     │ A+B=1\",\"        │ OR  ├──────┐  ┌─────┐\",\" B=1 ───┤     │      └──┤     │\",\"        └─────┘         │ AND ├─── F=0\",\" C=0 ───────────────────┤     │\",\"                        └─────┘\"],\"cambiate\":[1,4]},{\"titolo\":\"tabella di verità\",\"intestazione\":[\"A\",\"B\",\"C\",\"A+B\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"0\",\"0\"],[\"0\",\"0\",\"1\",\"0\",\"0\"],[\"0\",\"1\",\"0\",\"1\",\"0\"]],\"celle\":[[2,3],[2,4]]}]},{\"nota\":\"Ingressi **011**. L'OR riceve 0 e 1: esce **1**. L'AND riceve 1 e 1: esce **F = 1**.\",\"pannelli\":[{\"titolo\":\"circuito\",\"righe\":[\"        ┌─────┐\",\" A=0 ───┤     │ A+B=1\",\"        │ OR  ├──────┐  ┌─────┐\",\" B=1 ───┤     │      └──┤     │\",\"        └─────┘         │ AND ├─── F=1\",\" C=1 ───────────────────┤     │\",\"                        └─────┘\"],\"cambiate\":[1,4]},{\"titolo\":\"tabella di verità\",\"intestazione\":[\"A\",\"B\",\"C\",\"A+B\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"0\",\"0\"],[\"0\",\"0\",\"1\",\"0\",\"0\"],[\"0\",\"1\",\"0\",\"1\",\"0\"],[\"0\",\"1\",\"1\",\"1\",\"1\"]],\"celle\":[[3,3],[3,4]]}],\"prevedi\":{\"domanda\":\"Ingressi **011**: A = 0, B = 1, C = 1. Che cosa esce dall'OR, e quanto vale F?\",\"opzioni\":[{\"testo\":\"A+B = 1, F = 1\",\"giusta\":true,\"perche\":\"All'OR basta **un** ingresso a 1 (B). L'AND riceve 1 e 1: F = 1.\"},{\"testo\":\"A+B = 0, F = 0: A è 0\",\"giusta\":false,\"perche\":\"«Serve che siano tutti 1» è la regola dell'AND. All'OR quanti 1 bastano?\"},{\"testo\":\"A+B = 1, F = 0\",\"giusta\":false,\"perche\":\"L'OR dà 1, giusto. Ora l'AND riceve quel 1 e C: quanto vale C?\"}]}},{\"nota\":\"Ingressi **100**. L'OR riceve 1 e 0: esce **1**. L'AND riceve 1 e 0: esce **F = 0**.\",\"pannelli\":[{\"titolo\":\"circuito\",\"righe\":[\"        ┌─────┐\",\" A=1 ───┤     │ A+B=1\",\"        │ OR  ├──────┐  ┌─────┐\",\" B=0 ───┤     │      └──┤     │\",\"        └─────┘         │ AND ├─── F=0\",\" C=0 ───────────────────┤     │\",\"                        └─────┘\"],\"cambiate\":[1,4]},{\"titolo\":\"tabella di verità\",\"intestazione\":[\"A\",\"B\",\"C\",\"A+B\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"0\",\"0\"],[\"0\",\"0\",\"1\",\"0\",\"0\"],[\"0\",\"1\",\"0\",\"1\",\"0\"],[\"0\",\"1\",\"1\",\"1\",\"1\"],[\"1\",\"0\",\"0\",\"1\",\"0\"]],\"celle\":[[4,3],[4,4]]}]},{\"nota\":\"Ingressi **101**. L'OR riceve 1 e 0: esce **1**. L'AND riceve 1 e 1: esce **F = 1**.\",\"pannelli\":[{\"titolo\":\"circuito\",\"righe\":[\"        ┌─────┐\",\" A=1 ───┤     │ A+B=1\",\"        │ OR  ├──────┐  ┌─────┐\",\" B=0 ───┤     │      └──┤     │\",\"        └─────┘         │ AND ├─── F=1\",\" C=1 ───────────────────┤     │\",\"                        └─────┘\"],\"cambiate\":[1,4]},{\"titolo\":\"tabella di verità\",\"intestazione\":[\"A\",\"B\",\"C\",\"A+B\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"0\",\"0\"],[\"0\",\"0\",\"1\",\"0\",\"0\"],[\"0\",\"1\",\"0\",\"1\",\"0\"],[\"0\",\"1\",\"1\",\"1\",\"1\"],[\"1\",\"0\",\"0\",\"1\",\"0\"],[\"1\",\"0\",\"1\",\"1\",\"1\"]],\"celle\":[[5,3],[5,4]]}]},{\"nota\":\"Ingressi **110**. L'OR riceve 1 e 1: esce **1**. L'AND riceve 1 e 0: esce **F = 0**.\",\"pannelli\":[{\"titolo\":\"circuito\",\"righe\":[\"        ┌─────┐\",\" A=1 ───┤     │ A+B=1\",\"        │ OR  ├──────┐  ┌─────┐\",\" B=1 ───┤     │      └──┤     │\",\"        └─────┘         │ AND ├─── F=0\",\" C=0 ───────────────────┤     │\",\"                        └─────┘\"],\"cambiate\":[1,4]},{\"titolo\":\"tabella di verità\",\"intestazione\":[\"A\",\"B\",\"C\",\"A+B\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"0\",\"0\"],[\"0\",\"0\",\"1\",\"0\",\"0\"],[\"0\",\"1\",\"0\",\"1\",\"0\"],[\"0\",\"1\",\"1\",\"1\",\"1\"],[\"1\",\"0\",\"0\",\"1\",\"0\"],[\"1\",\"0\",\"1\",\"1\",\"1\"],[\"1\",\"1\",\"0\",\"1\",\"0\"]],\"celle\":[[6,3],[6,4]]}],\"prevedi\":{\"domanda\":\"Ingressi **110**: A = 1, B = 1, C = 0. Che cosa esce dall'OR, e quanto vale F?\",\"opzioni\":[{\"testo\":\"A+B = 1, F = 0\",\"giusta\":true,\"perche\":\"$1 + 1 = 1$ (è un OR). Poi l'AND riceve 1 e 0: F = 0. Con $F = A \\\\cdot B + C$ questa riga dava 1.\"},{\"testo\":\"A+B = 2, F = 0\",\"giusta\":false,\"perche\":\"Il + qui è l'OR, non la somma tra numeri: nell'algebra di Boole esistono solo 0 e 1.\"},{\"testo\":\"A+B = 1, F = 1\",\"giusta\":false,\"perche\":\"L'uscita F è quella dell'**AND**, non dell'OR. Guarda C.\"}]}},{\"nota\":\"Ingressi **111**. L'OR riceve 1 e 1: esce **1**. L'AND riceve 1 e 1: esce **F = 1**.\",\"pannelli\":[{\"titolo\":\"circuito\",\"righe\":[\"        ┌─────┐\",\" A=1 ───┤     │ A+B=1\",\"        │ OR  ├──────┐  ┌─────┐\",\" B=1 ───┤     │      └──┤     │\",\"        └─────┘         │ AND ├─── F=1\",\" C=1 ───────────────────┤     │\",\"                        └─────┘\"],\"cambiate\":[1,4]},{\"titolo\":\"tabella di verità\",\"intestazione\":[\"A\",\"B\",\"C\",\"A+B\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"0\",\"0\"],[\"0\",\"0\",\"1\",\"0\",\"0\"],[\"0\",\"1\",\"0\",\"1\",\"0\"],[\"0\",\"1\",\"1\",\"1\",\"1\"],[\"1\",\"0\",\"0\",\"1\",\"0\"],[\"1\",\"0\",\"1\",\"1\",\"1\"],[\"1\",\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"1\",\"1\",\"1\"]],\"celle\":[[7,3],[7,4]]}]},{\"nota\":\"Tabella completa: F = 1 in **3** righe. Con $F = A \\\\cdot B + C$, stesse porte in un altro ordine, le righe a 1 erano **5**: l'ordine delle porte cambia la funzione.\",\"pannelli\":[{\"titolo\":\"tabella di verità\",\"intestazione\":[\"A\",\"B\",\"C\",\"A+B\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"0\",\"0\"],[\"0\",\"0\",\"1\",\"0\",\"0\"],[\"0\",\"1\",\"0\",\"1\",\"0\"],[\"0\",\"1\",\"1\",\"1\",\"1\"],[\"1\",\"0\",\"0\",\"1\",\"0\"],[\"1\",\"0\",\"1\",\"1\",\"1\"],[\"1\",\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"1\",\"1\",\"1\"]],\"evidenzia\":[3,5,7]}]}]}\n```"
+    },
+    {
+      "id": "prg.bool.v2.s14",
+      "livello": "definizione",
+      "titolo": "Mintermini e forma SP (somma di prodotti)",
+      "testo": "Una **forma canonica** è un modo standard di scrivere una funzione. È utile perché dà una rappresentazione **univoca**: facilita confronti e conversioni. Le due forme sono **SP** e **PS**.\n\nUn **mintermine** è un AND di tutte le variabili, negate o no, che vale **1 in una sola** riga. Con $n$ variabili ci sono $2^n$ mintermini.\n\nRegola: nella riga, la variabile che vale **1** si scrive **così com'è**, quella che vale **0** si scrive **negata**. Così l'AND dà 1 proprio in quella riga.\n\nLa **forma SP** (Somma di Prodotti, in inglese *DNF, Disjunctive Normal Form*) è l'**OR dei mintermini** delle righe con **F = 1**.\n\nEsempio della dispensa. Per ogni riga con F = 1 leggi i tre valori e applica la regola, variabile per variabile:\n\n| $A$ | $B$ | $C$ | $F$ | la regola, variabile per variabile | mintermine |\n| :---: | :---: | :---: | :---: | --- | --- |\n| 0 | 0 | 0 | 0 |  |  |\n| 0 | 0 | 1 | 1 | 0 → $\\overline{A}$, 0 → $\\overline{B}$, 1 → $C$ | $\\overline{A} \\cdot \\overline{B} \\cdot C$ |\n| 0 | 1 | 0 | 0 |  |  |\n| 0 | 1 | 1 | 1 | 0 → $\\overline{A}$, 1 → $B$, 1 → $C$ | $\\overline{A} \\cdot B \\cdot C$ |\n| 1 | 0 | 0 | 0 |  |  |\n| 1 | 0 | 1 | 0 |  |  |\n| 1 | 1 | 0 | 1 | 1 → $A$, 1 → $B$, 0 → $\\overline{C}$ | $A \\cdot B \\cdot \\overline{C}$ |\n| 1 | 1 | 1 | 1 | 1 → $A$, 1 → $B$, 1 → $C$ | $A \\cdot B \\cdot C$ |\n\nControllo sulla riga 001: $\\overline{A} \\cdot \\overline{B} \\cdot C = 1 \\cdot 1 \\cdot 1 = 1$. In ogni altra riga almeno un pezzo vale 0, quindi l'AND dà 0. Poi l'OR dei mintermini:\n\n$$F = \\overline{A}\\,\\overline{B}C + \\overline{A}BC + AB\\overline{C} + ABC$$\n\nNel PDF, nel primo mintermine le barre su A e su B sono attaccate e sembrano una barra unica: va letto $\\overline{A} \\cdot \\overline{B} \\cdot C$."
+    },
+    {
+      "id": "prg.bool.v2.s15",
+      "livello": "ragionamento",
+      "titolo": "Maxtermini e forma PS (prodotto di somme)",
+      "testo": "Un **maxtermine** è un OR di tutte le variabili, negate o no, che vale **0 in una sola** riga.\n\nRegola, **opposta** ai mintermini: la variabile che vale **0** resta **così com'è**, quella che vale **1** si **nega**. Perché? Un OR dà 0 solo se tutti i pezzi sono 0, quindi ogni pezzo deve valere 0 proprio in quella riga.\n\nLa **forma PS** (Prodotto di Somme, *CNF, Conjunctive Normal Form*) è l'**AND dei maxtermini** delle righe con **F = 0**.\n\nStessa funzione di prima. Servono le righe con F = 0: 000, 010, 100, 101.\n\n| $A$ | $B$ | $C$ | $F$ | la regola, variabile per variabile | maxtermine |\n| :---: | :---: | :---: | :---: | --- | --- |\n| 0 | 0 | 0 | 0 | 0 → $A$, 0 → $B$, 0 → $C$ | $A + B + C$ |\n| 0 | 1 | 0 | 0 | 0 → $A$, 1 → $\\overline{B}$, 0 → $C$ | $A + \\overline{B} + C$ |\n| 1 | 0 | 0 | 0 | 1 → $\\overline{A}$, 0 → $B$, 0 → $C$ | $\\overline{A} + B + C$ |\n| 1 | 0 | 1 | 0 | 1 → $\\overline{A}$, 0 → $B$, 1 → $\\overline{C}$ | $\\overline{A} + B + \\overline{C}$ |\n\nControllo sulla riga 101: $\\overline{A} + B + \\overline{C} = 0 + 0 + 0 = 0$. In ogni altra riga almeno un pezzo vale 1, quindi l'OR dà 1.\n\n$$F = (A+B+C)(A+\\overline{B}+C)(\\overline{A}+B+C)(\\overline{A}+B+\\overline{C})$$\n\n**Errore della dispensa.** Il docente scrive «usando la stessa tabella», ma la sua tabella PS ha le righe **101 e 111 scambiate** (F = 1 in 101 e F = 0 in 111). Per questo la sua PS ha come ultimo fattore $\\overline{A}+\\overline{B}+\\overline{C}$. Quella PS è giusta per la sua tabella, ma non è la funzione dell'esempio SP. Il **metodo** è identico: impara quello.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.bool.v2.x22\",\"titolo\":\"SP e PS dalla stessa tabella, riga per riga\",\"come_si_usa\":\"Premi **Passo successivo**: la stessa riga va a sinistra (SP) e a destra (PS). Prima di alcuni passi scegli tu il termine. Riga blu = riga in esame; bordo verde = termine appena aggiunto.\",\"cosa_osservare\":\"1. Ogni riga finisce **in una sola** delle due forme: le righe a 1 nella SP, le righe a 0 nella PS.\\n2. Le regole sono **opposte**: nel mintermine si nega lo 0, nel maxtermine si nega l'1.\\n3. Il controllo è sempre lo stesso: il mintermine vale **1** nella sua riga, il maxtermine vale **0**.\",\"passi\":[{\"note\":[\"Riga **000**: F = 1. Mintermine: 1 resta com'è, 0 si nega → $\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$.\",\"Riga **000**: F = 1. La PS usa solo le righe con F = 0: **niente**.\"],\"colonne\":[[{\"titolo\":\"tabella\",\"intestazione\":[\"A\",\"B\",\"C\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"1\"],[\"0\",\"0\",\"1\",\"1\"],[\"0\",\"1\",\"0\",\"1\"],[\"0\",\"1\",\"1\",\"0\"],[\"1\",\"0\",\"0\",\"1\"],[\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\"],[\"1\",\"1\",\"1\",\"0\"]],\"evidenzia\":[0]},{\"titolo\":\"mintermini raccolti\",\"intestazione\":[\"riga\",\"mintermine\"],\"righe\":[[\"000\",\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$\"]],\"celle\":[[0,1]]}],[{\"titolo\":\"tabella\",\"intestazione\":[\"A\",\"B\",\"C\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"1\"],[\"0\",\"0\",\"1\",\"1\"],[\"0\",\"1\",\"0\",\"1\"],[\"0\",\"1\",\"1\",\"0\"],[\"1\",\"0\",\"0\",\"1\"],[\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\"],[\"1\",\"1\",\"1\",\"0\"]],\"evidenzia\":[0]},{\"titolo\":\"maxtermini raccolti\",\"intestazione\":[\"riga\",\"maxtermine\"],\"righe\":[[\"–\",\"(nessuno)\"]]}]]},{\"note\":[\"Riga **001**: F = 1. Mintermine: 1 resta com'è, 0 si nega → $\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot C$.\",\"Riga **001**: F = 1. La PS usa solo le righe con F = 0: **niente**.\"],\"colonne\":[[{\"titolo\":\"tabella\",\"intestazione\":[\"A\",\"B\",\"C\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"1\"],[\"0\",\"0\",\"1\",\"1\"],[\"0\",\"1\",\"0\",\"1\"],[\"0\",\"1\",\"1\",\"0\"],[\"1\",\"0\",\"0\",\"1\"],[\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\"],[\"1\",\"1\",\"1\",\"0\"]],\"evidenzia\":[1]},{\"titolo\":\"mintermini raccolti\",\"intestazione\":[\"riga\",\"mintermine\"],\"righe\":[[\"000\",\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$\"],[\"001\",\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot C$\"]],\"celle\":[[1,1]]}],[{\"titolo\":\"tabella\",\"intestazione\":[\"A\",\"B\",\"C\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"1\"],[\"0\",\"0\",\"1\",\"1\"],[\"0\",\"1\",\"0\",\"1\"],[\"0\",\"1\",\"1\",\"0\"],[\"1\",\"0\",\"0\",\"1\"],[\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\"],[\"1\",\"1\",\"1\",\"0\"]],\"evidenzia\":[1]},{\"titolo\":\"maxtermini raccolti\",\"intestazione\":[\"riga\",\"maxtermine\"],\"righe\":[[\"–\",\"(nessuno)\"]]}]],\"prevedi\":{\"domanda\":\"Riga **001**: F = 1. Che cosa si aggiunge alla SP?\",\"opzioni\":[{\"testo\":\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot C$\",\"giusta\":true,\"perche\":\"Nel mintermine la variabile che vale 0 si nega, quella che vale 1 resta: vale 1 proprio nella riga 001.\"},{\"testo\":\"$A \\\\cdot B \\\\cdot \\\\overline{C}$\",\"giusta\":false,\"perche\":\"Hai negato le variabili che valgono 1: è la regola dei maxtermini. Prova a calcolarlo nella riga 001: dà 1?\"},{\"testo\":\"$\\\\overline{A} + \\\\overline{B} + C$\",\"giusta\":false,\"perche\":\"La SP è una somma di **prodotti**: ogni mintermine è un AND di tutte le variabili.\"}]}},{\"note\":[\"Riga **010**: F = 1. Mintermine: 1 resta com'è, 0 si nega → $\\\\overline{A} \\\\cdot B \\\\cdot \\\\overline{C}$.\",\"Riga **010**: F = 1. La PS usa solo le righe con F = 0: **niente**.\"],\"colonne\":[[{\"titolo\":\"tabella\",\"intestazione\":[\"A\",\"B\",\"C\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"1\"],[\"0\",\"0\",\"1\",\"1\"],[\"0\",\"1\",\"0\",\"1\"],[\"0\",\"1\",\"1\",\"0\"],[\"1\",\"0\",\"0\",\"1\"],[\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\"],[\"1\",\"1\",\"1\",\"0\"]],\"evidenzia\":[2]},{\"titolo\":\"mintermini raccolti\",\"intestazione\":[\"riga\",\"mintermine\"],\"righe\":[[\"000\",\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$\"],[\"001\",\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot C$\"],[\"010\",\"$\\\\overline{A} \\\\cdot B \\\\cdot \\\\overline{C}$\"]],\"celle\":[[2,1]]}],[{\"titolo\":\"tabella\",\"intestazione\":[\"A\",\"B\",\"C\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"1\"],[\"0\",\"0\",\"1\",\"1\"],[\"0\",\"1\",\"0\",\"1\"],[\"0\",\"1\",\"1\",\"0\"],[\"1\",\"0\",\"0\",\"1\"],[\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\"],[\"1\",\"1\",\"1\",\"0\"]],\"evidenzia\":[2]},{\"titolo\":\"maxtermini raccolti\",\"intestazione\":[\"riga\",\"maxtermine\"],\"righe\":[[\"–\",\"(nessuno)\"]]}]]},{\"note\":[\"Riga **011**: F = 0. La SP usa solo le righe con F = 1: **niente**.\",\"Riga **011**: F = 0. Maxtermine: 0 resta com'è, 1 si nega → $A + \\\\overline{B} + \\\\overline{C}$.\"],\"colonne\":[[{\"titolo\":\"tabella\",\"intestazione\":[\"A\",\"B\",\"C\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"1\"],[\"0\",\"0\",\"1\",\"1\"],[\"0\",\"1\",\"0\",\"1\"],[\"0\",\"1\",\"1\",\"0\"],[\"1\",\"0\",\"0\",\"1\"],[\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\"],[\"1\",\"1\",\"1\",\"0\"]],\"evidenzia\":[3]},{\"titolo\":\"mintermini raccolti\",\"intestazione\":[\"riga\",\"mintermine\"],\"righe\":[[\"000\",\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$\"],[\"001\",\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot C$\"],[\"010\",\"$\\\\overline{A} \\\\cdot B \\\\cdot \\\\overline{C}$\"]]}],[{\"titolo\":\"tabella\",\"intestazione\":[\"A\",\"B\",\"C\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"1\"],[\"0\",\"0\",\"1\",\"1\"],[\"0\",\"1\",\"0\",\"1\"],[\"0\",\"1\",\"1\",\"0\"],[\"1\",\"0\",\"0\",\"1\"],[\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\"],[\"1\",\"1\",\"1\",\"0\"]],\"evidenzia\":[3]},{\"titolo\":\"maxtermini raccolti\",\"intestazione\":[\"riga\",\"maxtermine\"],\"righe\":[[\"011\",\"$A + \\\\overline{B} + \\\\overline{C}$\"]],\"celle\":[[0,1]]}]],\"prevedi\":{\"domanda\":\"Riga **011**: F = 0. Che cosa si aggiunge alla PS?\",\"opzioni\":[{\"testo\":\"$A + \\\\overline{B} + \\\\overline{C}$\",\"giusta\":true,\"perche\":\"Nel maxtermine si nega la variabile che vale **1**: nella riga 011 tutti e tre i pezzi valgono 0, quindi l'OR dà 0.\"},{\"testo\":\"$\\\\overline{A} + B + C$\",\"giusta\":false,\"perche\":\"Hai negato lo 0, come nei mintermini. Calcolalo nella riga 011: $\\\\overline{0} + 1 + 1$ dà 0?\"},{\"testo\":\"$\\\\overline{A} \\\\cdot B \\\\cdot C$\",\"giusta\":false,\"perche\":\"Questo è il mintermine della riga 011, ma F = 0: la riga va nella PS, che raccoglie somme.\"}]}},{\"note\":[\"Riga **100**: F = 1. Mintermine: 1 resta com'è, 0 si nega → $A \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$.\",\"Riga **100**: F = 1. La PS usa solo le righe con F = 0: **niente**.\"],\"colonne\":[[{\"titolo\":\"tabella\",\"intestazione\":[\"A\",\"B\",\"C\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"1\"],[\"0\",\"0\",\"1\",\"1\"],[\"0\",\"1\",\"0\",\"1\"],[\"0\",\"1\",\"1\",\"0\"],[\"1\",\"0\",\"0\",\"1\"],[\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\"],[\"1\",\"1\",\"1\",\"0\"]],\"evidenzia\":[4]},{\"titolo\":\"mintermini raccolti\",\"intestazione\":[\"riga\",\"mintermine\"],\"righe\":[[\"000\",\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$\"],[\"001\",\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot C$\"],[\"010\",\"$\\\\overline{A} \\\\cdot B \\\\cdot \\\\overline{C}$\"],[\"100\",\"$A \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$\"]],\"celle\":[[3,1]]}],[{\"titolo\":\"tabella\",\"intestazione\":[\"A\",\"B\",\"C\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"1\"],[\"0\",\"0\",\"1\",\"1\"],[\"0\",\"1\",\"0\",\"1\"],[\"0\",\"1\",\"1\",\"0\"],[\"1\",\"0\",\"0\",\"1\"],[\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\"],[\"1\",\"1\",\"1\",\"0\"]],\"evidenzia\":[4]},{\"titolo\":\"maxtermini raccolti\",\"intestazione\":[\"riga\",\"maxtermine\"],\"righe\":[[\"011\",\"$A + \\\\overline{B} + \\\\overline{C}$\"]]}]]},{\"note\":[\"Riga **101**: F = 0. La SP usa solo le righe con F = 1: **niente**.\",\"Riga **101**: F = 0. Maxtermine: 0 resta com'è, 1 si nega → $\\\\overline{A} + B + \\\\overline{C}$.\"],\"colonne\":[[{\"titolo\":\"tabella\",\"intestazione\":[\"A\",\"B\",\"C\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"1\"],[\"0\",\"0\",\"1\",\"1\"],[\"0\",\"1\",\"0\",\"1\"],[\"0\",\"1\",\"1\",\"0\"],[\"1\",\"0\",\"0\",\"1\"],[\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\"],[\"1\",\"1\",\"1\",\"0\"]],\"evidenzia\":[5]},{\"titolo\":\"mintermini raccolti\",\"intestazione\":[\"riga\",\"mintermine\"],\"righe\":[[\"000\",\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$\"],[\"001\",\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot C$\"],[\"010\",\"$\\\\overline{A} \\\\cdot B \\\\cdot \\\\overline{C}$\"],[\"100\",\"$A \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$\"]]}],[{\"titolo\":\"tabella\",\"intestazione\":[\"A\",\"B\",\"C\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"1\"],[\"0\",\"0\",\"1\",\"1\"],[\"0\",\"1\",\"0\",\"1\"],[\"0\",\"1\",\"1\",\"0\"],[\"1\",\"0\",\"0\",\"1\"],[\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\"],[\"1\",\"1\",\"1\",\"0\"]],\"evidenzia\":[5]},{\"titolo\":\"maxtermini raccolti\",\"intestazione\":[\"riga\",\"maxtermine\"],\"righe\":[[\"011\",\"$A + \\\\overline{B} + \\\\overline{C}$\"],[\"101\",\"$\\\\overline{A} + B + \\\\overline{C}$\"]],\"celle\":[[1,1]]}]]},{\"note\":[\"Riga **110**: F = 0. La SP usa solo le righe con F = 1: **niente**.\",\"Riga **110**: F = 0. Maxtermine: 0 resta com'è, 1 si nega → $\\\\overline{A} + \\\\overline{B} + C$.\"],\"colonne\":[[{\"titolo\":\"tabella\",\"intestazione\":[\"A\",\"B\",\"C\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"1\"],[\"0\",\"0\",\"1\",\"1\"],[\"0\",\"1\",\"0\",\"1\"],[\"0\",\"1\",\"1\",\"0\"],[\"1\",\"0\",\"0\",\"1\"],[\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\"],[\"1\",\"1\",\"1\",\"0\"]],\"evidenzia\":[6]},{\"titolo\":\"mintermini raccolti\",\"intestazione\":[\"riga\",\"mintermine\"],\"righe\":[[\"000\",\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$\"],[\"001\",\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot C$\"],[\"010\",\"$\\\\overline{A} \\\\cdot B \\\\cdot \\\\overline{C}$\"],[\"100\",\"$A \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$\"]]}],[{\"titolo\":\"tabella\",\"intestazione\":[\"A\",\"B\",\"C\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"1\"],[\"0\",\"0\",\"1\",\"1\"],[\"0\",\"1\",\"0\",\"1\"],[\"0\",\"1\",\"1\",\"0\"],[\"1\",\"0\",\"0\",\"1\"],[\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\"],[\"1\",\"1\",\"1\",\"0\"]],\"evidenzia\":[6]},{\"titolo\":\"maxtermini raccolti\",\"intestazione\":[\"riga\",\"maxtermine\"],\"righe\":[[\"011\",\"$A + \\\\overline{B} + \\\\overline{C}$\"],[\"101\",\"$\\\\overline{A} + B + \\\\overline{C}$\"],[\"110\",\"$\\\\overline{A} + \\\\overline{B} + C$\"]],\"celle\":[[2,1]]}]]},{\"note\":[\"Riga **111**: F = 0. La SP usa solo le righe con F = 1: **niente**.\",\"Riga **111**: F = 0. Maxtermine: 0 resta com'è, 1 si nega → $\\\\overline{A} + \\\\overline{B} + \\\\overline{C}$.\"],\"colonne\":[[{\"titolo\":\"tabella\",\"intestazione\":[\"A\",\"B\",\"C\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"1\"],[\"0\",\"0\",\"1\",\"1\"],[\"0\",\"1\",\"0\",\"1\"],[\"0\",\"1\",\"1\",\"0\"],[\"1\",\"0\",\"0\",\"1\"],[\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\"],[\"1\",\"1\",\"1\",\"0\"]],\"evidenzia\":[7]},{\"titolo\":\"mintermini raccolti\",\"intestazione\":[\"riga\",\"mintermine\"],\"righe\":[[\"000\",\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$\"],[\"001\",\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot C$\"],[\"010\",\"$\\\\overline{A} \\\\cdot B \\\\cdot \\\\overline{C}$\"],[\"100\",\"$A \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$\"]]}],[{\"titolo\":\"tabella\",\"intestazione\":[\"A\",\"B\",\"C\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"1\"],[\"0\",\"0\",\"1\",\"1\"],[\"0\",\"1\",\"0\",\"1\"],[\"0\",\"1\",\"1\",\"0\"],[\"1\",\"0\",\"0\",\"1\"],[\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\"],[\"1\",\"1\",\"1\",\"0\"]],\"evidenzia\":[7]},{\"titolo\":\"maxtermini raccolti\",\"intestazione\":[\"riga\",\"maxtermine\"],\"righe\":[[\"011\",\"$A + \\\\overline{B} + \\\\overline{C}$\"],[\"101\",\"$\\\\overline{A} + B + \\\\overline{C}$\"],[\"110\",\"$\\\\overline{A} + \\\\overline{B} + C$\"],[\"111\",\"$\\\\overline{A} + \\\\overline{B} + \\\\overline{C}$\"]],\"celle\":[[3,1]]}]],\"prevedi\":{\"domanda\":\"Ultima riga, **111**: F = 0. Che cosa si aggiunge alle due forme?\",\"opzioni\":[{\"testo\":\"Niente alla SP; $\\\\overline{A} + \\\\overline{B} + \\\\overline{C}$ alla PS\",\"giusta\":true,\"perche\":\"F = 0: la riga va solo nella PS. Valgono 1 tutte e tre le variabili, quindi si negano tutte.\"},{\"testo\":\"$A \\\\cdot B \\\\cdot C$ alla SP\",\"giusta\":false,\"perche\":\"La SP raccoglie solo le righe con F = 1.\"},{\"testo\":\"Niente alla SP; $A + B + C$ alla PS\",\"giusta\":false,\"perche\":\"Nel maxtermine si nega la variabile che vale 1: qui valgono 1 tutte e tre.\"}]}},{\"note\":[\"**SP**: $F = \\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C} + \\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot C + \\\\overline{A} \\\\cdot B \\\\cdot \\\\overline{C} + A \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$. Quattro mintermini, uno per ogni riga con F = 1.\",\"**PS**: $F = (A + \\\\overline{B} + \\\\overline{C}) \\\\cdot (\\\\overline{A} + B + \\\\overline{C}) \\\\cdot (\\\\overline{A} + \\\\overline{B} + C) \\\\cdot (\\\\overline{A} + \\\\overline{B} + \\\\overline{C})$. Quattro maxtermini, uno per ogni riga con F = 0.\"],\"colonne\":[[{\"titolo\":\"mintermini raccolti\",\"intestazione\":[\"riga\",\"mintermine\"],\"righe\":[[\"000\",\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$\"],[\"001\",\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot C$\"],[\"010\",\"$\\\\overline{A} \\\\cdot B \\\\cdot \\\\overline{C}$\"],[\"100\",\"$A \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$\"]]}],[{\"titolo\":\"maxtermini raccolti\",\"intestazione\":[\"riga\",\"maxtermine\"],\"righe\":[[\"011\",\"$A + \\\\overline{B} + \\\\overline{C}$\"],[\"101\",\"$\\\\overline{A} + B + \\\\overline{C}$\"],[\"110\",\"$\\\\overline{A} + \\\\overline{B} + C$\"],[\"111\",\"$\\\\overline{A} + \\\\overline{B} + \\\\overline{C}$\"]],\"celle\":[[3,1]]}]]}]}\n```"
+    },
+    {
+      "id": "prg.bool.v2.s16",
+      "livello": "ragionamento",
+      "titolo": "Semplificare con l'algebra",
+      "testo": "Le forme canoniche funzionano sempre ma sono lunghe. Un'espressione più corta dà un circuito con **meno porte**: **più economico e più veloce**.\n\nIl **metodo algebrico** applica le proprietà per accorciare.\n\n**Esempio 1**: $F = \\overline{A}B + AB$.\n$$F = B(\\overline{A} + A) \\quad \\text{distributiva}$$\n$$= B \\cdot 1 \\quad \\text{complemento}$$\n$$= B \\quad \\text{elemento neutro}$$\n\n**Esempio 2**: la forma SP di prima. Metti vicini i termini che differiscono per **una sola** variabile:\n$$F = (\\overline{A}\\,\\overline{B}C + \\overline{A}BC) + (AB\\overline{C} + ABC)$$\n$$= \\overline{A}C(\\overline{B} + B) + AB(\\overline{C} + C)$$\n$$= \\overline{A}C \\cdot 1 + AB \\cdot 1 = \\overline{A}C + AB$$\n\nIl trucco: due termini uguali tranne una variabile (una volta negata, una no) si fondono e quella variabile **sparisce**.\n\n"
+    },
+    {
+      "id": "prg.bool.v2.s17",
+      "livello": "definizione",
+      "titolo": "Codice di Gray e mappe di Karnaugh",
+      "testo": "Le **mappe di Karnaugh** (K-map) sono un metodo **grafico** per semplificare. Sono comode con **2, 3 o 4 variabili**.\n\nUna K-map è la tabella di verità ridisegnata come una **griglia di $2^n$ celle**. Le righe e le colonne sono etichettate nell'ordine del **codice di Gray**: 00, 01, 11, 10.\n\n**Che cos'è il codice di Gray?** Una sequenza in cui due codici vicini differiscono per **un solo bit**. Confrontalo con l'ordine binario normale:\n\n**Ordine binario**:\n\n| passaggio | 00 → 01 | 01 → 10 | 10 → 11 |\n| --- | :---: | :---: | :---: |\n| bit che cambiano | 1 | **2**: NO | 1 |\n\n**Codice di Gray**:\n\n| passaggio | 00 → 01 | 01 → 11 | 11 → 10 | 10 → 00 |\n| --- | :---: | :---: | :---: | :---: |\n| bit che cambiano | 1 | 1 | 1 | 1 |\n\nNel Gray cambia **sempre un solo bit**, anche tornando dall'ultimo al primo.\n\nPerché serve? Così due celle **adiacenti** differiscono per **una sola variabile**: è la stessa situazione di $\\overline{B} + B$ dell'esempio algebrico. Anche la prima e l'ultima colonna (00 e 10) differiscono per un bit: la mappa si «avvolge» sui bordi.\n\nMappa a 3 variabili: A sulle righe, B e C sulle colonne. In ogni cella scriviamo la riga della tabella di verità che rappresenta:\n\n|  | BC = 00 | BC = 01 | BC = 11 | BC = 10 |\n| --- | :---: | :---: | :---: | :---: |\n| **A = 0** | 000 | 001 | 011 | 010 |\n| **A = 1** | 100 | 101 | 111 | 110 |\n\nLa prima e l'ultima colonna (BC = 00 e BC = 10) sono **vicine**: tra 000 e 010 cambia solo B.\n\n"
+    },
+    {
+      "id": "prg.bool.v2.s18",
+      "livello": "ragionamento",
+      "titolo": "Karnaugh passo per passo",
+      "testo": "I quattro passi del docente:\n\n1. **Crea la mappa**: griglia con $2^n$ celle, etichette in codice di Gray.\n2. **Riempila**: 1 in ogni cella di un mintermine (0 se cerchi la forma PS).\n3. **Raggruppa gli 1** in rettangoli di 1, 2, 4, 8… celle (potenze di 2), **più grandi possibile**, coprendo tutti gli 1. I gruppi possono passare dai bordi.\n4. **Scrivi**: ogni gruppo dà un AND delle variabili **costanti** nel gruppo; quelle che cambiano si eliminano. Il risultato è l'OR dei gruppi.\n\nFunzione dell'esempio (1 in 001, 011, 110, 111):\n\n|  | BC = 00 | BC = 01 | BC = 11 | BC = 10 |\n| --- | :---: | :---: | :---: | :---: |\n| **A = 0** | 0 | **1** (gruppo 1) | **1** (gruppo 1) | 0 |\n| **A = 1** | 0 | 0 | **1** (gruppo 2) | **1** (gruppo 2) |\n\nOra leggi ogni gruppo: quali variabili **non cambiano**?\n\n| gruppo | celle | A | B | C | resta |\n| :---: | --- | :---: | :---: | :---: | :---: |\n| 1 | 001, 011 | 0 fisso | cambia | 1 fisso | $\\overline{A} \\cdot C$ |\n| 2 | 111, 110 | 1 fisso | 1 fisso | cambia | $A \\cdot B$ |\n\nUna variabile fissa a 1 si scrive così com'è, fissa a 0 si scrive negata; quella che cambia sparisce.\n\n$$F = \\overline{A}C + AB$$\n\nStesso risultato del metodo algebrico, ma più rapido e con meno rischio di errori.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.bool.v2.x23\",\"titolo\":\"Una mappa di Karnaugh, un passo alla volta\",\"come_si_usa\":\"Premi **Passo successivo**: prima di raggruppare e di scrivere scegli tu. Blu = gruppo 1, verde = gruppo 2, giallo = cella in tutti e due.\",\"cosa_osservare\":\"1. Le colonne vanno in **Gray** (00, 01, 11, 10): celle vicine differiscono per una sola variabile.\\n2. Si parte dal gruppo **più grande** (4 celle) e una cella può stare in due gruppi.\\n3. In ogni gruppo sparisce la variabile che **cambia**: con 4 celle ne spariscono due.\",\"passi\":[{\"nota\":\"La funzione: F = 1 nelle righe 000, 001, 100, 101, 111. Passo 1: **crea la mappa**, con le colonne in codice di Gray.\",\"pannelli\":[{\"titolo\":\"tabella di verità\",\"intestazione\":[\"A\",\"B\",\"C\",\"F\"],\"righe\":[[\"0\",\"0\",\"0\",\"1\"],[\"0\",\"0\",\"1\",\"1\"],[\"0\",\"1\",\"0\",\"0\"],[\"0\",\"1\",\"1\",\"0\"],[\"1\",\"0\",\"0\",\"1\"],[\"1\",\"0\",\"1\",\"1\"],[\"1\",\"1\",\"0\",\"0\"],[\"1\",\"1\",\"1\",\"1\"]]},{\"titolo\":\"mappa vuota\",\"intestazione\":[\"\",\"BC=00\",\"BC=01\",\"BC=11\",\"BC=10\"],\"righe\":[[\"A=0\",\"\",\"\",\"\",\"\"],[\"A=1\",\"\",\"\",\"\",\"\"]],\"toni\":{\"[1]\":\"blu\",\"(1)\":\"verde\",\"[(1)]\":\"giallo\"}}]},{\"nota\":\"Passo 2: **riempi** la mappa. Ogni cella è una riga della tabella: A dalla riga, B e C dalla colonna.\",\"pannelli\":[{\"titolo\":\"mappa\",\"intestazione\":[\"\",\"BC=00\",\"BC=01\",\"BC=11\",\"BC=10\"],\"righe\":[[\"A=0\",\"1\",\"1\",\"0\",\"0\"],[\"A=1\",\"1\",\"1\",\"1\",\"0\"]],\"toni\":{\"[1]\":\"blu\",\"(1)\":\"verde\",\"[(1)]\":\"giallo\"},\"celle\":[[0,1],[0,2],[0,3],[0,4],[1,1],[1,2],[1,3],[1,4]]}]},{\"nota\":\"Passo 3: il **gruppo più grande** possibile. Le colonne BC = 00 e 01, sulle due righe: **4 celle** (blu). Dentro cambiano A e C; resta fisso **B = 0**.\",\"pannelli\":[{\"titolo\":\"mappa\",\"intestazione\":[\"\",\"BC=00\",\"BC=01\",\"BC=11\",\"BC=10\"],\"righe\":[[\"A=0\",\"[1]\",\"[1]\",\"0\",\"0\"],[\"A=1\",\"[1]\",\"[1]\",\"1\",\"0\"]],\"toni\":{\"[1]\":\"blu\",\"(1)\":\"verde\",\"[(1)]\":\"giallo\"},\"celle\":[[0,1],[0,2],[1,1],[1,2]]}],\"prevedi\":{\"domanda\":\"Qual è il primo gruppo da fare?\",\"opzioni\":[{\"testo\":\"Le 4 celle delle colonne BC = 00 e BC = 01\",\"giusta\":true,\"perche\":\"È un rettangolo di 4 celle, tutte a 1: il più grande possibile. Più celle, meno variabili restano.\"},{\"testo\":\"Le 3 celle a 1 della riga A = 1\",\"giusta\":false,\"perche\":\"Un gruppo ha 1, 2, 4, 8... celle: potenze di 2. Tre non si può.\"},{\"testo\":\"Le 2 celle a 1 della riga A = 0\",\"giusta\":false,\"perche\":\"È un gruppo valido, ma non il più grande: le stesse colonne hanno 1 anche nella riga sotto.\"}]}},{\"nota\":\"Resta un 1 scoperto, la cella 111. Si unisce alla 101, sua vicina: **2 celle** (verde). Fissi A = 1 e C = 1; B cambia. La 101 sta in due gruppi (giallo): si può.\",\"pannelli\":[{\"titolo\":\"mappa\",\"intestazione\":[\"\",\"BC=00\",\"BC=01\",\"BC=11\",\"BC=10\"],\"righe\":[[\"A=0\",\"[1]\",\"[1]\",\"0\",\"0\"],[\"A=1\",\"[1]\",\"[(1)]\",\"(1)\",\"0\"]],\"toni\":{\"[1]\":\"blu\",\"(1)\":\"verde\",\"[(1)]\":\"giallo\"},\"celle\":[[1,2],[1,3]]}],\"prevedi\":{\"domanda\":\"Resta da coprire la cella **111** (A = 1, BC = 11). Come la copri?\",\"opzioni\":[{\"testo\":\"In coppia con la 101, anche se la 101 è già nel gruppo blu\",\"giusta\":true,\"perche\":\"Una cella può stare in più gruppi. La coppia dà un termine di 2 variabili; da sola la 111 ne darebbe 3.\"},{\"testo\":\"Da sola: la 101 è già usata\",\"giusta\":false,\"perche\":\"Gruppi più grandi danno termini più corti, e niente vieta a una cella di stare in due gruppi.\"},{\"testo\":\"In coppia con la 110, la cella a destra\",\"giusta\":false,\"perche\":\"La 110 vale 0: nei gruppi entrano solo celle a 1.\"}]}},{\"nota\":\"Passo 4: **scrivi**. Gruppo blu → **¬B** (B fisso a 0, negato). Gruppo verde → **A·C**. Il risultato è l'OR dei gruppi.\",\"pannelli\":[{\"titolo\":\"mappa\",\"intestazione\":[\"\",\"BC=00\",\"BC=01\",\"BC=11\",\"BC=10\"],\"righe\":[[\"A=0\",\"[1]\",\"[1]\",\"0\",\"0\"],[\"A=1\",\"[1]\",\"[(1)]\",\"(1)\",\"0\"]],\"toni\":{\"[1]\":\"blu\",\"(1)\":\"verde\",\"[(1)]\":\"giallo\"}},{\"titolo\":\"lettura (giallo = cella in tutti e due i gruppi)\",\"intestazione\":[\"gruppo\",\"A\",\"B\",\"C\",\"resta\"],\"righe\":[[\"[1] blu\",\"cambia\",\"0 fisso\",\"cambia\",\"$\\\\overline{B}$\"],[\"(1) verde\",\"1 fisso\",\"cambia\",\"1 fisso\",\"$A \\\\cdot C$\"]],\"celle\":[[0,4],[1,4]]}],\"prevedi\":{\"domanda\":\"Nel gruppo blu A e C cambiano, B resta fisso a **0**. Che termine dà?\",\"opzioni\":[{\"testo\":\"$\\\\overline{B}$\",\"giusta\":true,\"perche\":\"Le variabili che cambiano spariscono; B è fissa a 0, quindi si scrive negata.\"},{\"testo\":\"$B$\",\"giusta\":false,\"perche\":\"B è fissa a **0**: nella forma SP una variabile che vale 0 si scrive negata.\"},{\"testo\":\"$\\\\overline{A} \\\\cdot \\\\overline{B} \\\\cdot \\\\overline{C}$\",\"giusta\":false,\"perche\":\"Questo è un mintermine di una sola cella. Che cosa succede alle variabili che **cambiano** dentro il gruppo?\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.bool.v2.s19",
+      "livello": "ragionamento",
+      "titolo": "Completezza funzionale e porte NAND",
+      "testo": "Un insieme di operatori è **funzionalmente completo** se con **solo** quegli operatori si può scrivere **qualsiasi** funzione booleana.\n\n{AND, OR, NOT} è completo (lo mostra la forma SP). Lo sono anche {NAND} da solo e {NOR} da solo: qualsiasi circuito, dalla calcolatrice al microprocessore, si costruisce con **un solo tipo di porta**. Progettare e produrre i circuiti integrati diventa molto più semplice.\n\nPer dimostrarlo basta costruire NOT, AND e OR.\n\n**NOT**: unisci i due ingressi. $A \\text{ NAND } A = \\overline{A \\cdot A} = \\overline{A}$ (idempotenza).\n\n**AND**: nega l'uscita di una NAND con una seconda NAND.\n$$A \\cdot B = (A \\text{ NAND } B) \\text{ NAND } (A \\text{ NAND } B)$$\n\n**OR**: nega i due ingressi, poi NAND (De Morgan).\n$$A + B = (A \\text{ NAND } A) \\text{ NAND } (B \\text{ NAND } B)$$\nPerché: $\\overline{\\overline{A} \\cdot \\overline{B}} = \\overline{\\overline{A}} + \\overline{\\overline{B}} = A + B$.\n\nI collegamenti (un filo può entrare in due ingressi):\n\n```text\nNOT:    ┌────┐\n A ─┬───┤NAND├o─ ¬A\n    └───┤    │\n        └────┘\nAND:    ┌────┐         ┌────┐\n A ─────┤NAND├o─ X ─┬──┤NAND├o─ A·B\n B ─────┤    │      └──┤    │\n        └────┘         └────┘\nOR:     ┌────┐\n A ─┬───┤NAND├o─ ¬A ─┐  ┌────┐\n    └───┤    │       └──┤NAND├o─ A+B\n        └────┘       ┌──┤    │\n        ┌────┐       │  └────┘\n B ─┬───┤NAND├o─ ¬B ─┘\n    └───┤    │\n        └────┘\n```\n\nQui X vale $\\overline{A \\cdot B}$: la seconda NAND, con gli ingressi uniti, fa da NOT e la rovescia in $A \\cdot B$.\n\nProva con $A = 1$, $B = 0$. AND: $X = 1$, poi $1 \\text{ NAND } 1 = 0 = A \\cdot B$. OR: $\\overline{A} = 0$ e $\\overline{B} = 1$, poi $0 \\text{ NAND } 1 = 1 = A + B$."
+    },
+    {
+      "id": "prg.bool.v2.s20",
+      "livello": "ragionamento",
+      "titolo": "Porte NOR e lo schema da ricordare",
+      "testo": "Con la NOR si fa tutto in modo **simmetrico**.\n\n**NOT**: unisci gli ingressi. $A \\text{ NOR } A = \\overline{A + A} = \\overline{A}$ (idempotenza).\n\n**OR**: nega l'uscita di una NOR con un'altra NOR.\n$$A + B = (A \\text{ NOR } B) \\text{ NOR } (A \\text{ NOR } B)$$\nPerché: è $\\overline{\\overline{A + B}} = A + B$ (doppia negazione).\n\n**AND**: nega i due ingressi, poi NOR (De Morgan).\n$$A \\cdot B = (A \\text{ NOR } A) \\text{ NOR } (B \\text{ NOR } B)$$\nPerché: $\\overline{\\overline{A} + \\overline{B}} = \\overline{\\overline{A}} \\cdot \\overline{\\overline{B}} = A \\cdot B$.\n\nSchema da ricordare. «Nega l'uscita» = una porta più un inverter (un NOT) dopo: **2 porte**. «Nega gli ingressi» = due inverter prima più una porta: **3 porte**.\n\n| porta | con NAND | porte | con NOR | porte |\n| --- | --- | :---: | --- | :---: |\n| **NOT** | A NAND A | 1 | A NOR A | 1 |\n| **AND** | NAND, nega l'uscita | **2** | nega gli ingressi | **3** |\n| **OR** | nega gli ingressi | **3** | NOR, nega l'uscita | **2** |\n\nNota la **simmetria**: quello che con la NAND si fa negando l'uscita, con la NOR si fa negando gli ingressi, e viceversa."
+    },
+    {
+      "id": "prg.bool.v2.s21",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- Leggere $1 + 1$ come 2 o come 10. In logica booleana + è OR: $1 + 1 = 1$.\n- Confondere l'**elemento assorbente** ($A + 1 = 1$) con la **legge di assorbimento** ($A + AB = A$).\n- In De Morgan negare i pezzi ma **dimenticare di scambiare** AND con OR: $\\overline{A \\cdot B}$ non è $\\overline{A} \\cdot \\overline{B}$.\n- Applicare ai maxtermini la regola dei mintermini. Nel maxtermine si nega la variabile che vale **1**.\n- Costruire la PS dalle righe con F = 1. La PS usa le righe con **F = 0**.\n- Etichettare la K-map in ordine binario (00, 01, 10, 11). Serve il **Gray**: 00, 01, 11, 10.\n- Fare gruppi di 3 o 6 celle. Solo potenze di 2.\n- Dimenticare che i gruppi possono **avvolgersi** sui bordi.\n- Dire «NAND è universale perché funziona con ogni tensione». Vuol dire che è **funzionalmente completa**."
+    },
+    {
+      "id": "prg.bool.v2.s22",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Boole 1854, Shannon 1938. $B = \\{0,1\\}$; NOT unario, AND e OR binari; operatore = concetto, porta = oggetto fisico.\n- NAND, NOR, XOR; tabelle con $2^n$ righe; proprietà con i nomi del docente e i due teoremi di De Morgan.\n- SP: OR dei mintermini delle righe a 1. PS: AND dei maxtermini delle righe a 0.\n- Si semplifica con l'algebra o con le mappe di Karnaugh (Gray, gruppi da potenze di 2).\n- {NAND} e {NOR} sono funzionalmente completi."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.bool.v2.t1",
+      "nome": "Dalla tabella alle forme SP e PS",
+      "quando": "Hai la tabella di verità e ti serve un'espressione.",
+      "esempio": {
+        "testo": "Funzione di due variabili con F = 1 nelle righe 01 e 10.",
+        "passi": [
+          "Righe con F = 1: 01 e 10. Mintermini: in 01 $A$ vale 0 (si nega), $B$ vale 1: $\\overline{A}B$. In 10: $A\\overline{B}$.",
+          "Forma SP: $F = \\overline{A}B + A\\overline{B}$.",
+          "Righe con F = 0: 00 e 11. Maxtermini: in 00 nessuna negazione: $A + B$. In 11 tutte negate: $\\overline{A} + \\overline{B}$.",
+          "Forma PS: $F = (A + B)(\\overline{A} + \\overline{B})$.",
+          "È lo XOR: SP e PS coincidono con $A \\oplus B$ su tutte le righe."
+        ]
+      }
+    },
+    {
+      "id": "prg.bool.v2.t2",
+      "nome": "Semplificare con una mappa di Karnaugh",
+      "quando": "Hai una funzione di 2, 3 o 4 variabili e la vuoi con meno porte.",
+      "esempio": {
+        "testo": "F(A,B,C) = 1 in 000, 010, 100, 110.",
+        "passi": [
+          "Disegna la griglia: A sulle righe, BC sulle colonne in ordine 00, 01, 11, 10.",
+          "Metti gli 1: colonna 00 (righe A=0 e A=1) e colonna 10 (righe A=0 e A=1).",
+          "Le colonne 00 e 10 sono adiacenti perché la mappa si avvolge: un unico gruppo di 4.",
+          "Nel gruppo A cambia, B cambia, C vale sempre 0.",
+          "Resta solo $\\overline{C}$: $F = \\overline{C}$. Controllo: le 4 righe con F = 1 sono proprio quelle con C = 0."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.bool.v2.e01",
+      "livello": "base",
+      "testo": "Scrivi la tabella di verità di $F = A \\cdot \\overline{B} + C$.",
+      "suggerimento": "Tre variabili, quindi $2^3 = 8$ righe. Aggiungi una colonna di appoggio per $A \\cdot \\overline{B}$.",
+      "passi": [
+        "Scrivi le righe contando in binario: 000, 001, …, 111. Così non ne salti nessuna.",
+        "$A \\cdot \\overline{B}$ vale 1 solo se $A = 1$ e $B = 0$: righe 100 e 101.",
+        "Poi l'OR con $C$: F vale 1 se $A \\cdot \\overline{B} = 1$ oppure $C = 1$.",
+        "Righe con C = 1: 001, 011, 101, 111. Più 100. Le altre danno 0."
+      ],
+      "soluzione": "```text\n A B C │ A·¬B │ F\n 0 0 0 │  0   │ 0\n 0 0 1 │  0   │ 1\n 0 1 0 │  0   │ 0\n 0 1 1 │  0   │ 1\n 1 0 0 │  1   │ 1\n 1 0 1 │  1   │ 1\n 1 1 0 │  0   │ 0\n 1 1 1 │  0   │ 1\n```",
+      "dopo_sezione": "prg.bool.v2.s7",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Colonna F, dalla riga 000 alla 111",
+            "tipo": "bit",
+            "accettate": [
+              "01011101"
+            ],
+            "formato": "8 cifre, es. 00110101",
+            "errori": {
+              "01010111": "Hai usato B invece di ¬B: nel termine A·¬B la B va negata.",
+              "10111010": "Hai scritto la colonna dal basso: si parte dalla riga 000.",
+              "00001100": "Manca il + C: quando C = 1 l'OR dà 1."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.bool.v2.e02",
+      "livello": "base",
+      "testo": "Con $A = 1$, $B = 0$, $C = 1$ calcola: (a) $A \\cdot \\overline{B}$; (b) $A$ NAND $C$; (c) $B$ NOR $C$; (d) $A \\oplus B$; (e) $A + B \\cdot C$.",
+      "suggerimento": "NAND e NOR sono AND e OR seguiti da un NOT. Nella (e) l'AND si calcola prima.",
+      "passi": [
+        "(a) $\\overline{B} = 1$, quindi $1 \\cdot 1 = 1$.",
+        "(b) $A \\cdot C = 1$, negato dà 0.",
+        "(c) $B + C = 1$, negato dà 0.",
+        "(d) ingressi 1 e 0, diversi: XOR dà 1.",
+        "(e) $B \\cdot C = 0$, poi $1 + 0 = 1$."
+      ],
+      "soluzione": "(a) 1; (b) 0; (c) 0; (d) 1; (e) 1.",
+      "dopo_sezione": "prg.bool.v2.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) A·¬B",
+            "tipo": "scelta",
+            "opzioni": [
+              "0",
+              "1"
+            ],
+            "accettate": [
+              "1"
+            ],
+            "errori": {
+              "0": "Hai dimenticato di negare B: ¬B vale 1."
+            }
+          },
+          {
+            "etichetta": "(b) A NAND C",
+            "tipo": "scelta",
+            "opzioni": [
+              "0",
+              "1"
+            ],
+            "accettate": [
+              "0"
+            ],
+            "errori": {
+              "1": "Questo è l'AND: la NAND lo rovescia."
+            }
+          },
+          {
+            "etichetta": "(c) B NOR C",
+            "tipo": "scelta",
+            "opzioni": [
+              "0",
+              "1"
+            ],
+            "accettate": [
+              "0"
+            ],
+            "errori": {
+              "1": "Questo è l'OR: la NOR lo rovescia."
+            }
+          },
+          {
+            "etichetta": "(d) A XOR B",
+            "tipo": "scelta",
+            "opzioni": [
+              "0",
+              "1"
+            ],
+            "accettate": [
+              "1"
+            ],
+            "errori": {
+              "0": "Lo XOR vale 1 quando gli ingressi sono diversi: qui sono 1 e 0."
+            }
+          },
+          {
+            "etichetta": "(e) A + B·C",
+            "tipo": "scelta",
+            "opzioni": [
+              "0",
+              "1"
+            ],
+            "accettate": [
+              "1"
+            ],
+            "errori": {
+              "0": "Prima l'AND (B·C = 0), poi l'OR con A, che vale 1."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.bool.v2.e03",
+      "livello": "base",
+      "testo": "Dai il **nome del docente** a ogni proprietà: (a) $A + 1 = 1$; (b) $A \\cdot 1 = A$; (c) $A \\cdot \\overline{A} = 0$; (d) $A + A = A$; (e) $\\overline{\\overline{A}} = A$.",
+      "suggerimento": "Chiediti: c'è una costante che vince? Una costante che non cambia nulla? La variabile con se stessa o con la sua negazione?",
+      "passi": [
+        "(a) l'1 «vince» sull'OR: è l'elemento che domina.",
+        "(b) l'1 nell'AND lascia $A$ com'è.",
+        "(c) variabile con la sua negazione: costante.",
+        "(d) variabile con se stessa.",
+        "(e) due negazioni si annullano."
+      ],
+      "soluzione": "(a) **elemento assorbente** (o nullo); (b) **elemento neutro**; (c) **complemento**; (d) **idempotenza**; (e) **involuzione** (doppia negazione). Nessuna è la «legge di assorbimento».",
+      "dopo_sezione": "prg.bool.v2.s10",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) A + 1 = 1",
+            "tipo": "scelta",
+            "opzioni": [
+              "elemento neutro",
+              "elemento assorbente",
+              "idempotenza",
+              "complemento",
+              "involuzione",
+              "legge di assorbimento"
+            ],
+            "accettate": [
+              "elemento assorbente"
+            ],
+            "errori": {
+              "legge di assorbimento": "Trappola: qui c'è una costante (1) che si mangia tutto. La legge di assorbimento è A + A·B = A.",
+              "elemento neutro": "Il neutro lascia la variabile com'è: qui invece il risultato è sempre 1."
+            }
+          },
+          {
+            "etichetta": "(b) A · 1 = A",
+            "tipo": "scelta",
+            "opzioni": [
+              "elemento neutro",
+              "elemento assorbente",
+              "idempotenza",
+              "complemento",
+              "involuzione",
+              "legge di assorbimento"
+            ],
+            "accettate": [
+              "elemento neutro"
+            ],
+            "errori": {
+              "elemento assorbente": "Qui la variabile resta com'è: 1 nell'AND non si mangia niente."
+            }
+          },
+          {
+            "etichetta": "(c) A · ¬A = 0",
+            "tipo": "scelta",
+            "opzioni": [
+              "elemento neutro",
+              "elemento assorbente",
+              "idempotenza",
+              "complemento",
+              "involuzione",
+              "legge di assorbimento"
+            ],
+            "accettate": [
+              "complemento"
+            ],
+            "errori": {
+              "elemento assorbente": "Non c'è una costante tra gli operandi: c'è la variabile con la sua negazione."
+            }
+          },
+          {
+            "etichetta": "(d) A + A = A",
+            "tipo": "scelta",
+            "opzioni": [
+              "elemento neutro",
+              "elemento assorbente",
+              "idempotenza",
+              "complemento",
+              "involuzione",
+              "legge di assorbimento"
+            ],
+            "accettate": [
+              "idempotenza"
+            ]
+          },
+          {
+            "etichetta": "(e) ¬¬A = A",
+            "tipo": "scelta",
+            "opzioni": [
+              "elemento neutro",
+              "elemento assorbente",
+              "idempotenza",
+              "complemento",
+              "involuzione",
+              "legge di assorbimento"
+            ],
+            "accettate": [
+              "involuzione"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.bool.v2.e04",
+      "livello": "medio",
+      "testo": "Verifica con la tabella di verità che $\\overline{A + B \\cdot C} = \\overline{A} \\cdot (\\overline{B} + \\overline{C})$.",
+      "suggerimento": "Calcola le due colonne separatamente sulle 8 righe e confrontale.",
+      "passi": [
+        "Sinistra: $A + B \\cdot C$ vale 1 se $A = 1$ oppure $B = C = 1$, cioè in 011, 100, 101, 110, 111. Negata vale 1 in 000, 001, 010.",
+        "Destra: serve $\\overline{A} = 1$, cioè $A = 0$; e almeno uno tra $B$ e $C$ a 0. Righe 000, 001, 010 (in 011 sono entrambi 1).",
+        "Le due colonne valgono 1 nelle stesse righe: 1, 1, 1, 0, 0, 0, 0, 0."
+      ],
+      "soluzione": "L'uguaglianza è vera: entrambe le colonne sono 1 1 1 0 0 0 0 0. È De Morgan applicato due volte.",
+      "dopo_sezione": "prg.bool.v2.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Colonna di ¬(A + B·C), righe 000 → 111",
+            "tipo": "bit",
+            "accettate": [
+              "11100000"
+            ],
+            "formato": "8 cifre",
+            "errori": {
+              "00011111": "Hai dimenticato la negazione finale: è la colonna di A + B·C."
+            }
+          },
+          {
+            "etichetta": "Colonna di ¬A·(¬B + ¬C), righe 000 → 111",
+            "tipo": "bit",
+            "accettate": [
+              "11100000"
+            ],
+            "formato": "8 cifre",
+            "errori": {
+              "10000000": "Dentro la parentesi c'è un OR: ¬B + ¬C vale 1 se almeno uno dei due è 1."
+            }
+          },
+          {
+            "etichetta": "L'uguaglianza è vera?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "Sì"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.bool.v2.e05",
+      "livello": "medio",
+      "testo": "Una funzione di tre variabili vale 1 quando **almeno due** ingressi sono 1 (funzione «maggioranza»). Scrivi la forma SP e la forma PS.",
+      "suggerimento": "Prima trova le righe con F = 1 e quelle con F = 0. Attento alla regola di negazione, opposta nei due casi.",
+      "passi": [
+        "Righe con F = 1: 011, 101, 110, 111. Righe con F = 0: 000, 001, 010, 100.",
+        "Mintermini (si nega chi vale 0): $\\overline{A}BC$, $A\\overline{B}C$, $AB\\overline{C}$, $ABC$.",
+        "Maxtermini (si nega chi vale 1): 000 → $A+B+C$; 001 → $A+B+\\overline{C}$; 010 → $A+\\overline{B}+C$; 100 → $\\overline{A}+B+C$.",
+        "SP = OR dei mintermini; PS = AND dei maxtermini."
+      ],
+      "soluzione": "SP: $F = \\overline{A}BC + A\\overline{B}C + AB\\overline{C} + ABC$. PS: $F = (A+B+C)(A+B+\\overline{C})(A+\\overline{B}+C)(\\overline{A}+B+C)$. Verificate con Python su tutte le righe.",
+      "dopo_sezione": "prg.bool.v2.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Colonna F della funzione maggioranza, righe 000 → 111",
+            "tipo": "bit",
+            "accettate": [
+              "00010111"
+            ],
+            "formato": "8 cifre",
+            "errori": {
+              "11101000": "Hai scritto la colonna dal basso: si parte dalla riga 000."
+            }
+          },
+          {
+            "etichetta": "Quanti mintermini ha la forma SP?",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ]
+          },
+          {
+            "etichetta": "Quanti maxtermini ha la forma PS?",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ]
+          },
+          {
+            "etichetta": "Il maxtermine della riga 001",
+            "tipo": "testo",
+            "accettate": [
+              "a+b+¬c",
+              "(a+b+¬c)",
+              "a+b+!c",
+              "(a+b+!c)",
+              "a+b+~c",
+              "(a+b+~c)",
+              "a+b+c'",
+              "(a+b+c')",
+              "a+b+notc",
+              "(a+b+notc)"
+            ],
+            "formato": "es. A+¬B+C",
+            "errori": {
+              "a+b+c": "Nel maxtermine si nega la variabile che vale 1: qui C vale 1.",
+              "¬a+¬b+c": "Questa è la regola dei mintermini al contrario: nel maxtermine resta com'è lo 0, si nega l'1."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.bool.v2.e06",
+      "livello": "medio",
+      "testo": "Semplifica con l'algebra $F = AB + A\\overline{B} + \\overline{A}B$.",
+      "suggerimento": "Per l'idempotenza puoi scrivere $AB$ due volte ($AB = AB + AB$). Poi raccogli in due modi diversi.",
+      "passi": [
+        "Idempotenza: $F = AB + A\\overline{B} + AB + \\overline{A}B$. Serve per usare $AB$ in due coppie.",
+        "Distributiva: $A(B + \\overline{B}) + B(A + \\overline{A})$.",
+        "Complemento: $A \\cdot 1 + B \\cdot 1$.",
+        "Elemento neutro: $A + B$.",
+        "Controllo: l'originale vale 0 solo in 00, come $A + B$."
+      ],
+      "soluzione": "$F = A + B$: basta una porta OR invece di tre AND, due NOT e un OR.",
+      "dopo_sezione": "prg.bool.v2.s16",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "F semplificata",
+            "tipo": "testo",
+            "accettate": [
+              "a+b",
+              "b+a",
+              "a|b",
+              "b|a",
+              "aorb",
+              "bora",
+              "a∨b",
+              "b∨a"
+            ],
+            "formato": "es. A·¬B",
+            "errori": {
+              "a": "Manca un pezzo: prova con A = 0 e B = 1, la funzione vale 1.",
+              "b": "Manca un pezzo: prova con A = 1 e B = 0, la funzione vale 1.",
+              "a·b": "Con A = 1 e B = 0 la funzione vale 1 (c'è il termine A·¬B), ma A·B dà 0.",
+              "ab": "Con A = 1 e B = 0 la funzione vale 1 (c'è il termine A·¬B), ma A·B dà 0."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.bool.v2.e07",
+      "livello": "medio",
+      "testo": "La dispensa dice che la tabella dell'esempio PS è «la stessa» dell'esempio SP. Confronta le due colonne F e trova le righe diverse.",
+      "suggerimento": "SP: F = 1 in 001, 011, 110, 111. Leggi la PS stampata: ha 0 in 000, 010, 100, 111.",
+      "passi": [
+        "Colonna F della tabella SP: 0 1 0 1 0 0 1 1.",
+        "Colonna F della tabella PS: 0 1 0 1 0 1 1 0.",
+        "Differiscono in 101 (SP 0, PS 1) e in 111 (SP 1, PS 0).",
+        "Quindi il maxtermine giusto per la funzione SP è quello di 101: $\\overline{A}+B+\\overline{C}$, non quello di 111."
+      ],
+      "soluzione": "Righe **101 e 111**. La PS corretta della funzione SP è $(A+B+C)(A+\\overline{B}+C)(\\overline{A}+B+C)(\\overline{A}+B+\\overline{C})$.",
+      "dopo_sezione": "prg.bool.v2.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima riga diversa (dall'alto)",
+            "tipo": "bit",
+            "accettate": [
+              "101"
+            ],
+            "formato": "3 bit, es. 010",
+            "errori": {
+              "110": "Nella riga 110 le due tabelle hanno lo stesso F."
+            }
+          },
+          {
+            "etichetta": "Seconda riga diversa",
+            "tipo": "bit",
+            "accettate": [
+              "111"
+            ],
+            "formato": "3 bit"
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.bool.v2.e08",
+      "livello": "difficile",
+      "testo": "Semplifica la funzione maggioranza (1 in 011, 101, 110, 111) con una mappa di Karnaugh.",
+      "suggerimento": "Una cella può stare in più gruppi. Ogni gruppo deve essere il più grande possibile.",
+      "passi": [
+        "Mappa: riga A=0 → 0 0 1 0 (colonne 00 01 11 10); riga A=1 → 0 1 1 1.",
+        "Gruppo verticale nella colonna 11 (011, 111): A cambia, B = 1, C = 1 → $BC$.",
+        "Gruppo nella riga A=1, colonne 01 e 11 (101, 111): B cambia → $AC$.",
+        "Gruppo nella riga A=1, colonne 11 e 10 (111, 110): C cambia → $AB$.",
+        "La cella 111 sta in tutti e tre i gruppi: è permesso, e serve a farli grandi."
+      ],
+      "soluzione": "```text\n        BC\n       00  01  11  10\n A=0    0   0   1   0\n A=1    0   1   1   1\n```\n$F = AB + AC + BC$. Verificato con Python sulle 8 righe.",
+      "dopo_sezione": "prg.bool.v2.s18",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quanti gruppi da 2 celle servono?",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "4": "Il 111 può stare in più gruppi: bastano tre coppie per coprire tutti gli 1."
+            }
+          },
+          {
+            "etichetta": "F semplificata",
+            "tipo": "testo",
+            "accettate": [
+              "a*b+a*c+b*c",
+              "a*b+a*c+c*b",
+              "a*b+b*c+a*c",
+              "a*b+b*c+c*a",
+              "a*b+c*a+b*c",
+              "a*b+c*a+c*b",
+              "a*b+c*b+a*c",
+              "a*b+c*b+c*a",
+              "a*c+a*b+b*c",
+              "a*c+a*b+c*b",
+              "a*c+b*a+b*c",
+              "a*c+b*a+c*b",
+              "a*c+b*c+a*b",
+              "a*c+b*c+b*a",
+              "a*c+c*b+a*b",
+              "a*c+c*b+b*a",
+              "ab+ac+bc",
+              "ab+ac+cb",
+              "ab+bc+ac",
+              "ab+bc+ca",
+              "ab+ca+bc",
+              "ab+ca+cb",
+              "ab+cb+ac",
+              "ab+cb+ca",
+              "ac+ab+bc",
+              "ac+ab+cb",
+              "ac+ba+bc",
+              "ac+ba+cb",
+              "ac+bc+ab",
+              "ac+bc+ba",
+              "ac+cb+ab",
+              "ac+cb+ba",
+              "a·b+a·c+b·c",
+              "a·b+a·c+c·b",
+              "a·b+b·c+a·c",
+              "a·b+b·c+c·a",
+              "a·b+c·a+b·c",
+              "a·b+c·a+c·b",
+              "a·b+c·b+a·c",
+              "a·b+c·b+c·a",
+              "a·c+a·b+b·c",
+              "a·c+a·b+c·b",
+              "a·c+b·a+b·c",
+              "a·c+b·a+c·b",
+              "a·c+b·c+a·b",
+              "a·c+b·c+b·a",
+              "a·c+c·b+a·b",
+              "a·c+c·b+b·a",
+              "b*a+a*c+b*c",
+              "b*a+a*c+c*b",
+              "b*a+b*c+a*c",
+              "b*a+b*c+c*a",
+              "b*a+c*a+b*c",
+              "b*a+c*a+c*b",
+              "b*a+c*b+a*c",
+              "b*a+c*b+c*a",
+              "b*c+a*b+a*c",
+              "b*c+a*b+c*a",
+              "b*c+a*c+a*b",
+              "b*c+a*c+b*a",
+              "b*c+b*a+a*c",
+              "b*c+b*a+c*a",
+              "b*c+c*a+a*b",
+              "b*c+c*a+b*a",
+              "ba+ac+bc",
+              "ba+ac+cb",
+              "ba+bc+ac",
+              "ba+bc+ca",
+              "ba+ca+bc",
+              "ba+ca+cb",
+              "ba+cb+ac",
+              "ba+cb+ca",
+              "bc+ab+ac",
+              "bc+ab+ca",
+              "bc+ac+ab",
+              "bc+ac+ba",
+              "bc+ba+ac",
+              "bc+ba+ca",
+              "bc+ca+ab",
+              "bc+ca+ba",
+              "b·a+a·c+b·c",
+              "b·a+a·c+c·b",
+              "b·a+b·c+a·c",
+              "b·a+b·c+c·a",
+              "b·a+c·a+b·c",
+              "b·a+c·a+c·b",
+              "b·a+c·b+a·c",
+              "b·a+c·b+c·a",
+              "b·c+a·b+a·c",
+              "b·c+a·b+c·a",
+              "b·c+a·c+a·b",
+              "b·c+a·c+b·a",
+              "b·c+b·a+a·c",
+              "b·c+b·a+c·a",
+              "b·c+c·a+a·b",
+              "b·c+c·a+b·a",
+              "c*a+a*b+b*c",
+              "c*a+a*b+c*b",
+              "c*a+b*a+b*c",
+              "c*a+b*a+c*b",
+              "c*a+b*c+a*b",
+              "c*a+b*c+b*a",
+              "c*a+c*b+a*b",
+              "c*a+c*b+b*a",
+              "c*b+a*b+a*c",
+              "c*b+a*b+c*a",
+              "c*b+a*c+a*b",
+              "c*b+a*c+b*a",
+              "c*b+b*a+a*c",
+              "c*b+b*a+c*a",
+              "c*b+c*a+a*b",
+              "c*b+c*a+b*a",
+              "ca+ab+bc",
+              "ca+ab+cb",
+              "ca+ba+bc",
+              "ca+ba+cb",
+              "ca+bc+ab",
+              "ca+bc+ba",
+              "ca+cb+ab",
+              "ca+cb+ba",
+              "cb+ab+ac",
+              "cb+ab+ca",
+              "cb+ac+ab",
+              "cb+ac+ba",
+              "cb+ba+ac",
+              "cb+ba+ca",
+              "cb+ca+ab",
+              "cb+ca+ba",
+              "c·a+a·b+b·c",
+              "c·a+a·b+c·b",
+              "c·a+b·a+b·c",
+              "c·a+b·a+c·b",
+              "c·a+b·c+a·b",
+              "c·a+b·c+b·a",
+              "c·a+c·b+a·b",
+              "c·a+c·b+b·a",
+              "c·b+a·b+a·c",
+              "c·b+a·b+c·a",
+              "c·b+a·c+a·b",
+              "c·b+a·c+b·a",
+              "c·b+b·a+a·c",
+              "c·b+b·a+c·a",
+              "c·b+c·a+a·b",
+              "c·b+c·a+b·a"
+            ],
+            "formato": "es. AB+BC",
+            "errori": {
+              "ab+bc": "Manca un gruppo: la cella 101 non è coperta.",
+              "ab+ac": "Manca un gruppo: la cella 011 non è coperta.",
+              "ac+bc": "Manca un gruppo: la cella 110 non è coperta.",
+              "¬abc+a¬bc+ab¬c+abc": "Questa è la forma SP: ora raggruppa gli 1 vicini nella mappa."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.bool.v2.e09",
+      "livello": "difficile",
+      "testo": "Realizza $F = A \\cdot B + C$ usando **solo** porte NAND a due ingressi. Quante porte servono?",
+      "suggerimento": "Una somma di prodotti diventa NAND-NAND: per De Morgan, $X + Y = \\overline{\\overline{X} \\cdot \\overline{Y}}$.",
+      "passi": [
+        "Scrivi $F = X + Y$ con $X = AB$ e $Y = C$. Per De Morgan $F = \\overline{X}$ NAND $\\overline{Y}$.",
+        "$\\overline{X} = \\overline{AB} = A$ NAND $B$: una porta.",
+        "$\\overline{Y} = \\overline{C} = C$ NAND $C$: una porta (ingressi uniti).",
+        "Ultima NAND tra le due uscite: $(A \\text{ NAND } B) \\text{ NAND } (C \\text{ NAND } C)$.",
+        "Controllo con $A=1, B=1, C=0$: $1 \\text{ NAND } 1 = 0$; $0 \\text{ NAND } 0 = 1$; poi $0 \\text{ NAND } 1 = 1$. E infatti $1 \\cdot 1 + 0 = 1$."
+      ],
+      "soluzione": "$F = (A \\text{ NAND } B) \\text{ NAND } (C \\text{ NAND } C)$: **3 porte NAND**. Verificato con Python sulle 8 righe.",
+      "dopo_sezione": "prg.bool.v2.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quante porte NAND servono?",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "5": "Hai costruito l'AND (2 porte) e l'OR (3 porte) separati: la NOT dopo la prima NAND e quella davanti all'OR si annullano.",
+              "2": "Con 2 porte manca la negazione di C: C va negato prima dell'ultima NAND.",
+              "4": "C'è una porta di troppo: due negazioni di fila si annullano."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega la differenza tra «elemento assorbente» e «legge di assorbimento», con un esempio per ciascuno.",
+      "Spiega perché nel mintermine si nega la variabile che vale 0, mentre nel maxtermine si nega quella che vale 1.",
+      "Spiega perché nelle mappe di Karnaugh le colonne seguono il codice di Gray e non l'ordine binario."
+    ],
+    "quiz": [
+      {
+        "id": "prg.bool.v2.q1",
+        "domanda": "In quale anno George Boole pubblicò *An Investigation of the Laws of Thought*?",
+        "opzioni": [
+          "1847",
+          "1854",
+          "1938"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il libro è del **1854**. Il 1847 è un libro precedente di Boole, citato da altri testi ma non dalla dispensa. Il 1938 è l'articolo di Shannon sui circuiti a relè."
+      },
+      {
+        "id": "prg.bool.v2.q2",
+        "domanda": "Secondo la dispensa, quale uguaglianza esprime l'**elemento assorbente**?",
+        "opzioni": [
+          "$A + 0 = A$",
+          "$A + A \\cdot B = A$",
+          "$A + \\overline{A} = 1$",
+          "$A + 1 = 1$"
+        ],
+        "corretta": 3,
+        "spiegazione": "L'elemento assorbente (o nullo) è la costante che domina: $A + 1 = 1$, $A \\cdot 0 = 0$. $A + 0 = A$ è l'elemento neutro; $A + \\overline{A} = 1$ è il complemento; $A + AB = A$ è la legge di assorbimento, che la dispensa non usa."
+      },
+      {
+        "id": "prg.bool.v2.q3",
+        "domanda": "Che cosa afferma il **secondo** teorema di De Morgan?",
+        "opzioni": [
+          "$\\overline{A + B} = \\overline{A} \\cdot \\overline{B}$",
+          "$\\overline{A \\cdot B} = \\overline{A} + \\overline{B}$",
+          "$\\overline{A + B} = \\overline{A} + \\overline{B}$"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il secondo teorema riguarda la negazione di un OR, che diventa AND delle negazioni. La seconda opzione è il **primo** teorema. La terza nega senza scambiare l'operatore: con $A=1, B=0$ dà 1 invece di 0."
+      },
+      {
+        "id": "prg.bool.v2.q4",
+        "domanda": "Una funzione ha 4 variabili. Quanti mintermini possibili esistono?",
+        "opzioni": [
+          "8",
+          "4",
+          "16"
+        ],
+        "corretta": 2,
+        "spiegazione": "Con $n$ variabili i mintermini sono $2^n$, uno per riga: $2^4 = 16$. 8 vale per 3 variabili; 4 è solo il numero di variabili."
+      },
+      {
+        "id": "prg.bool.v2.q5",
+        "domanda": "Come si costruisce la forma canonica PS (CNF)?",
+        "opzioni": [
+          "OR dei mintermini delle righe con F = 1",
+          "AND dei maxtermini delle righe con F = 0",
+          "AND dei mintermini delle righe con F = 0",
+          "OR dei maxtermini delle righe con F = 1"
+        ],
+        "corretta": 1,
+        "spiegazione": "PS = Prodotto (AND) di Somme (maxtermini), presi dove F = 0. La prima opzione descrive la forma SP. Le altre due mescolano i pezzi delle due forme e non rappresentano la funzione."
+      },
+      {
+        "id": "prg.bool.v2.q6",
+        "domanda": "In una mappa di Karnaugh a 4 colonne, in che ordine si scrivono le etichette?",
+        "opzioni": [
+          "00, 01, 10, 11",
+          "00, 01, 11, 10",
+          "00, 10, 01, 11"
+        ],
+        "corretta": 1,
+        "spiegazione": "Si usa il codice di Gray, dove celle vicine differiscono per un solo bit: 00, 01, 11, 10. L'ordine binario 00, 01, 10, 11 cambia due bit tra 01 e 10; la terza sequenza non segue alcuna regola utile."
+      },
+      {
+        "id": "prg.bool.v2.q7",
+        "domanda": "Come si ottiene un OR usando solo porte NOR?",
+        "opzioni": [
+          "$(A \\text{ NOR } A) \\text{ NOR } (B \\text{ NOR } B)$",
+          "$A \\text{ NOR } B$",
+          "$(A \\text{ NOR } B) \\text{ NOR } (A \\text{ NOR } B)$"
+        ],
+        "corretta": 2,
+        "spiegazione": "Con le NOR l'OR si ottiene negando l'uscita: $\\overline{\\overline{A + B}} = A + B$. La prima opzione dà l'AND (ingressi negati); la seconda è la NOR stessa, cioè l'OR negato."
+      },
+      {
+        "id": "prg.bool.v2.q8",
+        "domanda": "Qual è la differenza tra operatore booleano e porta logica?",
+        "opzioni": [
+          "L'operatore è il concetto matematico, la porta la sua implementazione fisica",
+          "L'operatore lavora con tensioni, la porta con 0 e 1",
+          "Sono sinonimi"
+        ],
+        "corretta": 0,
+        "spiegazione": "Frase della dispensa: l'operatore è il concetto, la porta il dispositivo (di transistor) che lo realizza. La seconda opzione inverte i ruoli; non sono sinonimi."
+      },
+      {
+        "id": "prg.bool.v2.q9",
+        "domanda": "Quando vale 1 l'uscita di una porta NOR a due ingressi?",
+        "opzioni": [
+          "Quando almeno un ingresso è 0",
+          "Quando gli ingressi sono diversi",
+          "Solo quando entrambi gli ingressi sono 0",
+          "Quando entrambi gli ingressi sono 1"
+        ],
+        "corretta": 2,
+        "spiegazione": "NOR è l'OR negato: l'OR vale 0 solo con tutti 0, quindi la NOR vale 1 solo lì. «Almeno uno a 0» descrive la NAND, «diversi» lo XOR, «entrambi a 1» l'AND."
+      }
+    ]
+  }
+}

@@ -1,0 +1,572 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l09",
+  "titolo": "Lezione 9: Autenticazione con password",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 9",
+  "incerto": [
+    "Dispensa: lo shadow password file «si trova in genere in /etc/passwd». Su Linux gli hash stanno in /etc/shadow; /etc/passwd è leggibile da tutti. Corretto in s10.",
+    "Dispensa: «i codici hash sono opportunamente cifrati». Un hash non si cifra: è una funzione one-way. Segnalato in s10.",
+    "Dispensa: fattore «2b» (l'esponente si è perso nel testo): è 2^b.",
+    "Il meccanismo del filtro di Bloom (vettore di bit, funzioni hash, falsi positivi) non è nella dispensa, che lo nomina soltanto: spiegato in tre righe in s12.",
+    "Il dubbio «il salt è in chiaro: contro un solo hash rubato rallenta?» è un chiarimento nostro (s7): la dispensa parla solo dell'aumento di 2^b.",
+    "Lo strumento usa SHA-256 vero troncato a 8 caratteri; i sistemi reali usano funzioni di hash lente apposta per le password (non nella dispensa).",
+    "Esempio della prima lettera di ogni parola («Ssogal9») e tempi di forza bruta a 10^9 tentativi al secondo: esempi nostri."
+  ],
+  "prossimo_passo": "Sezioni 1-2 con la classifica degli attacchi; poi hash e salt (3-4) con lo strumento passo per passo ed e02; poi crack, shadow file e scelta delle password (5-8) con e04. La sezione 9 è il ripasso prima del test.",
+  "mappa": "```text\n lezione 8: i 4 modi di autenticazione\n   1 conosce ◄── LEZIONE 9: password\n   2 possiede ┐\n   3 è        ├─ lezione 10\n   4 fa       ┘\n lezione 5: funzioni hash (one-way)\n              │\n              ▼\n LEZIONE 9\n  1. vulnerabilità: 8 attacchi\n  2. hash + salt (UNIX)\n  3. crack: dizionario, rainbow table,\n     shadow file\n  4. scelta: 4 tecniche, controllo\n     proattivo\n```",
+  "prerequisiti": [
+    {
+      "rif": "sic.l08",
+      "perche": "I quattro modi di autenticazione: la password è «qualcosa che conosci»; il requisito anti-replay."
+    },
+    {
+      "rif": "sic.l05",
+      "perche": "Funzione hash: lunghezza fissa, one-way. Il file delle password salva hash, non password."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l09.g.file-password",
+      "termine": "file delle password",
+      "tipo": "uso_comune",
+      "docente": "File di sistema, indicizzato dall'identificatore dell'utente, dove si conserva la password (meglio: il suo valore hash) di ogni utente.",
+      "spiegato_in": "sic.l09.s1"
+    },
+    {
+      "id": "sic.l09.g.salt",
+      "termine": "salt",
+      "tipo": "ufficiale",
+      "docente": "Valore di lunghezza fissa, nelle implementazioni moderne pseudocasuale, combinato con la password prima dell'hash e salvato in chiaro nel file.",
+      "nota": "Tre funzioni: niente hash duplicati, dizionari offline 2^b volte più costosi, password riusate non riconoscibili.",
+      "spiegato_in": "sic.l09.s7"
+    },
+    {
+      "id": "sic.l09.g.dizionario-offline",
+      "termine": "attacco a dizionario offline",
+      "inglese": "offline dictionary attack",
+      "tipo": "ufficiale",
+      "docente": "L'attaccante ottiene il file delle password e confronta gli hash con quelli delle password più comuni.",
+      "spiegato_in": "sic.l09.s4"
+    },
+    {
+      "id": "sic.l09.g.workstation-hijacking",
+      "termine": "workstation hijacking",
+      "tipo": "ufficiale",
+      "docente": "L'attaccante aspetta che una postazione venga lasciata incustodita.",
+      "spiegato_in": "sic.l09.s4"
+    },
+    {
+      "id": "sic.l09.g.rainbow-table",
+      "termine": "rainbow table",
+      "tipo": "ufficiale",
+      "docente": "Tabella di valori hash precalcolati delle password possibili; nel 2003, 1,4 GB rompevano il 99,9% delle password in circa 14 secondi.",
+      "spiegato_in": "sic.l09.s9"
+    },
+    {
+      "id": "sic.l09.g.shadow",
+      "termine": "shadow password file",
+      "tipo": "ufficiale",
+      "docente": "File separato dallo spazio accessibile agli utenti, dove sono memorizzate le password hashed; accessibile solo a un utente privilegiato.",
+      "nota": "Su Linux è /etc/shadow (la dispensa dice /etc/passwd).",
+      "spiegato_in": "sic.l09.s10"
+    },
+    {
+      "id": "sic.l09.g.reattivo",
+      "termine": "controllo reattivo delle password",
+      "inglese": "reactive password checking",
+      "tipo": "ufficiale",
+      "docente": "Il sistema esegue un software di cracking e notifica l'utente se la sua password è facilmente identificabile.",
+      "spiegato_in": "sic.l09.s11"
+    },
+    {
+      "id": "sic.l09.g.proattivo",
+      "termine": "controllo proattivo delle password",
+      "inglese": "proactive password checking",
+      "tipo": "ufficiale",
+      "docente": "L'utente sceglie la password, il sistema ne controlla la robustezza e la rifiuta se non passa i controlli. Per il docente è la soluzione migliore.",
+      "spiegato_in": "sic.l09.s11"
+    },
+    {
+      "id": "sic.l09.g.bloom",
+      "termine": "filtro di Bloom",
+      "inglese": "Bloom filter",
+      "tipo": "ufficiale",
+      "docente": "Tecnica per rifiutare un insieme di parole, implementata in molti sistemi operativi.",
+      "nota": "Vettore di bit più alcune funzioni hash: può dare falsi positivi (rifiuta una parola non vietata), mai falsi negativi.",
+      "spiegato_in": "sic.l09.s12"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l09.s1",
+      "livello": "definizione",
+      "titolo": "La password: come funziona e perché resiste",
+      "testo": "Questa lezione è sul primo dei quattro modi della [[sic.l08|lezione 8]], **qualcosa che conosci**. Ti serve la **funzione hash** della [[sic.l05|lezione 5]]: codice di **lunghezza fissa**, **one-way** (dal codice non si torna al dato).\n\nIl sistema **confronta** la password che scrivi con quella salvata per il tuo identificatore (ID) nel **file delle password**, **indicizzato per ID**. Nel file non si salva la password in chiaro ma il suo **valore hash**: al login si confronta l'hash della password scritta con quello salvato.\n\nLa password **autentica l'ID**. L'ID, a sua volta, dà sicurezza in **tre modi**:\n\n1. decide se l'utente è **autorizzato** ad accedere (in alcuni sistemi entra solo chi ha un ID registrato);\n2. determina i **privilegi**: pochi utenti sono **amministratori**, con accesso a tutto, anche ai servizi critici del sistema operativo;\n3. serve al **controllo degli accessi discrezionale**: un utente può vedere gli altri utenti e dare loro, per esempio, la lettura dei **suoi** file (lezioni 11 e 12).\n\n### Perché le password restano le più usate\nHanno molti punti deboli (li vedi nella prossima sezione), eppure sono **di gran lunga** il meccanismo più comune. Le **tre ragioni** del docente, una per ogni alternativa:\n\n1. **biometria**: implementazione **complessa** su client e server, parte server **costosa**, manca un'**accettazione condivisa**;\n2. **token fisici** (smart card, chiavi elettroniche): **costosi** e **scomodi** da portare;\n3. **gestori di password automatici**: niente **sincronizzazione** tra piattaforme diverse, **usabilità** poco studiata."
+    },
+    {
+      "id": "sic.l09.s4",
+      "livello": "definizione",
+      "titolo": "Otto attacchi e le contromisure",
+      "testo": "La dispensa elenca **otto attacchi**, ognuno con la sua contromisura:\n\n| attacco | che cosa fa l'attaccante | contromisura |\n| --- | --- | --- |\n| 1. **dizionario offline** | ottiene il **file** delle password e confronta gli hash con quelli delle password più comuni | impedire l'accesso al file; **rilevamento delle intrusioni** |\n| 2. **specifico account** | prova **molte** password su **un solo** account | **bloccare** l'accesso dopo un certo numero di **tentativi falliti** |\n| 3. **password popolare** | prova **una** password comune su **molti** ID | regole che **impediscono** di scegliere password comuni |\n| 4. **individuo specifico** | raccoglie **informazioni sulla persona** (nomi, date, interessi) | **istruire** gli utenti a creare password robuste |\n| 5. **workstation hijacking** | aspetta una postazione **incustodita** con l'utente collegato | **blocco** dopo un periodo di **inattività**; rilevare **cambi di comportamento** |\n| 6. **errori degli utenti** | sfrutta la password assegnata che l'utente **scrive** da qualche parte, o che **condivide** | istruire gli utenti; rilevamento delle intrusioni |\n| 7. **password usate più volte** | rubata una password, la prova sugli **altri servizi** dell'utente | regole che vietano la stessa password, o una **molto simile** |\n| 8. **monitoraggio elettronico** | **intercetta** la password trasmessa in rete | cifrarla **non basta** (vedi sotto) |\n\nDue punti da capire bene:\n\n- **2 contro 3.** Molte password su un account, contro una password su molti account. Il blocco dopo N tentativi ferma il 2, non il 3: ogni account riceve un tentativo solo.\n- **8: perché cifrare non basta.** La password cifrata è, in pratica, **la password stessa**: chi la intercetta la **riusa** così com'è (è un attacco replay, [[sic.l08]]). La soluzione arriva nella [[sic.l10|lezione 10]], con la challenge-response.\n\n### Prova tu: nove situazioni, quale attacco?\nLe parole delle situazioni a volte ingannano: chiediti quante password, quanti account, e se l'attaccante ha il file.\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l09.x40\",\"titolo\":\"Quale attacco alle password è?\",\"come_si_usa\":\"Leggi la situazione e tocca l'attacco: dopo ogni risposta vedi anche la contromisura della dispensa.\",\"cosa_osservare\":\"1. **Specifico account** = molte password, un account; **password popolare** = una password, molti account.\\n2. **Dizionario offline** vuol dire che l'attaccante ha il **file**: il blocco dei tentativi non serve.\\n3. Le password **riusate** cadono anche quando sono solo molto simili.\\n4. **Cifrare** la password in rete non basta: il dato cifrato si può ripetere.\",\"categorie\":[\"specifico account\",\"password popolare\",\"dizionario offline\",\"workstation hijacking\",\"password usate più volte\",\"monitoraggio elettronico\"],\"elementi\":[{\"testo\":\"Un programma prova 50 000 password diverse sull'account «admin» del sito.\",\"in\":\"specifico account\",\"perche\":\"Molte password, **un** account. Contromisura: **bloccare** l'accesso dopo un certo numero di tentativi falliti.\"},{\"testo\":\"All'iscrizione molti studenti tengono la password iniziale «Benvenuto1»: un attaccante la prova su tutte le matricole.\",\"in\":\"password popolare\",\"perche\":\"**Una** password comune, **molti** account. Contromisura: regole che impediscono di scegliere password comuni.\"},{\"testo\":\"Un programma prova le 3 password più comuni su ogni account dell'azienda, così nessun account supera il limite di 5 tentativi.\",\"in\":\"password popolare\",\"perche\":\"Poche password comuni sparse su **tutti** gli account: è l'attacco con password popolare, ed è pensato proprio per aggirare il blocco dopo N tentativi.\",\"indizio\":\"Il bersaglio è un account preciso, o tanti account con poche password comuni?\"},{\"testo\":\"Su una pagina di login, uno script prova una dopo l'altra tutte le parole di un dizionario sull'account di un solo utente.\",\"in\":\"specifico account\",\"perche\":\"La parola «dizionario» inganna: l'attaccante passa dalla **pagina di login** di **un** account. Il dizionario offline lavora invece sul **file** rubato. Contromisura: blocco dopo N tentativi.\",\"indizio\":\"L'attaccante ha in mano il file delle password?\"},{\"testo\":\"Il blocco dopo 5 tentativi non ferma l'attaccante: lavora su una copia del file delle password, sul suo computer.\",\"in\":\"dizionario offline\",\"perche\":\"Ha il file e confronta gli hash senza passare dal login. Contromisure: impedire l'accesso al file e **rilevare le intrusioni**.\"},{\"testo\":\"Un collega si alza per un caffè lasciando la sessione aperta; un altro usa il suo PC per leggere la posta del capo.\",\"in\":\"workstation hijacking\",\"perche\":\"Postazione **incustodita** con l'utente collegato. Contromisura: bloccare la postazione dopo un periodo di **inattività**.\"},{\"testo\":\"Dopo il furto delle password di un forum, l'attaccante prova le stesse coppie email e password sul sito della banca.\",\"in\":\"password usate più volte\",\"perche\":\"Una password rubata su un servizio apre gli altri dove è uguale. Contromisura: regole che vietano di usare la stessa password più volte.\"},{\"testo\":\"Rubata la password «Roma2025!» di un sito, l'attaccante prova «Roma2026!» sugli altri servizi dello stesso utente.\",\"in\":\"password usate più volte\",\"perche\":\"Non è uguale, ma è **molto simile**: la contromisura della dispensa vieta anche le password molto simili.\",\"indizio\":\"Da dove viene la password di partenza?\"},{\"testo\":\"Sul Wi-Fi di un hotel qualcuno registra il login di un utente: la password viaggia cifrata, ma lui rimanda lo stesso dato e entra.\",\"in\":\"monitoraggio elettronico\",\"perche\":\"La password è intercettata in rete. Cifrarla **non basta**: la versione cifrata si può riusare così com'è (replay).\",\"indizio\":\"Per riusare quello che ha registrato, gli serve conoscere la password in chiaro?\"}]}\n```"
+    },
+    {
+      "id": "sic.l09.s6",
+      "livello": "ragionamento",
+      "titolo": "Hash e salt: registrazione e login",
+      "testo": "La tecnica di **tutte le varianti di UNIX** e di molti altri sistemi: **password hashed** più un **valore salt**.\n\n**Registrazione:** la password (scelta dall'utente o assegnata) è combinata con un **salt** di **lunghezza fissa**, nelle implementazioni moderne un numero **pseudocasuale**. Password e salt entrano nell'**algoritmo di hash**, che produce un codice di **lunghezza fissa**. Nel file si salvano il **codice hash** e **una copia in chiaro del salt**.\n\n**Login:** con l'ID il sistema trova la riga dell'utente e ne prende **salt** e **hash**; calcola l'hash di salt + password scritta e lo confronta con quello salvato. Se coincidono **completamente**, la password è accettata.\n\nNello strumento l'hash è **SHA-256** vero, ma mostriamo solo i primi 8 caratteri esadecimali:\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l09.x2\",\"titolo\":\"Hash e salt: registrazione e login\",\"come_si_usa\":\"Premi **Passo successivo**: in alto i calcoli, in basso il file delle password come lo vedrebbe un attaccante. Nei passi chiave scegli prima tu.\",\"cosa_osservare\":\"1. Nel file non c'è mai la password, solo **salt e hash**.\\n2. Stessa password, salt diversi: **hash diversi**.\\n3. Al login il sistema rifà lo stesso calcolo e confronta: non «decifra» niente.\\n4. Un carattere diverso cambia tutto l'hash.\",\"passi\":[{\"nota\":\"Anna e Bruno scelgono, per caso, **la stessa password**: «ciao2026». Il file è vuoto.\",\"pannelli\":[{\"titolo\":\"calcolo\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"password\",\"ciao2026\"],[\"salt\",\"–\"],[\"hash\",\"–\"]],\"toni\":{\"ACCETTATA\":\"verde\",\"RIFIUTATA\":\"rosso\"}},{\"titolo\":\"file delle password\",\"intestazione\":[\"ID\",\"salt (in chiaro)\",\"hash\"],\"righe\":[[\"–\",\"–\",\"–\"]],\"toni\":{\"ACCETTATA\":\"verde\",\"RIFIUTATA\":\"rosso\"}}]},{\"nota\":\"**Registrazione di Anna.** Il sistema genera un **salt** casuale di lunghezza fissa: 3f.\",\"pannelli\":[{\"titolo\":\"calcolo\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"password\",\"ciao2026\"],[\"salt\",\"3f\"],[\"hash\",\"–\"]],\"evidenzia\":[1],\"celle\":[[1,1]],\"toni\":{\"ACCETTATA\":\"verde\",\"RIFIUTATA\":\"rosso\"}},{\"titolo\":\"file delle password\",\"intestazione\":[\"ID\",\"salt (in chiaro)\",\"hash\"],\"righe\":[[\"–\",\"–\",\"–\"]],\"toni\":{\"ACCETTATA\":\"verde\",\"RIFIUTATA\":\"rosso\"}}]},{\"nota\":\"Password e salt entrano insieme nell'**algoritmo di hash**: h(3f + ciao2026) = 6defce81.\",\"pannelli\":[{\"titolo\":\"calcolo\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"password\",\"ciao2026\"],[\"salt\",\"3f\"],[\"hash\",\"6defce81\"]],\"evidenzia\":[2],\"celle\":[[2,1]],\"toni\":{\"ACCETTATA\":\"verde\",\"RIFIUTATA\":\"rosso\"}},{\"titolo\":\"file delle password\",\"intestazione\":[\"ID\",\"salt (in chiaro)\",\"hash\"],\"righe\":[[\"–\",\"–\",\"–\"]],\"toni\":{\"ACCETTATA\":\"verde\",\"RIFIUTATA\":\"rosso\"}}]},{\"nota\":\"Nel file si scrivono **ID, salt in chiaro e hash**. La password **non** si scrive.\",\"pannelli\":[{\"titolo\":\"calcolo\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"password\",\"ciao2026\"],[\"salt\",\"3f\"],[\"hash\",\"6defce81\"]],\"toni\":{\"ACCETTATA\":\"verde\",\"RIFIUTATA\":\"rosso\"}},{\"titolo\":\"file delle password\",\"intestazione\":[\"ID\",\"salt (in chiaro)\",\"hash\"],\"righe\":[[\"anna\",\"3f\",\"6defce81\"]],\"toni\":{\"ACCETTATA\":\"verde\",\"RIFIUTATA\":\"rosso\"},\"evidenzia\":[0],\"celle\":[[0,0],[0,1],[0,2]]}]},{\"nota\":\"**Registrazione di Bruno**, stessa password ma salt a9: h(a9 + ciao2026) = b653b892. **Hash diverso** da quello di Anna: dal file non si capisce che le password sono uguali.\",\"pannelli\":[{\"titolo\":\"calcolo\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"password\",\"ciao2026\"],[\"salt\",\"a9\"],[\"hash\",\"b653b892\"]],\"evidenzia\":[2],\"celle\":[[1,1],[2,1]],\"toni\":{\"ACCETTATA\":\"verde\",\"RIFIUTATA\":\"rosso\"}},{\"titolo\":\"file delle password\",\"intestazione\":[\"ID\",\"salt (in chiaro)\",\"hash\"],\"righe\":[[\"anna\",\"3f\",\"6defce81\"],[\"bruno\",\"a9\",\"b653b892\"]],\"toni\":{\"ACCETTATA\":\"verde\",\"RIFIUTATA\":\"rosso\"},\"evidenzia\":[1],\"celle\":[[1,1],[1,2]]}],\"prevedi\":{\"domanda\":\"Bruno sceglie la **stessa** password di Anna, «ciao2026». Che hash finisce nel file per Bruno?\",\"opzioni\":[{\"testo\":\"Un hash diverso da quello di Anna\",\"giusta\":true,\"perche\":\"Bruno riceve un salt suo (a9), e l'hash si calcola su salt + password: input diverso, hash diverso.\"},{\"testo\":\"Lo stesso hash di Anna, 6defce81\",\"giusta\":false,\"perche\":\"Succederebbe **senza** salt: stessa password, stesso hash, e chi legge il file vedrebbe che sono uguali. Che cosa entra nell'hash oltre alla password?\"},{\"testo\":\"Nessuno: il sistema rifiuta una password già usata da un altro\",\"giusta\":false,\"perche\":\"Il sistema non confronta le password tra utenti diversi (non le ha nemmeno: ha solo gli hash).\"}]}},{\"nota\":\"**Login di Anna.** Scrive ID «anna» e password. Il sistema usa l'ID per trovare la sua riga e ne prende **salt e hash**.\",\"pannelli\":[{\"titolo\":\"calcolo\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"ID scritto\",\"anna\"],[\"password scritta\",\"ciao2026\"],[\"salt dal file\",\"3f\"]],\"evidenzia\":[2],\"celle\":[[2,1]],\"toni\":{\"ACCETTATA\":\"verde\",\"RIFIUTATA\":\"rosso\"}},{\"titolo\":\"file delle password\",\"intestazione\":[\"ID\",\"salt (in chiaro)\",\"hash\"],\"righe\":[[\"anna\",\"3f\",\"6defce81\"],[\"bruno\",\"a9\",\"b653b892\"]],\"toni\":{\"ACCETTATA\":\"verde\",\"RIFIUTATA\":\"rosso\"},\"evidenzia\":[0]}]},{\"nota\":\"Ricalcola h(3f + ciao2026) = 6defce81 e lo confronta con quello del file: **uguali, password accettata**.\",\"pannelli\":[{\"titolo\":\"calcolo\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"password scritta\",\"ciao2026\"],[\"salt dal file\",\"3f\"],[\"hash calcolato\",\"6defce81\"],[\"hash nel file\",\"6defce81\"],[\"esito\",\"ACCETTATA\"]],\"evidenzia\":[4],\"celle\":[[2,1],[4,1]],\"toni\":{\"ACCETTATA\":\"verde\",\"RIFIUTATA\":\"rosso\"}},{\"titolo\":\"file delle password\",\"intestazione\":[\"ID\",\"salt (in chiaro)\",\"hash\"],\"righe\":[[\"anna\",\"3f\",\"6defce81\"],[\"bruno\",\"a9\",\"b653b892\"]],\"toni\":{\"ACCETTATA\":\"verde\",\"RIFIUTATA\":\"rosso\"},\"evidenzia\":[0]}],\"prevedi\":{\"domanda\":\"Anna ha scritto la password. Come fa il sistema a controllarla?\",\"opzioni\":[{\"testo\":\"Calcola l'hash di salt + password scritta e lo confronta con l'hash del file\",\"giusta\":true,\"perche\":\"Rifà lo **stesso calcolo** della registrazione: se la password è giusta, l'hash viene identico.\"},{\"testo\":\"Decifra l'hash del file per riavere la password e la confronta\",\"giusta\":false,\"perche\":\"Un hash è **one-way**: non si decifra. Il sistema non conosce la password di Anna e non gli serve.\"},{\"testo\":\"Calcola l'hash della sola password e lo confronta\",\"giusta\":false,\"perche\":\"Nel file l'hash è stato calcolato su salt **+** password. Senza il salt viene un altro numero.\"}]}},{\"nota\":\"Se Anna sbaglia di una cifra («ciao2027») l'hash è 7b91d1f0: **completamente diverso**, rifiutata.\",\"pannelli\":[{\"titolo\":\"calcolo\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"password scritta\",\"ciao2027\"],[\"salt dal file\",\"3f\"],[\"hash calcolato\",\"7b91d1f0\"],[\"hash nel file\",\"6defce81\"],[\"esito\",\"RIFIUTATA\"]],\"evidenzia\":[4],\"celle\":[[0,1],[2,1],[4,1]],\"toni\":{\"ACCETTATA\":\"verde\",\"RIFIUTATA\":\"rosso\"}},{\"titolo\":\"file delle password\",\"intestazione\":[\"ID\",\"salt (in chiaro)\",\"hash\"],\"righe\":[[\"anna\",\"3f\",\"6defce81\"],[\"bruno\",\"a9\",\"b653b892\"]],\"toni\":{\"ACCETTATA\":\"verde\",\"RIFIUTATA\":\"rosso\"},\"evidenzia\":[0]}],\"prevedi\":{\"domanda\":\"Anna scrive «ciao2027» invece di «ciao2026». Com'è l'hash calcolato rispetto a quello del file?\",\"opzioni\":[{\"testo\":\"Completamente diverso: la password è rifiutata\",\"giusta\":true,\"perche\":\"Basta cambiare un carattere e cambia tutto l'hash. Il confronto deve coincidere **completamente**.\"},{\"testo\":\"Diverso in un solo carattere, quindi quasi uguale\",\"giusta\":false,\"perche\":\"Una funzione hash non conserva le somiglianze: un input quasi uguale dà un hash del tutto diverso.\"},{\"testo\":\"Uguale: il salt è lo stesso\",\"giusta\":false,\"perche\":\"Il salt è lo stesso, ma la password no: l'hash dipende da tutti e due.\"}]}}]}\n```"
+    },
+    {
+      "id": "sic.l09.s7",
+      "livello": "definizione",
+      "titolo": "Le tre funzioni del salt",
+      "testo": "1. **Niente hash duplicati** nel file: due utenti con la stessa password ricevono salt diversi, quindi **hash diversi** (Anna e Bruno).\n2. **Attacco a dizionario offline molto più difficile**: con un salt di **b bit**, il numero di hash possibili per ogni password aumenta di un fattore $2^b$.\n3. Diventa **praticamente impossibile** scoprire se un utente usa la **stessa password su sistemi diversi**.\n\nIl punto 2 riguarda chi prepara **in anticipo** una tabella con l'hash di ogni parola di un dizionario. Senza salt ogni parola dà **un** hash; con un salt di 8 bit ne può dare $2^8 = 256$, e la tabella diventa 256 volte più grande.\n\n**Ma il salt è in chiaro: a che cosa serve?** Prova a rispondere:\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"sic.l09.x4\",\"titolo\":\"Un salt in chiaro rallenta chi ha rubato il file?\",\"domanda\":\"Il salt è scritto **in chiaro** nel file delle password. Un attaccante che ruba il file vuole trovare la password di **un solo** utente, Anna. Il salt lo rallenta?\",\"opzioni\":[{\"testo\":\"No, quasi per niente: legge il salt di Anna e calcola l'hash di ogni parola del dizionario con quel salt.\",\"giusta\":true,\"perche\":\"Giusto. Contro **un solo** hash il lavoro è lo stesso di prima: una prova per parola. Il salt serve contro altro: hash precalcolati, password uguali, attacchi a **tutti** gli utenti insieme.\"},{\"testo\":\"Sì, molto: senza conoscere il salt non può fare niente.\",\"giusta\":false,\"perche\":\"Il salt **non è segreto**: è nel file accanto all'hash, perché al login il sistema deve poterlo rileggere.\"},{\"testo\":\"Sì: deve provare tutti i 2^b salt per ogni parola.\",\"giusta\":false,\"perche\":\"Questo vale per chi vuole **precalcolare** un dizionario di hash prima di avere il file, o colpire tutti gli utenti. Con il file in mano, il salt di Anna è lì da leggere.\"}]}\n```"
+    },
+    {
+      "id": "sic.l09.s9",
+      "livello": "definizione",
+      "titolo": "Il crack: dizionario e rainbow table",
+      "testo": "**Crackare** una password vuol dire indovinarla.\n\n**Attacco a dizionario** (l'approccio tradizionale): l'attaccante costruisce un **vasto dizionario** di password possibili. Per ogni parola calcola l'hash con il salt di ogni riga del file e lo confronta con gli hash memorizzati; se non trova niente prova **varianti** (numeri aggiunti, caratteri speciali: «ciao» → «ciao1», «c1ao», «ciao!»). Il lavoro cresce come parole × varianti × salt.\n\n**Rainbow table**: un'alternativa **molto meno onerosa** al momento dell'attacco. Gli hash delle password possibili, con tutti i valori di salt, si **precalcolano**; poi basta **cercare** l'hash rubato. Il dato della dispensa: nel **2003** una rainbow table di **1,4 GB** rompeva il **99,9%** delle password in circa **14 secondi**. Il salt la frena, perché va precalcolata per **ogni** valore di salt: per questo sono state **aumentate** le dimensioni sia del salt sia degli hash.\n\nLa vulnerabilità **resta**, anche con password più robuste, perché il cracking è migliorato per due motivi:\n\n1. la **potenza di calcolo** è cresciuta in modo **esponenziale**;\n2. sono nati **algoritmi sofisticati** che generano password probabili con **modelli statistici**, e **riducono lo spazio di ricerca**.\n\nIl passo avanti più grande è venuto dalle **password reali**: nel **2009** un attacco **SQL injection** (lezione 21) a un servizio di gioco online ha rivelato **32 milioni** di password. Su quei dati si sono addestrati **modelli probabilistici** basati sulla frequenza delle **classi di caratteri**, dei **numeri** e delle **sottostringhe**."
+    },
+    {
+      "id": "sic.l09.s10",
+      "livello": "definizione",
+      "titolo": "Lo shadow password file",
+      "testo": "Il modo più diretto per prevenire gli attacchi offline: **impedire che l'attaccante legga il file**. Gli hash si tengono in un file separato, lo **shadow password file**, accessibile **solo a un utente privilegiato** e protetto con la massima attenzione.\n\n- **Al test:** nei sistemi UNIX lo shadow file si trova «in genere in /etc/passwd», e i codici hash sono «cifrati». **In realtà:** su Linux `/etc/passwd` è **leggibile da tutti** (ID, nomi, cartelle, niente hash) e gli hash stanno in **`/etc/shadow`**, leggibile solo dall'amministratore; e un hash non si cifra: è **one-way**. **Perché:** la dispensa semplifica. «Shadow» è proprio l'«ombra» del file passwd."
+    },
+    {
+      "id": "sic.l09.s11",
+      "livello": "definizione",
+      "titolo": "Scegliere le password: quattro tecniche",
+      "testo": "Il problema di fondo: gli utenti scelgono password **brevi e facili da indovinare**, perché devono ricordarle; il sistema può assegnarle **casuali**, impossibili da indovinare ma anche **da ricordare**. La soluzione sta **nel mezzo**: eliminare le password facili, lasciandole **memorizzabili**. Le **quattro tecniche di base**:\n\n| tecnica | come funziona | limite |\n| --- | --- | --- |\n| **educazione dell'utente** | linee guida; un consiglio efficace: le **iniziali di una frase** («Studio sicurezza ogni giorno alle 9» → «Ssogal9») | **scarso successo**, soprattutto con molti utenti: molti ignorano le linee guida |\n| **generate automaticamente** | il sistema crea password **casuali** | robuste, ma difficili da ricordare: l'utente le **scrive** (attacco 6) |\n| **controllo reattivo** | il sistema fa girare **periodicamente** un programma di cracking e **avvisa** chi ha una password facile | **costoso** in calcolo; fino al controllo la password resta vulnerabile |\n| **controllo proattivo** | l'utente sceglie, il sistema **controlla subito** la robustezza e **rifiuta** le password deboli | per il docente è **la migliore**: bilancia libertà e robustezza |"
+    },
+    {
+      "id": "sic.l09.s12",
+      "livello": "ragionamento",
+      "titolo": "Il controllo proattivo: tre insiemi di regole",
+      "testo": "1. **Rule enforcement** (regole imposte): almeno **16 caratteri**; **oppure** almeno **8 caratteri** con almeno una **maiuscola**, una **minuscola**, un **simbolo** e un **numero**, e **nessuna parola di un dizionario**.\n2. **Password checker**: un **dizionario di password vietate**; quando l'utente sceglie, il sistema controlla che la sua non sia nella lista.\n3. **Filtro di Bloom**: una tecnica per **rifiutare un insieme di parole**, usata in molti sistemi operativi. Invece del dizionario conserva solo un **vettore di bit** e alcune **funzioni hash**: ogni parola vietata accende i bit indicati dalle funzioni, e una password è rifiutata se **tutti** i suoi bit sono accesi. Occupa pochissimo, ma può rifiutare una password innocua i cui bit sono stati accesi da altre parole (**falso positivo**); una parola vietata non passa mai.\n\n**Perché 16 caratteri semplici valgono più di 8 complessi?** Conta quante combinazioni deve provare la forza bruta, a $10^9$ tentativi al secondo:\n\n| password | alfabeto | combinazioni | tempo a $10^9$ tentativi/s |\n| --- | --- | --- | --- |\n| 8 caratteri | 26 minuscole | $26^8$ ≈ $2{,}1 \\cdot 10^{11}$ | **209 secondi** |\n| 8 caratteri | 94 stampabili | $94^8$ ≈ $6{,}1 \\cdot 10^{15}$ | **70,6 giorni** |\n| 16 caratteri | 26 minuscole | $26^{16}$ ≈ $4{,}4 \\cdot 10^{22}$ | **1,38 milioni di anni** |"
+    },
+    {
+      "id": "sic.l09.s14",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "- Nel file c'è l'**hash** (con il salt in chiaro), mai la password. Al login il sistema **ricalcola e confronta**: non decifra niente.\n- **Otto attacchi**: dizionario offline (ha il **file**), specifico account (**molte** password, **un** account), password popolare (**una** password, **molti** account), individuo specifico, workstation hijacking, errori degli utenti, password riusate, monitoraggio elettronico (cifrare **non basta**).\n- **Salt**: pseudocasuale, **in chiaro**, non segreto. Tre funzioni: niente hash duplicati, dizionari precalcolati $2^b$ volte più grandi, riuso tra sistemi non riconoscibile. Rende l'attacco **più costoso**, non impossibile: contro un solo hash rubato si prova comunque una parola alla volta.\n- **Rainbow table** (2003): 1,4 GB, 99,9%, 14 secondi. **2009**: SQL injection, 32 milioni di password reali.\n- **Shadow file**: hash leggibili solo da un utente privilegiato (su Linux `/etc/shadow`, non `/etc/passwd`).\n- **Reattivo** = cracking **dopo**, con un avviso; **proattivo** = controllo **alla scelta**, con il rifiuto: rule enforcement, password checker, filtro di Bloom."
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sic.l09.e02",
+      "livello": "base",
+      "dopo_sezione": "sic.l09.s7",
+      "testo": "Un sistema usa un salt di **12 bit**. Un attaccante vuole precalcolare l'hash di ogni parola di un dizionario di **1 000 000** di parole, per ogni salt possibile.\n\n1. Di che fattore aumenta il numero di hash per ogni parola?\n2. Quanti hash deve precalcolare in tutto?",
+      "suggerimento": "Con b bit di salt ci sono $2^b$ valori di salt possibili.",
+      "passi": [
+        "$2^{12} = 4096$ salt possibili.",
+        "$10^6 \\cdot 4096 = 4\\,096\\,000\\,000$ hash."
+      ],
+      "soluzione": "Fattore 4096; 4 096 000 000 hash (circa 4,1 miliardi).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Fattore",
+            "tipo": "numero",
+            "accettate": [
+              4096
+            ],
+            "errori": {
+              "12": "12 sono i bit: i valori possibili sono 2 alla 12.",
+              "24": "2 · 12 non è 2 alla 12."
+            }
+          },
+          {
+            "etichetta": "Hash da precalcolare",
+            "tipo": "numero",
+            "accettate": [
+              4096000000
+            ],
+            "errori": {
+              "1000000": "Questo è il numero senza salt: va moltiplicato per tutti i salt possibili."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l09.e04",
+      "livello": "base",
+      "dopo_sezione": "sic.l09.s12",
+      "testo": "Con il **rule enforcement** della dispensa (almeno 16 caratteri, oppure almeno 8 con maiuscola, minuscola, simbolo, numero e nessuna parola del dizionario), il sistema accetta queste password? Il dizionario contiene «gatto».\n\n1. `tramontodimarzoalmare`\n2. `Xk7#pq2!`\n3. `Gatto#2026`\n4. `abc12345XYZ`",
+      "suggerimento": "Prima conta i caratteri: se sono almeno 16 basta. Altrimenti controlla le quattro classi e il dizionario.",
+      "passi": [
+        "21 caratteri: basta la prima regola.",
+        "8 caratteri con maiuscola, minuscola, numero e simbolo, nessuna parola: accettata.",
+        "Ha tutte le classi ma contiene «gatto»: rifiutata.",
+        "11 caratteri, nessun simbolo: rifiutata."
+      ],
+      "soluzione": "1 accettata, 2 accettata, 3 rifiutata, 4 rifiutata.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "tramontodimarzoalmare",
+            "tipo": "scelta",
+            "opzioni": [
+              "accettata",
+              "rifiutata"
+            ],
+            "accettate": [
+              "accettata"
+            ],
+            "errori": {
+              "rifiutata": "Conta i caratteri: con 16 o più vale la prima regola, senza altre condizioni."
+            }
+          },
+          {
+            "etichetta": "Xk7#pq2!",
+            "tipo": "scelta",
+            "opzioni": [
+              "accettata",
+              "rifiutata"
+            ],
+            "accettate": [
+              "accettata"
+            ]
+          },
+          {
+            "etichetta": "Gatto#2026",
+            "tipo": "scelta",
+            "opzioni": [
+              "accettata",
+              "rifiutata"
+            ],
+            "accettate": [
+              "rifiutata"
+            ],
+            "errori": {
+              "accettata": "Le classi ci sono tutte, ma la regola vieta anche le parole del dizionario."
+            }
+          },
+          {
+            "etichetta": "abc12345XYZ",
+            "tipo": "scelta",
+            "opzioni": [
+              "accettata",
+              "rifiutata"
+            ],
+            "accettate": [
+              "rifiutata"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l09.f01",
+      "livello": "difficile",
+      "titolo": "Quanto rallenta il salt?",
+      "testo": "Un'azienda conserva le password come nella [[sic.l09.s6|sezione 3]]: salt da **12 bit** e hash. Ha **2.000** utenti e i loro salt sono **tutti diversi**. Eva ruba il file (hash e salt, che è in chiaro) e lancia un attacco a dizionario: **50.000** parole, **40** varianti per parola. Con quell'algoritmo di hash il suo computer calcola **un milione** di hash al secondo.\n\n1. Se il file **non** avesse il salt, quanti secondi servirebbero per provare tutti i candidati contro tutte le righe?\n2. Con il salt, quanti secondi servono per provare tutti i candidati contro tutte le righe?\n3. L'azienda porta il salt da 12 a **32 bit** (stessi utenti, salt sempre tutti diversi). Che cosa succede al tempo della domanda 2?",
+      "suggerimento": "Senza salt, un hash calcolato una volta si confronta con tutte le righe. Con il salt, per quante righe vale lo stesso hash? E quali salt usa Eva: tutti quelli possibili o quelli che legge nel file?",
+      "passi": [
+        "I candidati sono 50.000 × 40 = 2.000.000.",
+        "Senza salt: ogni candidato dà un solo hash, che Eva confronta con **tutte** le 2.000 righe insieme (le password uguali hanno hash uguali). Servono 2.000.000 hash: 2.000.000 / 1.000.000 = **2 secondi**.",
+        "Con il salt: l'hash di un candidato vale solo per la riga che ha quel salt. Eva legge i salt nel file e per ogni candidato calcola un hash **per ogni salt del file**: 2.000.000 × 2.000 = 4 miliardi di hash, cioè **4000 secondi** (poco più di un'ora).",
+        "Il rallentamento è di 2.000 volte, il **numero di salt diversi nel file**, non $2^{12} = 4096$. Il fattore $2^b$ della [[sic.l09.s7|sezione 4]] riguarda chi **precalcola** una tabella senza conoscere i salt: lì servono tutti quelli possibili.",
+        "Salt da 32 bit: Eva continua a usare i 2.000 salt che legge nel file, quindi il tempo **non cambia**. Il salt più lungo colpisce le tabelle precalcolate (rainbow table, [[sic.l09.s9]]), non l'attacco a un file già rubato."
+      ],
+      "soluzione": "1. 2 secondi; 2. 4000 secondi (fattore 2.000, il numero di salt nel file); 3. non cambia.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. Secondi, senza salt",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "4000": "Senza salt le password uguali hanno hash uguali: un hash calcolato una volta si confronta con tutte le righe insieme.",
+              "50": "Hai contato solo le parole: le varianti si provano anche loro."
+            }
+          },
+          {
+            "etichetta": "2. Secondi, con salt",
+            "tipo": "numero",
+            "accettate": [
+              4000
+            ],
+            "errori": {
+              "8192": "Hai usato tutti i 4096 salt possibili. Eva ha il file: quali salt le servono davvero?",
+              "2": "Con il salt, un hash calcolato con il salt di Anna serve solo per la riga di Anna."
+            }
+          },
+          {
+            "etichetta": "3. Salt a 32 bit",
+            "tipo": "scelta",
+            "opzioni": [
+              "Non cambia",
+              "Diventa 2^20 volte più lungo",
+              "Raddoppia",
+              "Diventa 32/12 volte più lungo"
+            ],
+            "accettate": [
+              "Non cambia"
+            ],
+            "errori": {
+              "Diventa 2^20 volte più lungo": "Il fattore 2^b vale per chi precalcola con tutti i salt possibili. Eva usa i salt scritti nel file: quanti sono?",
+              "Raddoppia": "Il tempo dipende da quanti salt diversi ci sono nel file. Sono cambiati?",
+              "Diventa 32/12 volte più lungo": "La lunghezza del salt non entra nel conto di chi ha già il file."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l09.f02",
+      "livello": "difficile",
+      "titolo": "La password complessa prevedibile",
+      "testo": "Un sito applica il **rule enforcement** della [[sic.l09.s12|sezione 8]] e quasi tutti scelgono l'opzione da 8 caratteri. Un modello statistico addestrato su password rubate (come quelle del 2009, [[sic.l09.s9]]) mostra che, con questa regola, quasi tutti seguono lo stesso **schema**, in quest'ordine:\n\n| posizione | 1 | 2–6 | 7 | 8 |\n| --- | --- | --- | --- | --- |\n| carattere | una maiuscola | cinque minuscole | una cifra | un simbolo |\n\nPer esempio `Bqrtxa4!`. I caratteri stampabili sono 94: 26 maiuscole, 26 minuscole, 10 cifre e i simboli. L'attaccante prova **solo** le password con questo schema, a $10^9$ tentativi al secondo (ignora il divieto delle parole del dizionario: toglie pochissime combinazioni).\n\n1. Quante password seguono lo schema?\n2. Quanti secondi servono per provarle tutte? (arrotonda all'intero)\n3. Qual è la lunghezza minima $L$ di una password di sole minuscole **scelte a caso** con più combinazioni dello schema ($26^L$)?",
+      "suggerimento": "Conta le scelte possibili posizione per posizione e moltiplicale. Quanti sono i simboli, se i caratteri stampabili sono 94?",
+      "passi": [
+        "I simboli sono $94 - 26 - 26 - 10 = 32$.",
+        "Posizione per posizione: $26$ (maiuscola) $\\cdot 26^5$ (minuscole) $\\cdot 10$ (cifra) $\\cdot 32$ (simbolo) $= 26^6 \\cdot 320 = 308\\,915\\,776 \\cdot 320 = 98\\,853\\,048\\,320$, circa $9{,}9 \\cdot 10^{10}$.",
+        "Tempo: $9{,}885 \\cdot 10^{10} / 10^9 \\approx 98{,}9$ secondi, cioè **99 secondi**. Le stesse 8 posizioni scelte liberamente tra 94 caratteri chiedevano 70,6 giorni (tabella della sezione 8): lo schema prevedibile riduce lo spazio di circa 60 000 volte. È esattamente il guadagno dei modelli statistici della dispensa: **ridurre lo spazio di ricerca**.",
+        "Sole minuscole casuali: $26^7 \\approx 8{,}0 \\cdot 10^9$ è meno dello schema; $26^8 \\approx 2{,}1 \\cdot 10^{11}$ è di più. Quindi $L = 8$: otto minuscole **casuali** battono una password «complessa» costruita con lo schema di tutti.",
+        "La regola conta le classi di caratteri, non quanto è **imprevedibile** la scelta. (Questa conclusione è un ragionamento nostro sui numeri, non una frase della dispensa.)"
+      ],
+      "soluzione": "1. 98.853.048.320 (circa 9,9 · 10^10); 2. circa 99 secondi; 3. L = 8.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. Password con lo schema",
+            "tipo": "numero",
+            "accettate": [
+              98853048320
+            ],
+            "tolleranza": 200000000,
+            "errori": {
+              "101942206080": "I simboli sono 94 − 26 − 26 − 10: ricontrolla quanti sono.",
+              "6095689385410816": "Questo è 94^8: tutte le password di 8 caratteri. Qui ogni posizione ha meno scelte.",
+              "198": "Le scelte delle posizioni si moltiplicano, non si sommano."
+            }
+          },
+          {
+            "etichetta": "2. Secondi",
+            "tipo": "numero",
+            "accettate": [
+              99
+            ],
+            "tolleranza": 1,
+            "errori": {
+              "6095689": "Hai usato 94^8 al posto delle password con lo schema.",
+              "209": "209 secondi sono le 8 minuscole della lezione: qui le combinazioni sono quelle dello schema."
+            }
+          },
+          {
+            "etichetta": "3. Lunghezza L",
+            "tipo": "numero",
+            "accettate": [
+              8
+            ],
+            "errori": {
+              "7": "26^7 è circa 8 miliardi: meno delle password con lo schema.",
+              "16": "16 è la regola della dispensa, ma la domanda chiede il minimo che supera lo schema."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l09.f03",
+      "livello": "difficile",
+      "titolo": "L'hash calcolato nel browser",
+      "testo": "Un collega propone di non far mai viaggiare la password in rete. Il suo ragionamento:\n\n1. Al login il browser calcola $H$(password) e spedisce al server solo $H$: la password non lascia mai il computer dell'utente.\n2. Il server tiene nel file, per ogni ID, $H$(password), e la confronta con l'hash ricevuto: se coincidono, accetta.\n3. Chi intercetta la rete vede solo $H$, e dall'hash non può risalire alla password: l'hash è one-way ([[sic.l05.s8]]).\n4. Quindi chi intercetta $H$ non riesce a entrare come quell'utente.\n5. Il file non contiene password in chiaro: chi lo legge vede solo impronte.\n\nUn passo è sbagliato. Trovalo, poi rispondi:\n- Eva ruba il file. Quanti hash deve calcolare, al minimo, per entrare come Anna in **questo** sistema?\n- Quale degli otto attacchi della dispensa descrive chi intercetta $H$ in rete e lo riusa?",
+      "suggerimento": "Al login che cosa controlla il server, esattamente? Chi ha quel dato, deve conoscere anche la password?",
+      "passi": [
+        "Passi 1, 2 e 3: giusti come descrizione. L'hash è davvero one-way: da $H$ non si torna alla password.",
+        "Passo 4: **sbagliato**. Il server non chiede la password, chiede $H$: in questo sistema **$H$ fa da password**. Chi intercetta $H$ lo rispedisce così com'è ed entra, senza mai conoscere la password.",
+        "È il monitoraggio elettronico della [[sic.l09.s4|sezione 2]]: «la password cifrata è in effetti la password stessa», e può essere intercettata e riusata. Calcolare un hash nel browser è un modo di trasformare la password, con lo stesso problema.",
+        "Passo 5: vero alla lettera, ma con il passo 4 cade anche la sua utilità. Nel file c'è proprio $H$ di Anna, cioè quello che il server vuole ricevere: Eva lo copia nel messaggio di login. **Zero** hash da calcolare, nessun dizionario.",
+        "Confronta con la sezione 3: lì il server riceve la password e calcola **lui** l'hash con il salt; chi ruba il file deve ancora indovinare le password. La soluzione al riuso di ciò che viaggia in rete arriva nella lezione 10."
+      ],
+      "soluzione": "Il passo 4: H fa da password. Con il file rubato servono zero hash; l'attacco è il monitoraggio elettronico.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "accettate": [
+              "4"
+            ],
+            "errori": {
+              "3": "È vero: dall'hash non si risale alla password. Ma al server serve la password, o gli basta H?",
+              "5": "Alla lettera è vero: nel file ci sono solo impronte. Cerca il passo in cui la conclusione non segue."
+            }
+          },
+          {
+            "etichetta": "Hash da calcolare",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ],
+            "errori": {
+              "1": "Che cosa deve spedire Eva al server? Ce l'ha già, scritto nel file?"
+            }
+          },
+          {
+            "etichetta": "Attacco",
+            "tipo": "scelta",
+            "opzioni": [
+              "Attacco a dizionario offline",
+              "Attacco a uno specifico account",
+              "Workstation hijacking",
+              "Sfruttamento delle password usate più volte",
+              "Monitoraggio elettronico"
+            ],
+            "accettate": [
+              "Monitoraggio elettronico"
+            ],
+            "errori": {
+              "Attacco a dizionario offline": "Eva non indovina niente e non prova parole: prende H in rete e lo rispedisce.",
+              "Sfruttamento delle password usate più volte": "Qui non conta se la password è usata su altri siti: H viene riusato sullo stesso sistema."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega le tre funzioni del salt, e perché funziona anche se è scritto in chiaro nel file delle password.",
+      "Qual è la differenza tra l'attacco a uno specifico account e l'attacco con password popolare? Perché il blocco dopo N tentativi ferma solo il primo?",
+      "Spiega perché il docente considera il controllo proattivo migliore del controllo reattivo e dell'educazione degli utenti."
+    ],
+    "quiz": [
+      {
+        "id": "sic.l09.q1",
+        "domanda": "Nel sistema UNIX descritto dalla dispensa, che cosa si memorizza nel file delle password per ogni utente?",
+        "opzioni": [
+          "la password in chiaro",
+          "la password cifrata con una chiave segreta del sistema",
+          "il codice hash di password e salt, insieme a una copia in chiaro del salt",
+          "solo il salt"
+        ],
+        "corretta": 2,
+        "spiegazione": "Si salvano hash e salt in chiaro. La password in chiaro è proprio da evitare; la cifratura con una chiave sarebbe reversibile; il solo salt non permetterebbe di verificare nulla."
+      },
+      {
+        "id": "sic.l09.q2",
+        "domanda": "Un attaccante prova la stessa password comune su molti identificatori diversi. Di quale attacco si tratta?",
+        "opzioni": [
+          "attacco a dizionario offline",
+          "attacco a uno specifico account",
+          "attacco con password popolare",
+          "workstation hijacking"
+        ],
+        "corretta": 2,
+        "spiegazione": "Una password, molti account: password popolare. Lo specifico account è il contrario (molte password, un account); il dizionario offline lavora sul file rubato; l'hijacking sfrutta una postazione incustodita."
+      },
+      {
+        "id": "sic.l09.q3",
+        "domanda": "Qual è la contromisura indicata dalla dispensa contro l'attacco a uno specifico account?",
+        "opzioni": [
+          "bloccare l'accesso dopo un certo numero di tentativi falliti",
+          "usare un salt più lungo",
+          "istruire gli utenti",
+          "bloccare la workstation dopo un periodo di inattività"
+        ],
+        "corretta": 0,
+        "spiegazione": "Bloccare dopo N tentativi ferma chi prova ripetutamente sullo stesso account. Il salt protegge il file; il blocco per inattività è contro l'hijacking; l'istruzione degli utenti è contro l'attacco a un individuo specifico."
+      },
+      {
+        "id": "sic.l09.q4",
+        "domanda": "Quale NON è una delle tre funzioni del salt secondo la dispensa?",
+        "opzioni": [
+          "evitare hash duplicati quando due utenti scelgono la stessa password",
+          "rendere molto più difficile l'attacco a dizionario offline",
+          "rendere praticamente impossibile scoprire se un utente usa la stessa password su sistemi diversi",
+          "tenere segreta la password anche se il file viene rubato insieme al salt"
+        ],
+        "corretta": 3,
+        "spiegazione": "Il salt non è un segreto: è in chiaro nel file. Le altre tre sono esattamente le tre funzioni della dispensa."
+      },
+      {
+        "id": "sic.l09.q5",
+        "domanda": "Con un salt di b bit, di quanto aumenta il numero di hash possibili per ogni password?",
+        "opzioni": [
+          "di b volte",
+          "di un fattore 2^b",
+          "di un fattore b^2",
+          "non aumenta: il salt è in chiaro"
+        ],
+        "corretta": 1,
+        "spiegazione": "Ci sono 2^b valori di salt possibili, quindi ogni password può avere 2^b hash diversi. b e b^2 confondono i bit con i valori; il salt in chiaro non toglie l'effetto sui dizionari precalcolati."
+      },
+      {
+        "id": "sic.l09.q6",
+        "domanda": "Che cos'è una rainbow table, secondo la dispensa?",
+        "opzioni": [
+          "un file delle password protetto dall'amministratore",
+          "una tabella di hash precalcolati delle password possibili",
+          "un elenco di password vietate usato dal password checker",
+          "un tipo di salt a lunghezza variabile"
+        ],
+        "corretta": 1,
+        "spiegazione": "È un dizionario di hash precalcolati (2003: 1,4 GB, 99,9% delle password in circa 14 secondi). Il file protetto è lo shadow file; l'elenco di password vietate è del password checker."
+      },
+      {
+        "id": "sic.l09.q7",
+        "domanda": "Che cos'è lo shadow password file?",
+        "opzioni": [
+          "un file con gli hash delle password, separato e accessibile solo agli utenti privilegiati",
+          "una copia di riserva delle password in chiaro",
+          "il file con i salt pubblici di tutti gli utenti",
+          "la tabella usata dal filtro di Bloom"
+        ],
+        "corretta": 0,
+        "spiegazione": "Serve a impedire che l'attaccante legga gli hash. Non contiene password in chiaro; i salt sono accanto agli hash, non in un file pubblico a parte; il filtro di Bloom è un'altra cosa."
+      },
+      {
+        "id": "sic.l09.q8",
+        "domanda": "Nel controllo reattivo delle password:",
+        "opzioni": [
+          "il sistema rifiuta la password al momento della scelta",
+          "il sistema esegue periodicamente un programma di cracking e avvisa l'utente se la password è debole",
+          "il sistema genera automaticamente password casuali",
+          "l'utente riceve un corso sulle password robuste"
+        ],
+        "corretta": 1,
+        "spiegazione": "Reattivo = si cracca dopo e si avvisa. Il rifiuto al momento della scelta è il controllo proattivo; le altre due sono le tecniche «generate automaticamente» ed «educazione»."
+      },
+      {
+        "id": "sic.l09.q9",
+        "domanda": "Secondo la regola di rule enforcement della dispensa, quale password è accettata?",
+        "opzioni": [
+          "Gatto#2026 (contiene una parola del dizionario)",
+          "abcdefgh",
+          "Xk7#pq2!",
+          "Password1"
+        ],
+        "corretta": 2,
+        "spiegazione": "Xk7#pq2!: 8 caratteri con maiuscola, minuscola, numero, simbolo e nessuna parola. Gatto#2026 contiene una parola del dizionario; abcdefgh ha una sola classe; Password1 non ha simboli ed è una parola del dizionario."
+      },
+      {
+        "id": "sic.l09.q10",
+        "domanda": "Perché, secondo la dispensa, cifrare la password trasmessa in rete può non bastare contro il monitoraggio elettronico?",
+        "opzioni": [
+          "perché la cifratura è troppo lenta",
+          "perché la password cifrata è in effetti la password stessa e può essere intercettata e riutilizzata",
+          "perché il salt viene trasmesso in chiaro",
+          "perché le password cifrate sono più corte"
+        ],
+        "corretta": 1,
+        "spiegazione": "Chi intercetta la versione cifrata può rimandarla così com'è (replay). Velocità e lunghezza non c'entrano; il salt riguarda il file, non la trasmissione."
+      }
+    ]
+  }
+}

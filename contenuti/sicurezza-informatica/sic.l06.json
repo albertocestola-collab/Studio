@@ -1,0 +1,1069 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l06",
+  "titolo": "Lezione 6: Cifratura a chiave pubblica",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 6",
+  "incerto": [
+    "RSA: la dispensa scrive «uno dei primi algoritmi di cifratura simmetrica». È un refuso: RSA è a chiave pubblica. Corretto nel testo (s9).",
+    "RSA a 1024 bit: la dispensa li considera abbastanza robusti; oggi le raccomandazioni (per esempio del NIST) chiedono almeno 2048 bit. Per il test si è tenuto il numero del docente, con una nota.",
+    "«Diffie e Hellmann» nella dispensa: il nome corretto è Hellman.",
+    "Le formule dei requisiti sono immagini nel PDF: ricopiate dalla pagina 8–9 della dispensa.",
+    "Approfondimenti non nella dispensa: RSA con p = 5 e q = 11, meccanismo di Diffie-Hellman con p = 23 e g = 5, idea della funzione facile da calcolare e difficile da invertire, confronto tra AES e RSA sul costo di calcolo (s5), tabella degli algoritmi (s13).",
+    "ECC «come RSA» (cifra, firma, scambia chiavi) nella tabella di s13: la dispensa non lo dice; viene dalla tabella delle applicazioni dei sistemi a chiave pubblica di Stallings e Brown, ricordata a memoria e non ricontrollata sul libro.",
+    "Le tre categorie (firma digitale, distribuzione di chiavi simmetriche, cifratura di chiavi segrete): la dispensa le elenca senza spiegarle. Il criterio per distinguere la 2 dalla 3 (chiave calcolata insieme o scelta da uno e spedita) è nostro."
+  ],
+  "prossimo_passo": "Leggi le sezioni 1–4 e fai e01: quale chiave si usa è la domanda più probabile al test. Poi convinzioni e categorie (5–6) con e02, requisiti (7–8) con e03, e gli algoritmi (9–13). RSA e Diffie-Hellman con i numeri piccoli non sono nella dispensa, ma fanno capire il requisito 4.",
+  "mappa": "**Dove sei:** la lezione 4 aveva **una** chiave condivisa; qui ogni utente ha **due** chiavi. Risolve il problema dello scambio delle chiavi e permette l'autenticazione.\n\n```text\n crittografia\n ├ simmetrica (lezione 4): UNA chiave\n │ problema: come la condivido?\n └ a chiave pubblica (sei qui): DUE\n   chiavi, pubblica e privata\n   ├ riservatezza (cifro con PU)\n   ├ autenticazione (cifro con PR)\n   └ algoritmi: RSA, DH, DSS, ECC\n lezione 7: firma digitale e gestione\n            delle chiavi\n```",
+  "prerequisiti": [
+    {
+      "rif": "sic.l04.s3",
+      "perche": "Il secondo requisito della simmetrica (scambiare la chiave in modo sicuro) è il problema da risolvere."
+    },
+    {
+      "rif": "sic.l04.s2",
+      "perche": "I cinque ingredienti della simmetrica, da confrontare con i sei."
+    },
+    {
+      "rif": "sic.l05.s7",
+      "perche": "Il digest cifrato con la chiave privata: qui vedi perché funziona."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l06.g.chiave-pubblica",
+      "termine": "crittografia a chiave pubblica",
+      "inglese": "public-key cryptography",
+      "tipo": "ufficiale",
+      "docente": "Crittografia asimmetrica, proposta da Diffie e Hellman nel 1976: due chiavi separate, una pubblica e una privata; gli algoritmi si basano su funzioni matematiche.",
+      "spiegato_in": "sic.l06.s1"
+    },
+    {
+      "id": "sic.l06.g.pu",
+      "termine": "chiave pubblica (PU)",
+      "inglese": "public key",
+      "tipo": "ufficiale",
+      "docente": "Chiave resa pubblica perché la usi chiunque: cifra i messaggi per il proprietario, o verifica ciò che lui ha cifrato con la privata.",
+      "spiegato_in": "sic.l06.s2"
+    },
+    {
+      "id": "sic.l06.g.pr",
+      "termine": "chiave privata (PR)",
+      "inglese": "private key",
+      "tipo": "ufficiale",
+      "docente": "Chiave disponibile solo al proprietario: decifra i messaggi a lui diretti, o cifra per autenticare la provenienza.",
+      "spiegato_in": "sic.l06.s2"
+    },
+    {
+      "id": "sic.l06.g.requisiti",
+      "termine": "requisiti della crittografia a chiave pubblica",
+      "tipo": "ufficiale",
+      "docente": "1–3: facile generare le chiavi, cifrare, decifrare. 4: infattibile ricavare la chiave privata. 5: infattibile ricavare il messaggio. 6 (utile, non necessario): le due chiavi funzionano nei due versi.",
+      "spiegato_in": "sic.l06.s7"
+    },
+    {
+      "id": "sic.l06.g.rsa",
+      "termine": "RSA",
+      "tipo": "ufficiale",
+      "docente": "Algoritmo a chiave pubblica del 1977 (MIT), pubblicato nel 1978; cifrario a blocchi su interi tra 0 e n−1. Cifra, firma e scambia chiavi.",
+      "spiegato_in": "sic.l06.s9"
+    },
+    {
+      "id": "sic.l06.g.diffie-hellman",
+      "termine": "Diffie-Hellman",
+      "inglese": "Diffie-Hellman key agreement",
+      "tipo": "ufficiale",
+      "docente": "Primo algoritmo a chiave pubblica pubblicato: due utenti si accordano su un segreto da usare come chiave simmetrica. Non cifra i messaggi.",
+      "spiegato_in": "sic.l06.s11"
+    },
+    {
+      "id": "sic.l06.g.dss",
+      "termine": "DSS / DSA",
+      "inglese": "Digital Signature Standard / Algorithm",
+      "tipo": "ufficiale",
+      "docente": "Digital Signature Standard, NIST 1994: usa SHA-1 e il Digital Signature Algorithm. Solo firma digitale.",
+      "spiegato_in": "sic.l06.s12"
+    },
+    {
+      "id": "sic.l06.g.ecc",
+      "termine": "ECC",
+      "inglese": "Elliptic Curve Cryptography",
+      "tipo": "ufficiale",
+      "docente": "Elliptic Curve Cryptography: sicurezza paragonabile a RSA con molti meno bit; meno diffusa.",
+      "spiegato_in": "sic.l06.s13"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l06.s1",
+      "livello": "intuizione",
+      "titolo": "Due chiavi invece di una",
+      "testo": "Nella cifratura simmetrica ([[sic.l04.s3]]) mittente e ricevente devono avere **la stessa chiave**, ottenuta su un **canale sicuro**. Ma se devo parlare con qualcuno che non ho mai incontrato, come gli faccio avere la chiave?\n\nLa **cifratura a chiave pubblica** fu proposta per la prima volta da **Diffie e Hellman nel 1976** e **rivoluzionò** la crittografia. Due differenze dalla simmetrica:\n1. gli algoritmi si basano su **funzioni matematiche**, non su semplici operazioni su porzioni di bit (come XOR e rotazioni della lezione 4);\n2. è **asimmetrica**: usa **due chiavi separate**.\n\nQuesto meccanismo ha avuto un impatto enorme su **tre** fronti: **riservatezza**, **distribuzione delle chiavi** e **autenticazione** dei dati.\n\nL'idea in una riga: ogni utente ha **una coppia** di chiavi. Una è **pubblica**, e la può usare chiunque; l'altra è **privata**, e la conosce solo il proprietario. Quello che una chiave cifra, lo decifra **l'altra**."
+    },
+    {
+      "id": "sic.l06.s2",
+      "livello": "definizione",
+      "titolo": "I sei ingredienti",
+      "testo": "Un algoritmo a chiave pubblica ha **sei ingredienti** (la simmetrica ne aveva cinque, [[sic.l04.s2]]):\n1. **testo in chiaro** (*plaintext*): il messaggio o dato che entra nell'algoritmo di cifratura;\n2. **algoritmo di cifratura**: applica diverse trasformazioni al testo in chiaro;\n3. **chiave pubblica** e 4. **chiave privata**: una **coppia** scelta in modo che **una** serva per cifrare e **l'altra** per decifrare;\n5. **testo cifrato** (*ciphertext*): l'uscita, che dipende dal testo in chiaro e dalla chiave; due chiavi diverse danno due cifrati diversi;\n6. **algoritmo di decifrazione**: prende il cifrato e la chiave **corrispondente** e restituisce il testo in chiaro originale.\n\nRispetto ai cinque della simmetrica cambia una cosa sola: la chiave segreta condivisa diventa **due** chiavi diverse, la pubblica (per chiunque) e la privata (solo del proprietario)."
+    },
+    {
+      "id": "sic.l06.s3",
+      "livello": "definizione",
+      "titolo": "Cifrare con la chiave pubblica: riservatezza",
+      "testo": "I passi fondamentali:\n1. ogni utente **genera una coppia** di chiavi, per cifrare e decifrare;\n2. ogni utente mette la sua **chiave pubblica** in un **registro pubblico** o su qualsiasi piattaforma accessibile a tutti;\n3. se B vuole mandare un messaggio **privato** ad A, lo **cifra con la chiave pubblica di A**;\n4. quando A riceve il messaggio, lo **decifra con la propria chiave privata**. Nessun altro può decifrarlo, perché **solo A** conosce quella chiave privata.\n\nLa figura della dispensa (Bob scrive ad Alice), con i simboli: $PU_a$ è la chiave pubblica di Alice, $PR_a$ quella privata.\n```text\n registro pubblico: PU_a, PU_c, PU_d ...\n          │ PU_a (chiave pubblica\n          ▼       di Alice)\n Bob: X ──► E ──► Y = E[PU_a, X] ──►\n                     PR_a (privata, solo Alice)\n                          ▼\n              Alice: ──► D ──► X = D[PR_a, Y]\n```\nL'obiettivo è la **riservatezza**: solo il ricevente può decifrare. Nella pratica la si ottiene solo se valgono alcune condizioni, come un **algoritmo sicuro** e una **chiave privata conservata in modo sicuro**.\n\nNota che il problema della lezione 4 è sparito: Bob non ha dovuto ricevere nessun segreto da Alice. Gli è bastato leggere $PU_a$ nel registro."
+    },
+    {
+      "id": "sic.l06.s4",
+      "livello": "ragionamento",
+      "titolo": "Cifrare con la chiave privata: autenticazione",
+      "testo": "C'è un **secondo approccio**: usare la chiave pubblica non per la riservatezza, ma per **autenticazione e integrità** dei dati ([[sic.l05.s1]]).\n\nL'utente **cifra con la propria chiave privata**; **chiunque** conosca la chiave pubblica corrispondente può decifrare.\n```text\n Alice: X ──► E con PR_a ──► Y\n chiunque: Y ──► D con PU_a ──► X\n se esce X, Y l'ha prodotto chi ha PR_a,\n cioè Alice\n```\nSe decifrando con la chiave pubblica di una sorgente si ottiene un messaggio sensato, allora la **fonte è autentica**: **nessun altro** avrebbe potuto cifrare con quella chiave privata. Qui il messaggio non è segreto (tutti hanno $PU_a$): il punto è **chi** l'ha prodotto. È l'idea della **firma digitale** ([[sic.l07]]).\n\n### Le due strade affiancate\nLe stesse chiavi, usate nei due versi. I numeri vengono da un RSA giocattolo che vediamo nella sezione 10: per ora basta guardare **quale chiave** si usa.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l06.x1\",\"titolo\":\"Le stesse due chiavi, nei due versi\",\"colonne\":[\"chiave pubblica per cifrare\",\"chiave privata per cifrare\"],\"come_si_usa\":\"Premi **Passo successivo**. A sinistra il primo approccio della dispensa (riservatezza), a destra il secondo (autenticazione), con un RSA a numeri piccoli (sezione 10). In blu la chiave pubblica, in rosso la privata.\",\"cosa_osservare\":\"1. Le chiavi sono **le stesse** nelle due colonne: cambia solo **quale** si usa per cifrare.\\n2. Si decifra sempre con l'**altra** chiave della coppia.\\n3. A sinistra il segreto è il **messaggio**; a destra conta la **provenienza**, e il messaggio lo leggono tutti.\",\"passi\":[{\"note\":[\"**Riservatezza.** Bob vuole mandare M = 8 ad Alice, in segreto. Le chiavi di Alice: pubblica $PU_a = (e = 3, n = 55)$, nel registro pubblico; privata $PR_a = (d = 27, n = 55)$, solo sua.\",\"**Autenticazione.** Alice vuole mandare M = 8 a tutti, in modo che si sappia che viene da lei. Le chiavi sono **le stesse** della colonna di sinistra.\"],\"colonne\":[[{\"intestazione\":[\"azione\",\"chi\",\"chiave\",\"risultato\"],\"righe\":[[\"\",\"\",\"\",\"\"]],\"toni\":{\"PU_a, pubblica\":\"blu\",\"PR_a, privata\":\"rosso\"}}],[{\"intestazione\":[\"azione\",\"chi\",\"chiave\",\"risultato\"],\"righe\":[[\"\",\"\",\"\",\"\"]],\"toni\":{\"PU_a, pubblica\":\"blu\",\"PR_a, privata\":\"rosso\"}}]]},{\"note\":[\"Bob usa la chiave **pubblica** di Alice: chiunque potrebbe farlo.\",\"Alice usa la sua chiave **privata**: solo lei può farlo.\"],\"colonne\":[[{\"intestazione\":[\"azione\",\"chi\",\"chiave\",\"risultato\"],\"righe\":[[\"cifra\",\"Bob\",\"PU_a, pubblica\",\"8^3 mod 55 = **17**\"]],\"toni\":{\"PU_a, pubblica\":\"blu\",\"PR_a, privata\":\"rosso\"},\"evidenzia\":[0],\"celle\":[[0,3]]}],[{\"intestazione\":[\"azione\",\"chi\",\"chiave\",\"risultato\"],\"righe\":[[\"cifra\",\"Alice\",\"PR_a, privata\",\"8^27 mod 55 = **2**\"]],\"toni\":{\"PU_a, pubblica\":\"blu\",\"PR_a, privata\":\"rosso\"},\"evidenzia\":[0],\"celle\":[[0,3]]}]]},{\"note\":[\"In rete passa 17. Chi lo intercetta non sa decifrarlo senza $PR_a$.\",\"In rete passano 2 e M. Chiunque li vede: qui il segreto non è lo scopo.\"],\"colonne\":[[{\"intestazione\":[\"azione\",\"chi\",\"chiave\",\"risultato\"],\"righe\":[[\"cifra\",\"Bob\",\"PU_a, pubblica\",\"8^3 mod 55 = **17**\"],[\"viaggia in rete\",\"lo vede chiunque\",\"–\",\"17\"]],\"toni\":{\"PU_a, pubblica\":\"blu\",\"PR_a, privata\":\"rosso\"},\"evidenzia\":[1],\"celle\":[[1,3]]}],[{\"intestazione\":[\"azione\",\"chi\",\"chiave\",\"risultato\"],\"righe\":[[\"cifra\",\"Alice\",\"PR_a, privata\",\"8^27 mod 55 = **2**\"],[\"viaggia in rete\",\"lo vede chiunque\",\"–\",\"2, insieme a M = 8\"]],\"toni\":{\"PU_a, pubblica\":\"blu\",\"PR_a, privata\":\"rosso\"},\"evidenzia\":[1],\"celle\":[[1,3]]}]],\"prevedi\":{\"domanda\":\"In rete passano 17 (a sinistra) e 2 con M = 8 (a destra). Un attaccante conosce $PU_a$, come tutti. Che cosa riesce a fare?\",\"opzioni\":[{\"testo\":\"A sinistra non legge 8; a destra legge 8 ma non sa rifare la firma\",\"giusta\":true,\"perche\":\"17 si apre solo con $PR_a$, che non ha. A destra M viaggia in chiaro; per firmare un messaggio diverso servirebbe di nuovo $PR_a$.\"},{\"testo\":\"Legge 8 in tutte e due, perché con PU_a si apre tutto\",\"giusta\":false,\"perche\":\"A sinistra 17 è stato cifrato con $PU_a$. Una chiave apre quello che ha cifrato lei stessa, o quello che ha cifrato **l'altra** della coppia?\"},{\"testo\":\"Non legge niente: in tutte e due serve la chiave privata\",\"giusta\":false,\"perche\":\"A destra il messaggio viaggia accanto alla firma, e la firma si apre con una chiave che tutti hanno.\"},{\"testo\":\"A destra cambia M in 9, lascia 2, e nessuno se ne accorge\",\"giusta\":false,\"perche\":\"Chi verifica apre 2 con $PU_a$ e ottiene 8, non 9: la modifica si vede.\"}]}},{\"note\":[\"Solo Alice ha $PR_a$: solo lei riottiene 8. **Riservatezza.**\",\"Con $PU_a$ esce 8: quindi è stato cifrato con $PR_a$, cioè da **Alice**. **Autenticazione** (e integrità).\"],\"colonne\":[[{\"intestazione\":[\"azione\",\"chi\",\"chiave\",\"risultato\"],\"righe\":[[\"cifra\",\"Bob\",\"PU_a, pubblica\",\"8^3 mod 55 = **17**\"],[\"viaggia in rete\",\"lo vede chiunque\",\"–\",\"17\"],[\"decifra\",\"Alice\",\"PR_a, privata\",\"17^27 mod 55 = **8**\"]],\"toni\":{\"PU_a, pubblica\":\"blu\",\"PR_a, privata\":\"rosso\"},\"evidenzia\":[2],\"celle\":[[2,3]]}],[{\"intestazione\":[\"azione\",\"chi\",\"chiave\",\"risultato\"],\"righe\":[[\"cifra\",\"Alice\",\"PR_a, privata\",\"8^27 mod 55 = **2**\"],[\"viaggia in rete\",\"lo vede chiunque\",\"–\",\"2, insieme a M = 8\"],[\"decifra (verifica)\",\"chiunque\",\"PU_a, pubblica\",\"2^3 mod 55 = **8**\"]],\"toni\":{\"PU_a, pubblica\":\"blu\",\"PR_a, privata\":\"rosso\"},\"evidenzia\":[2],\"celle\":[[2,3]]}]],\"prevedi\":{\"domanda\":\"Chi può riottenere 8: a sinistra da 17, a destra da 2?\",\"opzioni\":[{\"testo\":\"A sinistra solo Alice; a destra chiunque\",\"giusta\":true,\"perche\":\"Si decifra sempre con l'**altra** chiave della coppia: a sinistra la privata (solo Alice), a destra la pubblica (tutti).\"},{\"testo\":\"A sinistra anche Bob, che l'ha cifrato\",\"giusta\":false,\"perche\":\"Bob ha usato $PU_a$. Per tornare indietro serve l'altra chiave della coppia: Bob ce l'ha?\"},{\"testo\":\"Solo Alice, in tutte e due\",\"giusta\":false,\"perche\":\"A destra 2 è stato cifrato con $PR_a$. Quale chiave lo apre, e chi ce l'ha?\"},{\"testo\":\"A sinistra chiunque, a destra solo Alice\",\"giusta\":false,\"perche\":\"Sono invertite. Guarda quale chiave ha usato chi ha cifrato, in ciascuna colonna.\"}]}}]}\n```"
+    },
+    {
+      "id": "sic.l06.s5",
+      "livello": "definizione",
+      "titolo": "Tre convinzioni sbagliate",
+      "testo": "Il docente elenca **tre convinzioni sbagliate**, comuni, sulla crittografia a chiave pubblica. Al test arrivano come affermazioni da riconoscere: per ognuna, il motivo per cui è falsa.\n\n1. **«È più sicura della simmetrica contro la criptoanalisi.»** Falso. La sicurezza di **qualsiasi** schema dipende da due cose: (1) la **lunghezza della chiave** e (2) il **lavoro computazionale** necessario per rompere il cifrario. Il tipo di crittografia non c'entra: in linea di principio nessuna delle due è superiore all'altra.\n2. **«Ha reso obsoleta la simmetrica.»** Falso, per l'**overhead computazionale** (il costo di calcolo in più). Cifrare con RSA vuol dire elevare a potenza numeri di migliaia di bit ([[sic.l06.s10|sezione 10]]); AES lavora con XOR, sostituzioni e spostamenti su blocchi di 128 bit ([[sic.l04.s9]]), operazioni che il processore fa in pochi cicli. Per questo la simmetrica non sarà abbandonata.\n3. **«Con la chiave pubblica distribuire le chiavi è banale.»** Falso. La chiave pubblica non è segreta, ma bisogna essere certi **di chi è**: se nel registro un impostore mette la sua chiave accanto al nome di Alice, chi cifra «per Alice» scrive in realtà all'impostore. Per questo serve un **protocollo**, spesso con un **agente centrale**, e le procedure non sono né più semplici né più efficienti di quelle della simmetrica. Il problema e la sua soluzione (il certificato) sono nella [[sic.l07.s7|lezione 7]]."
+    },
+    {
+      "id": "sic.l06.s6",
+      "livello": "definizione",
+      "titolo": "Tre categorie di applicazioni",
+      "testo": "Ogni sistema a chiave pubblica ha un algoritmo con **due chiavi**, una pubblica e una privata. A seconda dell'applicazione, il mittente usa la chiave **privata**, la **pubblica**, o **entrambe**. La dispensa classifica quindi questi sistemi in **tre categorie**:\n1. **firma digitale**: il mittente usa la sua chiave **privata** (sezione 4);\n2. **distribuzione di chiavi simmetriche**: due utenti si procurano una chiave di sessione per la cifratura simmetrica (per esempio con Diffie-Hellman, sezione 11);\n3. **cifratura di chiavi segrete**: si cifra con la chiave **pubblica** del destinatario una chiave segreta (simmetrica), che poi servirà a cifrare i dati.\n\nIl caso «**entrambe**»: quando servono insieme firma e riservatezza, il mittente usa la **propria privata** (per firmare) e la **pubblica del destinatario** (per cifrare).\n\nCome distinguere la 2 dalla 3: nella **2** la chiave simmetrica la ottengono **insieme** i due utenti, e non viaggia mai (Diffie-Hellman); nella **3** la sceglie **uno solo**, e la spedisce cifrata con la pubblica dell'altro (è la busta digitale della [[sic.l07.s12|lezione 7]]).\n\nLa 2 e la 3 rispondono alla convinzione sbagliata numero 2: la chiave pubblica non sostituisce la simmetrica, la **aiuta**. Si usa l'asimmetrica (lenta) per una piccola chiave, poi la simmetrica (veloce) per i dati."
+    },
+    {
+      "id": "sic.l06.s7",
+      "livello": "definizione",
+      "titolo": "I requisiti, dal primo al quinto",
+      "testo": "Perché un algoritmo a chiave pubblica sia efficace, deve soddisfare diversi **requisiti**. Notazione della dispensa: B è il ricevente, con chiave pubblica $PU_B$ e privata $PR_B$; $E$ cifra, $D$ decifra.\n\n1. Per il ricevente B deve essere **facile** generare una coppia di chiavi, $PU_B$ e $PR_B$.\n2. Per il mittente A, che conosce $PU_B$ e il messaggio $M$, deve essere **facile** generare il cifrato: $C = E(PU_B, M)$.\n3. Per il ricevente B deve essere **facile** decifrare con la chiave privata: $M = D(PR_B, C) = D[PR_B, E(PU_B, M)]$.\n4. Per un attaccante che conosce la chiave pubblica deve essere **computazionalmente infattibile** determinare la chiave privata $PR_B$.\n5. Per un attaccante che conosce la chiave pubblica **e** il cifrato $C$ deve essere **computazionalmente non trattabile** ricavare il messaggio originale.\n\nLo schema: tre cose **facili** per chi è autorizzato (generare, cifrare, decifrare), due cose **impossibili in pratica** per l'attaccante (ricavare la chiave privata, ricavare il messaggio).\n\n**Computazionalmente infattibile** (o **non trattabile**: il docente usa le due parole come sinonimi) non vuol dire impossibile in teoria. Vuol dire che il calcolo esiste, ma con le chiavi di lunghezza reale richiederebbe tempi enormi, molto più lunghi della vita utile del segreto, anche con i computer più potenti. Con numeri piccoli, invece, lo stesso calcolo è facile: lo farai nell'esercizio e07."
+    },
+    {
+      "id": "sic.l06.s8",
+      "livello": "ragionamento",
+      "titolo": "Il sesto requisito",
+      "testo": "Si può aggiungere un **sesto requisito**, utile ma **non necessario** per tutte le applicazioni:\n\n6. **entrambe le chiavi** si possono usare sia per cifrare sia per decifrare:\n\n$$M = D[PU_B, E(PR_B, M)] = D[PR_B, E(PU_B, M)]$$\n\nLeggila da destra a sinistra: se cifro con la pubblica, decifro con la privata (riservatezza, sezione 3); se cifro con la privata, decifro con la pubblica (autenticazione, sezione 4). È quello che ti ha mostrato lo strumento della sezione 4.\n\nPerché è «utile ma non necessario»? Il sesto requisito serve a chi vuole **autenticare cifrando con la chiave privata**, come nella sezione 4. Un algoritmo che fa **solo** riservatezza non ne ha bisogno. E nemmeno un algoritmo nato per firmare in un altro modo: DSS (sezione 12) produce la firma con un procedimento suo, che non è «cifrare con la privata». RSA soddisfa il sesto requisito; DSS no, eppure firma.\n\n### Come si fa a soddisfare il quarto? (approfondimento)\nServe una funzione **facile da calcolare in un verso** e **difficilissima da invertire**, a meno di conoscere un'informazione segreta. In RSA, per esempio, è facile **moltiplicare** due numeri primi enormi, ma è difficilissimo **scomporre** il prodotto per ritrovarli."
+    },
+    {
+      "id": "sic.l06.s9",
+      "livello": "definizione",
+      "titolo": "RSA",
+      "testo": "**RSA** è stato uno dei primi algoritmi **a chiave pubblica**, sviluppato nel **1977** da tre scienziati del **MIT** (Rivest, Shamir e Adleman: R, S, A sono le loro iniziali) e pubblicato nel **1978**. È stato usato largamente da allora, e resta uno dei metodi a chiave pubblica **più usati**. La maggior parte dei prodotti e degli standard che usano la chiave pubblica per **cifrare messaggi** e per le **firme digitali** usa RSA.\n\nRSA è un **cifrario a blocchi** in cui testo in chiaro e testo cifrato sono **numeri interi** compresi **tra 0 e n−1**, per un certo n: il messaggio si spezza in blocchi, e ogni blocco si legge come un numero.\n\n**Due frasi del docente da leggere con attenzione:**\n- **Al test:** la dispensa scrive che RSA è «uno dei primi algoritmi di cifratura simmetrica». Se una domanda chiede di che tipo è RSA, scegli **a chiave pubblica** (asimmetrico); se un'opzione copia la frase della dispensa per intero, riconoscila come la frase del docente su RSA. **In realtà:** RSA è a chiave pubblica. **Perché** sono diversi: è un refuso, in una lezione che tratta RSA come a chiave pubblica dall'inizio alla fine.\n- **Al test:** chiavi da **1024 bit** sono considerate abbastanza robuste per ogni applicazione. **In realtà:** oggi si raccomandano almeno **2048 bit**. **Perché:** la potenza di calcolo cresce, e la lunghezza minima sicura cresce con lei (è proprio il problema del paragrafo qui sotto).\n\nUn problema: la lunghezza delle chiavi necessaria per usare RSA in modo sicuro è **cresciuta negli anni**, e con lei il **carico di elaborazione**. Pesa soprattutto nell'**e-commerce**, con un gran numero di transazioni sicure. Da qui l'interesse per ECC (sezione 13)."
+    },
+    {
+      "id": "sic.l06.s10",
+      "livello": "ragionamento",
+      "titolo": "RSA con numeri piccoli",
+      "testo": "Approfondimento, non nella dispensa: come nascono le chiavi di RSA, con numeri piccolissimi ($p = 5$, $q = 11$). Ti serve solo il **modulo** (`%` in C e in Python: il resto della divisione).\n\n| passo | che cosa | qui |\n| --- | --- | --- |\n| **1** | due numeri primi | $p = 5$, $q = 11$ |\n| **2** | $n = p \\cdot q$ | $55$ |\n| **3** | $\\varphi = (p-1)(q-1)$ | $4 \\cdot 10 = 40$ |\n| **4** | $e$, senza divisori comuni con $\\varphi$ | $3$ |\n| **5** | $d$ tale che $e \\cdot d \\bmod \\varphi = 1$ | $3 \\cdot 27 = 81 = 2 \\cdot 40 + 1$, quindi $d = 27$ |\n| **chiave pubblica** | $PU = (e, n)$ | $(3, 55)$ |\n| **chiave privata** | $PR = (d, n)$ | $(27, 55)$ |\n\n- $n = 55$: i messaggi sono interi **tra 0 e 54** (la dispensa: «tra 0 e n−1»).\n- **Cifrare** $M = 8$ con la chiave pubblica: $C = M^e \\bmod n = 8^3 \\bmod 55 = 512 \\bmod 55 = 17$ (perché $512 = 9 \\cdot 55 + 17$).\n- **Decifrare** con la chiave privata: $M = C^d \\bmod n = 17^{27} \\bmod 55 = 8$.\n\nL'ultimo calcolo a mano è lungo; in Python:\n\n```python\nprint(pow(8, 3, 55))    # cifra:   17\nprint(pow(17, 27, 55))  # decifra: 8\n```\n\n`pow(x, y, n)` calcola $x^y \\bmod n$ senza costruire il numero enorme $x^y$ (nei commenti, l'uscita del programma).\n\nPerché un attaccante non trova $d$? Gli servirebbe $\\varphi = 40$, cioè $p$ e $q$. Con $n = 55$ li trova subito; con un $n$ di 1024 bit (oltre 300 cifre decimali) scomporlo è infattibile: è il requisito 4."
+    },
+    {
+      "id": "sic.l06.s11",
+      "livello": "definizione",
+      "titolo": "Diffie-Hellman",
+      "testo": "Il **Diffie-Hellman Key Agreement** è stato il **primo** algoritmo a chiave pubblica pubblicato in letteratura; di solito lo si chiama **scambio di chiavi Diffie-Hellman**. Ancora oggi molti prodotti commerciali lo usano per scambiare chiavi in modo sicuro.\n\n**Scopo:** due utenti raggiungono un **accordo**, in modo facile e sicuro, su un **segreto da condividere**, che poi usano come **chiave segreta** per la cifratura **simmetrica** dei messaggi.\n\n**Limite:** si limita allo **scambio di chiavi**: **non** si può usare per cifrare i messaggi.\n\n### Il meccanismo (approfondimento, non nella dispensa)\nUn'idea simile a quella di RSA, una funzione facile in un verso e difficile nell'altro, ma con un problema diverso. RSA si regge sulla **scomposizione in fattori**; Diffie-Hellman sul **logaritmo discreto**: calcolare $g^a \\bmod p$ è facile, tornare indietro (trovare l'esponente $a$ conoscendo il risultato) è difficilissimo con numeri grandi. Con numeri piccoli:\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l06.x2\",\"titolo\":\"Diffie-Hellman: una chiave comune senza spedirla\",\"come_si_usa\":\"Premi **Passo successivo**: le colonne sono Alice, la rete (quello che vede un attaccante) e Bob. Prima di tre passi scegli che cosa succederà.\",\"cosa_osservare\":\"1. I segreti a e b **non passano mai** in rete.\\n2. Alice e Bob arrivano allo **stesso** K per strade diverse: $(g^b)^a = (g^a)^b$.\\n3. Nessun messaggio viene cifrato: DH serve **solo** a mettersi d'accordo su una chiave.\",\"passi\":[{\"nota\":\"Alice e Bob si accordano **in pubblico** su due numeri: p = 23 (primo) e g = 5.\",\"pannelli\":[{\"intestazione\":[\"\",\"Alice\",\"in rete (lo vede chiunque)\",\"Bob\"],\"righe\":[[\"**numeri pubblici**\",\"p = 23, g = 5\",\"p = 23, g = 5\",\"p = 23, g = 5\"],[\"**segreto**\",\"\",\"\",\"\"],[\"**da spedire**\",\"\",\"\",\"\"],[\"**chiave K**\",\"\",\"\",\"\"]],\"toni\":{\"mai spedito\":\"grigio\"},\"celle\":[[0,1],[0,2],[0,3]],\"evidenzia\":[0]}]},{\"nota\":\"Ognuno sceglie un numero **segreto**, che non spedirà mai: Alice a = 6, Bob b = 15.\",\"pannelli\":[{\"intestazione\":[\"\",\"Alice\",\"in rete (lo vede chiunque)\",\"Bob\"],\"righe\":[[\"**numeri pubblici**\",\"p = 23, g = 5\",\"p = 23, g = 5\",\"p = 23, g = 5\"],[\"**segreto**\",\"a = 6\",\"mai spedito\",\"b = 15\"],[\"**da spedire**\",\"\",\"\",\"\"],[\"**chiave K**\",\"\",\"\",\"\"]],\"toni\":{\"mai spedito\":\"grigio\"},\"celle\":[[1,1],[1,3]],\"evidenzia\":[1]}]},{\"nota\":\"Ognuno calcola g elevato al proprio segreto, modulo p: Alice 5^6 mod 23 = 8; Bob 5^15 mod 23 = 19.\",\"pannelli\":[{\"intestazione\":[\"\",\"Alice\",\"in rete (lo vede chiunque)\",\"Bob\"],\"righe\":[[\"**numeri pubblici**\",\"p = 23, g = 5\",\"p = 23, g = 5\",\"p = 23, g = 5\"],[\"**segreto**\",\"a = 6\",\"mai spedito\",\"b = 15\"],[\"**da spedire**\",\"A = 5^6 mod 23 = 8\",\"\",\"B = 5^15 mod 23 = 19\"],[\"**chiave K**\",\"\",\"\",\"\"]],\"toni\":{\"mai spedito\":\"grigio\"},\"celle\":[[2,1],[2,3]],\"evidenzia\":[2]}]},{\"nota\":\"Si scambiano A = 8 e B = 19 **in chiaro**. In rete ora ci sono p, g, A e B: tutto qui.\",\"pannelli\":[{\"intestazione\":[\"\",\"Alice\",\"in rete (lo vede chiunque)\",\"Bob\"],\"righe\":[[\"**numeri pubblici**\",\"p = 23, g = 5\",\"p = 23, g = 5\",\"p = 23, g = 5\"],[\"**segreto**\",\"a = 6\",\"mai spedito\",\"b = 15\"],[\"**da spedire**\",\"A = 5^6 mod 23 = 8\",\"A = 8, B = 19\",\"B = 5^15 mod 23 = 19\"],[\"**chiave K**\",\"\",\"\",\"\"]],\"toni\":{\"mai spedito\":\"grigio\"},\"celle\":[[2,2]],\"evidenzia\":[2]}],\"prevedi\":{\"domanda\":\"Alice e Bob si scambiano A e B. Che cosa vede in rete un attaccante, dopo lo scambio?\",\"opzioni\":[{\"testo\":\"p, g, A e B, ma non a e b\",\"giusta\":true,\"perche\":\"I segreti non viaggiano mai: viaggiano solo i risultati delle potenze.\"},{\"testo\":\"Anche a e b, perché servono all'altro per calcolare K\",\"giusta\":false,\"perche\":\"Se a e b viaggiassero, l'attaccante saprebbe calcolare K come loro. Che cosa riceve davvero l'altro?\"},{\"testo\":\"Niente: lo scambio è cifrato\",\"giusta\":false,\"perche\":\"Per cifrare servirebbe già una chiave condivisa, ed è proprio quella che stanno cercando di ottenere.\"}]}},{\"nota\":\"Ognuno eleva il numero **ricevuto** al proprio segreto: Alice 19^6 mod 23 = 2; Bob 8^15 mod 23 = 2. **Lo stesso numero**: è il segreto condiviso, perché $(g^b)^a = (g^a)^b$.\",\"pannelli\":[{\"intestazione\":[\"\",\"Alice\",\"in rete (lo vede chiunque)\",\"Bob\"],\"righe\":[[\"**numeri pubblici**\",\"p = 23, g = 5\",\"p = 23, g = 5\",\"p = 23, g = 5\"],[\"**segreto**\",\"a = 6\",\"mai spedito\",\"b = 15\"],[\"**da spedire**\",\"A = 5^6 mod 23 = 8\",\"A = 8, B = 19\",\"B = 5^15 mod 23 = 19\"],[\"**chiave K**\",\"19^6 mod 23 = **2**\",\"?\",\"8^15 mod 23 = **2**\"]],\"toni\":{\"mai spedito\":\"grigio\"},\"celle\":[[3,1],[3,3]],\"evidenzia\":[3]}],\"prevedi\":{\"domanda\":\"Alice eleva B = 19 al suo a; Bob eleva A = 8 al suo b. Che cosa ottengono?\",\"opzioni\":[{\"testo\":\"Lo stesso numero\",\"giusta\":true,\"perche\":\"$(g^b)^a$ e $(g^a)^b$ sono tutti e due $g^{ab}$: strade diverse, stesso risultato.\"},{\"testo\":\"Due numeri diversi, che poi si scambiano\",\"giusta\":false,\"perche\":\"Se si scambiassero il risultato, l'attaccante lo vedrebbe in rete. Prova a scrivere i due calcoli con le potenze: che cosa ottieni?\"},{\"testo\":\"Alice ottiene b e Bob ottiene a\",\"giusta\":false,\"perche\":\"Dalle potenze modulo p non si torna all'esponente: è proprio quello che rende sicuro lo scambio.\"}]}},{\"nota\":\"In rete sono passati solo p, g, A e B. Per trovare K l'attaccante dovrebbe ricavare a da A = 5^a mod 23: con numeri di centinaia di cifre è computazionalmente infattibile. Ora K = 2 fa da chiave **simmetrica** (lezione 4) per cifrare i messaggi.\",\"pannelli\":[{\"intestazione\":[\"\",\"Alice\",\"in rete (lo vede chiunque)\",\"Bob\"],\"righe\":[[\"**numeri pubblici**\",\"p = 23, g = 5\",\"p = 23, g = 5\",\"p = 23, g = 5\"],[\"**segreto**\",\"a = 6\",\"mai spedito\",\"b = 15\"],[\"**da spedire**\",\"A = 5^6 mod 23 = 8\",\"A = 8, B = 19\",\"B = 5^15 mod 23 = 19\"],[\"**chiave K**\",\"19^6 mod 23 = **2**\",\"?\",\"8^15 mod 23 = **2**\"]],\"toni\":{\"mai spedito\":\"grigio\"}}],\"prevedi\":{\"domanda\":\"Alice e Bob hanno K = 2. Come proteggono adesso i loro messaggi?\",\"opzioni\":[{\"testo\":\"Li cifrano con un algoritmo simmetrico, usando K come chiave\",\"giusta\":true,\"perche\":\"Diffie-Hellman serve **solo** a mettersi d'accordo su una chiave; la cifratura dei dati la fa poi un algoritmo simmetrico, veloce.\"},{\"testo\":\"Li cifrano con Diffie-Hellman\",\"giusta\":false,\"perche\":\"Diffie-Hellman non cifra messaggi: è un *key agreement*. Che cosa ha prodotto, alla fine?\"},{\"testo\":\"Li firmano con K come chiave privata\",\"giusta\":false,\"perche\":\"K lo conoscono in due: non dimostra chi dei due ha scritto. E Diffie-Hellman non fa firme.\"}]}}]}\n```"
+    },
+    {
+      "id": "sic.l06.s12",
+      "livello": "definizione",
+      "titolo": "DSS: solo firma digitale",
+      "testo": "Il **Digital Signature Standard** (DSS) fu pubblicato dal **NIST nel 1994**. Usa la funzione hash **SHA-1** ([[sic.l05.s11]]) e introduce un nuovo metodo di firma digitale, il **Digital Signature Algorithm** (DSA).\n\nCi sono stati vari **aggiornamenti** (**1998, 2000, 2009, 2013**), che hanno corretto progressivamente vulnerabilità di sicurezza.\n\nLa caratteristica da ricordare: l'algoritmo del DSS è progettato **esclusivamente per la firma digitale**. A differenza di RSA, **non** si può usare per altri servizi, come la **cifratura dei messaggi** o lo **scambio sicuro di chiavi simmetriche**.\n\nQuindi DSS e Diffie-Hellman sono **specialisti opposti**: DSS solo firma, Diffie-Hellman solo scambio di chiavi; RSA fa tutto. Il confronto completo, con ECC, è alla fine della prossima sezione."
+    },
+    {
+      "id": "sic.l06.s13",
+      "livello": "definizione",
+      "titolo": "ECC: le curve ellittiche",
+      "testo": "Negli ultimi anni un nuovo sistema ha iniziato a intaccare il dominio di RSA: l'**Elliptic Curve Cryptography** (ECC).\n\n**Il vantaggio:** offre un livello di sicurezza **paragonabile** a RSA usando un numero di bit **decisamente minore**, quindi con un **overhead di elaborazione** molto più basso. Risponde proprio al problema di RSA della sezione 9 (chiavi sempre più lunghe, e-commerce sempre più carico).\n\n**Perché non ha ancora sostituito RSA**, secondo la dispensa:\n- anche se è pubblicato da anni, le applicazioni lo hanno integrato **solo di recente**;\n- c'è un interesse crescente nel **testarne le vulnerabilità** con la criptoanalisi (la fiducia in un algoritmo cresce con gli anni di attacchi falliti);\n- quindi **non ha ancora la popolarità di RSA**, e le sue implementazioni sono relativamente rare.\n\n### Tutti gli algoritmi a confronto\n\n| algoritmo | quando | che cosa sa fare | da ricordare |\n| --- | --- | --- | --- |\n| **RSA** | 1977 (MIT), pubblicato nel 1978 | **tutto**: cifra, firma, scambia chiavi | interi tra 0 e n−1; **1024 bit** robusti per il docente; il più diffuso |\n| **Diffie-Hellman** | il **primo** pubblicato | **solo** scambio di chiavi | *key agreement*: un segreto condiviso, poi si usa la simmetrica |\n| **DSS (DSA)** | NIST, **1994** | **solo** firma digitale | usa **SHA-1**; aggiornato 1998, 2000, 2009, 2013 |\n| **ECC** | integrato solo di recente | come RSA | sicurezza paragonabile a RSA con **molti meno bit**; meno diffuso |"
+    },
+    {
+      "id": "sic.l06.s14",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Cifrare con la propria chiave pubblica per la riservatezza.** Si cifra con la chiave pubblica **del destinatario**; lui decifra con la sua privata.\n- **Firmare con la chiave pubblica.** Per autenticare si cifra con la propria chiave **privata**; gli altri verificano con la pubblica.\n- **Chiave pubblica = più sicura.** La sicurezza dipende da lunghezza della chiave e lavoro computazionale.\n- **La simmetrica è superata.** È più veloce: le due lavorano insieme.\n- **Diffie-Hellman cifra i messaggi.** Serve solo a concordare una chiave.\n- **DSS cifra.** Fa solo firme digitali.\n- **RSA simmetrico.** È un refuso della dispensa: RSA è a chiave pubblica.\n- **Confondere distribuzione e cifratura di chiavi.** Con Diffie-Hellman la chiave la calcolano insieme e non viaggia (distribuzione); se uno la sceglie e la spedisce cifrata con la pubblica dell'altro, è cifratura di chiavi segrete.\n- **Il sesto requisito è obbligatorio.** È utile ma non necessario per tutte le applicazioni."
+    },
+    {
+      "id": "sic.l06.s15",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Diffie e Hellman, 1976: due chiavi (pubblica e privata), funzioni matematiche; impatto su riservatezza, distribuzione delle chiavi, autenticazione. Sei ingredienti.\n- Riservatezza: cifra con la pubblica del destinatario, lui decifra con la privata. Autenticazione: cifra con la propria privata, chiunque verifica con la pubblica.\n- Convinzioni sbagliate: più sicura, rende obsoleta la simmetrica, distribuzione banale. Categorie: firma digitale, distribuzione di chiavi simmetriche, cifratura di chiavi segrete.\n- Requisiti: 1–3 facili (generare, cifrare, decifrare), 4–5 infattibili (chiave privata, messaggio); 6 (facoltativo) le chiavi funzionano nei due versi.\n- RSA (1977–78, interi tra 0 e n−1, 1024 bit per la dispensa); Diffie-Hellman (primo, solo scambio di chiavi); DSS (1994, SHA-1, solo firma); ECC (stessa sicurezza con meno bit, meno diffuso)."
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sic.l06.e01",
+      "livello": "base",
+      "dopo_sezione": "sic.l06.s4",
+      "testo": "Alice (A) e Bob (B) hanno ciascuno la propria coppia di chiavi. Attento ai ruoli: cambiano da una domanda all'altra.\n\n(1) Bob risponde ad Alice e vuole che il messaggio lo possa leggere **solo lei**: con quale chiave lo cifra?\n\n(2) Alice manda a Bob un messaggio riservato: con quale chiave lo decifra Bob?\n\n(3) Bob pubblica un avviso cifrato con la propria chiave privata: con quale chiave lo riporta in chiaro Alice?\n\n(4) Un collega propone: «Per mandare ad Alice un segreto, Bob lo cifra con la **propria** chiave privata: così Alice sa anche che viene da lui». Chi riesce a leggere quel segreto?",
+      "suggerimento": "Per ogni caso chiediti: chi ha cifrato, con quale chiave? Si apre sempre con l'altra metà della **stessa** coppia.",
+      "passi": [
+        "(1) Riservatezza verso Alice: la chiave pubblica di A. Solo la privata di A la riapre.",
+        "(2) Il messaggio è cifrato con la pubblica di B: lo apre la privata di B.",
+        "(3) L'avviso è cifrato con la privata di B: lo apre la pubblica di B, che ha chiunque.",
+        "(4) Ciò che la privata di Bob cifra, lo apre la pubblica di Bob: e la pubblica ce l'hanno tutti. Il «segreto» lo legge chiunque. La proposta dà autenticazione, non riservatezza."
+      ],
+      "soluzione": "(1) pubblica di A; (2) privata di B; (3) pubblica di B; (4) chiunque abbia la chiave pubblica di Bob, cioè tutti.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) Bob cifra con",
+            "tipo": "scelta",
+            "opzioni": [
+              "chiave pubblica di A",
+              "chiave privata di A",
+              "chiave pubblica di B",
+              "chiave privata di B"
+            ],
+            "accettate": [
+              "chiave pubblica di A"
+            ],
+            "errori": {
+              "chiave pubblica di B": "Ciò che cifra la pubblica di B lo apre solo la privata di B: lo leggerebbe Bob, non Alice.",
+              "chiave privata di B": "Ciò che cifra la privata di B lo apre la pubblica di B, che hanno tutti: niente riservatezza.",
+              "chiave privata di A": "La chiave privata di Alice ce l'ha solo Alice: Bob non può usarla."
+            }
+          },
+          {
+            "etichetta": "(2) Bob decifra con",
+            "tipo": "scelta",
+            "opzioni": [
+              "chiave pubblica di A",
+              "chiave privata di A",
+              "chiave pubblica di B",
+              "chiave privata di B"
+            ],
+            "accettate": [
+              "chiave privata di B"
+            ],
+            "errori": {
+              "chiave privata di A": "Ora il destinatario è Bob: Alice ha cifrato con la pubblica di Bob. Quale chiave la riapre?",
+              "chiave pubblica di B": "La pubblica di B è quella con cui Alice ha cifrato: per tornare indietro serve l'altra metà."
+            }
+          },
+          {
+            "etichetta": "(3) Alice apre con",
+            "tipo": "scelta",
+            "opzioni": [
+              "chiave pubblica di A",
+              "chiave privata di A",
+              "chiave pubblica di B",
+              "chiave privata di B"
+            ],
+            "accettate": [
+              "chiave pubblica di B"
+            ],
+            "errori": {
+              "chiave privata di A": "Le chiavi di Alice non c'entrano: l'avviso l'ha cifrato Bob, con la sua privata.",
+              "chiave pubblica di A": "L'avviso è di Bob: quale chiave annulla la privata di Bob?"
+            }
+          },
+          {
+            "etichetta": "(4) Chi legge il segreto",
+            "tipo": "scelta",
+            "opzioni": [
+              "Solo Alice",
+              "Solo Bob",
+              "Chiunque"
+            ],
+            "accettate": [
+              "Chiunque"
+            ],
+            "errori": {
+              "Solo Alice": "Alice lo apre, ma con quale chiave? Con la pubblica di Bob, che è nel registro per tutti."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l06.e02",
+      "livello": "base",
+      "dopo_sezione": "sic.l06.s6",
+      "testo": "Per ogni situazione indica la **categoria di applicazione** (sezione 6) oppure la **convinzione sbagliata** (sezione 5).\n\n(1) Bob allega a un contratto un blocco calcolato con la sua chiave privata, così chiunque può controllare che il contratto è suo.\n\n(2) Alice e Bob non si sono mai incontrati: con Diffie-Hellman ottengono la stessa chiave AES senza spedirla.\n\n(3) Un server genera una chiave AES nuova e la manda al cliente cifrata con la chiave pubblica del cliente.\n\n(4) Un collega: «Cifriamo con RSA anche il backup notturno da 2 TB, così le chiavi simmetriche non servono più».\n\n(5) Un altro collega: «Mettiamo le chiavi pubbliche di tutti in una cartella condivisa: con la chiave pubblica la distribuzione è risolta».",
+      "suggerimento": "Nella 2 e nella 3 chiediti chi sceglie la chiave simmetrica, e se viaggia in rete. Nella 4 e nella 5: quale delle tre convinzioni ripete il collega?",
+      "passi": [
+        "(1) Il mittente usa la propria privata per farsi riconoscere: firma digitale.",
+        "(2) La chiave la calcolano insieme e non viaggia: distribuzione di chiavi simmetriche.",
+        "(3) La sceglie uno solo e la spedisce cifrata con la pubblica dell'altro: cifratura di chiavi segrete.",
+        "(4) RSA su 2 TB vuol dire un overhead computazionale enorme: è la seconda convinzione sbagliata (la simmetrica non è obsoleta).",
+        "(5) Chi garantisce che la chiave nella cartella accanto al nome «Alice» sia davvero di Alice? È la terza (la distribuzione non è banale)."
+      ],
+      "soluzione": "(1) firma digitale; (2) distribuzione di chiavi simmetriche; (3) cifratura di chiavi segrete; (4) la seconda convinzione; (5) la terza convinzione.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) Contratto",
+            "tipo": "scelta",
+            "opzioni": [
+              "Firma digitale",
+              "Distribuzione di chiavi simmetriche",
+              "Cifratura di chiavi segrete"
+            ],
+            "accettate": [
+              "Firma digitale"
+            ]
+          },
+          {
+            "etichetta": "(2) Diffie-Hellman",
+            "tipo": "scelta",
+            "opzioni": [
+              "Firma digitale",
+              "Distribuzione di chiavi simmetriche",
+              "Cifratura di chiavi segrete"
+            ],
+            "accettate": [
+              "Distribuzione di chiavi simmetriche"
+            ],
+            "errori": {
+              "Cifratura di chiavi segrete": "Con Diffie-Hellman la chiave non viene cifrata né spedita: i due la calcolano ciascuno per conto suo."
+            }
+          },
+          {
+            "etichetta": "(3) Chiave AES spedita",
+            "tipo": "scelta",
+            "opzioni": [
+              "Firma digitale",
+              "Distribuzione di chiavi simmetriche",
+              "Cifratura di chiavi segrete"
+            ],
+            "accettate": [
+              "Cifratura di chiavi segrete"
+            ],
+            "errori": {
+              "Distribuzione di chiavi simmetriche": "Qui la chiave la sceglie solo il server e viaggia cifrata con la pubblica del cliente: è la definizione dell'altra categoria."
+            }
+          },
+          {
+            "etichetta": "(4) Backup con RSA",
+            "tipo": "scelta",
+            "opzioni": [
+              "La prima: più sicura della simmetrica",
+              "La seconda: la simmetrica è obsoleta",
+              "La terza: distribuire le chiavi è banale"
+            ],
+            "accettate": [
+              "La seconda: la simmetrica è obsoleta"
+            ],
+            "errori": {
+              "La prima: più sicura della simmetrica": "Il collega non parla di sicurezza: vuole togliere di mezzo la simmetrica. Che cosa costa cifrare 2 TB con RSA?"
+            }
+          },
+          {
+            "etichetta": "(5) Cartella condivisa",
+            "tipo": "scelta",
+            "opzioni": [
+              "La prima: più sicura della simmetrica",
+              "La seconda: la simmetrica è obsoleta",
+              "La terza: distribuire le chiavi è banale"
+            ],
+            "accettate": [
+              "La terza: distribuire le chiavi è banale"
+            ],
+            "errori": {
+              "La seconda: la simmetrica è obsoleta": "Il collega non parla di simmetrica: dice che basta pubblicare le chiavi. Che cosa non sa chi prende una chiave dalla cartella?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l06.e03",
+      "livello": "medio",
+      "dopo_sezione": "sic.l06.s8",
+      "testo": "Ogni situazione riguarda un **requisito** della crittografia a chiave pubblica: quale? (numero da 1 a 6)\n\n(a) Con abbastanza potenza di calcolo, un attaccante scompone $n$ e ricava la chiave privata di Bob dalla sua chiave pubblica.\n\n(b) In un sistema nuovo, generare una coppia di chiavi richiede al ricevente tre giorni di calcolo.\n\n(c) Alice cifra un avviso con la propria chiave privata, e chiunque lo riporta in chiaro con la sua chiave pubblica.\n\n(d) Eva ha la chiave pubblica di Bob e un cifrato intercettato, e ne ricava il messaggio senza conoscere la privata di Bob.",
+      "suggerimento": "Chiediti chi agisce (il ricevente, il mittente, l'attaccante) e che cosa ottiene o non riesce a fare: una chiave, un messaggio, o le due chiavi usate nel verso opposto.",
+      "passi": [
+        "(a) L'attaccante ricava la chiave privata dalla pubblica: è ciò che il 4 vieta.",
+        "(b) Generare le chiavi deve essere facile per il ricevente: il sistema viola il 1.",
+        "(c) Si cifra con la privata e si decifra con la pubblica: è il 6.",
+        "(d) Con chiave pubblica e cifrato l'attaccante ricava il messaggio: è ciò che il 5 vieta."
+      ],
+      "soluzione": "(a) 4; (b) 1; (c) 6; (d) 5.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "5": "Qui l'attaccante ricava una chiave, non un messaggio."
+            }
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "2": "Il 2 riguarda il mittente che cifra; qui è il ricevente che genera le chiavi.",
+              "3": "Il 3 riguarda la decifrazione; qui si parla di generare le chiavi."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "numero",
+            "accettate": [
+              6
+            ],
+            "errori": {
+              "3": "Il 3 è decifrare con la privata ciò che è cifrato con la pubblica. Qui il verso è opposto.",
+              "2": "Il 2 è cifrare con la pubblica del destinatario. Qui si cifra con la privata."
+            }
+          },
+          {
+            "etichetta": "(d)",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "4": "Qui Eva ottiene il messaggio senza aver ricavato la chiave privata."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l06.e04",
+      "livello": "medio",
+      "dopo_sezione": "sic.l06.s10",
+      "testo": "Un altro RSA giocattolo, con numeri diversi da quelli della sezione: $p = 3$, $q = 11$, esponente pubblico $e = 3$.\n\n(1) Quanto vale $n$?\n\n(2) Quanto vale $\\varphi = (p-1)(q-1)$?\n\n(3) Trova $d$ tra 1 e 19 tale che $3 \\cdot d \\bmod \\varphi = 1$.\n\n(4) Cifra $M = 4$: quanto vale $C = 4^{3} \\bmod n$?",
+      "suggerimento": "Per d prova i multipli di φ più 1 (21, 41, 61…) e cerca quello divisibile per 3. Per C: prima la potenza, poi il resto della divisione per n.",
+      "passi": [
+        "(1) n = 3 · 11 = 33.",
+        "(2) φ = 2 · 10 = 20.",
+        "(3) 21 è divisibile per 3: 21 / 3 = 7. Verifica: 3 · 7 = 21 = 1 · 20 + 1.",
+        "(4) 4^3 = 64; 64 = 1 · 33 + 31, quindi C = 31. Controllo (in Python): pow(31, 7, 33) = 4, si torna al messaggio."
+      ],
+      "soluzione": "(1) 33; (2) 20; (3) 7; (4) 31.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) n",
+            "tipo": "numero",
+            "accettate": [
+              33
+            ],
+            "errori": {
+              "14": "n è il prodotto, non la somma."
+            }
+          },
+          {
+            "etichetta": "(2) φ",
+            "tipo": "numero",
+            "accettate": [
+              20
+            ],
+            "errori": {
+              "32": "φ non è n − 1: è (p − 1)(q − 1).",
+              "33": "φ non è n: è (p − 1)(q − 1)."
+            }
+          },
+          {
+            "etichetta": "(3) d",
+            "tipo": "numero",
+            "accettate": [
+              7
+            ],
+            "errori": {
+              "27": "27 era il d della sezione, con φ = 40. Qui φ è diverso: rifai la ricerca."
+            }
+          },
+          {
+            "etichetta": "(4) C",
+            "tipo": "numero",
+            "accettate": [
+              31
+            ],
+            "errori": {
+              "64": "Manca il modulo: 64 è più grande di n.",
+              "12": "4 · 3 = 12: si eleva a potenza, non si moltiplica."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l06.e05",
+      "livello": "medio",
+      "dopo_sezione": "sic.l06.s10",
+      "testo": "Con le chiavi della sezione (pubblica e = 3, privata d = 27, n = 55), Alice **autentica** il messaggio M = 7: manda M insieme a $S = 7^{27} \\bmod 55$.\n\n(1) Quanto vale S? (usa Python: `pow(7, 27, 55)`)\n\n(2) Eva cambia il messaggio in M = 8 e lascia S. Bob verifica calcolando $S^3 \\bmod 55$ (a mano): che numero ottiene?\n\n(3) Bob accetta 8 come messaggio di Alice?\n\n(4) Chi poteva produrre S?",
+      "suggerimento": "Alice usa la sua chiave privata; Bob verifica con la pubblica di Alice e confronta con il messaggio che ha ricevuto.",
+      "passi": [
+        "(1) pow(7, 27, 55) = 28.",
+        "(2) 28^2 = 784 = 14 · 55 + 14; poi 14 · 28 = 392 = 7 · 55 + 7. Esce 7.",
+        "(3) No: la verifica dà 7, ma il messaggio arrivato è 8. S è la firma di un altro messaggio.",
+        "(4) Solo Alice: per ottenere un S che con la pubblica torni un messaggio serve la privata."
+      ],
+      "soluzione": "(1) 28; (2) 7; (3) no; (4) solo Alice.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) S",
+            "tipo": "numero",
+            "accettate": [
+              28
+            ],
+            "errori": {
+              "13": "Hai usato l'esponente pubblico 3: per autenticare Alice usa la privata (esponente 27)."
+            }
+          },
+          {
+            "etichetta": "(2) Verifica",
+            "tipo": "numero",
+            "accettate": [
+              7
+            ],
+            "errori": {
+              "21952": "Manca il modulo: il risultato deve stare tra 0 e 54.",
+              "8": "8 è il messaggio arrivato, non il risultato del conto: calcola davvero 28^3 mod 55."
+            }
+          },
+          {
+            "etichetta": "(3) Bob accetta 8?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "Sì": "La verifica è valida solo se il conto restituisce proprio il messaggio ricevuto."
+            }
+          },
+          {
+            "etichetta": "(4) Chi poteva produrre S?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Solo Alice",
+              "Solo Bob",
+              "Chiunque"
+            ],
+            "accettate": [
+              "Solo Alice"
+            ],
+            "errori": {
+              "Chiunque": "Il conto della verifica lo sa fare chiunque. Ma per produrre S serve l'esponente 27: chi lo conosce?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l06.e06",
+      "livello": "medio",
+      "dopo_sezione": "sic.l06.s11",
+      "testo": "Diffie-Hellman con gli stessi numeri pubblici dello strumento (p = 23, g = 5), ma segreti diversi: Alice sceglie a = 3, Bob b = 5. I conti si fanno a mano.\n\n(1) Quanto vale A = 5^3 mod 23?\n\n(2) Quanto vale B = 5^5 mod 23?\n\n(3) Quanto vale la chiave condivisa K che calcola Alice?",
+      "suggerimento": "Moltiplica per 5 e prendi il resto della divisione per 23, una potenza alla volta. Per K, Alice usa il numero che **riceve** e il **proprio** segreto.",
+      "passi": [
+        "(1) 5, 25 mod 23 = 2, 2 · 5 = 10: A = 10.",
+        "(2) Si continua: 10 · 5 = 50 mod 23 = 4, 4 · 5 = 20: B = 20.",
+        "(3) Alice: K = B^a mod p = 20^3 mod 23. 20 · 20 = 400 = 17 · 23 + 9; 9 · 20 = 180 = 7 · 23 + 19: K = 19. Bob ottiene lo stesso: A^b = 10^5 mod 23 = 19."
+      ],
+      "soluzione": "(1) 10; (2) 20; (3) 19.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) A",
+            "tipo": "numero",
+            "accettate": [
+              10
+            ],
+            "errori": {
+              "15": "5 · 3 = 15: si eleva a potenza, non si moltiplica."
+            }
+          },
+          {
+            "etichetta": "(2) B",
+            "tipo": "numero",
+            "accettate": [
+              20
+            ]
+          },
+          {
+            "etichetta": "(3) K",
+            "tipo": "numero",
+            "accettate": [
+              19
+            ],
+            "errori": {
+              "11": "Hai elevato A, il numero di Alice: Alice deve usare quello che riceve da Bob.",
+              "16": "Hai sommato gli esponenti: K vale g elevato al **prodotto** a · b, non alla somma."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l06.e07",
+      "livello": "difficile",
+      "dopo_sezione": "sic.l06.s11",
+      "testo": "Un attaccante vede in rete p = 23, g = 5, A = 11 e B = 17. Con numeri così piccoli può provare tutti gli esponenti.\n\n(1) Qual è il più piccolo a ≥ 1 con 5^a mod 23 = 11?\n\n(2) Con quell'a, quale chiave K ottiene?\n\n(3) Quale requisito della sezione 7 rende questo attacco infattibile con numeri grandi?",
+      "suggerimento": "Calcola le potenze di 5 modulo 23 una dopo l'altra: ogni volta moltiplica per 5 e prendi il resto. Per K usa B, come farebbe Alice.",
+      "passi": [
+        "Potenze di 5 modulo 23: 5, 2, 10, 4, 20, 8, 17, 16, 11. Il valore 11 arriva alla nona potenza.",
+        "(1) a = 9.",
+        "(2) K = 17^9 mod 23 = 7 (in Python `pow(17, 9, 23)`): la chiave segreta è scoperta. Nota che la lista contiene anche 17 = B alla settima potenza: l'attaccante trova anche b = 7.",
+        "(3) Il 4: dalla chiave pubblica non si deve poter ricavare quella privata (qui a fa da chiave privata e A da pubblica). Con p di centinaia di cifre la lista delle potenze è troppo lunga da percorrere."
+      ],
+      "soluzione": "(1) 9; (2) 7; (3) il requisito 4.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) a",
+            "tipo": "numero",
+            "accettate": [
+              9
+            ],
+            "errori": {
+              "11": "11 è A, il risultato: cerca l'esponente.",
+              "8": "8 è 5 alla sesta: continua la lista."
+            }
+          },
+          {
+            "etichetta": "(2) K",
+            "tipo": "numero",
+            "accettate": [
+              7
+            ],
+            "errori": {
+              "19": "Hai elevato A al segreto a: Alice eleva B, il numero che riceve."
+            }
+          },
+          {
+            "etichetta": "(3) Requisito",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "5": "Il 5 riguarda il messaggio. Qui l'attaccante ricava il segreto di Alice da quello pubblico."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l06.f01",
+      "livello": "medio",
+      "titolo": "Tre firme da controllare",
+      "testo": "Nel registro pubblico la chiave di Alice è $PU_a = (e = 3,\\ n = 55)$: è l'RSA giocattolo della [[sic.l06.s10|sezione 10]]. Bob riceve tre coppie (messaggio $M$, firma $S$), tutte con scritto «da Alice». Per ognuna fa la verifica del secondo approccio ([[sic.l06.s4]]): decifra $S$ con la chiave pubblica e confronta con $M$.\n\n| coppia | $M$ dichiarato | $S$ ricevuta |\n| --- | --- | --- |\n| 1 | 2 | 18 |\n| 2 | 4 | 9 |\n| 3 | 5 | 15 |\n\nCalcola $S^3 \\bmod 55$ per ogni coppia (i conti si fanno a mano: $S^3$ è al massimo qualche migliaio), poi decidi quali coppie Bob accetta come scritte da Alice.",
+      "suggerimento": "Verificare vuol dire decifrare con l'altra chiave della coppia: con quale esponente si apre una firma fatta con $PR_a$? E che cosa deve uscire perché Bob accetti?",
+      "passi": [
+        "Alice firma con $PR_a$ (esponente d = 27); si verifica con $PU_a$, cioè elevando $S$ alla 3 modulo 55. Bob accetta solo se il risultato è **esattamente** $M$: vuol dire che $S$ è stato prodotto con $PR_a$ proprio a partire da $M$.",
+        "Coppia 1: $18^3 = 5832 = 106 \\cdot 55 + 2$, quindi $18^3 \\bmod 55 = 2$. È uguale a $M = 2$: firma valida.",
+        "Coppia 2: $9^3 = 729 = 13 \\cdot 55 + 14$, quindi esce 14. $M$ dichiarato è 4: non coincide, Bob respinge. La firma 9 corrisponde al messaggio 14: con ogni probabilità Alice aveva firmato 14, e qualcuno ha cambiato il messaggio lasciando la firma vecchia.",
+        "Coppia 3: $15^3 = 3375 = 61 \\cdot 55 + 20$, quindi esce 20, non 5: Bob respinge. (Chi l'ha prodotta ha calcolato $5^3 \\bmod 55 = 15$, cioè ha «firmato» con la chiave **pubblica**: chiunque può farlo, e infatti la verifica fallisce.)",
+        "Bob accetta solo la coppia 1. La firma protegge anche l'integrità: cambiare $M$ senza rifare $S$ (coppia 2) si scopre, e senza $PR_a$ non si sa rifare $S$."
+      ],
+      "soluzione": "Verifiche: 2, 14, 20. Bob accetta solo la coppia 1.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Coppia 1: S³ mod 55",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "5832": "Manca il modulo: il risultato deve stare tra 0 e 54.",
+              "54": "18 · 3 = 54: si eleva al cubo, non si moltiplica per 3."
+            }
+          },
+          {
+            "etichetta": "Coppia 2: S³ mod 55",
+            "tipo": "numero",
+            "accettate": [
+              14
+            ],
+            "errori": {
+              "4": "4 è il messaggio dichiarato, non il risultato del conto: calcola davvero 9³ mod 55.",
+              "729": "Manca il modulo: 729 va diviso per 55, ne serve il resto."
+            }
+          },
+          {
+            "etichetta": "Coppia 3: S³ mod 55",
+            "tipo": "numero",
+            "accettate": [
+              20
+            ],
+            "errori": {
+              "5": "5 è il messaggio dichiarato: calcola 15³ mod 55 e confronta solo dopo.",
+              "45": "15 · 3 = 45: si eleva al cubo, non si moltiplica per 3."
+            }
+          },
+          {
+            "etichetta": "Bob accetta",
+            "tipo": "scelta",
+            "opzioni": [
+              "Nessuna",
+              "Solo la 1",
+              "La 1 e la 2",
+              "La 1 e la 3",
+              "Tutte e tre"
+            ],
+            "accettate": [
+              "Solo la 1"
+            ],
+            "errori": {
+              "Tutte e tre": "Una firma è valida solo se la verifica restituisce proprio M, non un numero qualsiasi tra 0 e 54.",
+              "La 1 e la 2": "Nella coppia 2 la verifica dà un numero diverso da M: il messaggio non è quello firmato.",
+              "La 1 e la 3": "Nella coppia 3 la verifica non dà 5. Ricontrolla il conto di 15³ mod 55."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l06.f02",
+      "livello": "difficile",
+      "titolo": "Rompere una chiave RSA troppo corta",
+      "testo": "Carla pubblica la sua chiave RSA $PU = (e = 3,\\ n = 187)$. Intercetti il cifrato $C = 65$, prodotto con quella chiave. Con numeri così piccoli puoi fare quello che il requisito 4 ([[sic.l06.s7]]) vieta: ricavare la chiave privata dalla pubblica, con gli stessi passi con cui si generano le chiavi ([[sic.l06.s10]]).\n\n1. Scomponi $n$ nei due primi $p$ e $q$: scrivi il **più piccolo**.\n2. Calcola $\\varphi = (p-1)(q-1)$.\n3. Trova $d$ tra 1 e $\\varphi - 1$ con $e \\cdot d \\bmod \\varphi = 1$.\n4. Decifra: $M = C^d \\bmod n$ (in Python `pow(C, d, n)`).",
+      "suggerimento": "Per scomporre $n$ prova a dividerlo per 2, 3, 5, 7… finché il resto è 0. Per $d$: quale numero sta dopo «mod» nella condizione su $e \\cdot d$, $n$ o $\\varphi$?",
+      "passi": [
+        "187 non è divisibile per 2 (è dispari), per 3 (1 + 8 + 7 = 16), per 5, per 7 ($7 \\cdot 26 = 182$, resto 5); per 11 sì: $187 = 11 \\cdot 17$. Quindi $p = 11$, $q = 17$. Con 1024 bit questo passo è infattibile: è tutta la sicurezza di RSA.",
+        "$\\varphi = 10 \\cdot 16 = 160$.",
+        "Cerco $d$ con $3d \\bmod 160 = 1$, cioè $3d$ uguale a uno dei numeri $160k + 1$: 161, 321, … 161 non è divisibile per 3 (1 + 6 + 1 = 8), 321 sì: $321 / 3 = 107$. Verifica: $3 \\cdot 107 = 321 = 2 \\cdot 160 + 1$.",
+        "$M = 65^{107} \\bmod 187 = 10$ (`pow(65, 107, 187)`). Controllo all'indietro: $10^3 = 1000 = 5 \\cdot 187 + 65$, quindi $10^3 \\bmod 187 = 65$: è proprio il cifrato intercettato.",
+        "Hai seguito gli stessi passi di chi genera le chiavi: l'unico dato che separa la chiave pubblica dalla privata è la scomposizione di n."
+      ],
+      "soluzione": "p = 11 (q = 17); φ = 160; d = 107; M = 10.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Primo più piccolo",
+            "tipo": "numero",
+            "accettate": [
+              11
+            ],
+            "errori": {
+              "17": "17 è l'altro fattore: chiedo il più piccolo.",
+              "1": "1 non è un numero primo.",
+              "187": "187 non è primo: continua a provare i divisori dopo il 7.",
+              "7": "7 · 26 = 182, resto 5: 7 non divide 187."
+            }
+          },
+          {
+            "etichetta": "φ",
+            "tipo": "numero",
+            "accettate": [
+              160
+            ],
+            "errori": {
+              "186": "φ non è n − 1: è (p − 1)(q − 1).",
+              "187": "φ non è n: è (p − 1)(q − 1)."
+            }
+          },
+          {
+            "etichetta": "d",
+            "tipo": "numero",
+            "accettate": [
+              107
+            ],
+            "errori": {
+              "125": "Hai cercato d con 3 · d mod 187 = 1: la condizione è modulo φ, non modulo n.",
+              "53": "Controlla: 3 · d deve dare resto 1 nella divisione per φ."
+            }
+          },
+          {
+            "etichetta": "M",
+            "tipo": "numero",
+            "accettate": [
+              10
+            ],
+            "errori": {
+              "175": "Hai usato d = 125, calcolato modulo n invece che modulo φ.",
+              "109": "Hai elevato alla e, l'esponente pubblico: per decifrare serve d.",
+              "65": "65 è il cifrato: va elevato alla d, modulo n."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l06.f03",
+      "livello": "difficile",
+      "titolo": "Una chiave falsa nel registro",
+      "testo": "Mallory riesce a entrare nel registro pubblico e sostituisce la chiave pubblica di Alice con **la propria**, $PU_m$. Accanto al nome «Alice» ora c'è $PU_m$; la coppia di Mallory è $PU_m$, $PR_m$. Alice e Bob non se ne accorgono, e Bob prende sempre le chiavi da lì. Le chiavi private non sono state toccate.\n\n1. Bob scrive ad Alice un messaggio riservato e lo cifra con la chiave che il registro dà per Alice. Chi riesce a leggerlo?\n2. Alice pubblica un annuncio **vero**, cifrato con la sua $PR_a$ per autenticarlo ([[sic.l06.s4]]). Bob lo verifica con la chiave del registro. Che cosa succede?\n3. Mallory pubblica un annuncio firmato «Alice», cifrato con $PR_m$. Bob lo verifica nello stesso modo. Che cosa succede?\n4. Quale delle tre convinzioni sbagliate della [[sic.l06.s5|sezione 5]] smentisce questo caso?",
+      "suggerimento": "Per ogni domanda chiediti: con quale chiave è stato cifrato, e quale chiave è l'altra metà della **stessa** coppia?",
+      "passi": [
+        "Una chiave decifra solo ciò che ha cifrato l'altra chiave della **stessa** coppia.",
+        "1. Bob cifra con $PU_m$. L'altra metà è $PR_m$, che ha solo Mallory. Alice, con $PR_a$, non lo apre: il messaggio è leggibile **solo da Mallory**, e la destinataria vera non lo legge.",
+        "2. Alice cifra con $PR_a$; Bob prova ad aprire con $PU_m$, che non è della stessa coppia: non esce un messaggio sensato. Bob **respinge** l'annuncio vero di Alice.",
+        "3. Mallory cifra con $PR_m$; Bob apre con $PU_m$: esce il messaggio. Bob conclude che l'ha prodotto chi ha la chiave privata di «Alice», e **accetta** come di Alice l'annuncio di Mallory.",
+        "4. Tutto dipende dal sapere **di chi è** una chiave pubblica: la distribuzione delle chiavi non è banale, serve un protocollo (spesso con un agente centrale). È la **terza** convinzione sbagliata. La matematica di RSA non è stata toccata."
+      ],
+      "soluzione": "1. Solo Mallory; 2. Bob respinge l'annuncio vero; 3. Bob accetta come di Alice l'annuncio di Mallory; 4. la terza (distribuzione delle chiavi banale).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. Chi legge il messaggio di Bob",
+            "tipo": "scelta",
+            "opzioni": [
+              "Solo Alice",
+              "Solo Mallory",
+              "Alice e Mallory",
+              "Nessuno"
+            ],
+            "accettate": [
+              "Solo Mallory"
+            ],
+            "errori": {
+              "Solo Alice": "Alice decifra con PR_a, che apre solo ciò che è cifrato con PU_a. Bob ha usato PU_a?",
+              "Alice e Mallory": "Una chiave privata apre solo ciò che è cifrato con la pubblica della sua coppia: le due coppie sono diverse."
+            }
+          },
+          {
+            "etichetta": "2. Annuncio vero di Alice",
+            "tipo": "scelta",
+            "opzioni": [
+              "Bob lo accetta come di Alice",
+              "Bob lo respinge",
+              "Bob lo accetta come di Mallory"
+            ],
+            "accettate": [
+              "Bob lo respinge"
+            ],
+            "errori": {
+              "Bob lo accetta come di Alice": "Bob verifica con la chiave del registro, che non è più quella di Alice: è della stessa coppia di PR_a?",
+              "Bob lo accetta come di Mallory": "Bob non sa che la chiave è di Mallory; e comunque PU_m non apre ciò che ha cifrato PR_a."
+            }
+          },
+          {
+            "etichetta": "3. Annuncio di Mallory",
+            "tipo": "scelta",
+            "opzioni": [
+              "Bob lo accetta come di Alice",
+              "Bob lo respinge",
+              "Bob lo accetta come di Mallory"
+            ],
+            "accettate": [
+              "Bob lo accetta come di Alice"
+            ],
+            "errori": {
+              "Bob lo respinge": "PR_m e PU_m sono della stessa coppia: la verifica riesce. E il registro dice che quella chiave è di Alice."
+            }
+          },
+          {
+            "etichetta": "4. Convinzione smentita",
+            "tipo": "scelta",
+            "opzioni": [
+              "La prima (più sicura della simmetrica)",
+              "La seconda (simmetrica obsoleta)",
+              "La terza (distribuzione delle chiavi banale)"
+            ],
+            "accettate": [
+              "La terza (distribuzione delle chiavi banale)"
+            ],
+            "errori": {
+              "La prima (più sicura della simmetrica)": "La matematica di RSA qui non è stata rotta: il problema è un altro. Da dove ha preso Bob la chiave?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l06.f04",
+      "livello": "difficile",
+      "titolo": "Dove sbaglia il collega",
+      "testo": "Un collega progetta un servizio che manda ai clienti file di molti gigabyte, riservati. Il suo ragionamento:\n\n1. Cifrare gigabyte con RSA sarebbe troppo lento: i file li cifriamo con AES ([[sic.l04.s9]]), usando una chiave di sessione $K$ generata per ogni invio.\n2. $K$ va fatta avere al cliente: la cifriamo con la chiave **pubblica del cliente**, presa da un registro di cui ci fidiamo. Solo lui, con la sua privata, la riapre. È la categoria «cifratura di chiavi segrete».\n3. Visto che solo il cliente può aprire $K$, il cliente sa anche che $K$ arriva da noi: per l'autenticazione non serve altro.\n4. Al posto del passo 2 si potrebbe usare Diffie-Hellman: server e cliente si accordano su $K$ senza spedirla. È la categoria «distribuzione di chiavi simmetriche».\n5. Diffie-Hellman non può cifrare i file: anche in quel caso, dopo l'accordo, i file si cifrano con AES e $K$.\n\n1. Un passo è sbagliato: quale?\n2. Chi poteva produrre la $K$ cifrata che il cliente riceve al passo 2?\n3. Per correggere il passo 3 serve anche una firma del server. Quale algoritmo, da solo, può fare sia il passo 2 (cifrare $K$) sia la firma: RSA, Diffie-Hellman o DSS?",
+      "suggerimento": "Per ogni passo chiediti quale chiave è stata usata e **chi altro** avrebbe potuto usarla.",
+      "passi": [
+        "Passo 1: giusto. È la seconda convinzione sbagliata rovesciata: la chiave pubblica ha un overhead computazionale alto, quindi i dati li cifra la simmetrica.",
+        "Passo 2: giusto. Cifrare con la pubblica del destinatario dà **riservatezza** (sezione 3), e cifrare una chiave segreta è proprio la terza categoria di applicazioni.",
+        "Passo 3: **sbagliato**. La chiave pubblica del cliente sta in un registro: **chiunque** può cifrare una $K$ con quella chiave e mandarla al cliente. La riservatezza (chi può aprire) non dice niente su chi ha cifrato.",
+        "Per l'autenticazione serve il secondo approccio (sezione 4): il server cifra qualcosa con la **propria chiave privata**, che solo lui ha, e il cliente lo verifica con la pubblica del server.",
+        "Passi 4 e 5: giusti. Diffie-Hellman fa solo scambio di chiavi (sezione 11); i messaggi li cifra poi un algoritmo simmetrico.",
+        "Un solo algoritmo che fa sia il passo 2 (cifrare K con la pubblica del cliente) sia la firma: **RSA**. Diffie-Hellman non cifra e non firma; DSS firma soltanto."
+      ],
+      "soluzione": "Il passo 3: chiunque avrebbe potuto cifrare K con la chiave pubblica del cliente. Per l'autenticazione serve la chiave privata del server; RSA da solo fa sia la cifratura di K sia la firma.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. Passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "accettate": [
+              "3"
+            ],
+            "errori": {
+              "1": "Il costo computazionale della chiave pubblica è proprio il motivo per cui la simmetrica resta in uso.",
+              "2": "Cifrare con la pubblica del destinatario è il primo approccio, quello per la riservatezza: qui funziona.",
+              "4": "Diffie-Hellman serve proprio ad accordarsi su un segreto senza spedirlo.",
+              "5": "Diffie-Hellman non cifra i messaggi: la frase è giusta."
+            }
+          },
+          {
+            "etichetta": "2. Chi poteva produrre la K cifrata",
+            "tipo": "scelta",
+            "opzioni": [
+              "Solo il server",
+              "Solo il cliente",
+              "Chiunque"
+            ],
+            "accettate": [
+              "Chiunque"
+            ],
+            "errori": {
+              "Solo il server": "Con quale chiave è cifrata K? Chi ce l'ha?",
+              "Solo il cliente": "Il cliente è l'unico che può **aprirla**. Qui si chiede chi poteva **crearla**."
+            }
+          },
+          {
+            "etichetta": "3. Algoritmo per cifrare K e firmare",
+            "tipo": "scelta",
+            "opzioni": [
+              "RSA",
+              "Diffie-Hellman",
+              "DSS"
+            ],
+            "accettate": [
+              "RSA"
+            ],
+            "errori": {
+              "DSS": "DSS fa solo firme digitali: non può cifrare K.",
+              "Diffie-Hellman": "Diffie-Hellman fa solo scambio di chiavi: non cifra e non firma."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega quale chiave si usa per la riservatezza e quale per l'autenticazione, e perché.",
+      "Spiega le tre convinzioni sbagliate sulla crittografia a chiave pubblica.",
+      "Spiega che cosa sanno fare RSA, Diffie-Hellman e DSS, e che cosa no."
+    ],
+    "quiz": [
+      {
+        "id": "sic.l06.q1",
+        "domanda": "Chi propose per primo la crittografia a chiave pubblica, e quando?",
+        "opzioni": [
+          "Rivest, Shamir e Adleman, al MIT, nel 1977",
+          "Il NIST, con il Digital Signature Standard, nel 1994",
+          "Diffie e Hellman, con il loro scambio di chiavi, nel 1978",
+          "Diffie e Hellman, con la loro proposta, nel 1976"
+        ],
+        "corretta": 3,
+        "spiegazione": "Diffie e Hellman nel 1976. Rivest, Shamir e Adleman hanno sviluppato RSA nel 1977 (pubblicato nel 1978: per questo il 1978 è una trappola); il NIST ha pubblicato il DSS nel 1994."
+      },
+      {
+        "id": "sic.l06.q2",
+        "domanda": "Quanti sono gli ingredienti di un algoritmo a chiave pubblica, secondo la dispensa?",
+        "opzioni": [
+          "Cinque, come nella cifratura simmetrica",
+          "Quattro, perché le chiavi contano come uno",
+          "Sei, perché la chiave diventa una coppia",
+          "Sette, contando anche il registro pubblico"
+        ],
+        "corretta": 2,
+        "spiegazione": "Testo in chiaro, algoritmo di cifratura, chiave pubblica, chiave privata, testo cifrato, algoritmo di decifrazione. La simmetrica ne ha cinque; il registro pubblico non è un ingrediente dell'algoritmo."
+      },
+      {
+        "id": "sic.l06.q3",
+        "domanda": "Per mandare ad A un messaggio riservato, B lo cifra con:",
+        "opzioni": [
+          "la chiave pubblica di A",
+          "la chiave privata di A",
+          "la chiave pubblica di B",
+          "la chiave privata di B"
+        ],
+        "corretta": 0,
+        "spiegazione": "Così solo A, che ha la privata corrispondente, può decifrarlo. La privata di A ce l'ha solo A; con la pubblica di B lo aprirebbe solo B; con la privata di B lo aprirebbe chiunque abbia la pubblica di B."
+      },
+      {
+        "id": "sic.l06.q4",
+        "domanda": "Se un messaggio cifrato si decifra correttamente con la chiave pubblica di A, che cosa si può concludere?",
+        "opzioni": [
+          "Che è riservato: solo A poteva aprirlo con la sua chiave",
+          "Che è stato cifrato con la pubblica di A, quindi da chiunque",
+          "Che è destinato ad A, l'unica ad avere la chiave per aprirlo",
+          "Che è stato cifrato con la privata di A, quindi viene da A"
+        ],
+        "corretta": 3,
+        "spiegazione": "È il secondo approccio: autenticazione e integrità. Si decifra sempre con l'**altra** chiave della coppia: se apre la pubblica, ha cifrato la privata. Riservato no: la pubblica ce l'hanno tutti."
+      },
+      {
+        "id": "sic.l06.q5",
+        "domanda": "Quale di queste è una convinzione sbagliata, secondo il docente?",
+        "opzioni": [
+          "La crittografia a chiave pubblica ha un overhead computazionale più alto",
+          "La crittografia a chiave pubblica ha reso obsoleta quella simmetrica",
+          "Distribuire le chiavi pubbliche richiede un protocollo, spesso con un agente centrale",
+          "La sicurezza dipende dalla lunghezza della chiave e dal lavoro di calcolo"
+        ],
+        "corretta": 1,
+        "spiegazione": "Le altre tre sono vere, e sono proprio i motivi per cui le tre convinzioni sono sbagliate. Per il costo computazionale, la simmetrica non sarà abbandonata."
+      },
+      {
+        "id": "sic.l06.q6",
+        "domanda": "Il requisito 4 dice che, per un attaccante che conosce la chiave pubblica, deve essere computazionalmente infattibile:",
+        "opzioni": [
+          "ricavare il messaggio originale dal testo cifrato",
+          "determinare la chiave privata corrispondente",
+          "generare una nuova coppia di chiavi qualsiasi",
+          "cifrare un messaggio con quella chiave pubblica"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il 4 riguarda la chiave privata. Ricavare il messaggio è il requisito 5 (lì l'attaccante ha anche il cifrato); generare chiavi e cifrare devono essere **facili** (requisiti 1 e 2)."
+      },
+      {
+        "id": "sic.l06.q7",
+        "domanda": "Il sesto requisito (entrambe le chiavi possono cifrare e decifrare) è:",
+        "opzioni": [
+          "necessario per tutte le applicazioni a chiave pubblica",
+          "necessario solo per la riservatezza, non per la firma",
+          "utile, ma non necessario per tutte le applicazioni",
+          "soddisfatto solo dagli algoritmi di cifratura simmetrica"
+        ],
+        "corretta": 2,
+        "spiegazione": "Utile ma non necessario. Serve a chi autentica **cifrando con la privata** (come RSA), non alla riservatezza. E non serve a tutte le firme: DSS firma con un procedimento suo e non lo soddisfa."
+      },
+      {
+        "id": "sic.l06.q8",
+        "domanda": "Quale affermazione su RSA è corretta, secondo la dispensa?",
+        "opzioni": [
+          "È un cifrario a blocchi da 64 bit, con una chiave da 56 bit",
+          "È un cifrario a flusso che lavora su un bit alla volta",
+          "Serve solo per la firma digitale, come il DSS del NIST",
+          "È un cifrario a blocchi su interi compresi tra 0 e n−1"
+        ],
+        "corretta": 3,
+        "spiegazione": "Blocchi di interi tra 0 e n−1. Blocchi da 64 bit e chiave da 56 bit sono il DES della lezione 4; a flusso è un'altra famiglia di cifrari simmetrici; solo firma è il DSS, non RSA."
+      },
+      {
+        "id": "sic.l06.q9",
+        "domanda": "Che cosa NON può fare l'algoritmo Diffie-Hellman?",
+        "opzioni": [
+          "Cifrare i messaggi che due utenti si scambiano",
+          "Far accordare due utenti su un segreto condiviso",
+          "Produrre una chiave da usare nella cifratura simmetrica",
+          "Funzionare tra utenti che non si sono mai incontrati"
+        ],
+        "corretta": 0,
+        "spiegazione": "Diffie-Hellman si limita allo scambio di chiavi: i messaggi si cifrano poi con la chiave concordata, con un algoritmo simmetrico."
+      },
+      {
+        "id": "sic.l06.q10",
+        "domanda": "Qual è il vantaggio principale di ECC rispetto a RSA, secondo la dispensa?",
+        "opzioni": [
+          "Sicurezza paragonabile a RSA con un numero di bit molto minore",
+          "È più antico di RSA, quindi più studiato dalla criptoanalisi",
+          "Usa chiavi molto più lunghe, quindi resiste meglio alla forza bruta",
+          "È più diffuso di RSA nei prodotti di e-commerce"
+        ],
+        "corretta": 0,
+        "spiegazione": "Meno bit, meno overhead. Al contrario: è più recente, ancora sotto esame della criptoanalisi, e meno diffuso di RSA."
+      }
+    ]
+  }
+}

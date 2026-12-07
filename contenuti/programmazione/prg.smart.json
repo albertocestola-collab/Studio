@@ -1,0 +1,671 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.smart",
+  "titolo": "Gestione automatica della memoria",
+  "fonte": "Dispensa prof. M. Bellone, modulo 5, lezione 5 («Gestione automatica della memoria»)",
+  "incerto": [
+    "Codice 1: «delete play_leak;» dopo il blocco non compilerebbe (play_leak è dichiarato dentro il blocco). Precisato.",
+    "Codice 3: use_count non «riflette i visualizzatori attivi»: vale sempre 2 (copia per valore) e l'oggetto muore a fine main. Uscita vera mostrata, precisato.",
+    "weak_ptr: std::make_shared<GameEntity>() non compila, GameEntity non ha costruttore senza argomenti. Precisato.",
+    "Multithread: il rischio che un GC corretto deallochi un oggetto ancora usato è un bug, non un comportamento previsto; shared_ptr è thread-safe solo nel contatore. Precisato.",
+    "Region-based: Rust è citato dal docente; Rust usa soprattutto ownership e lifetime, non arene. Riportato come nella dispensa.",
+    "Programmi della dispensa con righe spezzate per stare in 78 caratteri; commenti senza accenti nel codice."
+  ],
+  "prossimo_passo": "Leggi le sezioni 1-5 e prova i due strumenti (reference counting e mark & sweep); poi gli esercizi e01 ed e02.",
+  "mappa": "Terzo argomento del **capitolo 5**: dopo i puntatori ([[prg.punt]]) e la gestione manuale ([[prg.din]]), come liberare la memoria **senza** `delete`. Poi template, eventi ed eccezioni.\n\n**I pezzi** (lezione 5): gestione manuale e automatica; memory garbage e approcci (stack, regioni, garbage collection, RAII); reference counting e tracing; RAII; smart pointer: `unique_ptr`, `shared_ptr`, `weak_ptr`; best practices; un wrapper.\n\n**Parole.** *Gestione automatica* qui non vuol dire solo garbage collector: in C++ è **RAII** con gli smart pointer. *Reference counting* è sia un algoritmo di garbage collection sia il meccanismo dentro `shared_ptr`.",
+  "prerequisiti": [
+    {
+      "rif": "prg.punt",
+      "perche": "Puntatori grezzi, leak, dangling, anteprima degli smart pointer."
+    },
+    {
+      "rif": "prg.din",
+      "perche": "Heap, new e delete."
+    },
+    {
+      "rif": "prg.costr",
+      "perche": "Costruttori e distruttori, base di RAII."
+    },
+    {
+      "rif": "prg.poli",
+      "perche": "Overload degli operatori, per il wrapper."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.smart.g.gestione-automatica",
+      "termine": "gestione automatica della memoria",
+      "tipo": "ufficiale",
+      "docente": "Tecniche e strumenti per allocare e deallocare memoria in modo sicuro ed efficiente senza l'intervento diretto del programmatore.",
+      "spiegato_in": "prg.smart.s1"
+    },
+    {
+      "id": "prg.smart.g.memory-garbage",
+      "termine": "memory garbage",
+      "tipo": "uso_comune",
+      "docente": "Aree allocate e non più utilizzabili perché non esistono più riferimenti validi ad esse.",
+      "spiegato_in": "prg.smart.s3"
+    },
+    {
+      "id": "prg.smart.g.garbage-collector",
+      "termine": "garbage collector",
+      "tipo": "ufficiale",
+      "docente": "Componente del runtime che identifica gli oggetti non più raggiungibili e li dealloca.",
+      "spiegato_in": "prg.smart.s4"
+    },
+    {
+      "id": "prg.smart.g.reference-counting",
+      "termine": "reference counting",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "algoritmo di garbage collection",
+        "meccanismo interno di std::shared_ptr"
+      ],
+      "docente": "Ogni oggetto conta i riferimenti attivi; a zero può essere deallocato. Non gestisce i cicli.",
+      "spiegato_in": "prg.smart.s4"
+    },
+    {
+      "id": "prg.smart.g.tracing",
+      "termine": "tracing (mark & sweep)",
+      "tipo": "ufficiale",
+      "docente": "Si esplora il grafo degli oggetti dalle radici, si marcano i raggiungibili, il resto si dealloca.",
+      "spiegato_in": "prg.smart.s5"
+    },
+    {
+      "id": "prg.smart.g.raii",
+      "termine": "RAII",
+      "inglese": "Resource Acquisition Is Initialization",
+      "tipo": "ufficiale",
+      "docente": "Lega la durata delle risorse alla vita degli oggetti: acquisite alla costruzione, rilasciate all'uscita dall'ambito.",
+      "spiegato_in": "prg.smart.s7"
+    },
+    {
+      "id": "prg.smart.g.ownership",
+      "termine": "ownership (proprietà)",
+      "tipo": "uso_comune",
+      "accezioni": [
+        "esclusiva: unique_ptr",
+        "condivisa: shared_ptr",
+        "nessuna, solo osservazione: weak_ptr"
+      ],
+      "spiegato_in": "prg.smart.s9"
+    },
+    {
+      "id": "prg.smart.g.move",
+      "termine": "move semantics (semantica di spostamento)",
+      "tipo": "ufficiale",
+      "docente": "Trasferisce la risorsa invece di copiarla; con std::move uno unique_ptr passa la proprietà e resta nullo.",
+      "spiegato_in": "prg.smart.s10"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.smart.s1",
+      "livello": "intuizione",
+      "titolo": "Gestione manuale e automatica",
+      "testo": "**Definizione del docente.** La **gestione automatica della memoria** è un insieme di tecniche e strumenti che permettono al programma di allocare e deallocare memoria in modo sicuro ed efficiente, **senza l'intervento diretto del programmatore**. Riduce memory leak, dangling pointer e doppie deallocazioni.\n\n- **Modello manuale**: il programmatore è responsabile dell'intera vita degli oggetti: alloca (`new`, `malloc`) e dealloca (`delete`, `free`). Potente, ma incline all'errore ([[prg.din]]).\n- **Modello automatico**: meccanismi che **tracciano l'uso** della memoria e la rilasciano quando non serve più. In C++ soprattutto il paradigma **RAII** (*Resource Acquisition Is Initialization*) e gli **smart pointer**.\n\nI benefici, in tre categorie:\n\n1. **sicurezza**: buffer overflow, dangling pointer e **double free** causano crash o possono essere sfruttati da un attaccante per eseguire codice arbitrario;\n2. **efficienza**: meno sprechi; con RAII le risorse si liberano **appena** non servono, con meno frammentazione;\n3. **manutenzione**: codice più leggibile, il programmatore pensa alla logica; in C++ la deallocazione **deterministica** semplifica il debugging."
+    },
+    {
+      "id": "prg.smart.s2",
+      "livello": "definizione",
+      "titolo": "I linguaggi con garbage collection",
+      "testo": "In C e C++, linguaggi **non gestiti**, ogni allocazione e deallocazione è esplicita: controllo totale, ma serve conoscere bene la memoria e il rischio di errori è alto.\n\nCon software più grandi e più sviluppatori sono nati linguaggi come **Java**, **C#** e **Python** con la **garbage collection**: un sistema runtime **monitora gli oggetti** e li dealloca quando **non sono più raggiungibili**. (Java non l'hai visto: è un linguaggio a oggetti molto simile a C#, e su questo punto funziona allo stesso modo.)\n\nGli svantaggi, per il docente:\n\n- **overhead**: il runtime controlla gli oggetti, tiene strutture per i riferimenti e avvia cicli di pulizia; ne nascono **pause** (*GC pauses*), un problema nelle applicazioni interattive o real-time, e a volte più consumo di memoria;\n- **tempistica non prevedibile**: deterministica per il runtime, ma non per il programmatore; un problema quando una risorsa va rilasciata **subito** (file, socket, memoria limitata);\n- **minore controllo**: non si può forzare la distruzione di un oggetto; in embedded e real-time può essere un limite.\n\nIl C++ resta **non gestito**, ma ha sviluppato il **RAII**: gestione automatica e **deterministica** con costruttori e distruttori, insieme agli smart pointer."
+    },
+    {
+      "id": "prg.smart.s3",
+      "livello": "definizione",
+      "titolo": "Memory garbage e gli approcci",
+      "testo": "**Definizione del docente.** **Memory garbage** (memoria spazzatura): l'insieme delle aree **allocate** durante l'esecuzione ma **non più utilizzabili**, perché non esistono più **riferimenti validi** ad esse. Il codice non le raggiunge, ma occupano spazio. La gestione automatica nasce per questo: liberarle senza l'intervento del programmatore.\n\nGli approcci della dispensa:\n\n- **gestione tramite stack**: memoria allocata e liberata seguendo le chiamate di funzione ([[prg.din.s5]]). Efficiente e sicura, ma inadatta a oggetti che devono vivere oltre la funzione;\n- **region-based memory management**: la memoria si alloca in **regioni** (o **arene**) e si libera **tutta insieme** quando la regione non serve più (Rust, linguaggi funzionali, compilatori). Deallocazione economica, meno flessibile;\n- **garbage collection**: tipica dei linguaggi **gestiti**;\n- **RAII**: caratteristico del **C++**.\n\nGli ultimi due sono i **principali**."
+    },
+    {
+      "id": "prg.smart.s4",
+      "livello": "definizione",
+      "titolo": "Garbage collection: reference counting",
+      "testo": "Il **garbage collector** è un componente del **runtime** che libera automaticamente la memoria non più usata: identifica gli oggetti **non più raggiungibili** e li dealloca.\n\nIl primo algoritmo: **reference counting**. Ogni oggetto tiene il **numero di riferimenti attivi**; quando scende a **zero**, l'oggetto si può deallocare. È semplice, ma **non gestisce i cicli di riferimento**: se due oggetti si puntano a vicenda, i contatori non arrivano mai a zero.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.smart.x4\",\"titolo\":\"Reference counting: perché il ciclo non si libera\",\"come_si_usa\":\"Premi **Passo successivo**: a sinistra la riga eseguita, a destra le variabili e gli oggetti con il loro contatore. Nei passi chiave scegli prima che cosa succederà.\",\"cosa_osservare\":\"1. Copiare un riferimento (`q = p`) non copia l'oggetto: sale il contatore.\\n2. Conta **ogni** riferimento, anche quello che parte da un altro oggetto (B → A).\\n3. Un oggetto si libera solo a contatore **0**: nel ciclo i contatori restano a 1 anche quando nessuna variabile li raggiunge. Memoria persa.\",\"passi\":[{\"nota\":\"Nessuna istruzione eseguita: niente nello heap. Il reference counting tiene **un contatore per oggetto**.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"p = new A()\",\"q = p\",\"A.next = new B()\",\"B.next = A\",\"p = null\",\"q = null\"]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"punta a\"],\"righe\":[[\"p\",\"null\"],[\"q\",\"null\"]]},{\"titolo\":\"oggetti nello heap\",\"intestazione\":[\"oggetto\",\"contatore\",\"punta a\",\"lo raggiunge una variabile?\"],\"righe\":[[\"(nessuno)\",\"\",\"\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"rosso\"}}]},{\"nota\":\"`p` punta al nuovo oggetto A: un riferimento, contatore di A = **1**.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"p = new A()\",\"q = p\",\"A.next = new B()\",\"B.next = A\",\"p = null\",\"q = null\"],\"evidenzia\":[0]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"punta a\"],\"righe\":[[\"p\",\"A\"],[\"q\",\"null\"]]},{\"titolo\":\"oggetti nello heap\",\"intestazione\":[\"oggetto\",\"contatore\",\"punta a\",\"lo raggiunge una variabile?\"],\"righe\":[[\"**A**\",\"1\",\"–\",\"sì\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"rosso\"},\"celle\":[[0,1],[0,2],[0,3]]}]},{\"nota\":\"`q = p` copia il **riferimento**, non l'oggetto: A ha ora due riferimenti, contatore **2**.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"p = new A()\",\"q = p\",\"A.next = new B()\",\"B.next = A\",\"p = null\",\"q = null\"],\"evidenzia\":[1]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"punta a\"],\"righe\":[[\"p\",\"A\"],[\"q\",\"A\"]]},{\"titolo\":\"oggetti nello heap\",\"intestazione\":[\"oggetto\",\"contatore\",\"punta a\",\"lo raggiunge una variabile?\"],\"righe\":[[\"**A**\",\"2\",\"–\",\"sì\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"rosso\"},\"celle\":[[0,1]]}],\"prevedi\":{\"domanda\":\"`q = p`. Che cosa succede nello heap?\",\"opzioni\":[{\"testo\":\"Il contatore di A sale a 2: p e q puntano allo stesso oggetto\",\"giusta\":true,\"perche\":\"L'assegnamento copia il riferimento: gli oggetti restano uno, i riferimenti diventano due.\"},{\"testo\":\"Nasce una copia di A, con il suo contatore a 1\",\"giusta\":false,\"perche\":\"Per creare un oggetto serve `new`. Qui si copia solo il riferimento contenuto in p: che cosa cambia allora?\"},{\"testo\":\"Niente: il contatore conta gli oggetti creati, non i riferimenti\",\"giusta\":false,\"perche\":\"Il contatore è il **numero di riferimenti attivi** all'oggetto. Quanti riferimenti arrivano ad A adesso?\"}]}},{\"nota\":\"A punta al nuovo oggetto B: B ha un riferimento (da A), contatore **1**.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"p = new A()\",\"q = p\",\"A.next = new B()\",\"B.next = A\",\"p = null\",\"q = null\"],\"evidenzia\":[2]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"punta a\"],\"righe\":[[\"p\",\"A\"],[\"q\",\"A\"]]},{\"titolo\":\"oggetti nello heap\",\"intestazione\":[\"oggetto\",\"contatore\",\"punta a\",\"lo raggiunge una variabile?\"],\"righe\":[[\"**A**\",\"2\",\"B\",\"sì\"],[\"**B**\",\"1\",\"–\",\"sì\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"rosso\"},\"celle\":[[0,2],[1,1],[1,2],[1,3]]}]},{\"nota\":\"B punta ad A: anche questo è un riferimento attivo, A sale a **3**. Ora A e B si puntano a vicenda: un **ciclo**.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"p = new A()\",\"q = p\",\"A.next = new B()\",\"B.next = A\",\"p = null\",\"q = null\"],\"evidenzia\":[3]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"punta a\"],\"righe\":[[\"p\",\"A\"],[\"q\",\"A\"]]},{\"titolo\":\"oggetti nello heap\",\"intestazione\":[\"oggetto\",\"contatore\",\"punta a\",\"lo raggiunge una variabile?\"],\"righe\":[[\"**A**\",\"3\",\"B\",\"sì\"],[\"**B**\",\"1\",\"A\",\"sì\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"rosso\"},\"celle\":[[0,1],[1,2]]}],\"prevedi\":{\"domanda\":\"`B.next = A`: ora B punta ad A. Quanto vale il contatore di A?\",\"opzioni\":[{\"testo\":\"3\",\"giusta\":true,\"perche\":\"p, q e il riferimento da B: il reference counting conta **ogni** riferimento attivo, anche quelli che partono da un altro oggetto dello heap.\"},{\"testo\":\"2: contano solo le variabili p e q\",\"giusta\":false,\"perche\":\"Il contatore non distingue da dove parte il riferimento. Conta le frecce che **arrivano** ad A: quante sono?\"},{\"testo\":\"1: B è nuovo e il contatore riparte\",\"giusta\":false,\"perche\":\"B ha il suo contatore, ma la domanda è su A. La freccia nuova parte da B e arriva ad A: chi deve salire?\"}]}},{\"nota\":\"`p` non punta più ad A: A scende a **2**.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"p = new A()\",\"q = p\",\"A.next = new B()\",\"B.next = A\",\"p = null\",\"q = null\"],\"evidenzia\":[4]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"punta a\"],\"righe\":[[\"p\",\"null\"],[\"q\",\"A\"]]},{\"titolo\":\"oggetti nello heap\",\"intestazione\":[\"oggetto\",\"contatore\",\"punta a\",\"lo raggiunge una variabile?\"],\"righe\":[[\"**A**\",\"2\",\"B\",\"sì\"],[\"**B**\",\"1\",\"A\",\"sì\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"rosso\"},\"celle\":[[0,1]]}]},{\"nota\":\"`q` lascia A: A scende a **1**, non a 0. Nessuna variabile raggiunge più A e B (colonna rossa), ma i contatori valgono 1: **non vengono mai liberati**. Memoria persa.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"p = new A()\",\"q = p\",\"A.next = new B()\",\"B.next = A\",\"p = null\",\"q = null\"],\"evidenzia\":[5]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"punta a\"],\"righe\":[[\"p\",\"null\"],[\"q\",\"null\"]]},{\"titolo\":\"oggetti nello heap\",\"intestazione\":[\"oggetto\",\"contatore\",\"punta a\",\"lo raggiunge una variabile?\"],\"righe\":[[\"**A**\",\"1\",\"B\",\"no\"],[\"**B**\",\"1\",\"A\",\"no\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"rosso\"},\"celle\":[[0,1],[0,3],[1,3]]}],\"prevedi\":{\"domanda\":\"`q = null`: nessuna variabile punta più ad A. Che cosa succede?\",\"opzioni\":[{\"testo\":\"A scende a 1; A e B restano nello heap per sempre\",\"giusta\":true,\"perche\":\"Resta la freccia B → A, che tiene A a 1; e A → B tiene B a 1. Nessun contatore arriva a 0, anche se il programma non può più raggiungerli.\"},{\"testo\":\"A scende a 0 e viene liberato; poi anche B\",\"giusta\":false,\"perche\":\"Conta le frecce che arrivano ad A: le variabili non ci sono più, ma ne resta una. Da dove parte?\"},{\"testo\":\"Il reference counting vede che nessuna variabile li raggiunge e li libera\",\"giusta\":false,\"perche\":\"Il reference counting non guarda chi è raggiungibile: guarda solo il numero nel contatore. La raggiungibilità la controlla il tracing (sezione 5).\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.smart.s5",
+      "livello": "definizione",
+      "titolo": "Tracing: mark & sweep e generazionale",
+      "testo": "Il secondo approccio: **tracing**. Il sistema esplora il **grafo degli oggetti** partendo da un insieme di **radici** (stack, registri, variabili globali) e **marca** quelli raggiungibili; gli altri sono «spazzatura» e vengono deallocati.\n\n- **Mark & Sweep**: una fase di **marcatura** e poi una di **pulizia**;\n- **Generational GC**: divide gli oggetti in **generazioni** (giovani, vecchi) e usa strategie diverse per ciascuna, per le prestazioni.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.smart.x5\",\"titolo\":\"Mark & sweep: chi è raggiungibile dalle radici?\",\"come_si_usa\":\"Premi **Passo successivo**: il garbage collector segue le frecce partendo dalle radici. Nei passi chiave scegli prima che cosa succederà.\",\"cosa_osservare\":\"1. Si marca solo ciò che è **raggiungibile dalle radici**, seguendo le frecce nel loro verso.\\n2. Essere puntati non basta: C e D si puntano a vicenda, E punta ad A, ma nessuna radice arriva a loro.\\n3. Un ciclo raggiungibile (A ↔ B) resta vivo, uno isolato (C ↔ D) viene liberato: il tracing gestisce i cicli, il reference counting no.\",\"passi\":[{\"nota\":\"Fase **mark**: si parte dalle radici e si seguono le frecce **nel loro verso**. Nessun oggetto è ancora marcato.\",\"pannelli\":[{\"titolo\":\"radici (stack, registri, globali)\",\"righe\":[\"x → A\"]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"punta a\",\"puntato da\",\"stato\"],\"righe\":[[\"**A**\",\"B\",\"x, B, E\",\"–\"],[\"**B**\",\"A\",\"A\",\"–\"],[\"**C**\",\"D\",\"D\",\"–\"],[\"**D**\",\"C\",\"C\",\"–\"],[\"**E**\",\"A\",\"nessuno\",\"–\"]],\"toni\":{\"marcato\":\"verde\",\"liberato\":\"rosso\"}}]},{\"nota\":\"La radice `x` porta ad **A**: marcato.\",\"pannelli\":[{\"titolo\":\"radici (stack, registri, globali)\",\"righe\":[\"x → A\"]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"punta a\",\"puntato da\",\"stato\"],\"righe\":[[\"**A**\",\"B\",\"x, B, E\",\"marcato\"],[\"**B**\",\"A\",\"A\",\"–\"],[\"**C**\",\"D\",\"D\",\"–\"],[\"**D**\",\"C\",\"C\",\"–\"],[\"**E**\",\"A\",\"nessuno\",\"–\"]],\"toni\":{\"marcato\":\"verde\",\"liberato\":\"rosso\"},\"celle\":[[0,3]]}]},{\"nota\":\"Da A la freccia porta a **B**: marcato.\",\"pannelli\":[{\"titolo\":\"radici (stack, registri, globali)\",\"righe\":[\"x → A\"]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"punta a\",\"puntato da\",\"stato\"],\"righe\":[[\"**A**\",\"B\",\"x, B, E\",\"marcato\"],[\"**B**\",\"A\",\"A\",\"marcato\"],[\"**C**\",\"D\",\"D\",\"–\"],[\"**D**\",\"C\",\"C\",\"–\"],[\"**E**\",\"A\",\"nessuno\",\"–\"]],\"toni\":{\"marcato\":\"verde\",\"liberato\":\"rosso\"},\"celle\":[[1,3]]}]},{\"nota\":\"Da B si torna ad A, che è **già marcato**: il GC non ci ripassa (così un ciclo non lo fa girare all'infinito). Non c'è più niente da seguire: fine della fase mark. Marcati: **A e B**.\",\"pannelli\":[{\"titolo\":\"radici (stack, registri, globali)\",\"righe\":[\"x → A\"]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"punta a\",\"puntato da\",\"stato\"],\"righe\":[[\"**A**\",\"B\",\"x, B, E\",\"marcato\"],[\"**B**\",\"A\",\"A\",\"marcato\"],[\"**C**\",\"D\",\"D\",\"–\"],[\"**D**\",\"C\",\"C\",\"–\"],[\"**E**\",\"A\",\"nessuno\",\"–\"]],\"toni\":{\"marcato\":\"verde\",\"liberato\":\"rosso\"}}],\"prevedi\":{\"domanda\":\"Da B si torna ad A, già marcato, e la fase mark finisce. Quali oggetti risultano marcati?\",\"opzioni\":[{\"testo\":\"A e B\",\"giusta\":true,\"perche\":\"Sono gli unici che si raggiungono partendo da `x` e seguendo le frecce.\"},{\"testo\":\"A, B ed E: E punta ad A\",\"giusta\":false,\"perche\":\"Le frecce si seguono **partendo dalle radici**, nel loro verso. Una freccia che arriva ad A non rende raggiungibile chi la fa partire: chi arriva a E?\"},{\"testo\":\"A, B, C e D: tutti quelli puntati da qualcuno\",\"giusta\":false,\"perche\":\"Essere puntati non basta: bisogna essere raggiungibili da una radice. Chi punta a C e a D?\"},{\"testo\":\"Solo A: B fa parte di un ciclo\",\"giusta\":false,\"perche\":\"Il ciclo non ferma la marcatura: B si raggiunge da `x` passando per A. Il ciclo è un problema solo per il reference counting.\"}]}},{\"nota\":\"Fase **sweep**: tutti i **non marcati** sono spazzatura: C, D ed E vengono liberati. Con il reference counting sarebbe andata diversamente: E (nessun riferimento, contatore 0) si libererebbe, C e D (contatori 1) **mai**.\",\"pannelli\":[{\"titolo\":\"radici (stack, registri, globali)\",\"righe\":[\"x → A\"]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"punta a\",\"puntato da\",\"stato\"],\"righe\":[[\"**A**\",\"B\",\"x, B, E\",\"marcato\"],[\"**B**\",\"A\",\"A\",\"marcato\"],[\"**C**\",\"D\",\"D\",\"liberato\"],[\"**D**\",\"C\",\"C\",\"liberato\"],[\"**E**\",\"A\",\"nessuno\",\"liberato\"]],\"toni\":{\"marcato\":\"verde\",\"liberato\":\"rosso\"},\"celle\":[[2,3],[3,3],[4,3]]}],\"prevedi\":{\"domanda\":\"Fase sweep: quanti oggetti vengono liberati?\",\"opzioni\":[{\"testo\":\"3: C, D ed E\",\"giusta\":true,\"perche\":\"Si libera tutto ciò che non è marcato, cicli compresi.\"},{\"testo\":\"1: solo E, che nessuno punta\",\"giusta\":false,\"perche\":\"Questo è il criterio del reference counting (contatore 0). Il tracing libera tutti i **non marcati**: quali sono?\"},{\"testo\":\"2: C e D, il ciclo isolato\",\"giusta\":false,\"perche\":\"E punta ad A, che è vivo; ma conta chi raggiunge E, non dove porta la freccia di E.\"},{\"testo\":\"0: ogni oggetto ha almeno una freccia\",\"giusta\":false,\"perche\":\"Le frecce contano solo se si arriva all'oggetto partendo da una radice.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.smart.s6",
+      "livello": "ragionamento",
+      "titolo": "Pregi e limiti del garbage collector",
+      "testo": "**Vantaggi**, per il docente:\n\n- **meno errori**: niente funzioni di deallocazione da chiamare, quindi niente memory leak, dangling pointer, doppie liberazioni;\n- **sviluppo più semplice**: ci si concentra sulla logica, utile a chi è alle prime armi;\n- **produttività** negli ambienti web ed enterprise, con framework e librerie pensati per il garbage collector.\n\n**Limitazioni**: **overhead computazionale** (monitoraggio, strutture per i riferimenti, cicli di pulizia, *GC pauses*); **tempistica della deallocazione** non nota al programmatore; **minore controllo** (in embedded e real-time servono tempi garantiti). Usano un garbage collector **Java, Python, C# e Go**.\n\n**Multithread.** Se un oggetto è condiviso tra più thread ([[prg.thr]]), il sistema deve garantire che non venga deallocato mentre un thread lo usa: servono sincronizzazione e tracciamento, cioè complessità. Il docente avverte che, se un riferimento usato in modo asincrono non viene rilevato, l'oggetto potrebbe essere deallocato per errore; i garbage collector avanzati usano strategie **conservative e thread-safe**. *Precisazione:* in un garbage collector corretto questo non succede; il rischio è nei bug e nell'overhead.\n\nIn C++, con RAII, la durata è legata all'**ambito**, e la condivisione tra thread si controlla con smart pointer come `std::shared_ptr` (*precisazione:* è thread-safe il suo **contatore**, non l'oggetto puntato)."
+    },
+    {
+      "id": "prg.smart.s7",
+      "livello": "definizione",
+      "titolo": "RAII",
+      "testo": "**RAII** (*Resource Acquisition Is Initialization*): una filosofia che **lega la durata delle risorse alla vita degli oggetti**. Ogni risorsa (memoria dinamica, file aperti, socket, mutex, qualsiasi altra) si **acquisisce quando l'oggetto viene costruito** e si **rilascia automaticamente quando esce dal suo ambito**.\n\nIl costruttore acquisisce; alla fine della vita dell'oggetto il **compilatore** chiama il distruttore, che rilascia, in modo sicuro e **deterministico** ([[prg.costr]]). Le risorse vengono liberate **sempre**, anche con eccezioni o uscite premature da una funzione.\n\n```cpp\n#include <iostream>\n\nclass Risorsa {\npublic:\n    Risorsa(const char* n) : nome(n) {\n        std::cout << \"acquisisco \" << nome << \"\\n\";\n    }\n    ~Risorsa() { std::cout << \"rilascio \" << nome << \"\\n\"; }\nprivate:\n    const char* nome;\n};\n\nint lavora(bool errore) {\n    Risorsa file(\"file\");\n    if (errore) {\n        return -1;          // uscita prematura\n    }\n    Risorsa lock(\"mutex\");\n    std::cout << \"lavoro\\n\";\n    return 0;\n}   // qui i distruttori, in ordine inverso\n\nint main() {\n    lavora(false);\n    lavora(true);\n    return 0;\n}\n```\n```text\nacquisisco file\nacquisisco mutex\nlavoro\nrilascio mutex\nrilascio file\nacquisisco file\nrilascio file\n```\n1. prima chiamata: si acquisiscono file e mutex; al `}` i distruttori partono **in ordine inverso** (mutex, poi file);\n2. seconda chiamata: `return -1` esce **prima**: il mutex non è mai stato acquisito, ma **file viene rilasciato lo stesso**.\n\nRAII vale per **qualsiasi risorsa**: un oggetto può aprire un file nel costruttore e chiuderlo nel distruttore ([[prg.file.s7]]), o prendere un lock su un mutex e lasciarlo alla fine del blocco. La gestione è **incapsulata** negli oggetti: codice più robusto e leggibile."
+    },
+    {
+      "id": "prg.smart.s8",
+      "livello": "ragionamento",
+      "titolo": "RAII contro garbage collector",
+      "testo": "Per il docente RAII è un'**alternativa elegante e potente** al garbage collector: questo opera in modo **globale e non prevedibile**, RAII in modo **locale, deterministico** e sotto il controllo del programmatore. È un pilastro della filosofia C++. Lo stesso esempio, un file aperto, nei due modelli:\n\n| aspetto | garbage collector | RAII (C++) |\n| --- | --- | --- |\n| **quando libera** | quando decide il **runtime** | all'**uscita dall'ambito**, nel distruttore |\n| **come** | traccia gli oggetti a runtime | codice messo dal **compilatore** |\n| **costo** | overhead, pause (GC) | nessun tracciamento |\n| **risorse** | soprattutto memoria | memoria, file, mutex, socket |\n\nI vantaggi di RAII:\n\n1. **determinismo**: sai **esattamente quando** una risorsa viene rilasciata, cioè quando l'oggetto esce dal suo ambito: utile per file, socket, lock;\n2. **efficienza**: nessun tracciamento dinamico, nessun runtime che avvia cicli di pulizia; è tutto delegato al **compilatore**, statico e locale. Adatto a embedded, real-time, alte prestazioni;\n3. **controllo**: il programmatore decide come e quando allocare e deallocare; costruttori e distruttori possono gestire più risorse, logging, rollback, eccezioni;\n4. **integrazione con il sistema**: vale per memoria, file, mutex, socket, connessioni, handle del sistema operativo. Codice più modulare e facile da testare."
+    },
+    {
+      "id": "prg.smart.s9",
+      "livello": "definizione",
+      "titolo": "Gli smart pointer",
+      "testo": "Gli **smart pointer** sono strumenti della programmazione C++ moderna per la gestione automatica della memoria: invece di `new` e `delete` a mano, **incapsulano** allocazione e deallocazione, contro memory leak, dangling pointer e **double delete**. Si integrano con RAII: la risorsa si rilascia quando non serve più. Sono utili quando la **proprietà** (*ownership*: chi deve liberare l'oggetto) cambia nel tempo o è **condivisa**.\n\n**La storia.** Sono nati **fuori dallo standard**, dalla comunità. Molto influente la libreria **Boost C++**, con `boost::shared_ptr` e `boost::scoped_ptr`. Dal **C++11** sono nello standard: **`std::unique_ptr`**, **`std::shared_ptr`** e **`std::weak_ptr`**, nell'header **`<memory>`** (`#include <memory>`). Prima c'era solo `std::auto_ptr`, senza semantica di spostamento ([[prg.punt.s18]]). Lo standard garantisce portabilità e coerenza con la STL: sono la soluzione raccomandata al posto di `new` e `delete` diretti."
+    },
+    {
+      "id": "prg.smart.s10",
+      "livello": "definizione",
+      "titolo": "unique_ptr",
+      "testo": "`unique_ptr` ha **ownership esclusiva**: un solo oggetto possiede la risorsa. Quando lo `unique_ptr` viene distrutto, la risorsa viene deallocata. È leggero, efficiente e sicuro, ideale per una proprietà chiara e non condivisa.\n\n**Non si copia**: due proprietari esclusivi sarebbero una contraddizione (e due `delete`). Per trasferire la proprietà si usa la **move semantics**: `std::move` sposta la risorsa e lascia vuoto il puntatore di partenza.\n\n```cpp\n#include <iostream>\n#include <memory>\n#include <utility>\n\nstruct MyClass { int v = 7; };\n\nint main() {\n    std::unique_ptr<MyClass> ptr1 = std::make_unique<MyClass>();\n    std::unique_ptr<MyClass> ptr2 = std::move(ptr1); // ptr1 ora nullo\n    std::cout << (ptr1 == nullptr) << \" \" << ptr2->v << \"\\n\";\n    return 0;\n}\n```\n```text\n1 7\n```\n`ptr1 == nullptr` vale 1: dopo il `move` ptr1 non possiede più nulla. Una copia, `ptr2 = ptr1;`, non compila:\n\n```text\nerror: call to implicitly-deleted copy constructor\n  of 'std::unique_ptr<MyClass>'\n```\n\n`std::make_unique` crea l'oggetto e lo `unique_ptr` in un colpo solo (dal C++14)."
+    },
+    {
+      "id": "prg.smart.s11",
+      "livello": "ragionamento",
+      "titolo": "Leak contro Safe",
+      "testo": "Il Codice 1 del docente: due entità create dinamicamente, una con `new` e una con `unique_ptr`.\n\n```cpp\n#include <iostream>\n#include <memory>\n#include <string>\n\nclass GameEntity {\npublic:\n    GameEntity(const std::string& nome) : nome_(nome) {\n        std::cout << \"Entity \" << nome_ << \" creata.\\n\";\n    }\n\n    ~GameEntity() {\n        std::cout << \"Entity \" << nome_ << \" distrutta.\\n\";\n    }\n\n    void update() {\n        std::cout << \"Updating \" << nome_ << \".\\n\";\n    }\n\nprivate:\n    std::string nome_;\n};\n\nint main()\n{\n    {\n        // Creazione di un'entita' con il metodo classico\n        GameEntity *play_leak = new GameEntity(\"Leak\");\n\n        // Creazione di un'entita' con ownership esclusiva\n        std::unique_ptr<GameEntity> play_safe =\n                    std::make_unique<GameEntity>(\"Safe\");\n\n        // Uso delle entita'\n        play_safe->update();\n        play_leak->update();\n    }\n    // qua il distruttore di play_safe viene chiamato\n    // automaticamente; play_leak non c'e' piu': leak\n    return 0;\n}\n```\n```text\nEntity Leak creata.\nEntity Safe creata.\nUpdating Safe.\nUpdating Leak.\nEntity Safe distrutta.\n```\nAlla `}` del blocco interno `play_safe` viene distrutto e con lui l'oggetto «Safe»: il distruttore stampa. `play_leak` invece è un **puntatore grezzo**: sparisce la variabile, non l'oggetto. «Leak» non viene mai distrutto: **memory leak**.\n\n*Precisazione:* il docente scrive che dopo il blocco basterebbe `delete play_leak;`; ma `play_leak` è dichiarato **dentro** il blocco, e fuori non esiste più: quella riga non compilerebbe. Il `delete` andava messo prima della `}`."
+    },
+    {
+      "id": "prg.smart.s12",
+      "livello": "definizione",
+      "titolo": "shared_ptr e il contatore",
+      "testo": "`shared_ptr` permette la **condivisione** di una risorsa tra **più proprietari**. Tiene un **contatore interno** di quante istanze la stanno usando (**reference counting**): la risorsa viene distrutta **solo quando l'ultimo shared_ptr** che la possiede viene distrutto. Utile in strutture complesse e in ambienti multithread, con un piccolo overhead.\n\nIl Codice 2 del docente (con la classe GameEntity di prima):\n\n```cpp\n// include e classe GameEntity come nel Codice 1\nint main() {\n    std::shared_ptr<GameEntity> entityA =\n        std::make_shared<GameEntity>(\"Shared\");\n    {\n        std::shared_ptr<GameEntity> entityB = entityA; // Condivisione\n        std::shared_ptr<GameEntity> entityC = entityA; // Ancora\n        std::cout << \"Reference count: \" << entityA.use_count() << \"\\n\";\n        entityB->update();\n        entityC->update();\n    } // entityB e entityC escono dallo scope\n    std::cout << \"Reference count dopo il blocco: \"\n              << entityA.use_count() << \"\\n\";\n    entityA->update();\n    return 0; // entityA esce dallo scope: risorsa distrutta\n}\n```\n\nPrima di guardare l'uscita, seguilo passo passo: nei punti chiave ti chiedo che cosa succede.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.smart.x12\",\"titolo\":\"Il contatore di shared_ptr, riga per riga\",\"come_si_usa\":\"Premi **Passo successivo**: in blu la riga eseguita, a destra lo stato e l'uscita. Nei passi chiave scegli prima che cosa succederà.\",\"cosa_osservare\":\"1. Ogni copia aumenta il contatore; l'oggetto resta **uno**.\\n2. Ogni `shared_ptr` distrutto lo diminuisce: la fine di un blocco non distrugge l'oggetto se resta un proprietario.\\n3. A **0** l'oggetto viene distrutto, una volta sola, senza `delete` scritto da te.\",\"passi\":[{\"nota\":\"Il Codice 2, prima di partire. A destra quanti `shared_ptr` possiedono l'oggetto e il contatore.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"auto entityA = make_shared<GameEntity>(\\\"Shared\\\");\",\"{\",\"    auto entityB = entityA;\",\"    auto entityC = entityA;\",\"    cout << \\\"Reference count: \\\" << entityA.use_count();\",\"    entityB->update(); entityC->update();\",\"}\",\"cout << \\\"... dopo il blocco: \\\" << entityA.use_count();\",\"entityA->update();\",\"return 0;\"]},{\"titolo\":\"stato\",\"intestazione\":[\"\",\"adesso\"],\"righe\":[[\"shared_ptr vivi\",\"(nessuno)\"],[\"contatore\",\"–\"],[\"oggetto «Shared»\",\"non esiste\"]],\"toni\":{\"vivo\":\"verde\",\"distrutto\":\"rosso\"}},{\"titolo\":\"uscita\",\"righe\":[\"(vuota)\"]}]},{\"nota\":\"`make_shared` crea l'oggetto (il costruttore stampa) e il primo `shared_ptr`: contatore **1**.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"auto entityA = make_shared<GameEntity>(\\\"Shared\\\");\",\"{\",\"    auto entityB = entityA;\",\"    auto entityC = entityA;\",\"    cout << \\\"Reference count: \\\" << entityA.use_count();\",\"    entityB->update(); entityC->update();\",\"}\",\"cout << \\\"... dopo il blocco: \\\" << entityA.use_count();\",\"entityA->update();\",\"return 0;\"],\"evidenzia\":[0]},{\"titolo\":\"stato\",\"intestazione\":[\"\",\"adesso\"],\"righe\":[[\"shared_ptr vivi\",\"entityA\"],[\"contatore\",\"1\"],[\"oggetto «Shared»\",\"vivo\"]],\"toni\":{\"vivo\":\"verde\",\"distrutto\":\"rosso\"},\"celle\":[[0,1],[1,1],[2,1]]},{\"titolo\":\"uscita\",\"righe\":[\"Entity Shared creata.\"]}]},{\"nota\":\"La copia condivide **lo stesso** oggetto: contatore **2**, e nessuna nuova «creata».\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"auto entityA = make_shared<GameEntity>(\\\"Shared\\\");\",\"{\",\"    auto entityB = entityA;\",\"    auto entityC = entityA;\",\"    cout << \\\"Reference count: \\\" << entityA.use_count();\",\"    entityB->update(); entityC->update();\",\"}\",\"cout << \\\"... dopo il blocco: \\\" << entityA.use_count();\",\"entityA->update();\",\"return 0;\"],\"evidenzia\":[2]},{\"titolo\":\"stato\",\"intestazione\":[\"\",\"adesso\"],\"righe\":[[\"shared_ptr vivi\",\"entityA, entityB\"],[\"contatore\",\"2\"],[\"oggetto «Shared»\",\"vivo\"]],\"toni\":{\"vivo\":\"verde\",\"distrutto\":\"rosso\"},\"celle\":[[0,1],[1,1]]},{\"titolo\":\"uscita\",\"righe\":[\"Entity Shared creata.\"]}],\"prevedi\":{\"domanda\":\"`auto entityB = entityA;`. Che cosa succede?\",\"opzioni\":[{\"testo\":\"Il contatore sale a 2: entityB condivide lo stesso oggetto\",\"giusta\":true,\"perche\":\"Copiare uno `shared_ptr` copia il puntatore e aumenta il contatore: l'oggetto resta uno.\"},{\"testo\":\"Nasce un secondo oggetto «Shared», con il suo contatore a 1\",\"giusta\":false,\"perche\":\"Per creare un oggetto serve `make_shared` (o `new`): qui si copia solo lo `shared_ptr`. Che cosa deve cambiare allora?\"},{\"testo\":\"Non compila: uno smart pointer non si copia\",\"giusta\":false,\"perche\":\"Vale per `unique_ptr`, che ha proprietà esclusiva. `shared_ptr` esiste proprio per avere più proprietari.\"}]}},{\"nota\":\"Un'altra copia: contatore **3**.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"auto entityA = make_shared<GameEntity>(\\\"Shared\\\");\",\"{\",\"    auto entityB = entityA;\",\"    auto entityC = entityA;\",\"    cout << \\\"Reference count: \\\" << entityA.use_count();\",\"    entityB->update(); entityC->update();\",\"}\",\"cout << \\\"... dopo il blocco: \\\" << entityA.use_count();\",\"entityA->update();\",\"return 0;\"],\"evidenzia\":[3]},{\"titolo\":\"stato\",\"intestazione\":[\"\",\"adesso\"],\"righe\":[[\"shared_ptr vivi\",\"entityA, entityB, entityC\"],[\"contatore\",\"3\"],[\"oggetto «Shared»\",\"vivo\"]],\"toni\":{\"vivo\":\"verde\",\"distrutto\":\"rosso\"},\"celle\":[[0,1],[1,1]]},{\"titolo\":\"uscita\",\"righe\":[\"Entity Shared creata.\"]}]},{\"nota\":\"`use_count()` legge il contatore: 3.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"auto entityA = make_shared<GameEntity>(\\\"Shared\\\");\",\"{\",\"    auto entityB = entityA;\",\"    auto entityC = entityA;\",\"    cout << \\\"Reference count: \\\" << entityA.use_count();\",\"    entityB->update(); entityC->update();\",\"}\",\"cout << \\\"... dopo il blocco: \\\" << entityA.use_count();\",\"entityA->update();\",\"return 0;\"],\"evidenzia\":[4]},{\"titolo\":\"stato\",\"intestazione\":[\"\",\"adesso\"],\"righe\":[[\"shared_ptr vivi\",\"entityA, entityB, entityC\"],[\"contatore\",\"3\"],[\"oggetto «Shared»\",\"vivo\"]],\"toni\":{\"vivo\":\"verde\",\"distrutto\":\"rosso\"}},{\"titolo\":\"uscita\",\"righe\":[\"Entity Shared creata.\",\"Reference count: 3\"]}]},{\"nota\":\"`update()` usa l'oggetto attraverso entityB ed entityC: il contatore non cambia.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"auto entityA = make_shared<GameEntity>(\\\"Shared\\\");\",\"{\",\"    auto entityB = entityA;\",\"    auto entityC = entityA;\",\"    cout << \\\"Reference count: \\\" << entityA.use_count();\",\"    entityB->update(); entityC->update();\",\"}\",\"cout << \\\"... dopo il blocco: \\\" << entityA.use_count();\",\"entityA->update();\",\"return 0;\"],\"evidenzia\":[5]},{\"titolo\":\"stato\",\"intestazione\":[\"\",\"adesso\"],\"righe\":[[\"shared_ptr vivi\",\"entityA, entityB, entityC\"],[\"contatore\",\"3\"],[\"oggetto «Shared»\",\"vivo\"]],\"toni\":{\"vivo\":\"verde\",\"distrutto\":\"rosso\"}},{\"titolo\":\"uscita\",\"righe\":[\"Entity Shared creata.\",\"Reference count: 3\",\"Updating Shared.\",\"Updating Shared.\"]}]},{\"nota\":\"Fine del blocco: entityC ed entityB vengono distrutti e ognuno **decrementa** il contatore: **1**. L'oggetto resta, perché entityA lo possiede ancora.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"auto entityA = make_shared<GameEntity>(\\\"Shared\\\");\",\"{\",\"    auto entityB = entityA;\",\"    auto entityC = entityA;\",\"    cout << \\\"Reference count: \\\" << entityA.use_count();\",\"    entityB->update(); entityC->update();\",\"}\",\"cout << \\\"... dopo il blocco: \\\" << entityA.use_count();\",\"entityA->update();\",\"return 0;\"],\"evidenzia\":[6]},{\"titolo\":\"stato\",\"intestazione\":[\"\",\"adesso\"],\"righe\":[[\"shared_ptr vivi\",\"entityA\"],[\"contatore\",\"1\"],[\"oggetto «Shared»\",\"vivo\"]],\"toni\":{\"vivo\":\"verde\",\"distrutto\":\"rosso\"},\"celle\":[[0,1],[1,1]]},{\"titolo\":\"uscita\",\"righe\":[\"Entity Shared creata.\",\"Reference count: 3\",\"Updating Shared.\",\"Updating Shared.\"]}],\"prevedi\":{\"domanda\":\"Fine del blocco: entityB ed entityC escono di scope. Che cosa succede?\",\"opzioni\":[{\"testo\":\"Ognuno decrementa il contatore: resta 1, l'oggetto vive\",\"giusta\":true,\"perche\":\"Il contatore conta gli `shared_ptr` vivi adesso: ne resta uno, entityA.\"},{\"testo\":\"L'oggetto viene distrutto: è finito il blocco dove è stato condiviso\",\"giusta\":false,\"perche\":\"L'oggetto non appartiene al blocco: lo distrugge l'**ultimo** `shared_ptr` che sparisce. entityA esiste ancora?\"},{\"testo\":\"Il contatore resta 3: use_count conta le copie fatte\",\"giusta\":false,\"perche\":\"Il contatore conta gli `shared_ptr` vivi in questo momento, non le copie fatte nella storia.\"}]}},{\"nota\":\"Resta solo entityA: `use_count()` dà 1.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"auto entityA = make_shared<GameEntity>(\\\"Shared\\\");\",\"{\",\"    auto entityB = entityA;\",\"    auto entityC = entityA;\",\"    cout << \\\"Reference count: \\\" << entityA.use_count();\",\"    entityB->update(); entityC->update();\",\"}\",\"cout << \\\"... dopo il blocco: \\\" << entityA.use_count();\",\"entityA->update();\",\"return 0;\"],\"evidenzia\":[7]},{\"titolo\":\"stato\",\"intestazione\":[\"\",\"adesso\"],\"righe\":[[\"shared_ptr vivi\",\"entityA\"],[\"contatore\",\"1\"],[\"oggetto «Shared»\",\"vivo\"]],\"toni\":{\"vivo\":\"verde\",\"distrutto\":\"rosso\"}},{\"titolo\":\"uscita\",\"righe\":[\"Entity Shared creata.\",\"Reference count: 3\",\"Updating Shared.\",\"Updating Shared.\",\"Reference count dopo il blocco: 1\"]}]},{\"nota\":\"entityA usa l'oggetto, che è ancora vivo.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"auto entityA = make_shared<GameEntity>(\\\"Shared\\\");\",\"{\",\"    auto entityB = entityA;\",\"    auto entityC = entityA;\",\"    cout << \\\"Reference count: \\\" << entityA.use_count();\",\"    entityB->update(); entityC->update();\",\"}\",\"cout << \\\"... dopo il blocco: \\\" << entityA.use_count();\",\"entityA->update();\",\"return 0;\"],\"evidenzia\":[8]},{\"titolo\":\"stato\",\"intestazione\":[\"\",\"adesso\"],\"righe\":[[\"shared_ptr vivi\",\"entityA\"],[\"contatore\",\"1\"],[\"oggetto «Shared»\",\"vivo\"]],\"toni\":{\"vivo\":\"verde\",\"distrutto\":\"rosso\"}},{\"titolo\":\"uscita\",\"righe\":[\"Entity Shared creata.\",\"Reference count: 3\",\"Updating Shared.\",\"Updating Shared.\",\"Reference count dopo il blocco: 1\",\"Updating Shared.\"]}]},{\"nota\":\"Fine di `main`: entityA viene distrutto, il contatore va a **0** e lo `shared_ptr` distrugge l'oggetto: il distruttore stampa. Nessun `delete` scritto da te.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"auto entityA = make_shared<GameEntity>(\\\"Shared\\\");\",\"{\",\"    auto entityB = entityA;\",\"    auto entityC = entityA;\",\"    cout << \\\"Reference count: \\\" << entityA.use_count();\",\"    entityB->update(); entityC->update();\",\"}\",\"cout << \\\"... dopo il blocco: \\\" << entityA.use_count();\",\"entityA->update();\",\"return 0;\"],\"evidenzia\":[9]},{\"titolo\":\"stato\",\"intestazione\":[\"\",\"adesso\"],\"righe\":[[\"shared_ptr vivi\",\"(nessuno)\"],[\"contatore\",\"0\"],[\"oggetto «Shared»\",\"distrutto\"]],\"toni\":{\"vivo\":\"verde\",\"distrutto\":\"rosso\"},\"celle\":[[0,1],[1,1],[2,1]]},{\"titolo\":\"uscita\",\"righe\":[\"Entity Shared creata.\",\"Reference count: 3\",\"Updating Shared.\",\"Updating Shared.\",\"Reference count dopo il blocco: 1\",\"Updating Shared.\",\"Entity Shared distrutta.\"]}],\"prevedi\":{\"domanda\":\"`return 0;`: main finisce ed entityA esce di scope. Che cosa compare nell'uscita?\",\"opzioni\":[{\"testo\":\"«Entity Shared distrutta.»: il contatore va a 0 e il distruttore parte da solo\",\"giusta\":true,\"perche\":\"Il `delete` lo fa lo `shared_ptr` al posto tuo, quando sparisce l'ultimo proprietario.\"},{\"testo\":\"Niente: nel programma non c'è nessun delete\",\"giusta\":false,\"perche\":\"Il `delete` c'è, ma lo fa lo `shared_ptr`. Quanti `shared_ptr` restano quando sparisce entityA?\"},{\"testo\":\"«Entity Shared distrutta.» tre volte, una per shared_ptr\",\"giusta\":false,\"perche\":\"Gli `shared_ptr` erano tre, ma l'oggetto è uno solo: quante volte può essere distrutto?\"}]}}]}\n```\n\nL'uscita vera:\n\n```text\nEntity Shared creata.\nReference count: 3\nUpdating Shared.\nUpdating Shared.\nReference count dopo il blocco: 1\nUpdating Shared.\nEntity Shared distrutta.\n```\n`use_count()` dà il valore del contatore: 3 dentro il blocco, 1 dopo."
+    },
+    {
+      "id": "prg.smart.s13",
+      "livello": "ragionamento",
+      "titolo": "Il visualizzatore multiplo",
+      "testo": "L'esempio pratico del docente: un'applicazione 3D con **quattro pannelli** (vista 3D interattiva e tre proiezioni: top, front, side) che mostrano **lo stesso** modello. Quattro copie dell'oggetto sarebbero costose: si condivide **un'unica istanza** con `shared_ptr`. Il Codice 3 (righe spezzate per la larghezza):\n\n```cpp\n#include <iostream>\n#include <memory>\n#include <string>\n\nclass GameEntity {\npublic:\n    GameEntity(const std::string& nome) : nome_(nome) {\n        std::cout << \"Entity \" << nome_ << \" creata.\\n\";\n    }\n    ~GameEntity() {\n        std::cout << \"Entity \" << nome_ << \" distrutta.\\n\";\n    }\n    void render(const std::string& view) {\n        std::cout << \"Rendering \" << nome_ << \" in view: \"\n                  << view << \"\\n\";\n    }\nprivate:\n    std::string nome_;\n};\n\nvoid openViewer(std::shared_ptr<GameEntity> entity,\n                const std::string& viewName) {\n    std::cout << \"[Viewer \" << viewName << \"] Ref count: \"\n              << entity.use_count() << \"\\n\";\n    entity->render(viewName);\n}\n\nint main() {\n    std::shared_ptr<GameEntity> model =\n        std::make_shared<GameEntity>(\"Model3D\");\n    openViewer(model, \"3D\");\n    openViewer(model, \"Top\");\n    openViewer(model, \"Front\");\n    openViewer(model, \"Side\");\n    std::cout << \"[Main] Ref count finale: \"\n              << model.use_count() << \"\\n\";\n    return 0;\n}\n```\n```text\nEntity Model3D creata.\n[Viewer 3D] Ref count: 2\nRendering Model3D in view: 3D\n[Viewer Top] Ref count: 2\nRendering Model3D in view: Top\n[Viewer Front] Ref count: 2\nRendering Model3D in view: Front\n[Viewer Side] Ref count: 2\nRendering Model3D in view: Side\n[Main] Ref count finale: 1\nEntity Model3D distrutta.\n```\n**Precisazione.** Il docente dice che `use_count` riflette il numero di visualizzatori attivi e che l'oggetto si distrugge «quando l'ultimo viewer termina». L'uscita vera mostra altro: ogni `openViewer` riceve una **copia** e la distrugge al ritorno, quindi il contatore vale sempre **2** (model più la copia); l'oggetto viene distrutto **alla fine di main**, quando sparisce `model`. Se i pannelli tenessero ognuno uno `shared_ptr` aperto, il contatore salirebbe a 5 e l'oggetto morirebbe con l'ultimo: è l'idea del docente."
+    },
+    {
+      "id": "prg.smart.s14",
+      "livello": "definizione",
+      "titolo": "Cicli di riferimento e weak_ptr",
+      "testo": "Il problema noto: due oggetti che si puntano **a vicenda** con `shared_ptr` creano un **ciclo di riferimento**, e la deallocazione automatica non avviene mai (come nel reference counting, sezione 4).\n\n```cpp\n#include <iostream>\n#include <memory>\n\nstruct Nodo {\n    const char* nome;\n    std::shared_ptr<Nodo> altro;\n    Nodo(const char* n) : nome(n) {}\n    ~Nodo() { std::cout << \"distrutto \" << nome << \"\\n\"; }\n};\n\nint main() {\n    auto a = std::make_shared<Nodo>(\"A\");\n    auto b = std::make_shared<Nodo>(\"B\");\n    a->altro = b;\n    b->altro = a;  // ciclo\n    std::cout << a.use_count() << \" \" << b.use_count() << \"\\n\";\n    return 0;\n}  // nessun distruttore viene chiamato\n```\n```text\n2 2\n```\nNessun «distrutto»: alla fine di main a e b spariscono, ma ogni nodo è ancora tenuto in vita dall'altro (contatori da 2 a 1, mai 0).\n\n**`weak_ptr`** risolve il problema: **non contribuisce** al conteggio e permette di accedere in modo sicuro a un oggetto gestito da `shared_ptr`, **verificando** se esiste ancora. Serve per relazioni **non di proprietà** (riferimenti temporanei, osservatori). Per usarlo si converte in `shared_ptr` con **`lock()`**: se l'oggetto è già distrutto, `lock()` restituisce uno `shared_ptr` vuoto.\n\n```cpp\nif (auto ptr = osservatore.lock()) {\n    // uso sicuro della risorsa\n}\n```\n\n*Precisazione:* il docente crea `proprietario` con `std::make_shared<GameEntity>()`, ma GameEntity non ha un costruttore senza argomenti: così non compila. Serve un nome, come nell'esercizio."
+    },
+    {
+      "id": "prg.smart.s15",
+      "livello": "definizione",
+      "titolo": "Best practices",
+      "testo": "Per il docente gli smart pointer sono un'**evoluzione fondamentale** rispetto a `new` e `delete`. Le buone pratiche:\n\n1. **preferire `unique_ptr` quando possibile**: ownership esclusiva e distruzione automatica;\n2. **evitare `new` e `delete` diretti**: l'allocazione manuale rende il codice fragile;\n3. **usare RAII per tutte le risorse**: non solo memoria, anche file, mutex, socket;\n4. **evitare cicli di riferimento con `shared_ptr`**: nelle relazioni bidirezionali usare `weak_ptr`.\n\nLa gestione automatica è anche una **scelta architetturale**: riduce la complessità cognitiva e favorisce un design modulare.\n\n**Prevedibile o no?** In C++ la distruzione è **prevedibile e deterministica**: avviene quando l'ultimo smart pointer viene distrutto. Con un garbage collector (Java, Python) è **non prevedibile dal programmatore**: la decide il runtime. Per questo il C++ si usa dove serve controllo preciso: embedded, motori grafici, framework ad alte prestazioni.\n\n### Prova tu: quale smart pointer?\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.smart.x40\",\"titolo\":\"Quale smart pointer? Quanti proprietari?\",\"come_si_usa\":\"Leggi la situazione e tocca lo smart pointer giusto.\",\"categorie\":[\"unique_ptr\",\"shared_ptr\",\"weak_ptr\"],\"cosa_osservare\":\"1. La domanda è **quanti proprietari**: uno → `unique_ptr`; più di uno, e nessuno sa chi finirà per ultimo → `shared_ptr`.\\n2. Chi deve solo **osservare** o **risalire** (figlio → padre, cache, nemici) usa `weak_ptr`: non tiene in vita l'oggetto e non crea cicli.\\n3. «Consegnare» non vuol dire condividere: la proprietà esclusiva si trasferisce con `std::move`.\",\"elementi\":[{\"testo\":\"Una classe `Config` carica le impostazioni nello heap e le usa solo lei, finché esiste.\",\"in\":\"unique_ptr\",\"perche\":\"Un solo proprietario, che decide la vita dell'oggetto: ownership esclusiva. È il caso da preferire quando possibile.\"},{\"testo\":\"Un modello 3D è mostrato da quattro pannelli; ognuno deve poterlo usare finché resta aperto, e nessuno sa quale pannello chiuderà per ultimo.\",\"in\":\"shared_ptr\",\"perche\":\"Più proprietari, e la fine dell'oggetto dipende dall'ultimo che lo lascia: è il contatore di `shared_ptr`.\"},{\"testo\":\"Un oggetto `Partita` contiene il suo `Tabellone`, che nasce e muore con la partita.\",\"in\":\"unique_ptr\",\"perche\":\"Il tabellone ha un solo proprietario, la partita: quando lei muore, lo `unique_ptr` lo distrugge.\"},{\"testo\":\"Un messaggio viene messo in tre code diverse; va liberato quando l'ultima coda lo ha elaborato.\",\"in\":\"shared_ptr\",\"perche\":\"Tre proprietari, nessuno sa chi finirà per ultimo: proprietà condivisa.\"},{\"testo\":\"Due thread elaborano lo stesso buffer di dati; nessuno dei due sa quale finirà per ultimo.\",\"in\":\"shared_ptr\",\"perche\":\"Proprietà condivisa tra thread: il contatore di `shared_ptr` è thread-safe (l'oggetto puntato no).\"},{\"testo\":\"Nell'albero dei menu ogni padre possiede i suoi figli. Che puntatore usa il **figlio** per ricordare il padre?\",\"in\":\"weak_ptr\",\"perche\":\"Padre → figlio è proprietà. Se anche figlio → padre fosse uno `shared_ptr`, nascerebbe un ciclo e nessuno verrebbe mai distrutto: il riferimento al padre non deve contare.\"},{\"testo\":\"La funzione `creaNemico()` costruisce un nemico nello heap e lo consegna al chiamante, che da lì in poi è l'unico a usarlo.\",\"in\":\"unique_ptr\",\"perche\":\"«Consegna» fa pensare alla condivisione, ma dopo la consegna il proprietario è uno solo: la proprietà si **trasferisce** (con `std::move`, o restituendo lo `unique_ptr`).\",\"indizio\":\"Dopo la consegna, quanti proprietari ci sono?\"},{\"testo\":\"Una cache ricorda le ultime immagini aperte, ma non deve tenerle in memoria se nessun altro le sta usando.\",\"in\":\"weak_ptr\",\"perche\":\"Se la cache possedesse le immagini, le terrebbe vive per sempre. Deve solo **osservare**: `weak_ptr`, e `lock()` per sapere se l'immagine esiste ancora.\",\"indizio\":\"Se la cache fosse un proprietario, l'immagine potrebbe essere liberata mentre è in cache?\"},{\"testo\":\"Molti nemici inseguono il giocatore; se il giocatore esce dalla partita deve essere distrutto, e i nemici devono accorgersene.\",\"in\":\"weak_ptr\",\"perche\":\"«Molti» fa pensare a `shared_ptr`, ma i nemici non devono tenere in vita il giocatore: lo osservano. Con `lock()` ognuno verifica se esiste ancora.\",\"indizio\":\"I nemici devono tenere in vita il giocatore, o solo sapere se esiste ancora?\"}]}\n```"
+    },
+    {
+      "id": "prg.smart.s16",
+      "livello": "ragionamento",
+      "titolo": "Approfondimento: il wrapper",
+      "testo": "L'ultimo paragrafo della dispensa: integrare lo smart pointer **nella classe**, con un **wrapper** che incapsula la gestione. Si scrive codice «tradizionale» (`GameEntityWrapper p(\"Alice\");`) con la memoria delegata a `std::unique_ptr`.\n\n```cpp\n#include <iostream>\n#include <memory>\n#include <string>\n\nclass GameEntity {\npublic:\n    GameEntity(const std::string& name) : name(name) {\n        std::cout << \"Costruito GameEntity: \" << name << \"\\n\";\n    }\n    void greet() const {\n        std::cout << \"Ciao, sono \" << name << \"\\n\";\n    }\n    ~GameEntity() {\n        std::cout << \"Distrutto GameEntity: \" << name << \"\\n\";\n    }\nprivate:\n    std::string name;\n};\n\nclass GameEntityWrapper {\npublic:\n    GameEntityWrapper()\n        : ptr(std::make_unique<GameEntity>(\"Default\")) {}\n    GameEntityWrapper(const std::string& name)\n        : ptr(std::make_unique<GameEntity>(name)) {}\n\n    GameEntity* operator->() { return ptr.get(); }\n    const GameEntity* operator->() const { return ptr.get(); }\n\n    GameEntity& operator*() { return *ptr; }\n    const GameEntity& operator*() const { return *ptr; }\n\nprivate:\n    std::unique_ptr<GameEntity> ptr;\n};\n\nint main() {\n    GameEntityWrapper p(\"Alice\");\n    p->greet();\n    (*p).greet();\n    return 0;\n}\n```\n```text\nCostruito GameEntity: Alice\nCiao, sono Alice\nCiao, sono Alice\nDistrutto GameEntity: Alice\n```\nGrazie all'**overload degli operatori** `->` e `*` ([[prg.poli]]) il wrapper si comporta come un **proxy** trasparente: `p->greet()` e `(*p).greet()` arrivano all'oggetto. `ptr.get()` restituisce il puntatore grezzo senza cedere la proprietà. Alla fine di main il wrapper muore, con lui lo `unique_ptr`, e l'oggetto viene distrutto.\n\nServe ad **astrarre la gestione della risorsa** (niente leak né doppie deallocazioni), **semplificare l'interfaccia**, **centralizzare** costruzione, distruzione e accesso. *Nota del docente:* un utente inesperto potrebbe pensare di dover usare `new` o `delete` sul wrapper: inutile e dannoso. Le classi C++ dovrebbero **guidare verso un uso sicuro e intuitivo**: lo smart pointer è «una dichiarazione di intenti»."
+    },
+    {
+      "id": "prg.smart.s17",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Garbage collector = gestione automatica**: in C++ la gestione automatica è RAII con gli smart pointer.\n- **Copiare uno `unique_ptr`**: non compila; si usa `std::move`, e il vecchio resta vuoto.\n- **Credere che `shared_ptr` liberi sempre**: con un ciclo il contatore non arriva a 0. Usa `weak_ptr` in una direzione.\n- **Usare un `weak_ptr` senza `lock()`** o senza controllare il risultato.\n- **Pensare che un puntatore grezzo distrugga l'oggetto** all'uscita dallo scope: sparisce solo il puntatore.\n- **Mescolare** smart pointer e `delete` sullo stesso oggetto: doppia deallocazione."
+    },
+    {
+      "id": "prg.smart.s18",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Gestione automatica = allocare e liberare senza intervento diretto; memory garbage = memoria senza riferimenti validi.\n- Approcci: stack, regioni, garbage collection (reference counting; tracing: mark & sweep, generazionale), RAII.\n- GC: meno errori, ma overhead, tempi imprevedibili, meno controllo. RAII: deterministico, efficiente, per ogni risorsa.\n- C++11, `<memory>`: `unique_ptr` (esclusivo, `std::move`), `shared_ptr` (contatore), `weak_ptr` (non conta, `lock()`).\n- Preferisci `unique_ptr`, evita `new`/`delete`, RAII ovunque, `weak_ptr` contro i cicli."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.smart.t1",
+      "nome": "Scegliere lo smart pointer",
+      "quando": "Quando un oggetto va creato nello heap.",
+      "esempio": {
+        "testo": "Un modello 3D mostrato da quattro pannelli; un pannello che osserva senza possedere.",
+        "passi": [
+          "Un solo proprietario? → `unique_ptr` (con `std::make_unique`).",
+          "Più proprietari? → `shared_ptr` (con `std::make_shared`): qui il modello.",
+          "Chi osserva senza possedere, o rompe un ciclo → `weak_ptr`, e `lock()` prima dell'uso."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.smart.e01",
+      "livello": "base",
+      "testo": "Un oggetto O è puntato dalle variabili `a`, `b` e `c`. Poi `b` viene fatta puntare altrove e `c` esce dallo scope. Quanto vale il contatore di O? Con il reference counting O viene liberato?",
+      "suggerimento": "Ogni riferimento in meno toglie 1.",
+      "passi": [
+        "All'inizio: 3.",
+        "b punta altrove: 2. c sparisce: 1.",
+        "Resta a: il contatore è 1, O non si libera."
+      ],
+      "soluzione": "Contatore 1; O non viene liberato (lo raggiunge ancora a).",
+      "dopo_sezione": "prg.smart.s5",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Contatore",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "0": "a punta ancora a O.",
+              "2": "Anche c ha smesso di puntare a O."
+            }
+          },
+          {
+            "etichetta": "O viene liberato?",
+            "tipo": "scelta",
+            "accettate": [
+              "No"
+            ],
+            "opzioni": [
+              "Sì",
+              "No"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.smart.e02",
+      "livello": "base",
+      "testo": "Radici: `x → A`. Riferimenti: `A → B`, `C → D`, `D → C`. Con il **mark & sweep**, quanti oggetti vengono liberati? E con il **reference counting**?",
+      "suggerimento": "Mark & sweep: chi è raggiungibile da x? Reference counting: quanto valgono i contatori di C e D?",
+      "passi": [
+        "Mark: A (da x), B (da A). C e D non si raggiungono.",
+        "Sweep: liberati C e D, cioè 2 oggetti.",
+        "Reference counting: C e D hanno contatore 1 (si puntano a vicenda): nessuno dei due viene liberato, 0 oggetti."
+      ],
+      "soluzione": "Mark & sweep: 2 (C e D). Reference counting: 0, per il ciclo.",
+      "dopo_sezione": "prg.smart.s5",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Liberati con mark & sweep",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "0": "C e D non sono raggiungibili dalle radici: per il tracing sono spazzatura."
+            }
+          },
+          {
+            "etichetta": "Liberati con reference counting",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ],
+            "errori": {
+              "2": "C e D si puntano a vicenda: contatori a 1."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.smart.e03",
+      "livello": "base",
+      "testo": "Che cosa stampa?\n\n```cpp\n#include <iostream>\n\nstruct R {\n    char n;\n    R(char c) : n(c) { std::cout << \"+\" << n << \" \"; }\n    ~R() { std::cout << \"-\" << n << \" \"; }\n};\n\nint main() {\n    R a('A');\n    {\n        R b('B');\n        R c('C');\n    }\n    R d('D');\n    return 0;\n}\n```",
+      "suggerimento": "Ogni oggetto vive fino alla } del suo blocco; i distruttori vanno in ordine inverso.",
+      "passi": [
+        "+A; nel blocco +B +C.",
+        "Alla } del blocco: -C poi -B (ordine inverso).",
+        "+D; alla fine di main: -D poi -A."
+      ],
+      "soluzione": "```text\n+A +B +C -C -B +D -D -A \n```",
+      "dopo_sezione": "prg.smart.s7",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Uscita (es. +X +Y -Y ...)",
+            "tipo": "testo",
+            "accettate": [
+              "+A +B +C -C -B +D -D -A"
+            ],
+            "errori": {
+              "+a+b+c-b-c+d-d-a": "Nello stesso blocco si distrugge prima l'ultimo costruito.",
+              "+a+b+c+d-d-c-b-a": "B e C muoiono alla } del loro blocco, prima che nasca D."
+            }
+          },
+          {
+            "etichetta": "Rilasciato per primo",
+            "tipo": "scelta",
+            "accettate": [
+              "C"
+            ],
+            "opzioni": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.smart.e04",
+      "livello": "medio",
+      "testo": "Che cosa stampa? (In un `if` o in `?:` uno `unique_ptr` vale vero se possiede qualcosa.)\n\n```cpp\n#include <iostream>\n#include <memory>\n#include <utility>\n\nint main() {\n    auto a = std::make_unique<int>(5);\n    auto b = std::move(a);\n    *b += 1;\n    std::cout << (a ? \"a pieno\" : \"a vuoto\") << \"\\n\";\n    std::cout << *b << \"\\n\";\n    return 0;\n}\n```",
+      "suggerimento": "Dopo std::move chi possiede l'int?",
+      "passi": [
+        "`a` crea un int 5; `std::move(a)` passa la proprietà a b.",
+        "a resta vuoto: «a vuoto».",
+        "`*b += 1`: 6."
+      ],
+      "soluzione": "```text\na vuoto\n6\n```",
+      "dopo_sezione": "prg.smart.s10",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima riga",
+            "tipo": "scelta",
+            "accettate": [
+              "a vuoto"
+            ],
+            "opzioni": [
+              "a pieno",
+              "a vuoto"
+            ],
+            "errori": {
+              "a pieno": "std::move trasferisce la proprietà: a resta nullo."
+            }
+          },
+          {
+            "etichetta": "Seconda riga",
+            "tipo": "numero",
+            "accettate": [
+              6
+            ],
+            "errori": {
+              "5": "*b += 1 aumenta il valore puntato."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.smart.e05",
+      "livello": "medio",
+      "testo": "Nel Codice 1 aggiungi `delete play_leak;` subito prima della `}` del blocco interno. Quante righe «distrutta» stampa ora il programma? Quale oggetto viene distrutto per primo?",
+      "suggerimento": "Il delete esplicito arriva prima della }, dove muore play_safe.",
+      "passi": [
+        "`delete play_leak;` distrugge «Leak» subito.",
+        "Alla } viene distrutto play_safe: «Safe».",
+        "Due righe «distrutta»: prima Leak, poi Safe."
+      ],
+      "soluzione": "2 righe: «Entity Leak distrutta.» e poi «Entity Safe distrutta.».",
+      "dopo_sezione": "prg.smart.s11",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Righe «distrutta»",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Ora anche Leak viene distrutto, con delete."
+            }
+          },
+          {
+            "etichetta": "Distrutto per primo",
+            "tipo": "scelta",
+            "accettate": [
+              "Leak"
+            ],
+            "opzioni": [
+              "Leak",
+              "Safe"
+            ],
+            "errori": {
+              "Safe": "Il delete viene eseguito prima della }."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.smart.e06",
+      "livello": "medio",
+      "testo": "Che cosa stampa? `usa` riceve lo `shared_ptr` **per valore**; `y.reset()` fa lasciare la risorsa a y.\n\n```cpp\n// include e classe GameEntity come nel Codice 1\nvoid usa(std::shared_ptr<GameEntity> e) {  // per valore: copia\n    std::cout << e.use_count() << \"\\n\";\n}\n\nint main() {\n    auto x = std::make_shared<GameEntity>(\"X\");\n    auto y = x;\n    usa(x);\n    y.reset();  // y lascia la risorsa\n    std::cout << x.use_count() << \"\\n\";\n    return 0;\n}\n```",
+      "suggerimento": "Una copia passata per valore è un proprietario in più finché la funzione lavora.",
+      "passi": [
+        "x e y: contatore 2. Dentro usa c'è la copia e: 3.",
+        "Al ritorno e sparisce: 2. `y.reset()`: 1.",
+        "Alla fine di main x sparisce: contatore 0, l'oggetto viene distrutto."
+      ],
+      "soluzione": "```text\nEntity X creata.\n3\n1\nEntity X distrutta.\n```",
+      "dopo_sezione": "prg.smart.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Numero stampato da usa",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "2": "Il parametro e è una copia: un proprietario in più."
+            }
+          },
+          {
+            "etichetta": "Numero stampato in main",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "2": "y.reset() toglie y dai proprietari.",
+              "0": "x possiede ancora la risorsa."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.smart.e07",
+      "livello": "difficile",
+      "testo": "Che cosa stampa? Qui il figlio è tenuto con un `shared_ptr`, il padre con un `weak_ptr`.\n\n```cpp\n#include <iostream>\n#include <memory>\n\nstruct Nodo {\n    const char* nome;\n    std::shared_ptr<Nodo> figlio;  // forte\n    std::weak_ptr<Nodo> padre;     // debole\n    Nodo(const char* n) : nome(n) {}\n    ~Nodo() { std::cout << \"distrutto \" << nome << \"\\n\"; }\n};\n\nint main() {\n    auto a = std::make_shared<Nodo>(\"A\");\n    auto b = std::make_shared<Nodo>(\"B\");\n    a->figlio = b;\n    b->padre = a;\n    std::cout << a.use_count() << \" \" << b.use_count() << \"\\n\";\n    return 0;\n}\n```",
+      "suggerimento": "weak_ptr non conta. A fine main le variabili spariscono in ordine inverso: prima b, poi a.",
+      "passi": [
+        "Contatori: a = 1 (il weak di b non conta), b = 2 (b e a->figlio).",
+        "Fine di main: b sparisce, B scende a 1 (lo tiene a->figlio).",
+        "a sparisce: A scende a 0, «distrutto A»; con A muore a->figlio, B scende a 0: «distrutto B»."
+      ],
+      "soluzione": "```text\n1 2\ndistrutto A\ndistrutto B\n```",
+      "dopo_sezione": "prg.smart.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima riga (due numeri)",
+            "tipo": "testo",
+            "accettate": [
+              "1 2"
+            ],
+            "errori": {
+              "22": "Il weak_ptr padre non aumenta il contatore di A.",
+              "11": "b è puntato anche da a->figlio."
+            }
+          },
+          {
+            "etichetta": "Distrutto per primo",
+            "tipo": "scelta",
+            "accettate": [
+              "A"
+            ],
+            "opzioni": [
+              "A",
+              "B",
+              "nessuno"
+            ],
+            "errori": {
+              "B": "B è ancora tenuto da a->figlio quando la variabile b sparisce.",
+              "nessuno": "Il ciclo è rotto dal weak_ptr: i nodi vengono distrutti."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.smart.e08",
+      "livello": "difficile",
+      "testo": "Che cosa stampa? `reset()` fa lasciare la risorsa a `proprietario`.\n\n```cpp\n// include e classe GameEntity come nel Codice 1\nint main() {\n    auto proprietario = std::make_shared<GameEntity>(\"P\");\n    std::weak_ptr<GameEntity> osservatore = proprietario;\n\n    if (auto ptr = osservatore.lock()) {\n        ptr->update();\n    }\n    proprietario.reset();  // l'ultimo shared_ptr lascia\n    if (auto ptr = osservatore.lock()) {\n        ptr->update();\n    } else {\n        std::cout << \"risorsa scaduta\\n\";\n    }\n    return 0;\n}\n```",
+      "suggerimento": "lock() restituisce uno shared_ptr pieno solo se l'oggetto esiste ancora.",
+      "passi": [
+        "Creazione: «Entity P creata.»",
+        "Primo lock: l'oggetto c'è, «Updating P.».",
+        "`reset()`: era l'unico shared_ptr (il weak non conta), contatore 0: «Entity P distrutta.».",
+        "Secondo lock: vuoto, «risorsa scaduta»."
+      ],
+      "soluzione": "```text\nEntity P creata.\nUpdating P.\nEntity P distrutta.\nrisorsa scaduta\n```",
+      "dopo_sezione": "prg.smart.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quante volte «Updating P.»",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "2": "Al secondo lock l'oggetto non esiste più."
+            }
+          },
+          {
+            "etichetta": "Ultima riga",
+            "tipo": "scelta",
+            "accettate": [
+              "risorsa scaduta"
+            ],
+            "opzioni": [
+              "Updating P.",
+              "risorsa scaduta",
+              "Entity P distrutta."
+            ],
+            "errori": {
+              "Entity P distrutta.": "La distruzione avviene al reset, prima del secondo lock."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega perché il reference counting non libera due oggetti che si puntano a vicenda, e perché il mark & sweep sì.",
+      "Spiega che cosa succede, con RAII, quando una funzione esce in anticipo con un return.",
+      "Spiega la differenza tra unique_ptr, shared_ptr e weak_ptr con un esempio per ciascuno."
+    ],
+    "quiz": [
+      {
+        "id": "prg.smart.q1",
+        "domanda": "Che cos'è il memory garbage, per il docente?",
+        "opzioni": [
+          "La memoria dello stack",
+          "Aree allocate senza più riferimenti validi",
+          "La memoria liberata con free",
+          "Il garbage collector stesso"
+        ],
+        "corretta": 1,
+        "spiegazione": "Non più raggiungibili dal codice ma ancora occupate."
+      },
+      {
+        "id": "prg.smart.q2",
+        "domanda": "Qual è il limite del reference counting?",
+        "opzioni": [
+          "È troppo lento",
+          "Non gestisce i cicli di riferimento",
+          "Non funziona con gli oggetti",
+          "Serve un mark & sweep prima"
+        ],
+        "corretta": 1,
+        "spiegazione": "Due oggetti che si puntano tengono i contatori sopra zero."
+      },
+      {
+        "id": "prg.smart.q3",
+        "domanda": "Che cosa fa la fase di mark nel mark & sweep?",
+        "opzioni": [
+          "Libera gli oggetti non usati",
+          "Conta i riferimenti",
+          "Marca gli oggetti raggiungibili dalle radici",
+          "Sposta gli oggetti tra generazioni"
+        ],
+        "corretta": 2,
+        "spiegazione": "La pulizia è la fase sweep; le generazioni sono del generational GC."
+      },
+      {
+        "id": "prg.smart.q4",
+        "domanda": "Che cosa significa RAII?",
+        "opzioni": [
+          "La risorsa si acquisisce nel costruttore e si rilascia nel distruttore, all'uscita dall'ambito",
+          "Il runtime libera gli oggetti quando vuole",
+          "Ogni risorsa va liberata a mano",
+          "Un tipo di garbage collector"
+        ],
+        "corretta": 0,
+        "spiegazione": "Resource Acquisition Is Initialization: durata della risorsa = vita dell'oggetto."
+      },
+      {
+        "id": "prg.smart.q5",
+        "domanda": "Quale NON è uno svantaggio del garbage collector secondo il docente?",
+        "opzioni": [
+          "Overhead e GC pauses",
+          "Tempistica non prevedibile",
+          "Minore controllo",
+          "Rischio di double free"
+        ],
+        "corretta": 3,
+        "spiegazione": "Il double free è un errore della gestione manuale: il garbage collector lo evita."
+      },
+      {
+        "id": "prg.smart.q6",
+        "domanda": "Come si trasferisce la proprietà di uno unique_ptr?",
+        "opzioni": [
+          "Con una copia",
+          "Con delete",
+          "Con std::move",
+          "Con lock()"
+        ],
+        "corretta": 2,
+        "spiegazione": "La copia non compila; lock() è di weak_ptr."
+      },
+      {
+        "id": "prg.smart.q7",
+        "domanda": "Quando viene distrutta la risorsa di uno shared_ptr?",
+        "opzioni": [
+          "Alla fine del blocco in cui è stata creata",
+          "Quando l'ultimo shared_ptr che la possiede viene distrutto",
+          "Quando lo decide il garbage collector",
+          "Quando si chiama lock()"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il contatore va a zero con l'ultimo proprietario."
+      },
+      {
+        "id": "prg.smart.q8",
+        "domanda": "A che cosa serve weak_ptr?",
+        "opzioni": [
+          "A rompere i cicli: non conta nei riferimenti e si usa con lock()",
+          "A rendere esclusiva la proprietà",
+          "A copiare uno unique_ptr",
+          "A forzare la distruzione"
+        ],
+        "corretta": 0,
+        "spiegazione": "È per le relazioni non di proprietà, come gli osservatori."
+      },
+      {
+        "id": "prg.smart.q9",
+        "domanda": "Da quale standard unique_ptr, shared_ptr e weak_ptr sono nella libreria standard?",
+        "opzioni": [
+          "C++98",
+          "C++03",
+          "C++20",
+          "C++11"
+        ],
+        "corretta": 3,
+        "spiegazione": "Prima c'erano auto_ptr e le versioni di Boost."
+      }
+    ]
+  }
+}

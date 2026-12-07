@@ -1,0 +1,852 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.proc",
+  "titolo": "Processi, thread e concorrenza",
+  "fonte": "Dispensa M1 L9 (prof. R. Pietrini), «Processi, thread e concorrenza», paragrafi 1, 1.1, 2, 3, 3.1-3.4, 4, 4.1, 4.2",
+  "incerto": [
+    "Stati: la dispensa ne usa 4 (esecuzione utente, esecuzione supervisore, pronto, attesa); molti libri 5 (nuovo, pronto, esecuzione, attesa, terminato). Per il test vale il docente: inizio e termine sono frecce, non stati.",
+    "«Processi attivi» (Figura 1) = pronti + esecuzione supervisore + esecuzione utente; chi è in attesa ne è fuori. «Attivo» non vuol dire «in esecuzione».",
+    "Round Robin: la dispensa non dice chi entra prima in coda se un arrivo coincide con la fine di un quanto (negli esempi arrivano tutti a 0).",
+    "Priority scheduling: la dispensa non dice se un numero piccolo è priorità alta (nell'esercizio è dichiarato).",
+    "La dispensa nomina solo la «seconda categoria» di interazioni (cooperazione): il nome «competizione» per la prima è dedotto. Sezione critica, mutua esclusione e condizioni di Coffman non sono nella dispensa: qui solo come cenno."
+  ],
+  "prossimo_passo": "Leggi le sezioni da «I quattro stati del processo» a «Una traccia passo per passo», poi prova l'esercizio e01. Poi passa allo scheduling e prova e04.",
+  "sezioni": [
+    {
+      "id": "prg.proc.v2.s1",
+      "livello": "intuizione",
+      "titolo": "Perché fare più cose insieme",
+      "testo": "La macchina di von Neumann (vista in *Architetture dei calcolatori*) esegue le istruzioni **una dopo l'altra**. Ma spesso tanti lavori potrebbero procedere insieme.\n\n- **Smart home**: termostati, telecamere e sensori mandano dati di continuo, da elaborare insieme.\n- **Due content creator, un solo PC con GPU**: il rendering si fa uno dopo l'altro, con ritardi e tempi morti.\n\nIl parallelismo riguarda:\n\n- i **dati**: la stessa operazione su tutti i pixel di una foto;\n- le **istruzioni**: operazioni indipendenti su dati diversi;\n- i **programmi**: musica e editor di testo attivi insieme.\n\nDati e istruzioni richiedono **architetture parallele** e linguaggi adatti. I **programmi** sono compito del **sistema operativo** (SO), che deve garantire:\n\n1. **efficienza**: le risorse (soprattutto la CPU) lavorano per la maggior **percentuale di tempo** possibile;\n2. **interattività**: **tempo di risposta** basso per chi usa il sistema;\n3. **sincronizzazione e cooperazione**: tante attività insieme, senza che l'errore di una blocchi le altre."
+    },
+    {
+      "id": "prg.proc.v2.s2",
+      "livello": "definizione",
+      "titolo": "Programma e processo",
+      "testo": "Un **programma** è un file di istruzioni: una ricetta. Un **processo** è un **programma in esecuzione**: cucinare la ricetta (l'hai incontrato in *Introduzione ai sistemi operativi*).\n\nIl processo è un'**entità dinamica**, descritta dal suo **contesto**: tutto ciò che serve per eseguirlo e farlo ripartire da dove era. Ecco il contesto di un editor di testo mentre scrivi una relazione:\n\n| dove | parte del contesto | nel processo «editor» (esempio inventato) |\n| --- | --- | --- |\n| **memoria**, nel suo spazio (virtuale e protetto) | text segment (codice) | le istruzioni dell'editor |\n| | data segment (dati) | le variabili globali, es. le opzioni |\n| | heap | il documento aperto: cresce mentre scrivi |\n| | stack (pila) | le funzioni in corso, es. «salva» |\n| **CPU** | i registri e il program counter | dove è arrivato |\n| **SO** | la lista dei file aperti | es. `relazione.txt` |\n\n- **heap**: memoria chiesta mentre il programma gira;\n- **stack** (pila): variabili locali e chiamate di funzione;\n- **program counter**: indirizzo della prossima istruzione (visto in *La CPU*).\n\nLo spazio è **virtuale** (visto in *Gestione della memoria*) e **protetto**: un processo non tocca la memoria di un altro.\n\nA un programma possono corrispondere **più processi**. Esempio del docente: l'editor avvia un **processo figlio** che stampa, e tu continui a scrivere."
+    },
+    {
+      "id": "prg.proc.v2.s3",
+      "livello": "definizione",
+      "titolo": "Il thread",
+      "testo": "Un **thread** («filo») è un'unità di esecuzione **dentro** un processo; i thread dello stesso processo condividono lo spazio di indirizzamento.\n\n- **Di ciascun thread**: stack, program counter, registri. Perché? Ognuno è arrivato a un punto diverso del codice.\n- **In comune**: codice, dati globali, heap, risorse di sistema come i **file descriptor** (numeri che identificano i file aperti) e gli **handler di segnali** (funzioni che reagiscono ai segnali).\n\nLa Figura 3 della dispensa confronta un processo con un thread e uno con tre. Ecco quello con tre, su un esempio inventato: un programma di scrittura con un thread per i tasti, uno per l'ortografia, uno per il salvataggio automatico. Con un thread solo ci sarebbe un solo registro, un solo PC e un solo stack.\n\n| parte | nel processo con 3 thread (tasti, ortografia, salvataggio) |\n| --- | --- |\n| **codice, dati, heap, file** | **una sola copia**, in comune a tutti e tre |\n| **registri** | uno per thread: 3 |\n| **PC** (program counter, l'indirizzo della prossima istruzione) | uno per thread: 3 |\n| **stack** | uno per thread: 3 |\n\nI tre thread fanno lavori diversi, quindi ognuno è a un **punto diverso** del codice: per questo ha il **suo** PC, i **suoi** registri, il **suo** stack. Ma lavorano sullo **stesso documento**: codice, dati, heap e file sono **in comune**."
+    },
+    {
+      "id": "prg.proc.v2.s4",
+      "livello": "definizione",
+      "titolo": "Come comunicano processi e thread",
+      "testo": "I **processi** sono **isolati**: per parlarsi usano meccanismi espliciti di **IPC** (*Inter-Process Communication*):\n\n- **pipe**: canale di byte tra processi (la pipe l'hai vista in *Introduzione ai sistemi operativi*);\n- **message queue**: coda di messaggi gestita dal SO;\n- **shared memory**: area di memoria in comune;\n- **socket**: punto di comunicazione, anche in rete.\n\nI **thread** condividono già la memoria: comunicano in modo diretto, ma serve **sincronizzazione**, se no nasce la **race condition** (sezione *La race condition*).\n\nDue modi generali di scambiare dati:\n\n- **memoria condivisa**: semplice e veloce, ma solo **sullo stesso calcolatore**;\n- **scambio di messaggi** (*send* e *receive*): funziona anche **in rete**, come nelle applicazioni Internet."
+    },
+    {
+      "id": "prg.proc.v2.s5",
+      "livello": "definizione",
+      "titolo": "Modalità utente e supervisore: ripasso",
+      "testo": "Lo ripetiamo perché serve per gli stati del processo (l'hai visto in *Introduzione ai sistemi operativi*).\n\nCon una sola CPU il kernel **simula** il parallelismo alternando i processi (**pseudo-parallelismo**). Con più processori, gruppi di processi vanno su processori diversi.\n\nIl processore ha due **modalità**, segnate in un registro apposito:\n\n- **supervisore**: tutte le istruzioni e tutta la memoria. Qui lavora il SO;\n- **utente**: solo alcune istruzioni. Qui girano le applicazioni.\n\nLe istruzioni riservate al supervisore sono **privilegiate**, per esempio l'input/output.\n\nDa utente a supervisore si passa:\n\n1. con una **SVC** (*SuperVisor Call*): il programma chiede un servizio al SO;\n2. con un **interrupt**: una periferica manda un segnale sul bus; il SO esegue la **routine** dedicata a quella causa.\n\nFinito il servizio, il processo torna in modalità utente."
+    },
+    {
+      "id": "prg.proc.v2.s6",
+      "livello": "definizione",
+      "titolo": "I quattro stati del processo",
+      "testo": "Per il docente un processo è in uno di **quattro stati**:\n\n1. **in esecuzione in modalità utente**: la CPU esegue il **suo** codice;\n2. **in esecuzione in modalità supervisore**: la CPU esegue istruzioni privilegiate o funzioni del SO **per lui**;\n3. **pronto**: aspetta solo la CPU libera. I pronti stanno in una **coda**, di norma **FIFO** (*First In First Out*: chi entra per primo esce per primo);\n4. **in attesa**: non può proseguire finché non arriva un **evento esterno**, come la pressione di un tasto.\n\nCon una CPU, **uno solo** alla volta è in esecuzione (utente o supervisore); grazie alla multiprogrammazione **molti** possono essere pronti o in attesa.\n\n**«Processi attivi»** (Figura 1) = pronti + esecuzione supervisore + esecuzione utente. Quelli in attesa sono fuori.\n\nIn altri testi trovi **cinque** stati (nuovo, pronto, in esecuzione, in attesa, terminato). Per il test usa i quattro del docente."
+    },
+    {
+      "id": "prg.proc.v2.s7",
+      "livello": "ragionamento",
+      "titolo": "Il diagramma degli stati",
+      "testo": "La Figura 1 della dispensa, ridisegnata: i riquadri sono gli **stati**, le frecce i **passaggi**, con lettera e nome breve (il nome completo è nell'elenco sotto). Il riquadro grande, **processi attivi**, lascia fuori chi è in attesa.\n\n```text\n                             inizio\n                               │ a\n       ┌─ PROCESSI ATTIVI ─────┼──────────────────────────────┐\n       │                       ▼                              │\n       │                ┌─────────────┐                       │\n       │ ┌─ e  fine ──► │   PRONTO    │ ◄─ g  I/O completato ─┼─────┐\n       │ │    quanto    └──────┬──────┘                       │     │\n       │ │                     │ b  selezione                 │     │\n       │ │                     ▼                              │     │\n       │ │              ┌─────────────┐                       │ ┌───┴────┐\n       │ └───────────── │ SUPERVISORE │ ── f  richiesta I/O ──┼►│ ATTESA │\n       │                └─┬────┬──────┘                       │ └────────┘\nfine ◄─┼─ h  termine ─────┘    │   ▲                          │\n       │              RTI  c   │   │  d  interrupt o SVC      │\n       │                       ▼   │                          │\n       │                ┌──────────┴──┐                       │\n       │                │   UTENTE    │                       │\n       │                └─────────────┘                       │\n       └──────────────────────────────────────────────────────┘\n```\n\nIl dettaglio da ricordare: **ogni passaggio passa dalla modalità supervisore**. Tutte le frecce partono da SUPERVISORE o ci arrivano, tranne **a** e **g**, che portano solo in coda tra i pronti: non c'è una freccia da PRONTO a UTENTE. Perché? Solo il SO decide chi usa la CPU.\n\n- **a** inizio esecuzione: accodamento ai pronti\n- **b** selezione del primo pronto\n- **c** RTI (*Return from interrupt*)\n- **d** interrupt o SVC\n- **e** termine del quanto di tempo\n- **f** richiesta di operazione di I/O\n- **g** completamento I/O (evento atteso)\n- **h** termine elaborazione\n\nTra i pronti si sceglie di solito quello **in attesa da più tempo**.\n\nQuando un processo finisce un servizio in supervisore, il kernel può **non** ridargli la CPU: se ha lavorato oltre una soglia lo rimette tra i pronti (**e**). Questa è la **preemption** (prelazione).\n\nPerché chi chiede I/O va in attesa (**f**)? Le periferiche sono lente o imprevedibili: tenere ferma la CPU ad aspettarle sarebbe uno spreco."
+    },
+    {
+      "id": "prg.proc.v2.s8",
+      "livello": "ragionamento",
+      "titolo": "Una traccia passo per passo",
+      "testo": "Un editor aspetta che tu prema un tasto. Seguiamolo nel diagramma.\n\n1. **utente**: l'editor esegue il suo codice.\n2. Vuole leggere un tasto, cioè fare I/O: **SVC** (d) → **supervisore**.\n3. Il tasto non c'è ancora: **richiesta di I/O** (f) → **attesa**. La CPU va a un altro processo.\n4. Premi il tasto: la tastiera manda un **interrupt**. Il SO copia il carattere in memoria e trova chi lo aspettava: **attesa** → **pronto** (g).\n5. Quando tocca a lui: **selezione** (b) → **supervisore**, che completa la lettura.\n6. **RTI** (c) → **utente**: l'editor mostra la lettera.\n\nAl passo 4 l'editor **non** va subito in esecuzione: la CPU nel frattempo è di un altro, quindi si rimette in fila.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.proc.v2.x20\",\"titolo\":\"Un processo nel diagramma degli stati\",\"come_si_usa\":\"Premi **Passo successivo**: nei passi chiave scegli prima tu in quale stato va l'editor. La riga blu è lo stato attuale; sotto, la freccia appena percorsa.\",\"cosa_osservare\":\"1. Ogni freccia parte dal **supervisore** o ci arriva (tranne g, che porta solo in coda).\\n2. Dall'attesa si va **tra i pronti**, mai direttamente in esecuzione.\\n3. Non c'è mai il salto PRONTO → UTENTE: decide sempre il SO.\",\"passi\":[{\"nota\":\"L'editor esegue il suo codice in **modalità utente**. Nei passi chiave scegli prima tu dove va.\",\"pannelli\":[{\"titolo\":\"i quattro stati del docente\",\"intestazione\":[\"stato\",\"processo attivo?\",\"editor\"],\"righe\":[[\"in esecuzione, modalità utente\",\"sì\",\"◄ qui\"],[\"in esecuzione, modalità supervisore\",\"sì\",\"\"],[\"pronto\",\"sì\",\"\"],[\"in attesa\",\"no\",\"\"]],\"evidenzia\":[0]},{\"titolo\":\"freccia appena percorsa\",\"intestazione\":[\"freccia\",\"da\",\"a\"],\"righe\":[[\"(nessuna)\",\"–\",\"–\"]]}]},{\"nota\":\"Vuole leggere un tasto, cioè fare I/O: esegue una **SVC** (freccia d).\",\"pannelli\":[{\"titolo\":\"i quattro stati del docente\",\"intestazione\":[\"stato\",\"processo attivo?\",\"editor\"],\"righe\":[[\"in esecuzione, modalità utente\",\"sì\",\"\"],[\"in esecuzione, modalità supervisore\",\"sì\",\"◄ qui\"],[\"pronto\",\"sì\",\"\"],[\"in attesa\",\"no\",\"\"]],\"evidenzia\":[1],\"celle\":[[1,2]]},{\"titolo\":\"freccia appena percorsa\",\"intestazione\":[\"freccia\",\"da\",\"a\"],\"righe\":[[\"**d** interrupt o SVC\",\"in esecuzione, modalità utente\",\"in esecuzione, modalità supervisore\"]]}]},{\"nota\":\"Il tasto non c'è ancora: **richiesta di I/O** (f). La CPU va a un altro processo.\",\"pannelli\":[{\"titolo\":\"i quattro stati del docente\",\"intestazione\":[\"stato\",\"processo attivo?\",\"editor\"],\"righe\":[[\"in esecuzione, modalità utente\",\"sì\",\"\"],[\"in esecuzione, modalità supervisore\",\"sì\",\"\"],[\"pronto\",\"sì\",\"\"],[\"in attesa\",\"no\",\"◄ qui\"]],\"evidenzia\":[3],\"celle\":[[3,2]]},{\"titolo\":\"freccia appena percorsa\",\"intestazione\":[\"freccia\",\"da\",\"a\"],\"righe\":[[\"**f** richiesta di I/O\",\"in esecuzione, modalità supervisore\",\"in attesa\"]]}]},{\"nota\":\"Premi il tasto: la tastiera manda un interrupt, il SO copia il carattere e trova chi lo aspettava: **completamento I/O** (g). L'editor va **in coda tra i pronti**: la CPU è di un altro.\",\"pannelli\":[{\"titolo\":\"i quattro stati del docente\",\"intestazione\":[\"stato\",\"processo attivo?\",\"editor\"],\"righe\":[[\"in esecuzione, modalità utente\",\"sì\",\"\"],[\"in esecuzione, modalità supervisore\",\"sì\",\"\"],[\"pronto\",\"sì\",\"◄ qui\"],[\"in attesa\",\"no\",\"\"]],\"evidenzia\":[2],\"celle\":[[2,2]]},{\"titolo\":\"freccia appena percorsa\",\"intestazione\":[\"freccia\",\"da\",\"a\"],\"righe\":[[\"**g** completamento I/O\",\"in attesa\",\"pronto\"]]}],\"prevedi\":{\"domanda\":\"Premi il tasto: l'I/O che l'editor aspettava è completato. In quale stato va l'editor?\",\"opzioni\":[{\"testo\":\"Pronto\",\"giusta\":true,\"perche\":\"Dall'attesa si esce solo verso la **coda dei pronti** (g): la CPU intanto è di un altro processo.\"},{\"testo\":\"In esecuzione, modalità utente\",\"giusta\":false,\"perche\":\"Dall'attesa non si va mai direttamente in esecuzione: la CPU in questo momento sta eseguendo un altro processo.\"},{\"testo\":\"In esecuzione, modalità supervisore\",\"giusta\":false,\"perche\":\"Il SO lavora, sì, ma per gestire l'interrupt, non per conto dell'editor: l'editor deve ancora aspettare il suo turno.\"}]}},{\"nota\":\"Tocca a lui: **selezione** (b). Entra in modalità supervisore, dove il SO completa la lettura del tasto.\",\"pannelli\":[{\"titolo\":\"i quattro stati del docente\",\"intestazione\":[\"stato\",\"processo attivo?\",\"editor\"],\"righe\":[[\"in esecuzione, modalità utente\",\"sì\",\"\"],[\"in esecuzione, modalità supervisore\",\"sì\",\"◄ qui\"],[\"pronto\",\"sì\",\"\"],[\"in attesa\",\"no\",\"\"]],\"evidenzia\":[1],\"celle\":[[1,2]]},{\"titolo\":\"freccia appena percorsa\",\"intestazione\":[\"freccia\",\"da\",\"a\"],\"righe\":[[\"**b** selezione del primo pronto\",\"pronto\",\"in esecuzione, modalità supervisore\"]]}],\"prevedi\":{\"domanda\":\"L'editor è il primo dei pronti e viene selezionato (b). In quale stato entra?\",\"opzioni\":[{\"testo\":\"In esecuzione, modalità supervisore\",\"giusta\":true,\"perche\":\"Ogni passaggio passa dal supervisore: qui il SO completa la lettura del tasto, poi con l'RTI torna all'utente.\"},{\"testo\":\"In esecuzione, modalità utente\",\"giusta\":false,\"perche\":\"Non c'è una freccia da PRONTO a UTENTE: chi usa la CPU lo decide sempre il SO, in modalità supervisore.\"},{\"testo\":\"Resta pronto finché non arriva un altro tasto\",\"giusta\":false,\"perche\":\"La selezione gli dà proprio la CPU: pronto vuol dire che aspetta **solo** la CPU.\"}]}},{\"nota\":\"**RTI** (c): torna in modalità utente e mostra la lettera.\",\"pannelli\":[{\"titolo\":\"i quattro stati del docente\",\"intestazione\":[\"stato\",\"processo attivo?\",\"editor\"],\"righe\":[[\"in esecuzione, modalità utente\",\"sì\",\"◄ qui\"],[\"in esecuzione, modalità supervisore\",\"sì\",\"\"],[\"pronto\",\"sì\",\"\"],[\"in attesa\",\"no\",\"\"]],\"evidenzia\":[0],\"celle\":[[0,2]]},{\"titolo\":\"freccia appena percorsa\",\"intestazione\":[\"freccia\",\"da\",\"a\"],\"righe\":[[\"**c** RTI (return from interrupt)\",\"in esecuzione, modalità supervisore\",\"in esecuzione, modalità utente\"]]}]},{\"nota\":\"Il timer manda un **interrupt** (d): il SO prende il controllo.\",\"pannelli\":[{\"titolo\":\"i quattro stati del docente\",\"intestazione\":[\"stato\",\"processo attivo?\",\"editor\"],\"righe\":[[\"in esecuzione, modalità utente\",\"sì\",\"\"],[\"in esecuzione, modalità supervisore\",\"sì\",\"◄ qui\"],[\"pronto\",\"sì\",\"\"],[\"in attesa\",\"no\",\"\"]],\"evidenzia\":[1],\"celle\":[[1,2]]},{\"titolo\":\"freccia appena percorsa\",\"intestazione\":[\"freccia\",\"da\",\"a\"],\"righe\":[[\"**d** interrupt o SVC\",\"in esecuzione, modalità utente\",\"in esecuzione, modalità supervisore\"]]}]},{\"nota\":\"Il quanto è finito: **termine del quanto** (e), torna tra i pronti. È la preemption.\",\"pannelli\":[{\"titolo\":\"i quattro stati del docente\",\"intestazione\":[\"stato\",\"processo attivo?\",\"editor\"],\"righe\":[[\"in esecuzione, modalità utente\",\"sì\",\"\"],[\"in esecuzione, modalità supervisore\",\"sì\",\"\"],[\"pronto\",\"sì\",\"◄ qui\"],[\"in attesa\",\"no\",\"\"]],\"evidenzia\":[2],\"celle\":[[2,2]]},{\"titolo\":\"freccia appena percorsa\",\"intestazione\":[\"freccia\",\"da\",\"a\"],\"righe\":[[\"**e** termine del quanto\",\"in esecuzione, modalità supervisore\",\"pronto\"]]}],\"prevedi\":{\"domanda\":\"Il SO, entrato con l'interrupt del timer, vede che il quanto dell'editor è finito. Dove va l'editor?\",\"opzioni\":[{\"testo\":\"Pronto\",\"giusta\":true,\"perche\":\"Ha ancora lavoro da fare e non aspetta nessun evento: torna in coda (e). È la preemption.\"},{\"testo\":\"In attesa\",\"giusta\":false,\"perche\":\"In attesa va chi aspetta un **evento esterno** (un tasto, un I/O). L'editor aspetta solo la CPU.\"},{\"testo\":\"Resta in modalità utente fino alla fine del suo lavoro\",\"giusta\":false,\"perche\":\"Con la preemption il kernel può togliere la CPU a un processo che ha lavorato oltre la soglia.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.proc.v2.s9",
+      "livello": "definizione",
+      "titolo": "Context switch e descrittore del processo",
+      "testo": "Il kernel rende **invisibile** al processo l'alternanza sulla CPU: quando lo sospende ne salva il **contesto** (una specie di **istantanea**), quando torna il suo turno lo **ripristina**. Questo è il **context switch** (cambio di contesto). Si salvano:\n\n- i **registri** della CPU;\n- il **program counter**;\n- lo **stack pointer** (registro che indica la cima della pila);\n- altre informazioni di stato.\n\nTutto va nel **descrittore del processo**, chiamato anche **PCB** (*Process Control Block*). Esempio: la CPU passa da P1 a P2.\n\n```text\n CPU  ── 1. salva i valori di P1 ──────────►  PCB di P1\n CPU  ◄─ 2. carica i valori salvati di P2 ──  PCB di P2\n```\n\nP2 riparte dall'istruzione indicata dal **suo** program counter; al turno di P1 si farà il contrario.\n\nCosta **pochi microsecondi** (milionesimi di secondo), in cui nessuno fa lavoro utile: va ridotto al minimo."
+    },
+    {
+      "id": "prg.proc.v2.s10",
+      "livello": "definizione",
+      "titolo": "La concorrenza: vantaggi e interazioni",
+      "testo": "Eseguire più processi insieme (**concorrenza**) permette di:\n\n1. usare **più processori**, anche di calcolatori in rete;\n2. far accedere **più utenti insieme** a un database centrale (sistemi bancari);\n3. usare di più la CPU nei sistemi a **suddivisione di tempo**, in pseudo-parallelismo;\n4. **condividere** una risorsa fisica in modo trasparente ma regolato.\n\nI processi interagiscono in due modi:\n\n- **competizione**: vogliono la **stessa risorsa**. Problemi: **starvation** e **blocco critico**;\n- **cooperazione**: risolvono insieme un problema. Esempio: avvii una stampa e lo **spooler** (gestore delle stampe) la porta a termine mentre continui a scrivere.\n\nLa cooperazione richiede **sincronizzazione** (il file va creato **prima** che lo spooler lo stampi) e **comunicazione** (scambio di dati, come in *Come comunicano processi e thread*). Il docente dice che la sincronizzazione si risolve con i **semafori logici**, senza approfondirli."
+    },
+    {
+      "id": "prg.proc.v2.s11",
+      "livello": "definizione",
+      "titolo": "La starvation",
+      "testo": "**Starvation** = «morte per inedia». Più processi vogliono una risorsa, ma **solo alcuni** la ottengono, per le **politiche** del nucleo.\n\nEsempio del docente: una stampante condivisa, con **precedenza ai laureandi**. Prima delle sessioni di laurea i laureandi stampano le tesi senza sosta: gli altri studenti **non stampano nemmeno una pagina**.\n\nVediamolo nel tempo (nomi inventati): a ogni turno la stampante prende un laureando.\n\n| turno | in coda (prima i laureandi) | la stampante stampa |\n| --- | --- | --- |\n| **1** | laureando A, laureando B, studente | la tesi di A |\n| **2** | laureando B, laureando C, studente | la tesi di B |\n| **3** | laureando C, laureando D, studente | la tesi di C |\n| ... | ne arriva sempre un altro | ... |\n\nArriva sempre un laureando nuovo che passa davanti: lo studente resta in fondo. Intanto la stampante **lavora**: la risorsa è usata, ma non da tutti.\n\nCon la CPU è uguale: se vince sempre la **priorità** più alta, un processo a priorità bassa può non partire mai.\n\nRimedio citato dal docente: il **Round Robin**, cioè dare il processore **a turno** a tutti. Vedrai anche l'**aging** (sezione *Priorità, code multiple e più processori*)."
+    },
+    {
+      "id": "prg.proc.v2.s12",
+      "livello": "definizione",
+      "titolo": "Il blocco critico (deadlock)",
+      "testo": "Il **blocco critico** (*deadlock*) è peggio: un **gruppo** di processi resta bloccato **per sempre**, e la risorsa contesa non la usa nessuno.\n\nEsempio del docente: A ha la stampante e aspetta i risultati di B; B aspetta quelli di A.\n\n```text\n [ processo A ]  ── aspetta i risultati di B ──►  [ processo B ]\n [ ha la      ]                                   [            ]\n [ stampante  ]  ◄── aspetta i risultati di A ──  [            ]\n```\n\nSegui le frecce: da A vai a B e da B torni ad A. È un **cerchio** di attese, una **dipendenza circolare**: nessuno avanza, A non libera la stampante e nessuno la usa. Due strategie:\n\n- **risolvere dopo**: quando il blocco accade, si **terminano** alcuni processi (perdendo i dati non salvati). Va bene se è **raro** e il lavoro non è strategico;\n- **prevenire**: dare **in anticipo** a ogni processo una quota di risorse, oppure **controllare ogni richiesta**. Serve in banca o negli impianti industriali, ma **costa molto** in potenza di calcolo.\n\nIn altri testi trovi le quattro **condizioni di Coffman**: non sono nella dispensa.\n\n### Prova tu: quale problema?\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.proc.v2.x40\",\"titolo\":\"Starvation, blocco critico o nessuno dei due?\",\"come_si_usa\":\"Leggi la situazione e tocca il problema che descrive.\",\"cosa_osservare\":\"1. **Starvation**: la risorsa lavora, ma qualcuno non la ottiene mai.\\n2. **Blocco critico**: un gruppo si aspetta **in cerchio**, nessuno del gruppo avanza.\\n3. Un'attesa lunga che **finisce** (FCFS, aging, Round Robin) non è né l'uno né l'altro.\",\"categorie\":[\"Starvation\",\"Blocco critico\",\"Nessuno dei due\"],\"elementi\":[{\"testo\":\"P1 ha il file `dati.db` e aspetta lo scanner; P2 ha lo scanner e aspetta `dati.db`.\",\"in\":\"Blocco critico\",\"perche\":\"Ognuno tiene una risorsa e aspetta quella dell'altro: un cerchio di attese, nessuno avanza.\"},{\"testo\":\"Arrivano di continuo processi a priorità alta: un processo a priorità bassa non ottiene mai la CPU.\",\"in\":\"Starvation\",\"perche\":\"La CPU lavora, ma solo per alcuni: per la politica a priorità, il processo basso viene sempre scavalcato.\"},{\"testo\":\"In FCFS un processo breve aspetta 5 secondi dietro a uno lungo, poi parte.\",\"in\":\"Nessuno dei due\",\"perche\":\"È il convoy effect: un'attesa lunga, ma **finita**. Starvation e blocco critico sono attese senza fine.\",\"indizio\":\"Il processo prima o poi parte?\"},{\"testo\":\"A aspetta un risultato di B, B uno di C, C uno di A. Intanto la CPU esegue altri programmi.\",\"in\":\"Blocco critico\",\"perche\":\"Il gruppo A, B, C è fermo per sempre: le attese formano un cerchio. Che la CPU lavori per altri non conta.\",\"indizio\":\"Il gruppo A, B, C avanza? Le sue attese formano un cerchio?\"},{\"testo\":\"Il disco scrive tutto il giorno per i processi di sistema; il backup di un utente non riesce mai a scrivere.\",\"in\":\"Starvation\",\"perche\":\"La risorsa è sempre **occupata a lavorare**, per gli altri: questa è starvation, non blocco.\",\"indizio\":\"Il disco è fermo o lavora?\"},{\"testo\":\"Con priorità e aging, un processo a priorità bassa aspetta a lungo, ma la sua priorità sale e alla fine parte.\",\"in\":\"Nessuno dei due\",\"perche\":\"L'aging è proprio il rimedio alla starvation: l'attesa finisce.\"},{\"testo\":\"Un processo tiene la stampante e aspetta un messaggio da un altro processo, che aspetta la stampante per mandarlo.\",\"in\":\"Blocco critico\",\"perche\":\"Il primo non libera la stampante finché non ha il messaggio, il secondo non manda il messaggio senza stampante: cerchio.\"},{\"testo\":\"In un sistema a priorità statiche, un lavoro batch a priorità minima resta in coda per giorni: gli interattivi arrivano di continuo.\",\"in\":\"Starvation\",\"perche\":\"Priorità che non cambiano mai e arrivi continui di processi più importanti: il batch non parte.\"},{\"testo\":\"La CPU passa a turno a tutti i processi (Round Robin), un quanto ciascuno.\",\"in\":\"Nessuno dei due\",\"perche\":\"A turno, tutti ricevono la CPU: è il rimedio alla starvation citato dal docente.\"}]}\n```"
+    },
+    {
+      "id": "prg.proc.v2.s13",
+      "livello": "ragionamento",
+      "titolo": "La race condition",
+      "testo": "**Race condition**: il risultato dipende dall'**ordine imprevedibile** delle operazioni concorrenti. Succede quando più processi o thread usano uno stato condiviso, **almeno uno in scrittura**, senza sincronizzazione.\n\n`x = x + 1` per la CPU sono **tre** passi: **leggi** `x`, **calcola** $+1$, **scrivi**. Due thread A e B eseguono entrambi `x = x + 1`, con `x` = 5. Ci aspettiamo 7, ma se il SO cambia thread **nel momento sbagliato**:\n\n| passo | thread A | thread B | x in memoria |\n| --- | --- | --- | --- |\n| **1** | legge x: 5 | | 5 |\n| **2** | calcola 5 + 1 = 6 | | 5 |\n| | *il SO passa a B* | | |\n| **3** | | legge x: 5 | 5 |\n| **4** | | calcola 5 + 1 = 6 | 5 |\n| **5** | | scrive 6 | 6 |\n| | *il SO torna ad A* | | |\n| **6** | scrive 6 | | **6** ← doveva essere 7 |\n\nAl passo 3 B legge ancora 5: il 6 di A è solo nei **registri di A** (ogni thread ha i suoi, visto in *Il thread*). Al passo 6 A scrive il suo 6 sopra quello di B.\n\nUn incremento è **perso**. E l'errore appare solo ogni tanto: difficile da riprodurre.\n\nRimedi della dispensa: **lock/mutex**, **semafori**, **monitor**, **transazioni atomiche**. L'idea comune (cenno, non in dispensa) è la **mutua esclusione**: il tratto «leggi-calcola-scrivi», detto **sezione critica**, lo esegue un thread alla volta.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.proc.v2.x21\",\"titolo\":\"La race condition, e come la evita un lock\",\"come_si_usa\":\"Premi **Passo successivo**: prima senza lock, poi con il lock. In alto il codice (blu = l'operazione eseguita), sotto memoria, registri e lock; bordate di verde le caselle appena cambiate.\",\"cosa_osservare\":\"1. Senza lock B legge x **prima** che A abbia scritto: il valore nuovo è solo nel registro di A.\\n2. Con il lock B non può entrare finché A non ha **scritto e liberato** il lock.\\n3. Stesse istruzioni, stesso cambio di thread, risultato diverso: 11 contro 12.\",\"passi\":[{\"nota\":\"**Prima parte, senza lock.** x = 10. A e B eseguono `x = x + 1`: tre passi ciascuno. Il SO cambierà thread **nel momento sbagliato**. Nei passi chiave scegli prima tu.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\"]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"10\",\"-\",\"-\",\"–\"]]}]},{\"nota\":\"A legge x: registro di A = 10.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\"],\"evidenzia\":[0]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"10\",\"10\",\"-\",\"–\"]],\"celle\":[[0,1]]}]},{\"nota\":\"A calcola registro + 1: registro di A = 11.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\"],\"evidenzia\":[1]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"10\",\"11\",\"-\",\"–\"]],\"celle\":[[0,1]]}]},{\"nota\":\"*Il SO passa a B.* B legge x: registro di B = 10.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\"],\"evidenzia\":[3]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"10\",\"11\",\"10\",\"–\"]],\"celle\":[[0,2]]}],\"prevedi\":{\"domanda\":\"Il SO passa a B mentre A ha già calcolato 11, ma non l'ha ancora scritto. B legge x: che valore trova?\",\"opzioni\":[{\"testo\":\"10\",\"giusta\":true,\"perche\":\"Il 11 di A è solo nel **registro di A** (ogni thread ha i suoi): in memoria x vale ancora 10.\"},{\"testo\":\"11\",\"giusta\":false,\"perche\":\"A ha calcolato, ma non ha scritto: guarda la colonna «x in memoria».\"},{\"testo\":\"Nessuno: B deve aspettare che A finisca\",\"giusta\":false,\"perche\":\"Senza sincronizzazione nessuno ferma B: è proprio questo il problema.\"}]}},{\"nota\":\"B calcola registro + 1: registro di B = 11.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\"],\"evidenzia\":[4]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"10\",\"11\",\"11\",\"–\"]],\"celle\":[[0,2]]}]},{\"nota\":\"B scrive il suo registro in x: x = 11.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\"],\"evidenzia\":[5]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"11\",\"11\",\"11\",\"–\"]],\"celle\":[[0,0]]}]},{\"nota\":\"*Il SO torna ad A.* A scrive il suo registro in x: x = 11. Doveva essere 12: l'incremento di B è **perso**.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\"],\"evidenzia\":[2]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"11\",\"11\",\"11\",\"–\"]]}],\"prevedi\":{\"domanda\":\"Il SO torna ad A, che scrive il suo registro in x. Quanto vale x alla fine?\",\"opzioni\":[{\"testo\":\"11\",\"giusta\":true,\"perche\":\"A scrive il suo 11, calcolato quando x valeva 10: copre il 11 di B. Un incremento è perso.\"},{\"testo\":\"12\",\"giusta\":false,\"perche\":\"Sarebbe giusto, ma A non rilegge x: scrive il valore che ha nel registro, calcolato su 10.\"},{\"testo\":\"10\",\"giusta\":false,\"perche\":\"A non annulla la scrittura di B: la sovrascrive con il suo valore.\"}]}},{\"nota\":\"**Seconda parte, con il lock.** Di nuovo x = 10, e il SO cambierà thread **nello stesso momento**. Ma il tratto leggi-calcola-scrivi (la sezione critica) è protetto da un **lock**.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A0  prende il lock\",\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"A4  libera il lock\",\"B0  prende il lock\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\",\"B4  libera il lock\"]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"10\",\"-\",\"-\",\"libero\"]]}]},{\"nota\":\"A prende il lock.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A0  prende il lock\",\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"A4  libera il lock\",\"B0  prende il lock\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\",\"B4  libera il lock\"],\"evidenzia\":[0]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"10\",\"-\",\"-\",\"A\"]],\"celle\":[[0,3]]}]},{\"nota\":\"A legge x: registro di A = 10.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A0  prende il lock\",\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"A4  libera il lock\",\"B0  prende il lock\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\",\"B4  libera il lock\"],\"evidenzia\":[1]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"10\",\"10\",\"-\",\"A\"]],\"celle\":[[0,1]]}]},{\"nota\":\"A calcola registro + 1: registro di A = 11.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A0  prende il lock\",\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"A4  libera il lock\",\"B0  prende il lock\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\",\"B4  libera il lock\"],\"evidenzia\":[2]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"10\",\"11\",\"-\",\"A\"]],\"celle\":[[0,1]]}]},{\"nota\":\"*Il SO passa a B.* B prova a prendere il lock: è di A, **B resta bloccato**.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A0  prende il lock\",\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"A4  libera il lock\",\"B0  prende il lock\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\",\"B4  libera il lock\"],\"evidenzia\":[5]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"10\",\"11\",\"-\",\"A\"]]}],\"prevedi\":{\"domanda\":\"Il SO passa a B mentre A, con il lock, ha calcolato 11 ma non l'ha scritto. Che cosa fa B?\",\"opzioni\":[{\"testo\":\"Prova a prendere il lock e resta bloccato\",\"giusta\":true,\"perche\":\"Il lock è di A: B non può entrare nella sezione critica finché A non lo libera.\"},{\"testo\":\"Legge x = 10 e calcola, come prima\",\"giusta\":false,\"perche\":\"Per leggere x, B deve prima prendere il lock. Chi ce l'ha adesso?\"},{\"testo\":\"Prende il lock al posto di A\",\"giusta\":false,\"perche\":\"Un lock preso non si toglie a chi lo tiene: lo libera solo lui.\"}]}},{\"nota\":\"*Il SO torna ad A.* A scrive il suo registro in x: x = 11.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A0  prende il lock\",\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"A4  libera il lock\",\"B0  prende il lock\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\",\"B4  libera il lock\"],\"evidenzia\":[3]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"11\",\"11\",\"-\",\"A\"]],\"celle\":[[0,0]]}]},{\"nota\":\"A libera il lock.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A0  prende il lock\",\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"A4  libera il lock\",\"B0  prende il lock\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\",\"B4  libera il lock\"],\"evidenzia\":[4]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"11\",\"11\",\"-\",\"libero\"]],\"celle\":[[0,3]]}]},{\"nota\":\"B prende il lock.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A0  prende il lock\",\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"A4  libera il lock\",\"B0  prende il lock\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\",\"B4  libera il lock\"],\"evidenzia\":[5]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"11\",\"11\",\"-\",\"B\"]],\"celle\":[[0,3]]}]},{\"nota\":\"B legge x: registro di B = 11.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A0  prende il lock\",\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"A4  libera il lock\",\"B0  prende il lock\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\",\"B4  libera il lock\"],\"evidenzia\":[6]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"11\",\"11\",\"11\",\"B\"]],\"celle\":[[0,2]]}]},{\"nota\":\"B calcola registro + 1: registro di B = 12.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A0  prende il lock\",\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"A4  libera il lock\",\"B0  prende il lock\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\",\"B4  libera il lock\"],\"evidenzia\":[7]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"11\",\"11\",\"12\",\"B\"]],\"celle\":[[0,2]]}]},{\"nota\":\"B scrive il suo registro in x: x = 12.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A0  prende il lock\",\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"A4  libera il lock\",\"B0  prende il lock\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\",\"B4  libera il lock\"],\"evidenzia\":[8]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"12\",\"11\",\"12\",\"B\"]],\"celle\":[[0,0]]}]},{\"nota\":\"B libera il lock.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A0  prende il lock\",\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"A4  libera il lock\",\"B0  prende il lock\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\",\"B4  libera il lock\"],\"evidenzia\":[9]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"12\",\"11\",\"12\",\"libero\"]],\"celle\":[[0,3]]}]},{\"nota\":\"Fine: **x = 12**. B ha letto il valore già scritto da A. Stesse istruzioni, stesso cambio di thread: 11 senza lock, 12 con il lock.\",\"pannelli\":[{\"titolo\":\"codice dei due thread (`x = x + 1` per la CPU)\",\"righe\":[\"A0  prende il lock\",\"A1  legge x\",\"A2  calcola registro + 1\",\"A3  scrive il registro in x\",\"A4  libera il lock\",\"B0  prende il lock\",\"B1  legge x\",\"B2  calcola registro + 1\",\"B3  scrive il registro in x\",\"B4  libera il lock\"]},{\"titolo\":\"stato\",\"intestazione\":[\"x in memoria\",\"registro di A\",\"registro di B\",\"lock\"],\"righe\":[[\"12\",\"11\",\"12\",\"libero\"]]}]}]}\n```"
+    },
+    {
+      "id": "prg.proc.v2.s14",
+      "livello": "definizione",
+      "titolo": "Foreground, background e demoni",
+      "testo": "Un processo può essere:\n\n- in **foreground** (primo piano): **interagisce** con te tramite video e tastiera;\n- in **background** (sfondo): resta attivo, ma per ora **non** interagisce con te.\n\nMolti processi del SO partono all'accensione e lavorano in background. Quelli che aspettano un evento, in Unix, si chiamano **demoni** (*daemon*): lo **spooler** di stampa, i processi che consegnano la **posta**.\n\nNelle interfacce grafiche (Windows) ogni processo ha di solito una **finestra**: la **finestra attiva** è il processo in foreground. Clicchi su un'altra finestra e quel processo passa in foreground."
+    },
+    {
+      "id": "prg.proc.v2.s15",
+      "livello": "definizione",
+      "titolo": "Lo scheduler su tre livelli",
+      "testo": "Lo **scheduler** è la parte del SO che decide **l'ordine** in cui i processi usano la CPU. Lavora su tre livelli. Segui un processo dall'alto in basso: ogni livello prende una decisione diversa (nomi dei processi inventati).\n\n```text\n   nuovi processi\n        │  LONG-TERM: lo ammetto? quanti processi insieme?\n        ▼                         MEDIUM-TERM (swapping)\n [ RAM: ready queue P3 P7 P2 ]  ── lo porto su disco ─►  [ disco ]\n        │                       ◄─ lo riporto in RAM ──\n        │  SHORT-TERM: chi va sulla CPU adesso? (ogni 10-100 ms)\n        ▼\n [ CPU ]\n```\n\n- **long-term** (*job scheduler*): ammette i nuovi processi e fissa il **grado di multiprogrammazione** (quanti processi insieme), per non sovraccaricare il sistema;\n- **short-term** (*CPU scheduler*): sceglie il prossimo dalla **ready queue** (coda dei pronti), tipicamente ogni **10-100 ms**;\n- **medium-term**: fa lo **swapping**, cioè sposta processi dalla RAM al disco e poi li riporta (lo swap l'hai visto in *Gestione della memoria*).\n\nObiettivi: massimo uso della CPU, risposte rapide, equità, niente starvation; nei multicore anche **affinità** ai core e cache."
+    },
+    {
+      "id": "prg.proc.v2.s16",
+      "livello": "definizione",
+      "titolo": "Le sei metriche",
+      "testo": "Per giudicare uno scheduler il docente usa sei **metriche**:\n\n- **Throughput**: processi completati per unità di tempo;\n- **Turnaround Time**: dalla **sottomissione** (arrivo) al **completamento**;\n- **Waiting Time**: tempo passato nella **ready queue**;\n- **Response Time**: dalla sottomissione alla **prima** esecuzione;\n- **CPU Utilization**: percentuale di tempo in cui la CPU lavora;\n- **Fairness**: equità tra i processi.\n\nPer i calcoli (il **burst** è il tempo di CPU che serve al processo):\n\n$$T_{turnaround} = T_{fine} - T_{arrivo}$$\n$$T_{attesa} = T_{turnaround} - burst$$\n$$T_{risposta} = T_{primo\\ avvio} - T_{arrivo}$$\n\nPerché l'attesa si calcola così? Dall'arrivo alla fine il processo o lavora (burst) o aspetta in coda: tolto il lavoro, resta l'attesa.\n\nVediamolo su un processo P inventato: arriva a 2, gli servono 4 unità di CPU, e a metà viene interrotto.\n\n```text\n         2   3   4   5   6   7   8   9   10  11\n P       │ c │ c │ c │ L │ L │ c │ c │ L │ L │\n         arrivo      primo avvio             fine\n         ├ risposta ─┤\n         ├─────────── turnaround ────────────┤\n c = in coda, aspetta    L = lavora sulla CPU\n```\n\nTurnaround $= 11 - 2 = 9$. Attesa $= 9 - 4 = 5$: sono le caselle c, $3 + 2$. Risposta $= 5 - 2 = 3$: solo l'attesa **prima** del primo avvio."
+    },
+    {
+      "id": "prg.proc.v2.s17",
+      "livello": "definizione",
+      "titolo": "FCFS, SJF, SRTF, Round Robin",
+      "testo": "Un algoritmo è **preemptive** se può togliere la CPU a un processo prima che finisca; **non-preemptive** se chi parte arriva in fondo.\n\n**FCFS** (*First-Come, First-Served*): **non-preemptive**, in ordine di arrivo. Semplice, ma soffre del **convoy effect** (effetto convoglio): i brevi aspettano dietro a uno lungo, come auto dietro a un camion.\n\n**SJF** (*Shortest Job First*): sceglie il tempo di esecuzione **stimato** più breve (il SO non conosce il futuro). Minimizza **teoricamente** l'attesa media. Due varianti: **non-preemptive**, e **preemptive** detta **SRTF** (*Shortest Remaining Time First*): un nuovo processo con tempo **residuo** minore prende la CPU.\n\n**Round Robin** (RR): ogni processo usa la CPU per un **time quantum** fisso, tipicamente **10-100 ms**, poi torna in fondo alla ready queue. Il quanto è critico:\n\n- troppo **piccolo**: troppi context switch (**overhead**). Con switch da 5 µs e quanto di 10 µs si spreca un terzo del tempo; con 10 ms solo lo 0,05%;\n- troppo **grande**: poca **reattività**."
+    },
+    {
+      "id": "prg.proc.v2.s18",
+      "livello": "definizione",
+      "titolo": "Priorità, code multiple e più processori",
+      "testo": "**Priority Scheduling**: si esegue sempre il processo a priorità **più alta**. Rischio: **starvation** dei più bassi. Rimedio: **aging**, alzare piano piano la priorità di chi aspetta. Priorità **statiche** (fissate alla creazione) o **dinamiche** (cambiano durante l'esecuzione).\n\n**Multilevel Queue**: processi divisi in categorie (**interattivi, batch, di sistema**), ognuna con la **sua coda** e il **suo algoritmo**; code con priorità diverse.\n\n**Multilevel Feedback Queue**: un processo può **cambiare coda** in base al comportamento. Chi usa molto la CPU **scende**; gli interattivi restano in alto.\n\n**Più processori**:\n\n- **asymmetric multiprocessing**: un processore **master** decide lo scheduling;\n- **SMP** (*symmetric multiprocessing*): tutti usano una ready queue **condivisa**;\n- **affinity scheduling**: tenere un processo sullo **stesso** processore, per sfruttare la sua cache;\n- **load balancing**: distribuire il carico in modo equo."
+    },
+    {
+      "id": "prg.proc.v2.s19",
+      "livello": "ragionamento",
+      "titolo": "Esempio: tre processi a tempo 0",
+      "testo": "P1 (burst 8), P2 (4), P3 (2) arrivano a 0 in quest'ordine. I disegni sono **diagrammi di Gantt**: ogni casella è un processo che usa la CPU, larga quanto il tempo che la usa; sotto ci sono gli istanti in cui inizia e finisce.\n\n### FCFS e SJF\n\n**FCFS**: in ordine di arrivo.\n```text\n|P1              |P2      |P3  |\n0                8        12   14\n```\n**SJF**: prima il burst più corto.\n```text\n|P3  |P2      |P1              |\n0    2        6                14\n```\n\n### Round Robin, quanto 2\n```text\n|P1  |P2  |P3  |P1  |P2  |P1      |\n0    2    4    6    8    10       14\n```\nCome si arriva a questo disegno? Ogni processo usa la CPU per **2 unità al massimo**, poi, se non ha finito, torna **in fondo** alla coda:\n\n| tempo | sulla CPU | gli restano | coda dopo il quanto | nota |\n| --- | --- | --- | --- | --- |\n| 0-2 | **P1** | 8 → 6 | P2 P3 P1 |  |\n| 2-4 | **P2** | 4 → 2 | P3 P1 P2 |  |\n| 4-6 | **P3** | 2 → 0 | P1 P2 | P3 ha finito |\n| 6-8 | **P1** | 6 → 4 | P2 P1 |  |\n| 8-10 | **P2** | 2 → 0 | P1 | P2 ha finito |\n| 10-12 | **P1** | 4 → 2 | P1 | P1 è rimasto solo |\n| 12-14 | **P1** | 2 → 0 | (vuota) | P1 ha finito |\n\n### Le medie\n\nArrivo 0, quindi turnaround = istante di fine; attesa = turnaround − burst.\n\n| algoritmo | attese (P1, P2, P3) | attesa media | turnaround (P1, P2, P3) | turnaround medio |\n| --- | --- | --- | --- | --- |\n| **FCFS** | 0, 8, 12 | **6,67** | 8, 12, 14 | **11,33** |\n| **SJF** | 6, 2, 0 | **2,67** | 14, 6, 2 | **7,33** |\n| **RR** | 6, 6, 4 | **5,33** | 14, 10, 6 | **10** |\n\n**Response time** con RR: 0, 2, 4, media 2. Con FCFS coincide con l'attesa (media 6,67). SJF vince sulle medie; RR fa partire tutti presto.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.proc.v2.x22\",\"titolo\":\"Round Robin con quanto 2, un quanto alla volta\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo è un quanto (o meno, se il processo finisce prima). Nei passi chiave scegli prima tu.\",\"cosa_osservare\":\"1. Ogni processo usa la CPU **al massimo** un quanto, poi torna in fondo alla coda.\\n2. Chi finisce prima della fine del quanto **cede subito** la CPU.\\n3. Attesa = turnaround − burst; il response time conta solo l'attesa **prima** del primo avvio.\",\"passi\":[{\"nota\":\"Tre processi **nuovi**, tutti a tempo 0 in quest'ordine: P1 (burst 5), P2 (3), P3 (1). **Quanto = 2.** Nei passi chiave scegli prima tu.\",\"pannelli\":[{\"titolo\":\"chi ha usato la CPU\",\"intestazione\":[\"tempo\",\"processo\"],\"righe\":[[\"–\",\"–\"]]},{\"titolo\":\"processi\",\"intestazione\":[\"processo\",\"burst\",\"gli resta\",\"fine\"],\"righe\":[[\"P1\",\"5\",\"5\",\"–\"],[\"P2\",\"3\",\"3\",\"–\"],[\"P3\",\"1\",\"1\",\"–\"]]},{\"titolo\":\"coda dei pronti\",\"intestazione\":[\"coda dei pronti\"],\"righe\":[[\"P1 P2 P3\"]]}]},{\"nota\":\"Da 0 a 2: **P1** usa la CPU (5 → 3). Non ha finito: torna in fondo alla coda.\",\"pannelli\":[{\"titolo\":\"chi ha usato la CPU\",\"intestazione\":[\"tempo\",\"processo\"],\"righe\":[[\"0–2\",\"P1\"]],\"celle\":[[0,0],[0,1]]},{\"titolo\":\"processi\",\"intestazione\":[\"processo\",\"burst\",\"gli resta\",\"fine\"],\"righe\":[[\"P1\",\"5\",\"3\",\"–\"],[\"P2\",\"3\",\"3\",\"–\"],[\"P3\",\"1\",\"1\",\"–\"]]},{\"titolo\":\"coda dei pronti\",\"intestazione\":[\"coda dei pronti\"],\"righe\":[[\"P2 P3 P1\"]]}]},{\"nota\":\"Da 2 a 4: **P2** usa la CPU (3 → 1). Non ha finito: torna in fondo alla coda.\",\"pannelli\":[{\"titolo\":\"chi ha usato la CPU\",\"intestazione\":[\"tempo\",\"processo\"],\"righe\":[[\"0–2\",\"P1\"],[\"2–4\",\"P2\"]],\"celle\":[[1,0],[1,1]]},{\"titolo\":\"processi\",\"intestazione\":[\"processo\",\"burst\",\"gli resta\",\"fine\"],\"righe\":[[\"P1\",\"5\",\"3\",\"–\"],[\"P2\",\"3\",\"1\",\"–\"],[\"P3\",\"1\",\"1\",\"–\"]]},{\"titolo\":\"coda dei pronti\",\"intestazione\":[\"coda dei pronti\"],\"righe\":[[\"P3 P1 P2\"]]}]},{\"nota\":\"Da 4 a 5: **P3** usa la CPU (1 → 0) e **ha finito** prima della fine del quanto.\",\"pannelli\":[{\"titolo\":\"chi ha usato la CPU\",\"intestazione\":[\"tempo\",\"processo\"],\"righe\":[[\"0–2\",\"P1\"],[\"2–4\",\"P2\"],[\"4–5\",\"P3\"]],\"celle\":[[2,0],[2,1]]},{\"titolo\":\"processi\",\"intestazione\":[\"processo\",\"burst\",\"gli resta\",\"fine\"],\"righe\":[[\"P1\",\"5\",\"3\",\"–\"],[\"P2\",\"3\",\"1\",\"–\"],[\"P3\",\"1\",\"0\",\"5\"]]},{\"titolo\":\"coda dei pronti\",\"intestazione\":[\"coda dei pronti\"],\"righe\":[[\"P1 P2\"]]}],\"prevedi\":{\"domanda\":\"Tempo 4: tocca a P3, a cui serve **1** unità. Il quanto è 2. Quando si libera la CPU?\",\"opzioni\":[{\"testo\":\"Al tempo 5: P3 finisce e la cede subito\",\"giusta\":true,\"perche\":\"Il quanto è un **massimo**: chi finisce prima lascia subito la CPU.\"},{\"testo\":\"Al tempo 6: il quanto di 2 va usato tutto\",\"giusta\":false,\"perche\":\"Nessuno tiene la CPU ferma a vuoto: il quanto dice quanto si può usare al massimo, non quanto si deve.\"},{\"testo\":\"Al tempo 4: P3 non parte perché il suo burst è minore del quanto\",\"giusta\":false,\"perche\":\"Il Round Robin non guarda i burst: P3 è il primo della coda e parte.\"}]}},{\"nota\":\"Da 5 a 7: **P1** usa la CPU (3 → 1). Non ha finito: torna in fondo alla coda.\",\"pannelli\":[{\"titolo\":\"chi ha usato la CPU\",\"intestazione\":[\"tempo\",\"processo\"],\"righe\":[[\"0–2\",\"P1\"],[\"2–4\",\"P2\"],[\"4–5\",\"P3\"],[\"5–7\",\"P1\"]],\"celle\":[[3,0],[3,1]]},{\"titolo\":\"processi\",\"intestazione\":[\"processo\",\"burst\",\"gli resta\",\"fine\"],\"righe\":[[\"P1\",\"5\",\"1\",\"–\"],[\"P2\",\"3\",\"1\",\"–\"],[\"P3\",\"1\",\"0\",\"5\"]]},{\"titolo\":\"coda dei pronti\",\"intestazione\":[\"coda dei pronti\"],\"righe\":[[\"P2 P1\"]]}],\"prevedi\":{\"domanda\":\"Tempo 5: P3 ha finito. Coda: P1 P2. Chi va sulla CPU?\",\"opzioni\":[{\"testo\":\"P1\",\"giusta\":true,\"perche\":\"Il Round Robin prende il **primo della coda**: P1, rientrato in coda al tempo 2.\"},{\"testo\":\"P2, perché gli resta meno lavoro\",\"giusta\":false,\"perche\":\"Scegliere chi ha meno lavoro è SJF/SRTF. Il Round Robin segue solo la coda.\"},{\"testo\":\"P2, perché ha usato la CPU più di recente\",\"giusta\":false,\"perche\":\"Proprio per questo P2 è **dietro** a P1 nella coda.\"}]}},{\"nota\":\"Da 7 a 8: **P2** usa la CPU (1 → 0) e **ha finito** prima della fine del quanto.\",\"pannelli\":[{\"titolo\":\"chi ha usato la CPU\",\"intestazione\":[\"tempo\",\"processo\"],\"righe\":[[\"0–2\",\"P1\"],[\"2–4\",\"P2\"],[\"4–5\",\"P3\"],[\"5–7\",\"P1\"],[\"7–8\",\"P2\"]],\"celle\":[[4,0],[4,1]]},{\"titolo\":\"processi\",\"intestazione\":[\"processo\",\"burst\",\"gli resta\",\"fine\"],\"righe\":[[\"P1\",\"5\",\"1\",\"–\"],[\"P2\",\"3\",\"0\",\"8\"],[\"P3\",\"1\",\"0\",\"5\"]]},{\"titolo\":\"coda dei pronti\",\"intestazione\":[\"coda dei pronti\"],\"righe\":[[\"P1\"]]}]},{\"nota\":\"Da 8 a 9: **P1** usa la CPU (1 → 0) e **ha finito** prima della fine del quanto. Attese 4, 5, 4 (media 4,33); response time 0, 2, 4.\",\"pannelli\":[{\"titolo\":\"chi ha usato la CPU\",\"intestazione\":[\"tempo\",\"processo\"],\"righe\":[[\"0–2\",\"P1\"],[\"2–4\",\"P2\"],[\"4–5\",\"P3\"],[\"5–7\",\"P1\"],[\"7–8\",\"P2\"],[\"8–9\",\"P1\"]],\"celle\":[[5,0],[5,1]]},{\"titolo\":\"processi\",\"intestazione\":[\"processo\",\"burst\",\"gli resta\",\"fine\"],\"righe\":[[\"P1\",\"5\",\"0\",\"9\"],[\"P2\",\"3\",\"0\",\"8\"],[\"P3\",\"1\",\"0\",\"5\"]]},{\"titolo\":\"coda dei pronti\",\"intestazione\":[\"coda dei pronti\"],\"righe\":[[\"(vuota)\"]]}],\"prevedi\":{\"domanda\":\"Tutti hanno finito. P2 (burst 3, arrivo 0) è finito al tempo 8. Quanto vale la sua attesa?\",\"opzioni\":[{\"testo\":\"5\",\"giusta\":true,\"perche\":\"Attesa = turnaround − burst = $(8 - 0) - 3 = 5$: le unità in cui era in coda.\"},{\"testo\":\"8\",\"giusta\":false,\"perche\":\"8 è il **turnaround** (fine − arrivo). L'attesa toglie il tempo in cui lavorava.\"},{\"testo\":\"2\",\"giusta\":false,\"perche\":\"2 è il **response time**: l'attesa prima del **primo** avvio. Ha aspettato anche dopo.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.proc.v2.s20",
+      "livello": "ragionamento",
+      "titolo": "Arrivi sfalsati: SJF contro SRTF",
+      "testo": "P1 arriva a 0 (burst 7), P2 a 2 (4), P3 a 4 (1), P4 a 5 (4). Si sceglie solo tra i processi **già arrivati**.\n\n### SJF non-preemptive\n\nDecide solo quando la CPU si libera.\n```text\n|P1            |P3|P2      |P4      |\n0              7  8        12       16\n```\nA 7 vince P3 (1). P2 e P4 pareggiano: passa P2, arrivato prima. Attese 0, 6, 3, 7: media **4**.\n\n### SRTF\n\nA ogni arrivo confronta i tempi **residui**.\n```text\n|P1  |P2  |P3|P2  |P4      |P1        |\n0    2    4  5    7        11         16\n```\nLe decisioni, una per una. Si guarda il tempo che **resta** a ciascuno dei processi arrivati e non ancora finiti:\n\n| istante | tempi che restano | va sulla CPU | nota |\n| --- | --- | --- | --- |\n| **0** | P1 7 (arriva) | **P1** | |\n| **2** | P1 5, P2 4 (arriva) | **P2** | |\n| **4** | P1 5, P2 2, P3 1 (arriva) | **P3** | |\n| **5** | P1 5, P2 2, P4 4 (arriva) | **P2** | P3 ha finito |\n| **7** | P1 5, P4 4 | **P4** | P2 ha finito |\n| **11** | P1 5 | **P1** | P4 ha finito |\n\nA 2 P2 (4) batte il residuo di P1 (5); a 4 P3 (1) batte P2 (2). Attese 9, 1, 0, 2: media **3**.\n\nFCFS darebbe 4,75. Il prezzo di SRTF: P1, il più lungo, aspetta 9.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.proc.v2.x23\",\"titolo\":\"SJF e SRTF sugli stessi arrivi\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo è un istante in cui arriva o finisce qualcuno. Le colonne vanno avanti insieme; nei passi chiave scegli prima tu.\",\"cosa_osservare\":\"1. SJF decide **solo quando la CPU si libera**; SRTF anche **a ogni arrivo**.\\n2. SRTF confronta il nuovo arrivato con il **residuo** di chi lavora, non con il suo burst iniziale.\\n3. Attesa media 2,75 contro 2,25: SRTF vince, ma interrompe P1.\",\"colonne\":[\"SJF\",\"SRTF\"],\"passi\":[{\"note\":[\"Arrivi **nuovi**: P1 a 0 (burst 6), P2 a 2 (5), P3 a 3 (1), P4 a 6 (2). Si sceglie solo tra i processi arrivati.\",\"Arrivi **nuovi**: P1 a 0 (burst 6), P2 a 2 (5), P3 a 3 (1), P4 a 6 (2). Si sceglie solo tra i processi arrivati.\"],\"colonne\":[[{\"titolo\":\"processi\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\"],\"righe\":[[\"P1\",\"0\",\"6\"],[\"P2\",\"2\",\"5\"],[\"P3\",\"3\",\"1\"],[\"P4\",\"6\",\"2\"]]}],[{\"titolo\":\"processi\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\"],\"righe\":[[\"P1\",\"0\",\"6\"],[\"P2\",\"2\",\"5\"],[\"P3\",\"3\",\"1\"],[\"P4\",\"6\",\"2\"]]}]]},{\"note\":[\"Tempo 0. Arriva P1. Sulla CPU: **P1**.\",\"Tempo 0. Arriva P1. Sulla CPU: **P1**.\"],\"colonne\":[[{\"titolo\":\"tempo 0\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\",\"gli resta\",\"stato\"],\"righe\":[[\"P1\",\"0\",\"6\",\"6\",\"sulla CPU\"],[\"P2\",\"2\",\"5\",\"–\",\"non ancora arrivato\"],[\"P3\",\"3\",\"1\",\"–\",\"non ancora arrivato\"],[\"P4\",\"6\",\"2\",\"–\",\"non ancora arrivato\"]],\"toni\":{\"sulla CPU\":\"verde\",\"in coda\":\"giallo\",\"finito\":\"blu\",\"non ancora arrivato\":\"grigio\"},\"evidenzia\":[0]},{\"titolo\":\"CPU finora\",\"intestazione\":[\"CPU finora\"],\"righe\":[[\"–\"]]}],[{\"titolo\":\"tempo 0\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\",\"gli resta\",\"stato\"],\"righe\":[[\"P1\",\"0\",\"6\",\"6\",\"sulla CPU\"],[\"P2\",\"2\",\"5\",\"–\",\"non ancora arrivato\"],[\"P3\",\"3\",\"1\",\"–\",\"non ancora arrivato\"],[\"P4\",\"6\",\"2\",\"–\",\"non ancora arrivato\"]],\"toni\":{\"sulla CPU\":\"verde\",\"in coda\":\"giallo\",\"finito\":\"blu\",\"non ancora arrivato\":\"grigio\"},\"evidenzia\":[0]},{\"titolo\":\"CPU finora\",\"intestazione\":[\"CPU finora\"],\"righe\":[[\"–\"]]}]]},{\"note\":[\"Tempo 2. Arriva P2. Sulla CPU: **P1**.\",\"Tempo 2. Arriva P2. Sulla CPU: **P1**.\"],\"colonne\":[[{\"titolo\":\"tempo 2\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\",\"gli resta\",\"stato\"],\"righe\":[[\"P1\",\"0\",\"6\",\"4\",\"sulla CPU\"],[\"P2\",\"2\",\"5\",\"5\",\"in coda\"],[\"P3\",\"3\",\"1\",\"–\",\"non ancora arrivato\"],[\"P4\",\"6\",\"2\",\"–\",\"non ancora arrivato\"]],\"toni\":{\"sulla CPU\":\"verde\",\"in coda\":\"giallo\",\"finito\":\"blu\",\"non ancora arrivato\":\"grigio\"},\"evidenzia\":[0]},{\"titolo\":\"CPU finora\",\"intestazione\":[\"CPU finora\"],\"righe\":[[\"0–2 P1\"]]}],[{\"titolo\":\"tempo 2\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\",\"gli resta\",\"stato\"],\"righe\":[[\"P1\",\"0\",\"6\",\"4\",\"sulla CPU\"],[\"P2\",\"2\",\"5\",\"5\",\"in coda\"],[\"P3\",\"3\",\"1\",\"–\",\"non ancora arrivato\"],[\"P4\",\"6\",\"2\",\"–\",\"non ancora arrivato\"]],\"toni\":{\"sulla CPU\":\"verde\",\"in coda\":\"giallo\",\"finito\":\"blu\",\"non ancora arrivato\":\"grigio\"},\"evidenzia\":[0]},{\"titolo\":\"CPU finora\",\"intestazione\":[\"CPU finora\"],\"righe\":[[\"0–2 P1\"]]}]],\"prevedi\":{\"domanda\":\"Tempo 2: arriva P2 (burst 5). P1 (burst 6) lavora da 2 unità. Chi ha la CPU con SJF e con SRTF?\",\"opzioni\":[{\"testo\":\"P1 in tutti e due\",\"giusta\":true,\"perche\":\"SJF non toglie mai la CPU. SRTF confronta 5 con il **residuo** di P1, che è 4: P1 resta.\"},{\"testo\":\"SJF: P1; SRTF: P2\",\"giusta\":false,\"perche\":\"SRTF non confronta 5 con il burst iniziale di P1 (6), ma con quello che gli **resta**.\"},{\"testo\":\"P2 in tutti e due\",\"giusta\":false,\"perche\":\"SJF è non-preemptive: chi parte arriva in fondo.\"}]}},{\"note\":[\"Tempo 3. Arriva P3. Sulla CPU: **P1**.\",\"Tempo 3. Arriva P3. Sulla CPU: **P3**.\"],\"colonne\":[[{\"titolo\":\"tempo 3\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\",\"gli resta\",\"stato\"],\"righe\":[[\"P1\",\"0\",\"6\",\"3\",\"sulla CPU\"],[\"P2\",\"2\",\"5\",\"5\",\"in coda\"],[\"P3\",\"3\",\"1\",\"1\",\"in coda\"],[\"P4\",\"6\",\"2\",\"–\",\"non ancora arrivato\"]],\"toni\":{\"sulla CPU\":\"verde\",\"in coda\":\"giallo\",\"finito\":\"blu\",\"non ancora arrivato\":\"grigio\"},\"evidenzia\":[0]},{\"titolo\":\"CPU finora\",\"intestazione\":[\"CPU finora\"],\"righe\":[[\"0–3 P1\"]]}],[{\"titolo\":\"tempo 3\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\",\"gli resta\",\"stato\"],\"righe\":[[\"P1\",\"0\",\"6\",\"3\",\"in coda\"],[\"P2\",\"2\",\"5\",\"5\",\"in coda\"],[\"P3\",\"3\",\"1\",\"1\",\"sulla CPU\"],[\"P4\",\"6\",\"2\",\"–\",\"non ancora arrivato\"]],\"toni\":{\"sulla CPU\":\"verde\",\"in coda\":\"giallo\",\"finito\":\"blu\",\"non ancora arrivato\":\"grigio\"},\"evidenzia\":[2]},{\"titolo\":\"CPU finora\",\"intestazione\":[\"CPU finora\"],\"righe\":[[\"0–3 P1\"]]}]],\"prevedi\":{\"domanda\":\"Tempo 3: arriva P3 (burst 1). A P1 restano 3 unità. Chi ha la CPU?\",\"opzioni\":[{\"testo\":\"SJF: P1; SRTF: P3\",\"giusta\":true,\"perche\":\"SRTF: 1 < 3, P3 toglie la CPU a P1. SJF decide solo quando la CPU si libera.\"},{\"testo\":\"P3 in tutti e due\",\"giusta\":false,\"perche\":\"Con SJF P1 non viene interrotto: P3 aspetta che finisca.\"},{\"testo\":\"P1 in tutti e due\",\"giusta\":false,\"perche\":\"SRTF confronta i residui **a ogni arrivo**: 1 batte 3.\"}]}},{\"note\":[\"Tempo 4. Sulla CPU: **P1**.\",\"Tempo 4. P3 ha finito. Sulla CPU: **P1**.\"],\"colonne\":[[{\"titolo\":\"tempo 4\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\",\"gli resta\",\"stato\"],\"righe\":[[\"P1\",\"0\",\"6\",\"2\",\"sulla CPU\"],[\"P2\",\"2\",\"5\",\"5\",\"in coda\"],[\"P3\",\"3\",\"1\",\"1\",\"in coda\"],[\"P4\",\"6\",\"2\",\"–\",\"non ancora arrivato\"]],\"toni\":{\"sulla CPU\":\"verde\",\"in coda\":\"giallo\",\"finito\":\"blu\",\"non ancora arrivato\":\"grigio\"},\"evidenzia\":[0]},{\"titolo\":\"CPU finora\",\"intestazione\":[\"CPU finora\"],\"righe\":[[\"0–4 P1\"]]}],[{\"titolo\":\"tempo 4\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\",\"gli resta\",\"stato\"],\"righe\":[[\"P1\",\"0\",\"6\",\"3\",\"sulla CPU\"],[\"P2\",\"2\",\"5\",\"5\",\"in coda\"],[\"P3\",\"3\",\"1\",\"0\",\"finito\"],[\"P4\",\"6\",\"2\",\"–\",\"non ancora arrivato\"]],\"toni\":{\"sulla CPU\":\"verde\",\"in coda\":\"giallo\",\"finito\":\"blu\",\"non ancora arrivato\":\"grigio\"},\"evidenzia\":[0]},{\"titolo\":\"CPU finora\",\"intestazione\":[\"CPU finora\"],\"righe\":[[\"0–3 P1, 3–4 P3\"]]}]]},{\"note\":[\"Tempo 6. P1 ha finito. Arriva P4. Sulla CPU: **P3**.\",\"Tempo 6. Arriva P4. Sulla CPU: **P1**.\"],\"colonne\":[[{\"titolo\":\"tempo 6\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\",\"gli resta\",\"stato\"],\"righe\":[[\"P1\",\"0\",\"6\",\"0\",\"finito\"],[\"P2\",\"2\",\"5\",\"5\",\"in coda\"],[\"P3\",\"3\",\"1\",\"1\",\"sulla CPU\"],[\"P4\",\"6\",\"2\",\"2\",\"in coda\"]],\"toni\":{\"sulla CPU\":\"verde\",\"in coda\":\"giallo\",\"finito\":\"blu\",\"non ancora arrivato\":\"grigio\"},\"evidenzia\":[2]},{\"titolo\":\"CPU finora\",\"intestazione\":[\"CPU finora\"],\"righe\":[[\"0–6 P1\"]]}],[{\"titolo\":\"tempo 6\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\",\"gli resta\",\"stato\"],\"righe\":[[\"P1\",\"0\",\"6\",\"1\",\"sulla CPU\"],[\"P2\",\"2\",\"5\",\"5\",\"in coda\"],[\"P3\",\"3\",\"1\",\"0\",\"finito\"],[\"P4\",\"6\",\"2\",\"2\",\"in coda\"]],\"toni\":{\"sulla CPU\":\"verde\",\"in coda\":\"giallo\",\"finito\":\"blu\",\"non ancora arrivato\":\"grigio\"},\"evidenzia\":[0]},{\"titolo\":\"CPU finora\",\"intestazione\":[\"CPU finora\"],\"righe\":[[\"0–3 P1, 3–4 P3, 4–6 P1\"]]}]],\"prevedi\":{\"domanda\":\"Tempo 6. Con SJF P1 ha finito e in coda ci sono P2 (5) e P3 (1); con SRTF arriva P4 (2) e a P1 resta 1. Chi va sulla CPU?\",\"opzioni\":[{\"testo\":\"SJF: P3; SRTF: P1\",\"giusta\":true,\"perche\":\"SJF prende il burst più corto tra gli arrivati (P3). SRTF: P4 (2) non batte il residuo di P1 (1).\"},{\"testo\":\"SJF: P2; SRTF: P4\",\"giusta\":false,\"perche\":\"P2 è arrivato prima, ma SJF guarda la durata, non l'arrivo. E in SRTF chi arriva non vince per forza.\"},{\"testo\":\"SJF: P3; SRTF: P4\",\"giusta\":false,\"perche\":\"In SRTF vince il residuo **più corto**: 1 contro 2.\"}]}},{\"note\":[\"Tempo 7. P3 ha finito. Sulla CPU: **P4**.\",\"Tempo 7. P1 ha finito. Sulla CPU: **P4**.\"],\"colonne\":[[{\"titolo\":\"tempo 7\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\",\"gli resta\",\"stato\"],\"righe\":[[\"P1\",\"0\",\"6\",\"0\",\"finito\"],[\"P2\",\"2\",\"5\",\"5\",\"in coda\"],[\"P3\",\"3\",\"1\",\"0\",\"finito\"],[\"P4\",\"6\",\"2\",\"2\",\"sulla CPU\"]],\"toni\":{\"sulla CPU\":\"verde\",\"in coda\":\"giallo\",\"finito\":\"blu\",\"non ancora arrivato\":\"grigio\"},\"evidenzia\":[3]},{\"titolo\":\"CPU finora\",\"intestazione\":[\"CPU finora\"],\"righe\":[[\"0–6 P1, 6–7 P3\"]]}],[{\"titolo\":\"tempo 7\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\",\"gli resta\",\"stato\"],\"righe\":[[\"P1\",\"0\",\"6\",\"0\",\"finito\"],[\"P2\",\"2\",\"5\",\"5\",\"in coda\"],[\"P3\",\"3\",\"1\",\"0\",\"finito\"],[\"P4\",\"6\",\"2\",\"2\",\"sulla CPU\"]],\"toni\":{\"sulla CPU\":\"verde\",\"in coda\":\"giallo\",\"finito\":\"blu\",\"non ancora arrivato\":\"grigio\"},\"evidenzia\":[3]},{\"titolo\":\"CPU finora\",\"intestazione\":[\"CPU finora\"],\"righe\":[[\"0–3 P1, 3–4 P3, 4–7 P1\"]]}]]},{\"note\":[\"Tempo 9. P4 ha finito. Sulla CPU: **P2**.\",\"Tempo 9. P4 ha finito. Sulla CPU: **P2**.\"],\"colonne\":[[{\"titolo\":\"tempo 9\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\",\"gli resta\",\"stato\"],\"righe\":[[\"P1\",\"0\",\"6\",\"0\",\"finito\"],[\"P2\",\"2\",\"5\",\"5\",\"sulla CPU\"],[\"P3\",\"3\",\"1\",\"0\",\"finito\"],[\"P4\",\"6\",\"2\",\"0\",\"finito\"]],\"toni\":{\"sulla CPU\":\"verde\",\"in coda\":\"giallo\",\"finito\":\"blu\",\"non ancora arrivato\":\"grigio\"},\"evidenzia\":[1]},{\"titolo\":\"CPU finora\",\"intestazione\":[\"CPU finora\"],\"righe\":[[\"0–6 P1, 6–7 P3, 7–9 P4\"]]}],[{\"titolo\":\"tempo 9\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\",\"gli resta\",\"stato\"],\"righe\":[[\"P1\",\"0\",\"6\",\"0\",\"finito\"],[\"P2\",\"2\",\"5\",\"5\",\"sulla CPU\"],[\"P3\",\"3\",\"1\",\"0\",\"finito\"],[\"P4\",\"6\",\"2\",\"0\",\"finito\"]],\"toni\":{\"sulla CPU\":\"verde\",\"in coda\":\"giallo\",\"finito\":\"blu\",\"non ancora arrivato\":\"grigio\"},\"evidenzia\":[1]},{\"titolo\":\"CPU finora\",\"intestazione\":[\"CPU finora\"],\"righe\":[[\"0–3 P1, 3–4 P3, 4–7 P1, 7–9 P4\"]]}]]},{\"note\":[\"Tempo 14. P2 ha finito. Fine. Attese 0, 7, 3, 1: media **2,75**.\",\"Tempo 14. P2 ha finito. Fine. Attese 1, 7, 0, 1: media **2,25**.\"],\"colonne\":[[{\"titolo\":\"tempo 14\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\",\"gli resta\",\"stato\"],\"righe\":[[\"P1\",\"0\",\"6\",\"0\",\"finito\"],[\"P2\",\"2\",\"5\",\"0\",\"finito\"],[\"P3\",\"3\",\"1\",\"0\",\"finito\"],[\"P4\",\"6\",\"2\",\"0\",\"finito\"]],\"toni\":{\"sulla CPU\":\"verde\",\"in coda\":\"giallo\",\"finito\":\"blu\",\"non ancora arrivato\":\"grigio\"}},{\"titolo\":\"CPU finora\",\"intestazione\":[\"CPU finora\"],\"righe\":[[\"0–6 P1, 6–7 P3, 7–9 P4, 9–14 P2\"]]}],[{\"titolo\":\"tempo 14\",\"intestazione\":[\"processo\",\"arrivo\",\"burst\",\"gli resta\",\"stato\"],\"righe\":[[\"P1\",\"0\",\"6\",\"0\",\"finito\"],[\"P2\",\"2\",\"5\",\"0\",\"finito\"],[\"P3\",\"3\",\"1\",\"0\",\"finito\"],[\"P4\",\"6\",\"2\",\"0\",\"finito\"]],\"toni\":{\"sulla CPU\":\"verde\",\"in coda\":\"giallo\",\"finito\":\"blu\",\"non ancora arrivato\":\"grigio\"}},{\"titolo\":\"CPU finora\",\"intestazione\":[\"CPU finora\"],\"righe\":[[\"0–3 P1, 3–4 P3, 4–7 P1, 7–9 P4, 9–14 P2\"]]}]]}]}\n```"
+    },
+    {
+      "id": "prg.proc.v2.s21",
+      "livello": "definizione",
+      "titolo": "Client-server, microkernel e modelli ibridi",
+      "testo": "Dopo il monolitico e gli strati (visti in *Introduzione ai sistemi operativi*), i SO moderni **riducono il nucleo**.\n\n**Client-server**: i servizi del SO sono **processi server** con priorità simile ai processi utente (**client**). Il client manda una **richiesta**, il server risponde con un **messaggio**; il nucleo gestisce le comunicazioni.\n\nLa Figura 2 della dispensa, con un esempio: un client chiede dati al **file server**. I messaggi li consegna il **nucleo**.\n\n```text\n STRATO UTENTE    client         client         client\n                                 │    ▲\n                    1. richiesta │    │ 2. risposta\n                 «leggi il file» ▼    │ con i dati\n STRATO SISTEMA  [ terminal ] [   file   ] [  print   ] [  memory  ]\n                    server       server       server       server\n ------------------------- primitive di sistema -------------------------\n NUCLEO: descrive i processi, gestisce la concorrenza,\n         consegna i messaggi tra client e server\n```\n\nProcessi **isolati**, ottima **modularità** e **portabilità**. Differenza con gli strati: qui **solo messaggi**; negli strati, dati in **memoria comune**. Nelle applicazioni (es. **print server** di rete): client personalizzabile, server aggiornabile senza toccare i client, meno manutenzione, **indipendenza fisica** (server su un'altra macchina).\n\n**Microkernel**: il nucleo tiene solo **spazi di indirizzamento**, **IPC** e **scheduling** di base; il resto sono processi in **modalità utente**. Adatto a sistemi in rete e distribuiti.\n\n**Modelli ibridi**: i processi (qui **thread**) sono in **gruppi**: dati condivisi nel gruppo, messaggi tra gruppi. È il **multithreading**: su Unix il cambio tra thread costa circa **un ordine di grandezza** (≈10 volte) meno che tra processi. Esempio: server di database, un thread per client."
+    },
+    {
+      "id": "prg.proc.v2.s22",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Dire che gli stati sono cinque.** Per il docente sono quattro.\n- **Passare da attesa a esecuzione.** Dopo l'attesa si torna **pronto**.\n- **Frecce dirette pronto → utente.** Si passa sempre dal **supervisore**.\n- **Confondere turnaround e istante di fine.** Il turnaround è fine − arrivo: coincidono solo con arrivo 0.\n- **Credere che i thread abbiano tutto in comune.** Stack, program counter e registri sono di ciascuno.\n- **Confondere starvation e blocco critico.** Nella starvation qualcuno lavora; nel blocco è fermo tutto il gruppo.\n- **Pensare che un quanto minuscolo sia meglio.** Cresce l'overhead."
+    },
+    {
+      "id": "prg.proc.v2.s23",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Processo = programma in esecuzione col suo contesto; i thread condividono codice, dati, heap, file.\n- Quattro stati (utente, supervisore, pronto, attesa); ogni passaggio passa dal supervisore.\n- Concorrenza: competizione (starvation, blocco critico) e cooperazione (sincronizzazione, comunicazione).\n- Scheduler long/medium/short-term; FCFS, SJF/SRTF, RR, priorità, MLQ, MLFQ; sei metriche.\n- Client-server, microkernel, modelli ibridi con multithreading."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.proc.v2.t1",
+      "nome": "Calcolare le metriche di uno scheduling",
+      "quando": "Quando ti danno arrivi e burst e chiedono attesa, turnaround o risposta.",
+      "esempio": {
+        "testo": "FCFS con P1 (arrivo 0, burst 5), P2 (arrivo 1, burst 3), P3 (arrivo 2, burst 1).",
+        "passi": [
+          "Disegna il Gantt rispettando gli arrivi: P1 [0-5], P2 [5-8], P3 [8-9]. P2 arriva a 1 ma la CPU è di P1 fino a 5; P3 arriva a 2 e aspetta fino a 8.\n```text\n|P1        |P2    |P3|\n0          5      8  9\n```",
+          "Turnaround = fine $-$ arrivo: $5$, $8 - 1 = 7$, $9 - 2 = 7$.",
+          "Attesa = turnaround $-$ burst: $0$, $7 - 3 = 4$, $7 - 1 = 6$. Media $10 : 3 \\approx 3{,}33$.",
+          "Risposta = primo avvio − arrivo: senza preemption coincide con l'attesa."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.proc.v2.e01",
+      "livello": "base",
+      "testo": "Con il modello a quattro stati del docente, scrivi la sequenza di stati: (a) un processo in modalità utente chiede di leggere un file; (b) la lettura è finita; (c) un processo in modalità utente esaurisce il quanto.",
+      "suggerimento": "Dalla modalità utente si esce solo verso il supervisore, con una SVC o un interrupt.",
+      "passi": [
+        "(a) Leggere un file è I/O: SVC, quindi utente → supervisore. L'I/O è lento: supervisore → attesa.",
+        "(b) Arriva l'interrupt di fine lettura: attesa → pronto. La CPU è di un altro, quindi niente esecuzione diretta.",
+        "(c) La fine del quanto arriva come interrupt: utente → supervisore; il SO fa preemption: supervisore → pronto."
+      ],
+      "soluzione": "(a) utente → supervisore (SVC) → attesa; (b) attesa → pronto; (c) utente → supervisore (interrupt) → pronto (termine del quanto).",
+      "dopo_sezione": "prg.proc.v2.s7",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Dopo la richiesta, il primo stato",
+            "tipo": "scelta",
+            "opzioni": [
+              "utente",
+              "supervisore",
+              "pronto",
+              "attesa"
+            ],
+            "accettate": [
+              "supervisore"
+            ],
+            "errori": {
+              "attesa": "Prima di andare in attesa passa sempre dal supervisore (con la SVC)."
+            }
+          },
+          {
+            "etichetta": "(a) Lo stato in cui finisce",
+            "tipo": "scelta",
+            "opzioni": [
+              "utente",
+              "supervisore",
+              "pronto",
+              "attesa"
+            ],
+            "accettate": [
+              "attesa"
+            ]
+          },
+          {
+            "etichetta": "(b) La lettura è finita: va in",
+            "tipo": "scelta",
+            "opzioni": [
+              "utente",
+              "supervisore",
+              "pronto",
+              "attesa"
+            ],
+            "accettate": [
+              "pronto"
+            ],
+            "errori": {
+              "utente": "Dopo l'attesa si torna tra i pronti: la CPU intanto è di un altro.",
+              "supervisore": "Dopo l'attesa si torna tra i pronti: la CPU intanto è di un altro."
+            }
+          },
+          {
+            "etichetta": "(c) Esaurisce il quanto: il primo stato",
+            "tipo": "scelta",
+            "opzioni": [
+              "utente",
+              "supervisore",
+              "pronto",
+              "attesa"
+            ],
+            "accettate": [
+              "supervisore"
+            ],
+            "errori": {
+              "pronto": "Anche qui si passa prima dal supervisore (interrupt del timer)."
+            }
+          },
+          {
+            "etichetta": "(c) Lo stato in cui finisce",
+            "tipo": "scelta",
+            "opzioni": [
+              "utente",
+              "supervisore",
+              "pronto",
+              "attesa"
+            ],
+            "accettate": [
+              "pronto"
+            ],
+            "errori": {
+              "attesa": "Finire il quanto non vuol dire aspettare un evento: il processo deve solo rimettersi in fila."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.proc.v2.e02",
+      "livello": "base",
+      "testo": "Un processo ha 3 thread. Condiviso o di ciascun thread? Codice, stack, heap, program counter, dati globali, registri, file descriptor.",
+      "suggerimento": "Chiediti: dipende dal punto del codice in cui è arrivato il thread?",
+      "passi": [
+        "Il punto raggiunto è diverso per ognuno: program counter, registri e stack sono personali.",
+        "Codice e dati globali sono gli stessi per tutti.",
+        "Heap e risorse di sistema (file descriptor) appartengono al processo."
+      ],
+      "soluzione": "Di ciascun thread: stack, program counter, registri. Condivisi: codice, heap, dati globali, file descriptor.",
+      "dopo_sezione": "prg.proc.v2.s3",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Codice",
+            "tipo": "scelta",
+            "opzioni": [
+              "condiviso",
+              "di ciascun thread"
+            ],
+            "accettate": [
+              "condiviso"
+            ],
+            "errori": {
+              "di ciascun thread": "I thread dello stesso processo questo lo hanno in comune."
+            }
+          },
+          {
+            "etichetta": "Stack",
+            "tipo": "scelta",
+            "opzioni": [
+              "condiviso",
+              "di ciascun thread"
+            ],
+            "accettate": [
+              "di ciascun thread"
+            ],
+            "errori": {
+              "condiviso": "Ogni thread è a un punto diverso del codice: questo deve averlo suo."
+            }
+          },
+          {
+            "etichetta": "Heap",
+            "tipo": "scelta",
+            "opzioni": [
+              "condiviso",
+              "di ciascun thread"
+            ],
+            "accettate": [
+              "condiviso"
+            ],
+            "errori": {
+              "di ciascun thread": "I thread dello stesso processo questo lo hanno in comune."
+            }
+          },
+          {
+            "etichetta": "Program counter",
+            "tipo": "scelta",
+            "opzioni": [
+              "condiviso",
+              "di ciascun thread"
+            ],
+            "accettate": [
+              "di ciascun thread"
+            ],
+            "errori": {
+              "condiviso": "Ogni thread è a un punto diverso del codice: questo deve averlo suo."
+            }
+          },
+          {
+            "etichetta": "Dati globali",
+            "tipo": "scelta",
+            "opzioni": [
+              "condiviso",
+              "di ciascun thread"
+            ],
+            "accettate": [
+              "condiviso"
+            ],
+            "errori": {
+              "di ciascun thread": "I thread dello stesso processo questo lo hanno in comune."
+            }
+          },
+          {
+            "etichetta": "Registri",
+            "tipo": "scelta",
+            "opzioni": [
+              "condiviso",
+              "di ciascun thread"
+            ],
+            "accettate": [
+              "di ciascun thread"
+            ],
+            "errori": {
+              "condiviso": "Ogni thread è a un punto diverso del codice: questo deve averlo suo."
+            }
+          },
+          {
+            "etichetta": "File descriptor",
+            "tipo": "scelta",
+            "opzioni": [
+              "condiviso",
+              "di ciascun thread"
+            ],
+            "accettate": [
+              "condiviso"
+            ],
+            "errori": {
+              "di ciascun thread": "I thread dello stesso processo questo lo hanno in comune."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.proc.v2.e03",
+      "livello": "base",
+      "testo": "Collega descrizione e nome: (1) sposta processi tra RAM e disco; (2) sceglie dalla ready queue ogni 10-100 ms; (3) decide quanti processi ammettere; (4) processo di sistema in background che aspetta un evento; (5) tempo dall'arrivo alla prima esecuzione.",
+      "suggerimento": "Nomi: short-term, medium-term, long-term scheduler, demone, response time.",
+      "passi": [
+        "RAM ↔ disco è lo swapping: medium-term.",
+        "La scelta frequente tra i pronti: short-term.",
+        "L'ammissione fissa il grado di multiprogrammazione: long-term.",
+        "Processo in background in attesa di un evento: demone.",
+        "Fino alla prima esecuzione: response time."
+      ],
+      "soluzione": "(1) medium-term; (2) short-term; (3) long-term; (4) demone; (5) response time.",
+      "dopo_sezione": "prg.proc.v2.s16",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) Sposta processi tra RAM e disco",
+            "tipo": "scelta",
+            "opzioni": [
+              "long-term",
+              "medium-term",
+              "short-term",
+              "demone",
+              "response time",
+              "turnaround time"
+            ],
+            "accettate": [
+              "medium-term"
+            ]
+          },
+          {
+            "etichetta": "(2) Sceglie dalla ready queue ogni 10-100 ms",
+            "tipo": "scelta",
+            "opzioni": [
+              "long-term",
+              "medium-term",
+              "short-term",
+              "demone",
+              "response time",
+              "turnaround time"
+            ],
+            "accettate": [
+              "short-term"
+            ]
+          },
+          {
+            "etichetta": "(3) Decide quanti processi ammettere",
+            "tipo": "scelta",
+            "opzioni": [
+              "long-term",
+              "medium-term",
+              "short-term",
+              "demone",
+              "response time",
+              "turnaround time"
+            ],
+            "accettate": [
+              "long-term"
+            ]
+          },
+          {
+            "etichetta": "(4) Processo di sistema in background che aspetta un evento",
+            "tipo": "scelta",
+            "opzioni": [
+              "long-term",
+              "medium-term",
+              "short-term",
+              "demone",
+              "response time",
+              "turnaround time"
+            ],
+            "accettate": [
+              "demone"
+            ]
+          },
+          {
+            "etichetta": "(5) Tempo dall'arrivo alla prima esecuzione",
+            "tipo": "scelta",
+            "opzioni": [
+              "long-term",
+              "medium-term",
+              "short-term",
+              "demone",
+              "response time",
+              "turnaround time"
+            ],
+            "accettate": [
+              "response time"
+            ],
+            "errori": {
+              "turnaround time": "Il turnaround va fino al completamento, non alla prima esecuzione."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.proc.v2.e04",
+      "livello": "medio",
+      "testo": "Quattro processi arrivano a 0, in ordine: P1 burst 6, P2 burst 3, P3 burst 1, P4 burst 4. Calcola attesa media e turnaround medio con FCFS e con SJF. Quanto vale il throughput?",
+      "suggerimento": "Scrivi prima le due sequenze. Con arrivo 0 il turnaround è l'istante di fine.",
+      "passi": [
+        "FCFS: P1 [0-6], P2 [6-9], P3 [9-10], P4 [10-14]. Attese 0, 6, 9, 10: media $25 : 4 = 6{,}25$. Turnaround 6, 9, 10, 14: media $39 : 4 = 9{,}75$.",
+        "SJF (per burst crescente): P3 [0-1], P2 [1-4], P4 [4-8], P1 [8-14]. Attese P1 8, P2 1, P3 0, P4 4: media $13 : 4 = 3{,}25$. Turnaround 14, 4, 1, 8: media $27 : 4 = 6{,}75$.",
+        "Throughput: 4 processi in 14 unità in entrambi i casi, $4 : 14 \\approx 0{,}29$ per unità. L'ordine cambia le attese, non il lavoro totale."
+      ],
+      "soluzione": "FCFS: attesa 6,25, turnaround 9,75. SJF: attesa 3,25, turnaround 6,75. Throughput uguale, ≈ 0,29.",
+      "dopo_sezione": "prg.proc.v2.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "FCFS: attesa media",
+            "tipo": "numero",
+            "accettate": [
+              6.25
+            ]
+          },
+          {
+            "etichetta": "FCFS: turnaround medio",
+            "tipo": "numero",
+            "accettate": [
+              9.75
+            ]
+          },
+          {
+            "etichetta": "SJF: attesa media",
+            "tipo": "numero",
+            "accettate": [
+              3.25
+            ]
+          },
+          {
+            "etichetta": "SJF: turnaround medio",
+            "tipo": "numero",
+            "accettate": [
+              6.75
+            ]
+          },
+          {
+            "etichetta": "Throughput (processi per unità di tempo)",
+            "tipo": "numero",
+            "accettate": [
+              0.2857
+            ],
+            "tolleranza": 0.005,
+            "errori": {
+              "3.5": "Hai diviso il tempo per i processi: è il contrario."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.proc.v2.e05",
+      "livello": "medio",
+      "testo": "Round Robin con quanto 3. P1 (burst 7), P2 (burst 4), P3 (burst 2) arrivano a 0 in quest'ordine. Scrivi la sequenza e calcola attesa, turnaround e response time medi.",
+      "suggerimento": "Chi non finisce nel quanto va in fondo alla coda.",
+      "passi": [
+        "P1 [0-3], restano 4; coda P2, P3, P1. P2 [3-6], resta 1; coda P3, P1, P2.",
+        "P3 [6-8]: gli bastano 2. P1 [8-11], resta 1. P2 [11-12] finisce. P1 [12-13] finisce.",
+        "Turnaround 13, 12, 8: media 11. Attese $13 - 7 = 6$, $12 - 4 = 8$, $8 - 2 = 6$: media $20 : 3 \\approx 6{,}67$.",
+        "Response: P1 0, P2 3, P3 6: media 3."
+      ],
+      "soluzione": "Attesa media ≈ 6,67; turnaround medio 11; response medio 3.",
+      "dopo_sezione": "prg.proc.v2.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Attesa media",
+            "tipo": "numero",
+            "accettate": [
+              6.6667
+            ],
+            "tolleranza": 0.01,
+            "errori": {
+              "20": "Questa è la somma: dividi per i 3 processi."
+            }
+          },
+          {
+            "etichetta": "Turnaround medio",
+            "tipo": "numero",
+            "accettate": [
+              11
+            ],
+            "errori": {
+              "33": "Questa è la somma: dividi per i 3 processi."
+            }
+          },
+          {
+            "etichetta": "Response time medio",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "9": "Questa è la somma: dividi per i 3 processi."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.proc.v2.e06",
+      "livello": "medio",
+      "testo": "Priority scheduling non-preemptive, numero più piccolo = priorità più alta. Tutti a 0: P1 (burst 5, prio 3), P2 (3, prio 1), P3 (1, prio 4), P4 (2, prio 2). Sequenza, attesa media, e chi rischia la starvation?",
+      "suggerimento": "Ordina per priorità, non per burst.",
+      "passi": [
+        "Ordine: P2 (1), P4 (2), P1 (3), P3 (4).",
+        "Sequenza: P2 [0-3], P4 [3-5], P1 [5-10], P3 [10-11].",
+        "Attese: P2 0, P4 3, P1 5, P3 10. Media $18 : 4 = 4{,}5$.",
+        "P3 ha la priorità più bassa: se arrivano sempre processi più importanti non parte mai."
+      ],
+      "soluzione": "Attesa media 4,5. Rischia P3; rimedio: aging.",
+      "dopo_sezione": "prg.proc.v2.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Attesa media",
+            "tipo": "numero",
+            "accettate": [
+              4.5
+            ],
+            "errori": {
+              "5.5": "Hai seguito l'ordine dei nomi: qui decide la priorità, numero più piccolo prima."
+            }
+          },
+          {
+            "etichetta": "Chi rischia la starvation?",
+            "tipo": "scelta",
+            "opzioni": [
+              "P1",
+              "P2",
+              "P3",
+              "P4"
+            ],
+            "accettate": [
+              "P3"
+            ],
+            "errori": {
+              "P1": "Il rischio è per chi ha la priorità più bassa: il numero più grande."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.proc.v2.e07",
+      "livello": "difficile",
+      "testo": "P1 arriva a 0 (burst 8), P2 a 1 (burst 4), P3 a 2 (burst 9), P4 a 3 (burst 5). Calcola l'attesa media con FCFS, SJF non-preemptive e SRTF.",
+      "suggerimento": "Si sceglie solo tra i processi arrivati. Con SRTF ricontrolla a ogni arrivo.",
+      "passi": [
+        "FCFS: P1 [0-8], P2 [8-12], P3 [12-21], P4 [21-26]. Attese 0, 7, 10, 18: media $35 : 4 = 8{,}75$.",
+        "SJF: a 0 c'è solo P1, che va fino a 8. Poi P2 (4), P4 (5), P3 (9): P2 [8-12], P4 [12-17], P3 [17-26]. Attese 0, 7, 15, 9: media $31 : 4 = 7{,}75$.",
+        "SRTF: a 1 arriva P2 (4) e a P1 restano 7: vince P2. Poi a P1 restano 7, P3 vuole 9, P4 5: vince P4.\n```text\n|P1|P2  |P4   |P1     |P3       |\n0  1    5     10      17        26\n```",
+        "Attese SRTF: P1 $17 - 0 - 8 = 9$; P2 $5 - 1 - 4 = 0$; P3 $26 - 2 - 9 = 15$; P4 $10 - 3 - 5 = 2$. Media $26 : 4 = 6{,}5$."
+      ],
+      "soluzione": "FCFS 8,75; SJF 7,75; SRTF 6,5. Vince SRTF.",
+      "dopo_sezione": "prg.proc.v2.s20",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "FCFS: attesa media",
+            "tipo": "numero",
+            "accettate": [
+              8.75
+            ]
+          },
+          {
+            "etichetta": "SJF non-preemptive: attesa media",
+            "tipo": "numero",
+            "accettate": [
+              7.75
+            ]
+          },
+          {
+            "etichetta": "SRTF: attesa media",
+            "tipo": "numero",
+            "accettate": [
+              6.5
+            ]
+          },
+          {
+            "etichetta": "Chi vince?",
+            "tipo": "scelta",
+            "opzioni": [
+              "FCFS",
+              "SJF",
+              "SRTF"
+            ],
+            "accettate": [
+              "SRTF"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.proc.v2.e08",
+      "livello": "difficile",
+      "testo": "A ha la stampante e aspetta un file che deve produrre B; B, per produrlo, aspetta un risultato di A. (a) Che situazione è? (b) In cosa differisce dalla starvation? (c) Che strategia useresti sul PC di casa e in una banca?",
+      "suggerimento": "Cerca il cerchio di attese, poi pensa a costi e rischi delle due strategie.",
+      "passi": [
+        "(a) A aspetta B e B aspetta A: dipendenza circolare, cioè blocco critico. La stampante resta ferma.",
+        "(b) Nella starvation alcuni lavorano e altri mai; qui è fermo tutto il gruppo, per sempre.",
+        "(c) A casa il blocco è raro e non strategico: si risolve dopo, terminando un processo (si perdono i dati non salvati).",
+        "In banca terminare non è accettabile: si previene, con risorse assegnate in anticipo o controllando ogni richiesta, anche se costa molto."
+      ],
+      "soluzione": "Blocco critico. Casa: risolvere dopo. Banca: prevenire, nonostante il costo.",
+      "dopo_sezione": "prg.proc.v2.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Che situazione è?",
+            "tipo": "scelta",
+            "opzioni": [
+              "starvation",
+              "blocco critico",
+              "race condition"
+            ],
+            "accettate": [
+              "blocco critico"
+            ],
+            "errori": {
+              "starvation": "Nella starvation qualcuno lavora. Qui A e B si aspettano a vicenda e nessuno avanza."
+            }
+          },
+          {
+            "etichetta": "(c) Sul PC di casa",
+            "tipo": "scelta",
+            "opzioni": [
+              "risolvere dopo",
+              "prevenire"
+            ],
+            "accettate": [
+              "risolvere dopo"
+            ],
+            "errori": {
+              "prevenire": "Prevenire costa molto in calcolo: a casa un blocco raro si risolve chiudendo un programma."
+            }
+          },
+          {
+            "etichetta": "(c) In una banca",
+            "tipo": "scelta",
+            "opzioni": [
+              "risolvere dopo",
+              "prevenire"
+            ],
+            "accettate": [
+              "prevenire"
+            ],
+            "errori": {
+              "risolvere dopo": "Risolvere dopo vuol dire terminare processi e perdere dati: in banca non si può."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega i quattro stati del processo del docente e perché ogni passaggio passa dalla modalità supervisore.",
+      "Spiega la differenza tra starvation e blocco critico, con un esempio per ciascuno.",
+      "Spiega perché il quanto del Round Robin non deve essere né troppo piccolo né troppo grande."
+    ],
+    "quiz": [
+      {
+        "id": "prg.proc.v2.q1",
+        "domanda": "Secondo la dispensa, quali sono gli stati di un processo?",
+        "opzioni": [
+          "Nuovo, pronto, in esecuzione, in attesa, terminato",
+          "Esecuzione in modalità utente, esecuzione in modalità supervisore, pronto, in attesa",
+          "Pronto, attivo, bloccato"
+        ],
+        "corretta": 1,
+        "spiegazione": "Quattro stati, con l'esecuzione divisa in utente e supervisore. Cinque stati sono di altri testi; «attivo» è un gruppo di stati."
+      },
+      {
+        "id": "prg.proc.v2.q2",
+        "domanda": "Un processo in attesa riceve l'evento atteso (I/O completato). In che stato passa?",
+        "opzioni": [
+          "Esecuzione in modalità utente",
+          "Esecuzione in modalità supervisore",
+          "Pronto"
+        ],
+        "corretta": 2,
+        "spiegazione": "Torna pronto: la CPU è di un altro. Poi verrà selezionato e passerà dal supervisore, mai direttamente in utente."
+      },
+      {
+        "id": "prg.proc.v2.q3",
+        "domanda": "Che cosa condividono i thread dello stesso processo?",
+        "opzioni": [
+          "Stack e program counter",
+          "Codice, dati globali e heap",
+          "Solo i registri",
+          "Niente: sono isolati"
+        ],
+        "corretta": 1,
+        "spiegazione": "Stack, program counter e registri sono di ciascun thread; il resto è comune. Isolati sono i processi."
+      },
+      {
+        "id": "prg.proc.v2.q4",
+        "domanda": "Quale scheduler gestisce lo swapping tra memoria e disco?",
+        "opzioni": [
+          "Long-term",
+          "Short-term",
+          "Medium-term"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il medium-term fa lo swapping. Il long-term ammette i nuovi processi; lo short-term sceglie dalla ready queue."
+      },
+      {
+        "id": "prg.proc.v2.q5",
+        "domanda": "Che cos'è il convoy effect?",
+        "opzioni": [
+          "Processi brevi che aspettano dietro a uno lungo, tipico di FCFS",
+          "Un processo a bassa priorità che non parte mai",
+          "Il costo dei troppi context switch"
+        ],
+        "corretta": 0,
+        "spiegazione": "È il problema di FCFS. Chi non parte mai è in starvation; il costo dei cambi è l'overhead di un quanto troppo piccolo."
+      },
+      {
+        "id": "prg.proc.v2.q6",
+        "domanda": "Come si chiama la variante preemptive di SJF?",
+        "opzioni": [
+          "Round Robin",
+          "Multilevel Feedback Queue",
+          "SRTF (Shortest Remaining Time First)",
+          "FCFS"
+        ],
+        "corretta": 2,
+        "spiegazione": "SRTF confronta il tempo residuo. RR usa un quanto; MLFQ sposta tra code; FCFS è non-preemptive."
+      },
+      {
+        "id": "prg.proc.v2.q7",
+        "domanda": "Che cosa misura il turnaround time?",
+        "opzioni": [
+          "Il tempo dalla sottomissione al completamento",
+          "Il tempo passato nella ready queue",
+          "Il tempo fino alla prima esecuzione"
+        ],
+        "corretta": 0,
+        "spiegazione": "Turnaround = completamento − sottomissione. Il tempo in coda è il waiting time; fino alla prima esecuzione è il response time."
+      },
+      {
+        "id": "prg.proc.v2.q8",
+        "domanda": "Due processi si aspettano a vicenda e nessuno avanza. Come lo chiama la dispensa?",
+        "opzioni": [
+          "Starvation",
+          "Blocco critico (deadlock)",
+          "Race condition"
+        ],
+        "corretta": 1,
+        "spiegazione": "È una dipendenza circolare. Nella starvation qualcuno lavora; la race condition è un risultato sbagliato, non un blocco."
+      },
+      {
+        "id": "prg.proc.v2.q9",
+        "domanda": "Nel microkernel, che cosa resta nel nucleo?",
+        "opzioni": [
+          "Tutti i servizi del sistema operativo",
+          "Solo il file system",
+          "Spazi di indirizzamento, IPC e scheduling di base"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il microkernel tiene il minimo; il resto gira in modalità utente. Tutto nel nucleo è il monolitico."
+      }
+    ]
+  }
+}

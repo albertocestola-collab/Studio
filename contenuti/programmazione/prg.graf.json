@@ -1,0 +1,777 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.graf",
+  "titolo": "Grafi e alberi e la ricerca su di essi",
+  "fonte": "Dispensa prof. M. Bellone, modulo 3, lezioni 8 («Introduzione a strutture basate su grafi e alberi») e 9 («Algoritmi di ricerca su grafi e alberi»)",
+  "incerto": [
+    "Figura 3 (lez. 8): lista e matrice di adiacenza danno al nodo 4 un solo vicino (5 nella lista, 6 nella matrice); dal disegno sono due (archi f e g). Corretto nel testo.",
+    "Figura 3, matrice di incidenza: nella colonna c il nodo 3 ha -1, ma c parte da 3 (quindi 1). Corretto nel testo.",
+    "DFS (lez. 9): lo schema segna visitato quando un nodo entra nella pila; alla lettera la lista V viene A, B, C, E, D, non A, B, D, C, E (Eq. 2). Nel testo e negli esercizi: DFS ricorsiva, o con il nodo segnato quando esce dalla pila e i vicini inseriti al contrario.",
+    "La dispensa chiama «ramo destro» A-B-D, che nel disegno è a sinistra.",
+    "Tabella 1 (lez. 9): «DFS potenzialmente inefficiente su grafi profondi» contro il testo «DFS più efficiente in grafi profondi»: letto come tempo contro memoria.",
+    "Spazio della BFS: la dispensa scrive O(V + E); la memoria in più per coda e visitati è O(V), E viene dal grafo stesso.",
+    "Didascalie sbagliate nella dispensa: Codice 3 della lez. 8 (è l'albero, non il grafo) e Codice 1 della lez. 9 (è la BFS, non la ricerca lineare).",
+    "Codice 2: aggiunti printf e main. Codice 3: cerca, libera e main non sono nella dispensa."
+  ],
+  "prossimo_passo": "Leggi fino a «Il grafo in C» con gli esercizi e01-e04; poi gli alberi (e05, e06); infine BFS e DFS con lo strumento affiancato ed e07-e09.",
+  "mappa": "**Dove siamo.** Il capitolo 3 parla di **strutture dati**. Finora erano tutte **lineari** (un elemento dopo l'altro); qui arrivano le prime **non lineari**.\n\n```text\n strutture dati\n ├─ lineari: array, stack, queue, liste    prg.sd ... prg.lista\n └─ non lineari\n     └─ GRAFI: nodi + archi                 lezione 8\n         └─ ALBERI: grafi speciali          lezione 8\n             ricerca su grafi e alberi:\n             BFS (usa la coda), DFS (usa la pila)   lezione 9\n dopo: analisi della complessità            prg.compl\n```\n**I pezzi di questo argomento:** perché servono i grafi (Königsberg), definizione e classi di grafi, operazioni, tre rappresentazioni (matrice di adiacenza, lista di adiacenza, matrice di incidenza), il grafo in C, l'albero e i suoi tipi, l'albero in C, la ricerca informata e non informata, **BFS**, **DFS** e il loro confronto.",
+  "prerequisiti": [
+    {
+      "rif": "prg.pila",
+      "perche": "BFS usa la coda (FIFO), DFS la pila (LIFO)."
+    },
+    {
+      "rif": "prg.lista",
+      "perche": "L'albero in C: nodi creati con malloc e collegati da puntatori."
+    },
+    {
+      "rif": "prg.ric",
+      "perche": "Il BST cerca scartando metà dei candidati, come la ricerca binaria."
+    },
+    {
+      "rif": "prg.file.s17",
+      "perche": "struct e typedef: grafo e nodo sono struct."
+    },
+    {
+      "rif": "prg.lib.s9",
+      "perche": "Lo stack delle chiamate fa da pila nella DFS ricorsiva."
+    },
+    {
+      "rif": "prg.uml.s11",
+      "perche": "Il docente scrive BFS e DFS in PlantUML."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.graf.g.grafo",
+      "termine": "grafo",
+      "inglese": "graph",
+      "tipo": "ufficiale",
+      "docente": "Insieme di nodi V e di archi E ⊆ V × V che collegano coppie di nodi: G = (V, E).",
+      "spiegato_in": "prg.graf.s3"
+    },
+    {
+      "id": "prg.graf.g.nodo",
+      "termine": "nodo (vertice)",
+      "inglese": "node, vertex",
+      "tipo": "uso_comune",
+      "accezioni": [
+        "elemento di un grafo",
+        "struct di una lista concatenata",
+        "dispositivo di una rete"
+      ],
+      "docente": "Elemento dell'insieme V di un grafo.",
+      "spiegato_in": "prg.graf.s3"
+    },
+    {
+      "id": "prg.graf.g.multigrafo",
+      "termine": "multigrafo",
+      "inglese": "multigraph",
+      "tipo": "ufficiale",
+      "docente": "Grafo con più archi tra la stessa coppia di nodi; con anche i loop è uno pseudografo.",
+      "spiegato_in": "prg.graf.s4"
+    },
+    {
+      "id": "prg.graf.g.matrice-adiacenza",
+      "termine": "matrice di adiacenza",
+      "inglese": "adjacency matrix",
+      "tipo": "ufficiale",
+      "docente": "Matrice |V| x |V| con A[i][j] = 1 (o il peso) se c'è un arco da i a j. Adiacenza O(1), spazio O(n²).",
+      "spiegato_in": "prg.graf.s6"
+    },
+    {
+      "id": "prg.graf.g.lista-adiacenza",
+      "termine": "lista di adiacenza",
+      "inglese": "adjacency list",
+      "tipo": "ufficiale",
+      "docente": "Per ogni nodo, la lista dei nodi adiacenti. Spazio O(n + m), per grafi sparsi.",
+      "spiegato_in": "prg.graf.s6"
+    },
+    {
+      "id": "prg.graf.g.albero",
+      "termine": "albero",
+      "inglese": "tree",
+      "tipo": "ufficiale",
+      "docente": "Grafo connesso e aciclico con una radice; da r a ogni nodo un unico cammino semplice. n nodi, n − 1 archi.",
+      "spiegato_in": "prg.graf.s10"
+    },
+    {
+      "id": "prg.graf.g.bst",
+      "termine": "albero binario di ricerca (BST)",
+      "inglese": "binary search tree",
+      "tipo": "ufficiale",
+      "docente": "Albero binario: sottoalbero sinistro minori, destro maggiori. O(log n) in media se bilanciato.",
+      "spiegato_in": "prg.graf.s12"
+    },
+    {
+      "id": "prg.graf.g.spanning-tree",
+      "termine": "albero di copertura",
+      "inglese": "spanning tree",
+      "tipo": "ufficiale",
+      "docente": "Archi di un grafo connesso che toccano tutti i nodi senza cicli; il minimo (MST) ha la somma dei pesi minima.",
+      "spiegato_in": "prg.graf.s11"
+    },
+    {
+      "id": "prg.graf.g.bfs",
+      "termine": "BFS (ricerca in ampiezza)",
+      "inglese": "breadth-first search",
+      "tipo": "ufficiale",
+      "docente": "Visita i nodi per distanza crescente dalla sorgente, con una coda. O(V + E).",
+      "spiegato_in": "prg.graf.s15"
+    },
+    {
+      "id": "prg.graf.g.dfs",
+      "termine": "DFS (ricerca in profondità)",
+      "inglese": "depth-first search",
+      "tipo": "ufficiale",
+      "docente": "Segue un percorso il più profondo possibile prima di retrocedere, con una pila o la ricorsione. O(V + E).",
+      "spiegato_in": "prg.graf.s18"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.graf.s1",
+      "livello": "intuizione",
+      "titolo": "Quando un elenco non basta",
+      "testo": "Array, stack, code e liste sono **lineari**: ogni elemento ha al massimo un precedente e un successivo. Molti problemi però sono fatti di **relazioni**: una rete di trasporti, i link tra pagine web, una genealogia, le cartelle di un file system.\n\nIl docente: le strutture semplici sono adatte a **collezioni lineari**, ma **insufficienti** per relazioni **non lineari**, **gerarchie**, **dipendenze** e **interconnessioni multiple**. Servono:\n- i **grafi**: oggetti (**nodi**) e relazioni tra essi (**archi**); **modelli di rappresentazione astratta** di un problema, applicabili in senso generale;\n- gli **alberi**: una **sottoclasse** di grafi per strutture **gerarchiche** e **acicliche** (senza giri), come file system, processi decisionali, linguaggi formali.\n\nAmbiti (dispensa): reti di comunicazione, strutture dati (dizionari, heap, BST), intelligenza artificiale, bioinformatica, sistemi informativi. Un albero lo hai già visto: le directory di [[prg.gmem.v2.s16]]."
+    },
+    {
+      "id": "prg.graf.s2",
+      "livello": "intuizione",
+      "titolo": "Königsberg: dove nasce la teoria dei grafi",
+      "testo": "Nel **1736** il matematico svizzero **Leonhard Euler** (Eulero) risolve il problema dei **ponti di Königsberg**: la città, attraversata dal fiume **Pregel**, ha **due isole** e **due sponde** collegate da **sette ponti**. Domanda: si possono attraversare tutti i ponti **una sola volta**, senza ripassare sullo stesso?\n\nEulero dimostra che **non esiste** un tale percorso. Per farlo **astrae**: i territori diventano **nodi**, i ponti **archi**. Conta solo **chi è collegato a chi**.\n```text\n i territori diventano nodi, i ponti archi\n\n            D                    grado = numero di archi\n          // \\                   che toccano il nodo\n         //   \\\n        A ─────C                 A: 5    B: 3\n         \\\\   /                  C: 3    D: 3\n          \\\\ /\n            B                    somma dei gradi = 14\n                                 = 2 x 7 ponti\n // e \\\\ : due ponti tra la stessa coppia\n```\n### Perché è impossibile\nIl **grado** di un nodo è il numero di archi che lo toccano (**archi incidenti**). Ogni volta che **attraversi** un territorio usi due ponti, uno per entrare e uno per uscire: un territorio di passaggio deve avere grado **pari**. Solo partenza e arrivo possono essere dispari. Qui sono dispari **tutti e quattro**: il percorso non esiste.\n\nNasce lo studio delle **strutture discrete**. Gli alberi sono formalizzati nel **XIX secolo** e diventano centrali in informatica negli **anni '50 e '60** (compilatori, alberi binari e di ricerca)."
+    },
+    {
+      "id": "prg.graf.s3",
+      "livello": "definizione",
+      "titolo": "Il grafo: G = (V, E)",
+      "testo": "**Definizione (docente).** Un **grafo** è una struttura dati composta da un insieme di **nodi** (o **vertici**) $V$ e un insieme di **archi** $E \\subseteq V \\times V$ che collegano coppie di nodi. Formalmente è una **coppia** $G = (V, E)$:\n- $V$ è un insieme **finito** di vertici (o nodi);\n- $E \\subseteq V \\times V$ è un insieme di **archi** (o **lati**), ciascuno dei quali collega due vertici.\n\nI simboli: $V$ da *vertices*, $E$ da *edges*. $V \\times V$ (**prodotto cartesiano**) è l'insieme di **tutte** le coppie di nodi; $E \\subseteq V \\times V$ dice che gli archi sono **alcune** di quelle coppie.\n\n**Esempio:** $V = \\{A, B, C, D\\}$, archi $A$–$B$, $B$–$C$, $A$–$C$, $A$–$D$, $D$–$C$ (Figura 2a, nella prossima sezione). $B$ e $D$ non sono collegati: la coppia esiste in $V \\times V$ ma non in $E$.\n\n**«Nodo» ha tre significati:** elemento di un grafo (qui); struct di una lista concatenata ([[prg.lista]]); dispositivo di una rete ([[prg.reti]])."
+    },
+    {
+      "id": "prg.graf.s4",
+      "livello": "definizione",
+      "titolo": "Le classi di grafi",
+      "testo": "Il docente classifica i grafi per **caratteristiche strutturali**. La Figura 2:\n```text\n (a) non orientato        (b) orientato\n       B                        B\n     /   \\                    ↗   ↘\n    A ─── C                  A ──► C\n     \\   /                    ↖   ↙\n       D                        D\n\n (c) orientato e pesato   (d) multigrafo\n       B                    ┌───────┐\n   3 ↗ │ ↘ 2                A ───── B\n    A  5  C                 └───────┘\n   1 ↘ ▼ ↙ 4                tre archi tra A e B\n       D\n```\n- **Orientati** (o **digrafi**): ogni arco ha una **direzione**, una **coppia ordinata** $(u, v)$ da $u$ a $v$. In (b) c'è $A \\to C$ ma non $C \\to A$.\n- **Non orientati:** archi senza direzione, **coppie non ordinate** $\\{u, v\\}$: $\\{A, C\\} = \\{C, A\\}$.\n- **Pesati:** ogni arco ha un **valore** (peso): distanza, costo, tempo, capacità. **Non pesati:** nessun valore.\n- **Semplici:** né archi multipli tra la stessa coppia, né archi da un nodo a sé stesso.\n- **Multigrafi:** **più archi** tra la stessa coppia di nodi (d).\n- **Pseudografi:** archi multipli **e** archi da un nodo a sé stesso (**loop**).\n\nInoltre un grafo può avere **cicli** (percorsi che tornano al punto di partenza: in (a) A, B, C, A) ed è **connesso** se esiste un percorso tra **ogni coppia** di nodi, altrimenti **disconnesso**.\n\nUsi: trasporti, reti sociali, reti informatiche; **il web è un enorme grafo** di pagine e link.\n\n### Prova tu: otto situazioni, due domande\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.graf.x40\",\"titolo\":\"Che grafo è? Il verso degli archi e quanti archi tra due nodi\",\"come_si_usa\":\"Leggi la situazione e tocca la casella: la **riga** dice se gli archi hanno un verso, la **colonna** se ci sono archi multipli o loop.\",\"cosa_osservare\":\"1. **Orientato** dipende da una sola domanda: la relazione vale per forza nei due versi? Se no, servono coppie **ordinate**.\\n2. In un grafo orientato $(u, v)$ e $(v, u)$ sono archi **diversi**: una strada a doppio senso non fa un multigrafo.\\n3. **Multigrafo**: più archi tra la stessa coppia; **pseudografo**: in più c'è almeno un **loop**.\\n4. Il **peso** è una terza caratteristica, indipendente dalle altre due.\",\"griglia\":{\"righe\":[\"Orientato\",\"Non orientato\"],\"colonne\":[\"Semplice\",\"Multigrafo\",\"Pseudografo\"]},\"elementi\":[{\"testo\":\"Le amicizie di un social: se Anna è amica di Bruno, anche Bruno è amico di Anna.\",\"in\":[\"Non orientato\",\"Semplice\"],\"perche\":\"L'amicizia vale nei due versi: coppia **non ordinata** $\\\\{u, v\\\\}$. Tra due persone c'è al più un'amicizia, nessuno è amico di sé: semplice.\"},{\"testo\":\"I follower di un social: Anna segue Bruno, ma Bruno può non seguire Anna.\",\"in\":[\"Orientato\",\"Semplice\"],\"perche\":\"«Segue» ha un verso: coppia **ordinata** $(u, v)$. Al più un arco per coppia ordinata, nessun loop: semplice.\",\"indizio\":\"Se Anna segue Bruno, è vero automaticamente anche il contrario?\"},{\"testo\":\"Due città collegate da un'autostrada **e** da una statale, entrambe percorribili nei due sensi.\",\"in\":[\"Non orientato\",\"Multigrafo\"],\"perche\":\"Strade a doppio senso: non orientato. Due strade distinte tra la **stessa coppia** di città sono due archi: multigrafo.\"},{\"testo\":\"Le strade di un centro storico: alcune a senso unico, altre a doppio senso, disegnate con un arco per ogni verso.\",\"in\":[\"Orientato\",\"Semplice\"],\"perche\":\"Il senso unico obbliga a usare archi orientati. Una strada a doppio senso diventa $(u, v)$ **e** $(v, u)$: due coppie ordinate **diverse**, non due archi uguali. Quindi resta semplice.\",\"indizio\":\"Le due frecce di una strada a doppio senso collegano la stessa coppia **ordinata** di incroci?\"},{\"testo\":\"Voli diretti tra aeroporti: ogni volo va da un aeroporto a un altro, e sulla tratta Roma → Milano volano tre compagnie, ognuna è un arco.\",\"in\":[\"Orientato\",\"Multigrafo\"],\"perche\":\"Un volo ha partenza e arrivo: orientato. Tre archi con la **stessa** coppia ordinata (Roma, Milano): multigrafo.\"},{\"testo\":\"Sentieri tra rifugi di montagna: tra due rifugi ci sono due sentieri diversi, e un sentiero ad anello parte da un rifugio e ci ritorna.\",\"in\":[\"Non orientato\",\"Pseudografo\"],\"perche\":\"I sentieri si percorrono nei due versi: non orientato. Archi multipli **e** un arco da un nodo a sé stesso (**loop**): pseudografo.\",\"indizio\":\"L'anello che torna allo stesso rifugio che cosa è, in un grafo?\"},{\"testo\":\"Le pagine di un sito e i loro link: una pagina ha tre link alla home, e la home ha un link «torna su» a sé stessa.\",\"in\":[\"Orientato\",\"Pseudografo\"],\"perche\":\"Un link va da una pagina a un'altra: orientato. Tre link verso la stessa pagina (archi multipli) e un link della home a sé stessa (loop): pseudografo.\"},{\"testo\":\"Le distanze in chilometri tra quattro città, una sola strada a doppio senso per ogni coppia.\",\"in\":[\"Non orientato\",\"Semplice\"],\"perche\":\"I chilometri sono **pesi**: rendono il grafo pesato, ma non dicono niente sul verso né sul numero di archi. Doppio senso, una strada per coppia: non orientato e semplice.\",\"indizio\":\"Il peso di un arco cambia il verso degli archi o il loro numero?\"}]}\n```"
+    },
+    {
+      "id": "prg.graf.s5",
+      "livello": "ragionamento",
+      "titolo": "Le operazioni fondamentali",
+      "testo": "Le operazioni della dispensa: **aggiungere** e **rimuovere** vertici (togliendo anche **tutti i loro archi**), **aggiungere** archi (eventualmente con un **peso**) e **rimuoverli**, e la **verifica di adiacenza**: c'è un arco tra $u$ e $v$? Nei grafi **orientati** si verifica $(u, v) \\in E$ ($(v, u)$ non basta), nei **non orientati** $\\{u, v\\} \\in E$ ($\\in$: «appartiene a»).\n\nLa **rappresentazione** scelta in memoria **influisce direttamente** sul costo di queste operazioni. Ce ne sono tre."
+    },
+    {
+      "id": "prg.graf.s6",
+      "livello": "definizione",
+      "titolo": "Matrice e lista di adiacenza",
+      "testo": "Il grafo **orientato** della Figura 3: 6 nodi, 7 archi (da a a g).\n```text\n             a            d\n     1 ──────────► 2 ──────────► 4 ────g────► 6\n     │             ▲             │\n     │ b           │ c           │ f\n     │             │             ▼\n     └───────────► 3 ──────────► 5\n                         e\n```\n- **Matrice di adiacenza:** matrice quadrata $|V| \\times |V|$ ($|V|$ = numero di nodi) con $A[i][j] = 1$ (o il **peso**) se esiste un arco da $i$ a $j$, altrimenti 0. In C, Java, Python: un array bidimensionale; `A[i][j] = 1` vuol dire «arco da i a j».\n- **Lista di adiacenza:** per ogni nodo, la **lista dei nodi adiacenti**. Tipicamente un dizionario (o array) nodo → lista: `G[u] = [v1, v2, ...]`.\n\n**Lista di adiacenza** (`G[u]` = vicini di $u$):\n\n| nodo $u$ | vicini `G[u]` |\n| --- | --- |\n| **1** | 2, 3 |\n| **2** | 4 |\n| **3** | 2, 5 |\n| **4** | 5, 6 |\n| **5** | – |\n| **6** | – |\n\n**Matrice di adiacenza** (riga = partenza, colonna = arrivo):\n\n| da ↓ a → | 1 | 2 | 3 | 4 | 5 | 6 |\n| --- | --- | --- | --- | --- | --- | --- |\n| **1** | 0 | 1 | 1 | 0 | 0 | 0 |\n| **2** | 0 | 0 | 0 | 1 | 0 | 0 |\n| **3** | 0 | 1 | 0 | 0 | 1 | 0 |\n| **4** | 0 | 0 | 0 | 0 | 1 | 1 |\n| **5** | 0 | 0 | 0 | 0 | 0 | 0 |\n| **6** | 0 | 0 | 0 | 0 | 0 | 0 |\n\n**Correzione:** la Figura 3 della dispensa dà al nodo 4 un solo vicino, e non lo stesso nelle due tabelle (lista: 5; matrice: 6). Dal disegno partono da 4 **due** archi, f e g: le tabelle giuste sono queste."
+    },
+    {
+      "id": "prg.graf.s7",
+      "livello": "definizione",
+      "titolo": "Matrice di incidenza",
+      "testo": "**Matrice di incidenza:** matrice $M$ di dimensione $|V| \\times |E|$: **ogni riga è un nodo, ogni colonna un arco**. `M[i][e] = 1` se il nodo $i$ è **incidente** sull'arco $e$ (l'arco lo tocca). Nei grafi orientati si usano `1` e `-1` per la **direzione**: 1 dove l'arco **parte**, -1 dove **arriva**.\n\nSei righe (nodi) e sette colonne (archi): **1** = l'arco parte da qui, **-1** = arriva qui, **0** = non lo tocca.\n\n| nodo | a | b | c | d | e | f | g |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| **1** | 1 | 1 | 0 | 0 | 0 | 0 | 0 |\n| **2** | -1 | 0 | -1 | 1 | 0 | 0 | 0 |\n| **3** | 0 | -1 | **1** | 0 | 1 | 0 | 0 |\n| **4** | 0 | 0 | 0 | -1 | 0 | 1 | 1 |\n| **5** | 0 | 0 | 0 | 0 | -1 | -1 | 0 |\n| **6** | 0 | 0 | 0 | 0 | 0 | 0 | -1 |\n\nOgni colonna ha un 1 e un -1: un arco ha una partenza e un arrivo. **Correzione** (la cella in grassetto): la dispensa scrive -1 anche per il nodo 3 nella colonna c; l'arco c va **da 3 a 2**, quindi il nodo 3 ha **1**."
+    },
+    {
+      "id": "prg.graf.s8",
+      "livello": "ragionamento",
+      "titolo": "Quale rappresentazione conviene",
+      "testo": "Un simbolo usato qui dal docente: $O(\\ldots)$, «o grande», dice **come cresce un costo** al crescere dell'input. $O(1)$: costante; $O(n^2)$: cresce come $n \\cdot n$. L'hai incontrato con la ricerca lineare e binaria ([[prg.ric]]); i dettagli in [[prg.compl]].\n\nCon $n$ nodi e $m$ archi:\n\n| operazione | matrice di adiacenza | lista di adiacenza |\n| --- | --- | --- |\n| **c'è l'arco $(u, v)$?** | una cella: $O(1)$ | scorri la lista di $u$: $O(\\text{grado di } u)$ |\n| **spazio occupato** | $n \\times n$ celle: $O(n^2)$ | $n$ liste + $m$ voci: $O(n + m)$ |\n| **adatta a** | grafi **densi** | grafi **sparsi** |\n\nLa matrice legge **una cella** ma occupa $n^2$ celle anche con pochi archi; la lista occupa poco ma va **scorsa**. **Denso** = archi vicini al massimo possibile, **sparso** = pochi. La matrice di incidenza serve in contesti **teorici e algebrici**."
+    },
+    {
+      "id": "prg.graf.s9",
+      "livello": "ragionamento",
+      "titolo": "Il grafo in C: Codici 1 e 2",
+      "testo": "Il docente fa un grafo **statico**: `#define NUM_NODI 4` fissa i nodi, che non cambiano **a runtime**. La struct `Grafo` **incapsula** nodi e matrice in un'unica entità. Il suo codice non stampa niente: ho aggiunto le `printf` (`// aggiunta`) e il `main`.\n\n```c\n#include <stdio.h>\n#include <string.h>\n\n#define NUM_NODI 4 // definizione statica\n\ntypedef struct {\n    char nome[10];\n} Nodo;\n\ntypedef struct {\n    Nodo nodi[NUM_NODI];\n    int matrice[NUM_NODI][NUM_NODI];\n} Grafo;\n\n// Aggiunge un arco non orientato tra due nodi\nvoid aggiungiArco(Grafo* g, int da, int a) {\n    g->matrice[da][a] = 1;\n    g->matrice[a][da] = 1;\n}\n\n// Visita la matrice di adiacenza\nvoid visitaMatriceAdiacenza(Grafo* g) {\n    for (int i = 0; i < NUM_NODI; i++) {\n        for (int j = 0; j < NUM_NODI; j++) {\n            int elemento = g->matrice[i][j];\n            printf(\"%d \", elemento);  // aggiunta\n        }\n        printf(\"\\n\");                 // aggiunta\n    }\n}\n\n// Visita le connessioni tra i nodi\nvoid visitaConnessioni(Grafo* g) {\n    for (int i = 0; i < NUM_NODI; i++) {\n        for (int j = 0; j < NUM_NODI; j++) {\n            if (g->matrice[i][j]) {\n                // il nodo i è connesso al nodo j\n                printf(\"%s-%s\\n\", g->nodi[i].nome,\n                       g->nodi[j].nome);  // aggiunta\n            }\n        }\n    }\n}\n\nint main(void) {\n    Grafo g = {0};             // tutto a zero\n    const char* nomi[] = {\"A\", \"B\", \"C\", \"D\"};\n    for (int i = 0; i < NUM_NODI; i++)\n        strcpy(g.nodi[i].nome, nomi[i]);\n    aggiungiArco(&g, 0, 1);    // A-B\n    aggiungiArco(&g, 0, 2);    // A-C\n    aggiungiArco(&g, 2, 3);    // C-D\n    visitaMatriceAdiacenza(&g);\n    visitaConnessioni(&g);\n    return 0;\n}\n```\n1. righe 4-13: `Nodo` ha solo un nome; `Grafo` contiene l'array dei nodi **e** la matrice 4 x 4 (`typedef struct`: [[prg.file.s17]]).\n2. righe 16-19: `aggiungiArco` riceve un **puntatore** al grafo, così modifica quello di `main`. `g->matrice` è «il campo `matrice` della struct puntata da `g`». Scrive **due** celle: arco **non orientato**.\n3. righe 22-30 e 33-43: due `for` annidati visitano le 16 celle; il secondo stampa solo dove c'è 1.\n4. righe 46-52: `{0}` azzera tutto; `strcpy` copia i nomi; tre archi A-B, A-C, C-D.\n\nUscita:\n```text\n0 1 1 0 \n1 0 0 0 \n1 0 0 1 \n0 0 1 0 \nA-B\nA-C\nB-A\nC-A\nC-D\nD-C\n```\nOgni arco compare **due volte** (A-B e B-A): la matrice di un grafo non orientato è **simmetrica**."
+    },
+    {
+      "id": "prg.graf.s10",
+      "livello": "definizione",
+      "titolo": "L'albero: radice, figli, foglie",
+      "testo": "Un **albero** è una struttura **gerarchica**: dalla **radice** (*root*) si diramano i **nodi figli**, a **livelli**; si parla di relazione **genitore-figlio**.\n\n**Definizione (docente).** Un **albero** è una struttura dati gerarchica composta da un insieme finito di nodi $V$ e un insieme di archi $E \\subseteq V \\times V$, tale che:\n- esiste un nodo speciale $r \\in V$, detto **radice**;\n- per ogni nodo $v \\in V \\setminus \\{r\\}$ (tutti tranne la radice) esiste un **unico cammino semplice** (che non ripassa per un nodo) da $r$ a $v$;\n- $(V, E)$ è un grafo **connesso** e **aciclico**.\n\n**Nota (docente).** Ogni nodo ha **zero o più figli** e, tranne la radice, **esattamente un genitore**. I nodi senza figli sono le **foglie**; il **livello** di un nodo è la lunghezza del cammino dalla radice (in **archi**); l'**altezza** è il **massimo livello**. Più avanti il docente dice **profondità** di un nodo: è lo stesso del livello.\n```text\n livello 0            A             ◄ radice: nessun genitore\n                    / │ \\\n livello 1         B  C  D          B e D sono foglie\n                     / \\\n livello 2          E   F           E e F sono foglie\n\n genitore di E: C      figli di A: B, C, D\n altezza = livello massimo = 2      6 nodi, 5 archi\n```\nNiente cicli: seguendo gli archi non torni a un nodo già visitato. Negli **alberi binari** ogni nodo ha **al massimo due** figli."
+    },
+    {
+      "id": "prg.graf.s11",
+      "livello": "ragionamento",
+      "titolo": "Un albero è un grafo speciale",
+      "testo": "Un albero è un **caso particolare di grafo**: **connesso** e **aciclico**. Così gli algoritmi sui grafi (BFS, DFS) valgono anche per gli alberi.\n\n**Proprietà:** un albero con $n$ nodi ha **sempre $n - 1$ archi**. Perché: ogni nodo **tranne la radice** ha un solo genitore, raggiunto da **un** arco. Il docente: si usa per **verificare la correttezza strutturale**.\n\n**Albero di copertura** (*spanning tree*): un sottoinsieme degli archi di un grafo connesso non orientato che **include tutti i nodi** e li mantiene connessi **senza cicli** (nella Figura 2a: A-B, A-C, A-D). Serve a progettare reti con il **minimo numero di collegamenti**. L'**albero di copertura minimo** (**MST**, *Minimum Spanning Tree*) minimizza la **somma dei pesi**; lo calcolano gli algoritmi di **Kruskal** e **Prim** (solo nominati nella dispensa).\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"prg.graf.x3\",\"domanda\":\"Quale di questi grafi non orientati è **sicuramente** un albero?\",\"opzioni\":[{\"testo\":\"6 nodi e 5 archi, ed è connesso.\",\"giusta\":true,\"perche\":\"Sì. Connesso con n - 1 archi vuol dire anche aciclico: ogni arco in più chiuderebbe un ciclo, ogni arco in meno lascerebbe un pezzo staccato. Connesso e aciclico: è un albero.\"},{\"testo\":\"6 nodi e 6 archi, ed è connesso.\",\"giusta\":false,\"perche\":\"No: un albero con 6 nodi ha esattamente 5 archi. Con un arco in più c'è per forza un ciclo, e in un albero non si può tornare a un nodo seguendo gli archi.\"},{\"testo\":\"6 nodi e 5 archi, ma fatto di due pezzi staccati.\",\"giusta\":false,\"perche\":\"No: manca la connessione. E con 5 archi su due pezzi, almeno un pezzo ha un arco di troppo, quindi contiene anche un ciclo.\"},{\"testo\":\"6 nodi e 4 archi, senza cicli.\",\"giusta\":false,\"perche\":\"No: senza cicli sì, ma con 4 archi i 6 nodi non possono essere tutti collegati. È una **foresta** (più alberi staccati), non un albero.\"}]}\n```"
+    },
+    {
+      "id": "prg.graf.s12",
+      "livello": "definizione",
+      "titolo": "Binari, BST, bilanciati, generici",
+      "testo": "La Figura 4:\n```text\n (a) binario         (b) BST                (c) bilanciato (AVL)\n       A                   8                       4\n      / \\                /   \\                   /   \\\n     B   C              3     10                2     6\n                       / \\      \\              / \\   / \\\n                      1   6      14           1   3 5   7\n\n (d) generico: un nodo può avere quanti figli vuole\n           A\n         / │ \\\n        B  C  D\n          / \\\n         E   F\n```\n- **Binari:** al massimo due figli, **sinistro** e **destro**. Base di alberi di espressione e di decisione.\n- **BST** (*Binary Search Tree*, albero binario di ricerca): per ogni nodo, **tutti** i valori del **sottoalbero sinistro** (il figlio sinistro con i suoi discendenti) sono **minori** e tutti quelli del **destro** **maggiori**. Ricerca, inserimento e cancellazione in media $O(\\log n)$, **se bilanciato**.\n- **Bilanciati:** la differenza di altezza tra sottoalbero sinistro e destro di ogni nodo è **limitata**. Esempi: **AVL** e **Red-Black Tree**: altezza proporzionale a $\\log n$ anche nel caso peggiore.\n- **Generici:** un numero **arbitrario** di figli (file system, gerarchie aziendali).\n\n**Perché il BST è veloce:** per cercare 6 in (b): 6 < 8 → sinistra; 6 > 3 → destra; trovato. A ogni passo scarti un sottoalbero intero, come la ricerca binaria scarta metà array ([[prg.ric]]).\n\n**Operazioni:** inserimento e cancellazione (nel BST seguono l'ordinamento; cancellare è più complesso), **altezza** e **profondità**, **attraversamenti**. Un albero più «piatto» è più rapido."
+    },
+    {
+      "id": "prg.graf.s13",
+      "livello": "ragionamento",
+      "titolo": "L'albero in C: il Codice 3",
+      "testo": "Tre modi di rappresentare un albero (docente): una struttura **Node** con valore e **riferimenti ai figli** (talvolta al genitore), adatta alla **ricorsione**; un **array indicizzato** in cui la posizione riflette la gerarchia (**heap binari**); **liste di adiacenza**, una lista di figli per nodo. In Python `val`, `left`, `right`; in C **struct con puntatori**.\n\nQuesto albero è **dinamico**: ogni nodo nasce con `malloc` ed è collegato da puntatori, come una lista ([[prg.lista]]) ma con **due** puntatori. Codice 3 = struct e `creaNodo`; `cerca`, `libera` e `main` sono miei.\n\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\n// Struttura del nodo dell'albero binario\ntypedef struct Nodo {\n    int valore;\n    struct Nodo* sinistro;\n    struct Nodo* destro;\n} Nodo;\n\n// Funzione per creare un nodo\nNodo* creaNodo(int valore) {\n    Nodo* nuovo = (Nodo*)malloc(sizeof(Nodo));\n    nuovo->valore = valore;\n    nuovo->sinistro = NULL;\n    nuovo->destro = NULL;\n    return nuovo;\n}\n\n// Ricerca in un BST (non nella dispensa)\nNodo* cerca(Nodo* n, int x) {\n    while (n != NULL && n->valore != x) {\n        printf(\"visito %d\\n\", n->valore);\n        if (x < n->valore)\n            n = n->sinistro;\n        else\n            n = n->destro;\n    }\n    return n;\n}\n\n// Libera prima i figli, poi il nodo\nvoid libera(Nodo* n) {\n    if (n == NULL) return;\n    libera(n->sinistro);\n    libera(n->destro);\n    free(n);\n}\n\nint main(void) {\n    Nodo* r = creaNodo(8);           // radice\n    r->sinistro = creaNodo(3);\n    r->destro = creaNodo(10);\n    r->sinistro->sinistro = creaNodo(1);\n    r->sinistro->destro = creaNodo(6);\n    r->destro->destro = creaNodo(14);\n\n    Nodo* t = cerca(r, 6);\n    printf(\"trovato %d\\n\", t->valore);\n    t = cerca(r, 7);\n    printf(\"7 %s\\n\", t == NULL ? \"non c'e'\" : \"c'e'\");\n    libera(r);\n    return 0;\n}\n```\n1. righe 5-9: dentro la struct si scrive `struct Nodo*`: il nome breve `Nodo` esiste solo dopo la riga 9.\n2. righe 13-16: `malloc` prende lo spazio di un nodo nello **heap**; figli a `NULL`: un nodo nuovo è una **foglia**.\n3. righe 21-29: `cerca` scende: se `x` è minore va a sinistra, altrimenti a destra; si ferma su `x` o su `NULL`.\n4. righe 33-38: `libera` restituisce la memoria, prima i sottoalberi e poi il nodo.\n\nUscita:\n```text\nvisito 8\nvisito 3\ntrovato 6\nvisito 8\nvisito 3\nvisito 6\n7 non c'e'\n```\n```text\n r ──► [ 8 | sx | dx ]\n             │    └──► [ 10 | sx: NULL | dx ] ──► [ 14 ]\n             └──► [ 3 | sx | dx ]\n                        │    └──► [ 6 ]\n                        └──► [ 1 ]\n ogni [ ] è un nodo nello heap: valore, puntatori sinistro e destro\n```\nCercando 7 si visitano 8, 3, 6; il figlio destro di 6 è `NULL`: lì 7 andrebbe **inserito**."
+    },
+    {
+      "id": "prg.graf.s14",
+      "livello": "intuizione",
+      "titolo": "Cercare: informata e non informata",
+      "testo": "Lezione 9. Mappe stradali, reti di comunicazione e strutture decisionali si modellano come grafi o alberi. Obiettivi della ricerca: un **percorso** tra due nodi che ottimizza un criterio (il più comune: il **più breve**); **esplorare** lo **spazio delle soluzioni**; **verificare** se un percorso esiste (connettività, raggiungibilità); costruire **alberi di decisione o di esplorazione**.\n\n- **Ricerca non informata:** conosce **solo la struttura del grafo**. **BFS** esplora **livello per livello**; **DFS** segue **un ramo fino alla fine** prima di tornare indietro.\n- **Ricerca informata** (non trattata nella dispensa): usa una **funzione euristica**, cioè una **stima** di quanto manca all'obiettivo (es. distanza in linea d'aria). **Greedy Best-First Search** sceglie il nodo che sembra più promettente; **A\\* Search** somma il costo già fatto alla stima del rimanente.\n\nApplicazioni: **GPS** (A\\*), **videogiochi** (gli **NPC**, *non-player characters*), IA, **robotica** (movimento = percorso minimo)."
+    },
+    {
+      "id": "prg.graf.s15",
+      "livello": "definizione",
+      "titolo": "BFS: la ricerca in ampiezza",
+      "testo": "**Definizione (docente).** Il **Breadth-First Search** (BFS) è un algoritmo di esplorazione dei grafi che visita i nodi **in ordine di distanza crescente dalla sorgente**. Usa una **coda** per i nodi da esplorare, così i **più vicini** sono visitati **prima** dei più lontani. È utile per il **percorso più breve** in grafi **non pesati**.\n\n**Sorgente** $s$: il nodo di partenza; **distanza**: numero di archi. Input un grafo o un albero, output la **lista dei nodi visitati**: un'esplorazione **sistematica**, generica.\n\nIl docente la scrive in **PlantUML** ([[prg.uml.s11]]); la stessa logica in pseudocodice:\n```text\n BFS(G, s)\n  1  Q ← coda vuota;  V ← lista vuota\n  2  aggiungi s a V;  inserisci s in Q\n  3  finché Q non è vuota:\n  4      u ← Q.dequeue()       estrai dalla testa\n  5      N(u) ← lista dei vicini di u\n  6      per ogni v in N(u):\n  7          se v non è visitato:\n  8              aggiungi v a V;  inserisci v in Q\n  9  restituisci V\n```\n**Q** è la coda di esplorazione, **FIFO** ([[prg.pila]]): i nuovi entrano in **fondo**, `dequeue` estrae dalla **testa**. **V** è la lista dei visitati, l'output. $N(u)$ sono i vicini di $u$. Un nodo si segna visitato **quando entra in coda** (riga 8), così non entra due volte."
+    },
+    {
+      "id": "prg.graf.s16",
+      "livello": "ragionamento",
+      "titolo": "BFS passo per passo",
+      "testo": "L'esempio della dispensa, grafo **non orientato**, vicini in ordine alfabetico:\n```text\n       A\n      / \\\n     B   C\n     │   │\n     D   E\n```\n\n| $u$ estratto | vicini $N(u)$ | chi entra in V e Q | coda Q dopo | lista V dopo |\n| --- | --- | --- | --- | --- |\n| – | – | **A** (sorgente) | A | A |\n| **A** | B, C | **B, C** | B, C | A B C |\n| **B** | A, D | **D** | C, D | A B C D |\n| **C** | A, E | **E** | D, E | A B C D E |\n| **D** | B | – | E | A B C D E |\n| **E** | C | – | vuota: **fine** | A B C D E |\n\nLa coda si legge dalla testa (a sinistra) al fondo. Ordine (Eq. 1): **A → B → C → D → E**: prima i nodi a **distanza 1** (B, C), poi a **distanza 2** (D, E). Ogni nodo è raggiunto nel **minor numero di passi**.\n\nPerché: i nodi a distanza 2 entrano in coda solo quando esce uno a distanza 1, quindi **dopo** tutti quelli a distanza 1; e la coda li restituisce nell'ordine di entrata.\n\nApplicazioni (docente): **percorso più breve** in grafi non pesati (robotica), **verifiche di connettività**, **componenti connesse**, **problemi e puzzle**."
+    },
+    {
+      "id": "prg.graf.s17",
+      "livello": "ragionamento",
+      "titolo": "Quanto costa la BFS",
+      "testo": "Qui $V$ ed $E$ sono il **numero** di nodi e di archi.\n- **Tempo: $O(V + E)$.** Ogni nodo è visitato **una sola volta**, ogni arco esplorato al massimo una volta.\n- **Spazio** (memoria aggiuntiva): la dispensa scrive $O(V + E)$: lo **stato di visita**, la **coda** (fino a $V$ nodi nel caso peggiore) e la struttura con nodi e archi.\n\n**Quello che la notazione nasconde** (docente): il tempo reale dipende dall'implementazione.\n- **Ricerca dei vicini:** con la lista sono già pronti; con la matrice l'accesso è costante ma servono $O(V)$ letture per nodo, quindi $O(V^2)$ in tutto.\n- **«È già visitato?»** è una ricerca: in una **lista** lineare costa $O(n)$; con un **set** o un **array indicizzato** (`visitato[i]`) costa $O(1)$.\n\n**Migliorare la BFS** verso un obiettivo: **euristiche** (base di **Best-First** e **A\\***), una **coda di priorità** al posto della FIFO, **conoscenza del dominio**. La logica della BFS resta la stessa."
+    },
+    {
+      "id": "prg.graf.s18",
+      "livello": "definizione",
+      "titolo": "DFS: la ricerca in profondità",
+      "testo": "**Definizione (docente).** Il **Depth-First Search** (DFS) è un algoritmo di esplorazione dei grafi che visita i nodi seguendo un percorso **il più possibile profondo prima di retrocedere**. Usa uno **stack** (pila), oppure è implementato in modo **ricorsivo**. È utile per analizzare la **struttura interna** di un grafo: **rilevazione di cicli**, **alberi di copertura**, **classificazione dei nodi**.\n\nLo schema della dispensa è quello della BFS con la pila al posto della coda:\n```text\n BFS(G, s)                            DFS(G, s)\n  1  Q ← coda vuota; V ← vuota         1  S ← pila vuota; V ← vuota   ◄\n  2  aggiungi s a V; s in Q            2  aggiungi s a V; s in S      ◄\n  3  finché Q non è vuota:             3  finché S non è vuota:       ◄\n  4    u ← Q.dequeue()                 4    u ← S.pop()               ◄\n  5    N(u) ← vicini di u              5    N(u) ← vicini di u\n  6    per ogni v in N(u):             6    per ogni v in N(u):\n  7      se v non è visitato:          7      se v non è visitato:\n  8        aggiungi v a V; v in Q      8        aggiungi v a V; v in S ◄\n  9  restituisci V                     9  restituisci V\n ◄ = le sole righe che cambiano: coda al posto di pila\n```\nLa pila è **LIFO**: i nodi **appena inseriti** escono **per primi**, quindi si segue subito il percorso più recente, spingendosi lungo una diramazione prima di tornare indietro.\n\n**Versione ricorsiva:** `DFS(u)` visita $u$ e chiama sé stessa su ogni vicino non visitato. La pila è **implicita**: è lo **stack delle chiamate** ([[prg.lib.s9]])."
+    },
+    {
+      "id": "prg.graf.s19",
+      "livello": "ragionamento",
+      "titolo": "DFS passo per passo, accanto alla BFS",
+      "testo": "Stesso grafo. Ordine della dispensa (Eq. 2): **A → B → D → C → E**: tutto il ramo **A-B-D**, poi si retrocede al ramo **A-C-E**. (La dispensa lo chiama «ramo destro», ma B è a sinistra.)\n\n**Attenzione a quando si segna «visitato».** Preso **alla lettera** (segnato quando **entra** in pila), con i vicini in ordine alfabetico lo schema mette in V: A, B, C (entrano insieme), poi E (C è in cima), poi D. Cioè **A, B, C, E, D**. L'ordine della dispensa è quello della DFS **ricorsiva**, o con la pila se un nodo si segna visitato quando **esce** e i vicini entrano **al contrario** (prima C, poi B: B resta in cima). In questo argomento la DFS è questa:\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.graf.x4\",\"titolo\":\"Stessi nodi in attesa, nodo diverso che esce: BFS e DFS affiancate\",\"colonne\":[\"BFS: coda (FIFO)\",\"DFS: pila (LIFO)\"],\"come_si_usa\":\"Premi **Passo successivo**: nei passi chiave prima scegli quale nodo esce, poi guardi; ogni tabella cresce di una riga per nodo estratto.\",\"cosa_osservare\":\"1. Al terzo passo coda e pila contengono **gli stessi nodi** (C, D), ma esce un nodo diverso: tutta la differenza è lì.\\n2. La BFS finisce **un livello** (B e C) prima di scendere a D ed E.\\n3. La DFS scende fino a **D**, poi **torna indietro** a C, rimasto in pila.\\n4. Alla fine tutte e due hanno visitato tutti i nodi, in ordine diverso.\",\"passi\":[{\"note\":[\"Si parte da **A**: entra in V e in coda.\",\"Si parte da **A**: entra in pila. Qui un nodo è visitato **quando esce**.\"],\"colonne\":[[{\"titolo\":\">X< esce adesso, [X] visitato\",\"righe\":[\"    [A]\",\"   /   \\\\\",\"  B     C \",\"  |     |\",\"  D     E \"]},{\"titolo\":\"coda (testa a sinistra)\",\"intestazione\":[\"esce $u$\",\"entrano\",\"coda dopo\",\"visitati V\"],\"righe\":[[\"–\",\"**A**\",\"A\",\"A\"]],\"evidenzia\":[0]}],[{\"titolo\":\">X< esce adesso, [X] visitato\",\"righe\":[\"     A \",\"   /   \\\\\",\"  B     C \",\"  |     |\",\"  D     E \"]},{\"titolo\":\"pila (cima a destra)\",\"intestazione\":[\"esce $u$\",\"entrano\",\"pila dopo\",\"visitati V\"],\"righe\":[[\"–\",\"**A**\",\"A\",\"–\"]],\"evidenzia\":[0]}]]},{\"note\":[\"Esce dalla **testa**: u = **A**. Entrano in fondo: B, C.\",\"Esce dalla **cima**: u = **A**, visitato. Entrano: C, B (al contrario: il primo vicino resta in cima).\"],\"colonne\":[[{\"titolo\":\">X< esce adesso, [X] visitato\",\"righe\":[\"    >A<\",\"   /   \\\\\",\" [B]   [C]\",\"  |     |\",\"  D     E \"]},{\"titolo\":\"coda (testa a sinistra)\",\"intestazione\":[\"esce $u$\",\"entrano\",\"coda dopo\",\"visitati V\"],\"righe\":[[\"–\",\"**A**\",\"A\",\"A\"],[\"**A**\",\"B, C\",\"B, C\",\"A B C\"]],\"evidenzia\":[1],\"celle\":[[1,2],[1,3]]}],[{\"titolo\":\">X< esce adesso, [X] visitato\",\"righe\":[\"    >A<\",\"   /   \\\\\",\"  B     C \",\"  |     |\",\"  D     E \"]},{\"titolo\":\"pila (cima a destra)\",\"intestazione\":[\"esce $u$\",\"entrano\",\"pila dopo\",\"visitati V\"],\"righe\":[[\"–\",\"**A**\",\"A\",\"–\"],[\"**A**\",\"C, B\",\"C, B\",\"A\"]],\"evidenzia\":[1],\"celle\":[[1,2],[1,3]]}]]},{\"note\":[\"Esce dalla **testa**: u = **B**. Entrano in fondo: D.\",\"Esce dalla **cima**: u = **B**, visitato. Entrano: D.\"],\"colonne\":[[{\"titolo\":\">X< esce adesso, [X] visitato\",\"righe\":[\"    [A]\",\"   /   \\\\\",\" >B<   [C]\",\"  |     |\",\" [D]    E \"]},{\"titolo\":\"coda (testa a sinistra)\",\"intestazione\":[\"esce $u$\",\"entrano\",\"coda dopo\",\"visitati V\"],\"righe\":[[\"–\",\"**A**\",\"A\",\"A\"],[\"**A**\",\"B, C\",\"B, C\",\"A B C\"],[\"**B**\",\"D\",\"C, D\",\"A B C D\"]],\"evidenzia\":[2],\"celle\":[[2,2],[2,3]]}],[{\"titolo\":\">X< esce adesso, [X] visitato\",\"righe\":[\"    [A]\",\"   /   \\\\\",\" >B<    C \",\"  |     |\",\"  D     E \"]},{\"titolo\":\"pila (cima a destra)\",\"intestazione\":[\"esce $u$\",\"entrano\",\"pila dopo\",\"visitati V\"],\"righe\":[[\"–\",\"**A**\",\"A\",\"–\"],[\"**A**\",\"C, B\",\"C, B\",\"A\"],[\"**B**\",\"D\",\"C, D\",\"A B\"]],\"evidenzia\":[2],\"celle\":[[2,2],[2,3]]}]],\"prevedi\":{\"domanda\":\"Dopo A, la coda contiene **B, C** (testa a sinistra) e la pila **C, B** (cima a destra). Quale nodo esce adesso **dalla pila**?\",\"opzioni\":[{\"testo\":\"B\",\"giusta\":true,\"perche\":\"La pila restituisce l'**ultimo entrato**, che sta in cima: B. Per questo i vicini entrano al contrario: il primo in ordine alfabetico resta in cima.\"},{\"testo\":\"C\",\"giusta\":false,\"perche\":\"C è entrato **per primo** nella pila: una pila non restituisce il più vecchio. Guarda dov'è la cima.\"},{\"testo\":\"B e C insieme, come i nodi di uno stesso livello\",\"giusta\":false,\"perche\":\"Da una pila (e da una coda) esce **un nodo alla volta**: è proprio l'ordine di uscita a fare la differenza tra BFS e DFS.\"}]}},{\"note\":[\"Esce dalla **testa**: u = **C**. Entrano in fondo: E.\",\"Esce dalla **cima**: u = **D**, visitato. Nessun vicino nuovo.\"],\"colonne\":[[{\"titolo\":\">X< esce adesso, [X] visitato\",\"righe\":[\"    [A]\",\"   /   \\\\\",\" [B]   >C<\",\"  |     |\",\" [D]   [E]\"]},{\"titolo\":\"coda (testa a sinistra)\",\"intestazione\":[\"esce $u$\",\"entrano\",\"coda dopo\",\"visitati V\"],\"righe\":[[\"–\",\"**A**\",\"A\",\"A\"],[\"**A**\",\"B, C\",\"B, C\",\"A B C\"],[\"**B**\",\"D\",\"C, D\",\"A B C D\"],[\"**C**\",\"E\",\"D, E\",\"A B C D E\"]],\"evidenzia\":[3],\"celle\":[[3,2],[3,3]]}],[{\"titolo\":\">X< esce adesso, [X] visitato\",\"righe\":[\"    [A]\",\"   /   \\\\\",\" [B]    C \",\"  |     |\",\" >D<    E \"]},{\"titolo\":\"pila (cima a destra)\",\"intestazione\":[\"esce $u$\",\"entrano\",\"pila dopo\",\"visitati V\"],\"righe\":[[\"–\",\"**A**\",\"A\",\"–\"],[\"**A**\",\"C, B\",\"C, B\",\"A\"],[\"**B**\",\"D\",\"C, D\",\"A B\"],[\"**D**\",\"–\",\"C\",\"A B D\"]],\"evidenzia\":[3],\"celle\":[[3,2],[3,3]]}]],\"prevedi\":{\"domanda\":\"Ora coda e pila contengono **gli stessi nodi, C e D** (la coda con la testa a sinistra, la pila con la cima a destra). Quale nodo esce da ciascuna?\",\"opzioni\":[{\"testo\":\"Coda: C. Pila: D\",\"giusta\":true,\"perche\":\"Stesso contenuto, uscita diversa. La coda dà il **più vecchio** (C, entrato con il livello 1), la pila il **più recente** (D, appena entrato): la DFS scende subito nel ramo di B.\"},{\"testo\":\"C da tutte e due\",\"giusta\":false,\"perche\":\"Per la coda va bene. Ma la pila dà il nodo entrato per **ultimo**: chi è entrato dopo, C o D?\"},{\"testo\":\"D da tutte e due\",\"giusta\":false,\"perche\":\"Per la pila va bene. Ma la coda è FIFO: esce chi è entrato per **primo**.\"},{\"testo\":\"Coda: D. Pila: C\",\"giusta\":false,\"perche\":\"Hai scambiato le due strutture: quale delle due è FIFO e quale LIFO?\"}]}},{\"note\":[\"Esce dalla **testa**: u = **D**. Nessun vicino nuovo.\",\"Esce dalla **cima**: u = **C**, visitato. Entrano: E.\"],\"colonne\":[[{\"titolo\":\">X< esce adesso, [X] visitato\",\"righe\":[\"    [A]\",\"   /   \\\\\",\" [B]   [C]\",\"  |     |\",\" >D<   [E]\"]},{\"titolo\":\"coda (testa a sinistra)\",\"intestazione\":[\"esce $u$\",\"entrano\",\"coda dopo\",\"visitati V\"],\"righe\":[[\"–\",\"**A**\",\"A\",\"A\"],[\"**A**\",\"B, C\",\"B, C\",\"A B C\"],[\"**B**\",\"D\",\"C, D\",\"A B C D\"],[\"**C**\",\"E\",\"D, E\",\"A B C D E\"],[\"**D**\",\"–\",\"E\",\"A B C D E\"]],\"evidenzia\":[4],\"celle\":[[4,2],[4,3]]}],[{\"titolo\":\">X< esce adesso, [X] visitato\",\"righe\":[\"    [A]\",\"   /   \\\\\",\" [B]   >C<\",\"  |     |\",\" [D]    E \"]},{\"titolo\":\"pila (cima a destra)\",\"intestazione\":[\"esce $u$\",\"entrano\",\"pila dopo\",\"visitati V\"],\"righe\":[[\"–\",\"**A**\",\"A\",\"–\"],[\"**A**\",\"C, B\",\"C, B\",\"A\"],[\"**B**\",\"D\",\"C, D\",\"A B\"],[\"**D**\",\"–\",\"C\",\"A B D\"],[\"**C**\",\"E\",\"E\",\"A B D C\"]],\"evidenzia\":[4],\"celle\":[[4,2],[4,3]]}]],\"prevedi\":{\"domanda\":\"La DFS ha appena visitato **D**, che non ha vicini nuovi (B è già visitato). Che cosa fa adesso?\",\"opzioni\":[{\"testo\":\"Torna indietro: esce C, che aspetta in pila dal primo passo\",\"giusta\":true,\"perche\":\"È il **ritorno indietro**: la pila conserva le diramazioni lasciate a metà. Finito il ramo A-B-D, si riprende da C.\"},{\"testo\":\"Visita E\",\"giusta\":false,\"perche\":\"Guarda gli archi: E è vicino di D? La DFS segue solo gli archi, passando per la pila.\"},{\"testo\":\"Si ferma: D non ha vicini nuovi\",\"giusta\":false,\"perche\":\"La ricerca finisce solo quando la **pila è vuota**. Che cosa c'è ancora in pila?\"}]}},{\"note\":[\"Esce dalla **testa**: u = **E**. Nessun vicino nuovo. Coda vuota: **fine**. Ordine: A B C D E.\",\"Esce dalla **cima**: u = **E**, visitato. Nessun vicino nuovo. Pila vuota: **fine**. Ordine: A B D C E.\"],\"colonne\":[[{\"titolo\":\">X< esce adesso, [X] visitato\",\"righe\":[\"    [A]\",\"   /   \\\\\",\" [B]   [C]\",\"  |     |\",\" [D]   >E<\"]},{\"titolo\":\"coda (testa a sinistra)\",\"intestazione\":[\"esce $u$\",\"entrano\",\"coda dopo\",\"visitati V\"],\"righe\":[[\"–\",\"**A**\",\"A\",\"A\"],[\"**A**\",\"B, C\",\"B, C\",\"A B C\"],[\"**B**\",\"D\",\"C, D\",\"A B C D\"],[\"**C**\",\"E\",\"D, E\",\"A B C D E\"],[\"**D**\",\"–\",\"E\",\"A B C D E\"],[\"**E**\",\"–\",\"vuota\",\"A B C D E\"]],\"evidenzia\":[5],\"celle\":[[5,2],[5,3]]}],[{\"titolo\":\">X< esce adesso, [X] visitato\",\"righe\":[\"    [A]\",\"   /   \\\\\",\" [B]   [C]\",\"  |     |\",\" [D]   >E<\"]},{\"titolo\":\"pila (cima a destra)\",\"intestazione\":[\"esce $u$\",\"entrano\",\"pila dopo\",\"visitati V\"],\"righe\":[[\"–\",\"**A**\",\"A\",\"–\"],[\"**A**\",\"C, B\",\"C, B\",\"A\"],[\"**B**\",\"D\",\"C, D\",\"A B\"],[\"**D**\",\"–\",\"C\",\"A B D\"],[\"**C**\",\"E\",\"E\",\"A B D C\"],[\"**E**\",\"–\",\"vuota\",\"A B D C E\"]],\"evidenzia\":[5],\"celle\":[[5,2],[5,3]]}]]}]}\n```\nDFS: tempo **$O(V + E)$**, spazio **$O(V + E)$** (pila e visitati). Contano i vicini, i visitati, la pila **implicita** o **esplicita** e l'**ordine** dei vicini. Si adatta a obiettivi (nodo **target**, cicli, componenti connesse) con **pruning** (potare rami inutili) e **backtracking** (tornare all'ultima scelta)."
+    },
+    {
+      "id": "prg.graf.s20",
+      "livello": "ragionamento",
+      "titolo": "BFS o DFS? La tabella del docente",
+      "testo": "BFS per il **percorso più breve** in grafi non pesati; DFS per **esplorazioni complete** (componenti connesse, cicli, alberi di copertura).\n\n| caratteristica | BFS | DFS |\n| --- | --- | --- |\n| **struttura dati** | coda (**FIFO**) | pila (**LIFO**) |\n| **ordine di esplorazione** | ampiezza | profondità |\n| **percorso più breve** | **sì** (grafi non pesati) | no |\n| **uso della memoria** | elevato | ridotto |\n| **implementazione** | iterativa | ricorsiva o iterativa |\n| **applicazioni tipiche** | navigazione, *shortest path* | connettività, cicli |\n| **su grafi profondi** | efficiente | potenzialmente inefficiente |\n\n(Tabella 1 della dispensa.)\n\n- **BFS** garantisce la **minima distanza** in archi, ma può chiedere **molta memoria** con **ampia ramificazione**: tiene **tutto il livello corrente** in coda, e ricorda visitati e nodi da esplorare.\n- **DFS** è più **parsimoniosa**: la pila contiene **solo il cammino attuale**. Semplice con la ricorsione, ma **non garantisce** il percorso più breve e può **bloccarsi** in rami profondi non promettenti.\n\n**Contraddizione apparente:** l'ultima riga della tabella dice DFS «potenzialmente inefficiente» sui grafi profondi. Parla di **tempo** (si può perdere in un ramo lunghissimo); il testo parla di **memoria**."
+    },
+    {
+      "id": "prg.graf.s21",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Grado = numero di vicini.** No nei multigrafi: a Königsberg A ha 3 vicini ma grado 5.\n- **Un solo uno per arco non orientato.** In matrice {u, v} scrive **due** celle.\n- **Riga e colonna scambiate.** Riga = **partenza**, colonna = **arrivo**.\n- **Livello contato in nodi.** Si contano gli **archi**: la radice è a livello 0.\n- **«Binario = BST».** Il BST aggiunge l'ordinamento sinistra minori, destra maggiori.\n- **«Il BST costa sempre O(log n)».** Solo se bilanciato: inserendo 1, 2, 3, 4, 5 in ordine ottieni una catena, e la ricerca torna lineare.\n- **Strutture scambiate.** BFS = **coda** (FIFO), DFS = **pila** (LIFO).\n- **«La DFS trova il percorso più breve».** Trova *un* percorso, il primo che incontra."
+    },
+    {
+      "id": "prg.graf.s22",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- **Grafo** $G = (V, E)$: orientato o no, pesato o no, semplice, multigrafo, pseudografo; nasce con Eulero (1736).\n- **Rappresentazioni:** matrice di adiacenza ($O(1)$, spazio $O(n^2)$), lista di adiacenza (spazio $O(n + m)$), matrice di incidenza.\n- **Albero:** connesso, aciclico, con radice; $n - 1$ archi; binario, BST, bilanciato, generico.\n- **BFS:** coda, per livelli, percorso più breve. **DFS:** pila o ricorsione, in profondità, meno memoria. Entrambe $O(V + E)$."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.graf.t1",
+      "nome": "BFS e DFS a mano",
+      "quando": "Un esercizio chiede l'ordine di visita in ampiezza o in profondità.",
+      "esempio": {
+        "testo": "Grafo A-B, A-C, B-D, C-E, da A, vicini in ordine alfabetico.",
+        "passi": [
+          "BFS: tabella con nodo estratto, vicini, chi entra, coda dopo. Estrai dalla testa, i nuovi in fondo: A B C D E.",
+          "DFS: visita, scendi sul primo vicino nuovo, risali quando non ce ne sono: A B D C E."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.graf.e01",
+      "livello": "base",
+      "dopo_sezione": "prg.graf.s4",
+      "testo": "Grafo di Königsberg ([[prg.graf.s2|Königsberg]]): quanti **archi** ha? Quanto vale la **somma dei gradi**? Che **tipo** di grafo è?",
+      "suggerimento": "Il grado conta gli archi che toccano il nodo. Ci sono archi multipli? E loop?",
+      "passi": [
+        "7 ponti = 7 archi.",
+        "Gradi 5 + 3 + 3 + 3 = 14 = 2 x 7: ogni arco tocca due nodi.",
+        "Due ponti tra A e B (e tra A e D), nessun loop: multigrafo."
+      ],
+      "soluzione": "**7** archi, somma dei gradi **14**, **multigrafo**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Archi",
+            "tipo": "numero",
+            "accettate": [
+              7
+            ],
+            "errori": {
+              "4": "4 sono i territori (nodi); gli archi sono i ponti."
+            }
+          },
+          {
+            "etichetta": "Somma dei gradi",
+            "tipo": "numero",
+            "accettate": [
+              14
+            ],
+            "errori": {
+              "7": "Ogni ponte tocca **due** territori: conta due volte."
+            }
+          },
+          {
+            "etichetta": "Tipo",
+            "tipo": "scelta",
+            "opzioni": [
+              "semplice",
+              "multigrafo",
+              "pseudografo"
+            ],
+            "accettate": [
+              "multigrafo"
+            ],
+            "errori": {
+              "semplice": "Tra A e B ci sono due archi.",
+              "pseudografo": "Lo pseudografo ha anche dei loop: qui no."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.graf.e02",
+      "livello": "base",
+      "dopo_sezione": "prg.graf.s6",
+      "testo": "Figura 3: quanti **1** ha la matrice di adiacenza? Scrivi la **riga del nodo 4** (colonne da 1 a 6).",
+      "suggerimento": "Un 1 per arco orientato. Dal nodo 4 partono f e g.",
+      "passi": [
+        "7 archi, un 1 ciascuno.",
+        "Da 4: f verso 5, g verso 6. Riga: 0 0 0 0 1 1."
+      ],
+      "soluzione": "**7** uni; riga 4: **000011**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quanti 1",
+            "tipo": "numero",
+            "accettate": [
+              7
+            ],
+            "errori": {
+              "14": "Grafo **orientato**: una cella per arco, non due."
+            }
+          },
+          {
+            "etichetta": "Riga del nodo 4",
+            "tipo": "bit",
+            "formato": "6 cifre",
+            "accettate": [
+              "000011"
+            ],
+            "errori": {
+              "000001": "È la riga della dispensa: manca l'arco f (4 → 5).",
+              "010100": "Questa è la **colonna** 4: la riga è chi **parte** da 4."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.graf.e03",
+      "livello": "medio",
+      "dopo_sezione": "prg.graf.s8",
+      "testo": "Un grafo orientato sparso ha 1000 nodi e 3000 archi. Quante celle ha la **matrice di adiacenza**? Quanti elementi la **lista** (una testa per nodo più una voce per arco)?",
+      "suggerimento": "Matrice $n \\times n$; lista $n + m$.",
+      "passi": [
+        "1000 x 1000 = 1 000 000.",
+        "1000 + 3000 = 4000: 250 volte meno."
+      ],
+      "soluzione": "Matrice **1 000 000** di celle; lista **4000** elementi.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Celle della matrice",
+            "tipo": "numero",
+            "accettate": [
+              1000000
+            ],
+            "errori": {
+              "3000": "La matrice non dipende dagli archi: è n x n."
+            }
+          },
+          {
+            "etichetta": "Elementi della lista",
+            "tipo": "numero",
+            "accettate": [
+              4000
+            ],
+            "errori": {
+              "3000": "Servono anche le 1000 teste.",
+              "6000": "Grafo **orientato**: ogni arco una volta sola."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.graf.e04",
+      "livello": "medio",
+      "dopo_sezione": "prg.graf.s9",
+      "testo": "Nel programma del Codice 2 sostituisci i tre `aggiungiArco` con gli archi A-B, B-C, B-D. Quante righe stampa `visitaConnessioni`? Quanti 1 ci sono nella riga di B?",
+      "suggerimento": "aggiungiArco scrive due celle per arco.",
+      "passi": [
+        "3 archi x 2 celle = 6 celle a 1: 6 righe (A-B, B-A, B-C, B-D, C-B, D-B).",
+        "Riga di B: A, C, D → 3 uni."
+      ],
+      "soluzione": "**6** righe (A-B, B-A, B-C, B-D, C-B, D-B); **3** uni nella riga di B.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Righe",
+            "tipo": "numero",
+            "accettate": [
+              6
+            ],
+            "errori": {
+              "3": "Ogni arco non orientato scrive **due** celle, e il ciclo le stampa entrambe."
+            }
+          },
+          {
+            "etichetta": "Uni nella riga di B",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "1": "B tocca tre archi: A-B, B-C, B-D."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.graf.e05",
+      "livello": "base",
+      "dopo_sezione": "prg.graf.s10",
+      "testo": "Albero della Figura 4d: A radice con figli B, C, D; C con figli E ed F. **Altezza**? Quante **foglie**? Quanti **archi**?",
+      "suggerimento": "Livello in archi; foglia = nessun figlio; archi = n − 1.",
+      "passi": [
+        "Livelli: A 0; B, C, D 1; E, F 2 → altezza 2.",
+        "Foglie B, D, E, F → 4.",
+        "6 nodi → 5 archi."
+      ],
+      "soluzione": "Altezza **2**, foglie **4**, archi **5**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Altezza",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "3": "Hai contato i **nodi** di A-C-E: si contano gli archi."
+            }
+          },
+          {
+            "etichetta": "Foglie",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "2": "Anche B e D non hanno figli."
+            }
+          },
+          {
+            "etichetta": "Archi",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "6": "n nodi, n − 1 archi."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.graf.e06",
+      "livello": "medio",
+      "dopo_sezione": "prg.graf.s13",
+      "testo": "Nel BST della Figura 4b (8; 3 e 10; 1, 6, 14) inserisci **7**. Sotto quale nodo va, da che lato, dopo quanti **confronti**?",
+      "suggerimento": "Scendi come per cercare 7: dove trovi NULL, lì va.",
+      "passi": [
+        "7 < 8: sinistra (3).",
+        "7 > 3: destra (6).",
+        "7 > 6: destra, è NULL: lì. Confronti: 8, 3, 6."
+      ],
+      "soluzione": "**Figlio destro di 6**, dopo **3** confronti.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Genitore",
+            "tipo": "numero",
+            "accettate": [
+              6
+            ],
+            "errori": {
+              "8": "Non ti fermi alla radice: scendi fino a un posto vuoto."
+            }
+          },
+          {
+            "etichetta": "Lato",
+            "tipo": "scelta",
+            "opzioni": [
+              "sinistro",
+              "destro"
+            ],
+            "accettate": [
+              "destro"
+            ],
+            "errori": {
+              "sinistro": "7 > 6: i maggiori stanno a destra."
+            }
+          },
+          {
+            "etichetta": "Confronti",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "2": "Conta anche il confronto con 6."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.graf.e07",
+      "livello": "medio",
+      "dopo_sezione": "prg.graf.s16",
+      "testo": "Grafo non orientato a griglia (archi A-B, B-C, A-D, B-E, C-F, D-E, E-F):\n\n```text\n  A ─── B ─── C\n  │     │     │\n  D ─── E ─── F\n```\n**BFS** da A, vicini in ordine alfabetico. Ordine di visita?",
+      "suggerimento": "Tabella: nodo estratto, vicini, chi entra, coda dopo.",
+      "passi": [
+        "A: entrano B, D. Q = [B, D].",
+        "B: entrano C, E. Q = [D, C, E].",
+        "D: niente. C: entra F. E, F: niente."
+      ],
+      "soluzione": "**A → B → D → C → E → F**: distanza 1 (B, D), 2 (C, E), 3 (F).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Ordine BFS",
+            "tipo": "testo",
+            "formato": "es. ABCDEF",
+            "accettate": [
+              "ABDCEF",
+              "A,B,D,C,E,F",
+              "A-B-D-C-E-F",
+              "A→B→D→C→E→F",
+              "A->B->D->C->E->F",
+              "A;B;D;C;E;F"
+            ],
+            "errori": {
+              "abcdef": "È l'ordine alfabetico: D è a distanza 1 e viene prima di C.",
+              "abcfed": "Questo è un ordine DFS: la BFS finisce un livello prima di scendere."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.graf.e09",
+      "livello": "difficile",
+      "dopo_sezione": "prg.graf.s17",
+      "testo": "Griglia dell'esercizio e07, BFS da A. Quanti **archi** ha il percorso più breve da A a F? Qual è la **lunghezza massima** della coda, misurata dopo aver aggiunto i vicini di ogni nodo estratto?",
+      "suggerimento": "La distanza è il livello in cui F entra. Per la coda rifai la traccia.",
+      "passi": [
+        "Distanze: B, D 1; C, E 2; F 3 (A-B-C-F).",
+        "Coda: A → [B, D]; B → [D, C, E]; D → [C, E]; C → [E, F]; E → [F]; F → [ ]. Massimo 3."
+      ],
+      "soluzione": "**3** archi; coda massima **3** (D, C, E).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Archi da A a F",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "5": "È la posizione di F nell'ordine, non la distanza."
+            }
+          },
+          {
+            "etichetta": "Coda massima",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "2": "Quando esce B entrano C ed E, e D è ancora in coda."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.graf.e08",
+      "livello": "difficile",
+      "dopo_sezione": "prg.graf.s19",
+      "testo": "Stessa griglia. **DFS ricorsiva** da A, vicini in ordine alfabetico: visiti il nodo, poi chiami la DFS su ogni vicino non visitato. Ordine di visita?",
+      "suggerimento": "Scendi sempre sul primo vicino nuovo; torni indietro solo quando non ce ne sono.",
+      "passi": [
+        "A → B (primo vicino) → C (A già visto) → F → E (vicino nuovo di F) → D (vicino nuovo di E).",
+        "D non ha vicini nuovi: si risale fino ad A, tutto visitato."
+      ],
+      "soluzione": "**A → B → C → F → E → D**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Ordine DFS",
+            "tipo": "testo",
+            "formato": "es. ABCDEF",
+            "accettate": [
+              "ABCFED",
+              "A,B,C,F,E,D",
+              "A-B-C-F-E-D",
+              "A→B→C→F→E→D",
+              "A->B->C->F->E->D",
+              "A;B;C;F;E;D"
+            ],
+            "errori": {
+              "abdcef": "Questo è l'ordine BFS: la DFS scende subito.",
+              "abcdef": "Da C la DFS scende su F, non salta a D."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega perché la BFS trova il percorso con meno archi in un grafo non pesato e la DFS no, usando coda e pila.",
+      "Spiega quando conviene la matrice di adiacenza e quando la lista, con spazio e costo della verifica di adiacenza.",
+      "Spiega perché un albero con n nodi ha n − 1 archi, e che cosa succede se in un grafo connesso ne aggiungi uno."
+    ],
+    "quiz": [
+      {
+        "id": "prg.graf.q1",
+        "domanda": "Chi risolse il problema dei ponti di Königsberg, e quando?",
+        "opzioni": [
+          "Euler, nel 1736",
+          "Euler, nel 1836",
+          "Dijkstra, nel 1956",
+          "Kruskal, nel 1736"
+        ],
+        "corretta": 0,
+        "spiegazione": "Euler, 1736: la nascita della teoria dei grafi. Nel XIX secolo arrivano gli alberi."
+      },
+      {
+        "id": "prg.graf.q2",
+        "domanda": "In un grafo orientato, un arco è:",
+        "opzioni": [
+          "una coppia non ordinata {u, v}",
+          "un valore associato al nodo",
+          "una coppia ordinata (u, v)",
+          "un insieme di tre nodi"
+        ],
+        "corretta": 2,
+        "spiegazione": "Ha una direzione: (u, v) va da u a v. La coppia non ordinata è dei grafi non orientati."
+      },
+      {
+        "id": "prg.graf.q3",
+        "domanda": "Più archi tra gli stessi due nodi e anche archi da un nodo a sé stesso: è",
+        "opzioni": [
+          "un grafo semplice",
+          "un multigrafo",
+          "un grafo pesato",
+          "uno pseudografo"
+        ],
+        "corretta": 3,
+        "spiegazione": "Il multigrafo ha archi multipli ma non i loop; lo pseudografo tutti e due."
+      },
+      {
+        "id": "prg.graf.q4",
+        "domanda": "Che cosa vale per la matrice di adiacenza?",
+        "opzioni": [
+          "Adiacenza in O(1), ma spazio O(n²) anche con pochi archi",
+          "Spazio O(n + m)",
+          "Una colonna per ogni arco",
+          "È la migliore per i grafi sparsi"
+        ],
+        "corretta": 0,
+        "spiegazione": "Si legge una cella, ma le celle sono sempre n x n. O(n + m) è la lista; una colonna per arco è l'incidenza."
+      },
+      {
+        "id": "prg.graf.q5",
+        "domanda": "Quanti archi ha un albero con 12 nodi?",
+        "opzioni": [
+          "12",
+          "11",
+          "13",
+          "Dipende da quanti figli ha la radice"
+        ],
+        "corretta": 1,
+        "spiegazione": "Sempre n − 1: ogni nodo tranne la radice ha un arco verso il genitore."
+      },
+      {
+        "id": "prg.graf.q6",
+        "domanda": "In un BST, dove stanno i valori minori di un nodo?",
+        "opzioni": [
+          "Nel sottoalbero destro",
+          "Solo nel figlio sinistro",
+          "Nel sottoalbero sinistro",
+          "Ovunque"
+        ],
+        "corretta": 2,
+        "spiegazione": "In tutto il sottoalbero sinistro, non solo nel figlio."
+      },
+      {
+        "id": "prg.graf.q7",
+        "domanda": "Quale struttura usa la BFS per i nodi da esplorare?",
+        "opzioni": [
+          "Una pila (LIFO)",
+          "Una coda (FIFO)",
+          "Un albero binario",
+          "Una matrice di incidenza"
+        ],
+        "corretta": 1,
+        "spiegazione": "La coda fa uscire prima i più vicini: per questo va per livelli. La pila è della DFS."
+      },
+      {
+        "id": "prg.graf.q8",
+        "domanda": "Quale garantisce il percorso con meno archi in un grafo non pesato?",
+        "opzioni": [
+          "La DFS",
+          "Tutte e due",
+          "Nessuna delle due",
+          "La BFS"
+        ],
+        "corretta": 3,
+        "spiegazione": "La BFS visita per distanza crescente; la DFS trova un percorso qualsiasi."
+      },
+      {
+        "id": "prg.graf.q9",
+        "domanda": "Complessità temporale di BFS e DFS secondo la dispensa?",
+        "opzioni": [
+          "O(V + E) per entrambe",
+          "O(V²) per la BFS, O(V + E) per la DFS",
+          "O(log V)",
+          "O(E²)"
+        ],
+        "corretta": 0,
+        "spiegazione": "Ogni nodo e ogni arco al massimo una volta. Con la matrice si arriva a O(V²): dettaglio implementativo."
+      },
+      {
+        "id": "prg.graf.q10",
+        "domanda": "Che cosa distingue la ricerca informata (es. A*)?",
+        "opzioni": [
+          "Visita sempre tutti i nodi",
+          "Funziona solo sugli alberi",
+          "Usa un'euristica che stima quanto manca all'obiettivo",
+          "Usa una pila"
+        ],
+        "corretta": 2,
+        "spiegazione": "La non informata conosce solo la struttura del grafo; la informata è guidata da una stima."
+      }
+    ]
+  }
+}

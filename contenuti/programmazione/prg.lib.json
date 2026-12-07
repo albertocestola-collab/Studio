@@ -1,0 +1,648 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.lib",
+  "titolo": "Librerie e raccolte di funzioni",
+  "fonte": "Dispensa M2 L8 (prof. R. Pietrini), «Librerie e raccolte di funzioni», paragrafi 1, 2, 3, 4. Approfondimento su string.h e ctype.h non nelle dispense.",
+  "incerto": [
+    "Errore della dispensa (par. 1): printf(\"%.3f\\n\", sqrt(4)\"); ha una virgoletta in più dopo sqrt(4): non compila. Corretto: printf(\"%.3f\\n\", sqrt(4));",
+    "Errore della dispensa (par. 3): il testo chiama i file matutils.h e matutils.c, il codice include mathutils.h con MATHUTILS_H. Qui tutto si chiama mathutils.",
+    "Senza guardia, per la dispensa, le dichiarazioni ripetute danno errore: con soli prototipi no; l'errore nasce con definizioni nell'header (qui una variabile).",
+    "Programma degli scope: messaggi accorciati; l'uscita vera ha righe vuote che la dispensa non mostra.",
+    "Esempio 3: per il docente «warning/errori», in C11 è errore. string.h e ctype.h: approfondimento, non nelle dispense."
+  ],
+  "prossimo_passo": "Leggi le sezioni da «Il prototipo di funzione» al «cast», poi prova e02. Poi lo stack delle chiamate passo per passo e prova e06.",
+  "sezioni": [
+    {
+      "id": "prg.lib.s1",
+      "livello": "intuizione",
+      "titolo": "Funzioni, seconda parte",
+      "testo": "Metà della lezione è la **seconda parte delle funzioni**. Ripasso da *Funzioni, operatori e precedenza*:\n\n- si **definisce** (prima riga e corpo) e si **chiama** per nome; riceve **argomenti** nei **parametri formali**;\n- le sue variabili sono **locali automatiche**: nascono a ogni chiamata e spariscono alla fine;\n- `return` restituisce **un solo** valore.\n\nNovità: **prototipi**, **stack delle chiamate** (dove vivono le locali e come si torna), **header e librerie**, **passaggio per valore** e **scope** (dove un nome è visibile)."
+    },
+    {
+      "id": "prg.lib.s2",
+      "livello": "definizione",
+      "titolo": "Il prototipo di funzione",
+      "testo": "Il **prototipo**, **mutuato dal C++**, serve al compilatore per **convalidare le chiamate**. Il C pre-standard non lo faceva: le chiamate sbagliate passavano, con errori fatali o problemi sottili.\n\nEsempio del docente, il massimo di tre interi:\n\n```c\n// Trovare il massimo di tre interi.\n#include <stdio.h>\n\nint maximum(int x, int y, int z); // prototipo\n\nint main(void) {\n    int n1 = 0, n2 = 0, n3 = 0;\n    printf(\"Inserisci tre interi: \");\n    scanf(\"%d%d%d\", &n1, &n2, &n3);\n    printf(\"Il massimo: %d\\n\",\n           maximum(n1, n2, n3));\n    return 0;\n}\n\n// Definizione della funzione maximum\nint maximum(int x, int y, int z) {\n    int max = x; // per ora il più grande\n\n    if (y > max) {\n        max = y;\n    }\n    if (z > max) {\n        max = z;\n    }\n    return max; // il valore più grande\n}\n```\n\n1. riga 4: il **prototipo**: `maximum` riceve tre `int` e restituisce un `int`. Finisce con `;`.\n2. righe 7-9: tre variabili, lette da tastiera.\n3. righe 10-11: chiama `maximum`; il risultato diventa l'argomento di `printf`.\n4. riga 16: la **definizione**: la prima riga è il prototipo senza `;`.\n5. righe 17-24: parte da `x` e lo sostituisce se `y` o `z` sono più grandi.\n\nCon input `22 85 17`:\n\n```text\nInserisci tre interi: Il massimo: 85\n```\n\nCon `47 32 14` stampa 47, con `35 8 79` stampa 79.\nSenza la riga 4 il compilatore, alla riga 11, non saprebbe ancora com'è fatta `maximum`: la definizione arriva dopo."
+    },
+    {
+      "id": "prg.lib.s3",
+      "livello": "ragionamento",
+      "titolo": "Prototipo e definizione devono concordare",
+      "testo": "I **nomi dei parametri** nel prototipo sono solo documentazione: il compilatore li ignora. Valido anche:\n\n```text\nint maximum(int, int, int);\n```\nContano **tipi** e **numero**. Sono **errori di compilazione**:\n\n- una **chiamata** che non corrisponde al prototipo (es. due argomenti invece di tre);\n- prototipo e definizione **discordi**. Esempio del docente, con `void` nel prototipo e `int` nella definizione:\n\n```c\nvoid maximum(int x, int y, int z);\n\nint maximum(int x, int y, int z) {\n    int max = x;\n    if (y > max) { max = y; }\n    if (z > max) { max = z; }\n    return max;\n}\n\nint main(void) {\n    return maximum(1, 2, 3);\n}\n```\n\n```text\nerror: conflicting types for 'maximum'\nnote: previous declaration is here\n```\n«Conflicting types» = «tipi in conflitto»."
+    },
+    {
+      "id": "prg.lib.s4",
+      "livello": "definizione",
+      "titolo": "La coercizione degli argomenti",
+      "testo": "**Coercizione degli argomenti** = conversione **implicita** (automatica) degli argomenti al tipo dei parametri del prototipo.\n\n`sqrt` (radice quadrata) è in `<math.h>`, con un parametro `double`. Passarle un `int` funziona lo stesso:\n\n```c\n#include <stdio.h>\n#include <math.h>\n\nint main(void) {\n    printf(\"%.3f\\n\", sqrt(4));\n    return 0;\n}\n```\n\n```text\n2.000\n```\n\n**Errore della dispensa.** Il docente scrive `printf(\"%.3f\\n\", sqrt(4)\");`: la **virgoletta in più** dopo `sqrt(4)` non compila. Giusto è come sopra.\n\nIl compilatore converte una **copia** dell'`int` 4 nel `double` 4.0 prima della chiamata. Nulla si perde: un `double` contiene tutti i valori di un `int`.\n\nAl contrario, un `double` convertito in `int` **perde la parte frazionaria**:\n\n```c\n#include <stdio.h>\n\nint square(int x); // prototipo\n\nint main(void) {\n    printf(\"%d\\n\", square(4.5));\n    return 0;\n}\n\nint square(int x) {\n    return x * x;\n}\n```\n\n```text\n16\n```\n\n`square(4.5)` restituisce 16, non 20.25: 4.5 diventa 4. Il compilatore avvisa:\n\n```text\nwarning: implicit conversion from 'double' to 'int'\nchanges value from 4.5 to 4\n```\nAnche `long` in `short` può cambiarli.\n\n### Le due chiamate a confronto\n\nIn tutte e due il compilatore guarda il **prototipo**, vede il tipo del parametro e converte l'argomento **prima** della chiamata:\n\n| chiamata | argomento | parametro (dal prototipo) | arriva | risultato |\n| --- | --- | --- | --- | --- |\n| `sqrt(4)` | 4, `int` | `double` | 4.0 | 2.000 |\n| `square(4.5)` | 4.5, `double` | `int` | **4** | **16** |\n\n- `sqrt(4)`: da `int` a `double`, **verso l'alto**: 4 diventa 4.0, nulla si perde.\n- `square(4.5)`: da `double` a `int`, **verso il basso**: 4.5 diventa 4, lo 0.5 è perso. Per questo il risultato è 16."
+    },
+    {
+      "id": "prg.lib.s5",
+      "livello": "definizione",
+      "titolo": "Promozione e tabella dei formati",
+      "testo": "Le **usuali regole di conversione aritmetica** valgono nelle **espressioni a tipi misti**: il compilatore crea **copie temporanee** e le converte al tipo **«più alto»** presente (**promozione**). Con almeno un valore in virgola mobile:\n\n- se uno è `long double`, gli altri diventano `long double`;\n- se no, se uno è `double`, tutti `double`;\n- se no, se uno è `float`, tutti `float`.\n\nCon soli interi valgono le regole di **promozione degli interi**.\n\nLa Tabella 1.1 del docente (specificatori di *Input/output*): i tipi più in basso sono promossi via via nei superiori. Le righe vanno dal tipo più «alto» (in cima) al più «basso»: la promozione porta un tipo verso le righe **più in alto**, mai verso il basso.\n\n| tipo (dal più alto al più basso) | `printf` | `scanf` |\n| --- | --- | --- |\n| `long double` | `%Lf` | `%Lf` |\n| **`double`** | `%f` | **`%lf`** ◄ diversi! |\n| `float` | `%f` | `%f` |\n| `unsigned long long` | `%llu` | `%llu` |\n| `long long` | `%lld` | `%lld` |\n| `unsigned long` | `%lu` | `%lu` |\n| `long` | `%ld` | `%ld` |\n| `unsigned int` | `%u` | `%u` |\n| `int` | `%d` | `%d` |\n| `unsigned short` | `%hu` | `%hu` |\n| `short` | `%hd` | `%hd` |\n| `char` | `%c` | `%c` |\n\nPer esempio, in `7 + 2.5` l'`int` 7 è più in basso del `double` 2.5: una sua copia diventa 7.0 e il risultato è il `double` 9.5.\n\nPer il test, la riga segnata con ◄: il `double` si **stampa** con `%f` ma si **legge** con `%lf` (esercizio e04). `printf` riceve i `float` già promossi a `double`; `scanf` riceve un **indirizzo** e deve sapere quanti byte scrivere: 4 per un `float`, 8 per un `double` (su un PC tipico di oggi)."
+    },
+    {
+      "id": "prg.lib.s6",
+      "livello": "definizione",
+      "titolo": "Il cast: conversione esplicita",
+      "testo": "Verso un tipo **inferiore** si converte solo assegnando a una variabile di quel tipo o con l'**operatore di cast**, che serve anche a **scegliere il tipo di un calcolo**:\n\n```text\ndouble average = total / counter;\n```\nSe `total` e `counter` sono `int`, la divisione è **intera** e la parte frazionaria si perde (in *Funzioni, operatori e precedenza*). Si corregge così:\n\n```text\ndouble average = (double) total / counter;\n```\nLo stesso con numeri veri:\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int a = 9, b = 4;\n    double r1 = a / b;\n    double r2 = (double) a / b;\n    printf(\"r1 = %f\\n\", r1);\n    printf(\"r2 = %f\\n\", r2);\n    printf(\"%f\\n\", a / 2.0);\n    return 0;\n}\n```\n\n1. riga 5: `a / b` è tra interi: 2; solo dopo diventa 2.0.\n2. riga 6: `(double) a` crea una **copia temporanea** 9.0; l'espressione è mista e `b` diventa 4.0: 2.25.\n3. riga 9: `a / 2.0` è già misto: 4.5.\n\n```text\nr1 = 2.000000\nr2 = 2.250000\n4.500000\n```\n\n### r1 e r2, passo per passo\n\nLe due righe sembrano quasi uguali, ma il cast cambia **quando** si passa ai `double`:\n\n| passo | `r1 = a / b;` | `r2 = (double) a / b;` |\n| --- | --- | --- |\n| 1 | 9 / 4: due `int`, **divisione intera** | `(double) a` → 9.0, una **copia**: `a` in memoria resta l'`int` 9 |\n| 2 | = 2 (lo 0.25 **si perde**) | 9.0 / 4 → 9.0 / 4.0: misto, una copia di `b` diventa 4.0 |\n| 3 | 2 → 2.0, va in `r1` | = **2.25**, va in `r2` |\n\nIn `r1` il `double` arriva **troppo tardi**: la divisione intera ha già buttato lo 0.25. In `r2` arriva **prima** della divisione. E in memoria `a` e `b` restano gli `int` 9 e 4: cast e promozione lavorano su **copie**.\n\n### Esplicita e implicita\n\n- **conversione esplicita** (cast): la decide il programmatore, col tipo tra parentesi. Operatore **unario**, associa **da destra a sinistra**, precedenza degli unari (come il `-` unario), **più alta** di `*`, `/`, `%`;\n- **conversione implicita**: la fa il compilatore nelle espressioni miste e nel passaggio degli argomenti."
+    },
+    {
+      "id": "prg.lib.s7",
+      "livello": "ragionamento",
+      "titolo": "Dove vale un prototipo",
+      "testo": "Senza prototipo il compilatore ne ricava uno dalla **prima occorrenza** della funzione (definizione o chiamata). Un prototipo **fuori** dalle funzioni vale per le chiamate **dopo** di lui (**ambito di file**); uno **dentro** una funzione vale solo lì. Gli esempi del docente:\n\n**1.** Prototipo in cima al file, definizione dopo `main`: va bene (è il caso di `maximum`).\n\n**2.** Nessun prototipo, ma la definizione **prima** di `main`: va bene, la prima occorrenza è la definizione.\n\n**3. Prima occorrenza = una chiamata** (problematico):\n\n```c\nint main(void) {\n    return add(2.5, 3); // nessun prototipo\n}\n\nint add(int a, int b) { return a + b; }\n```\n\n```text\nerror: call to undeclared function 'add'; ISO C99 and later\ndo not support implicit function declarations\n```\nIl docente dice «warning o errori»: in C11 è un errore.\n\n**4. Prototipo dentro `main`**: `other` non lo vede.\n\n```c\nint main(void) {\n    int mul(int x, int y); // solo in main\n    int r = mul(2, 4);     // OK in main\n    return r;\n}\n\nint other(void) {\n    return mul(2, 4); // qui non è visibile\n}\n\nint mul(int x, int y) { return x * y; }\n```\n\n```text\nerror: call to undeclared function 'mul'\n```"
+    },
+    {
+      "id": "prg.lib.s8",
+      "livello": "intuizione",
+      "titolo": "La pila: l'ultimo che entra esce per primo",
+      "testo": "Una **struttura dati** è una collezione di elementi correlati. Lo **stack** (**pila**) è come una pila di piatti:\n\n- un piatto si mette **in cima**: **push**;\n- un piatto si toglie **dalla cima**: **pop**.\n\n```text\npush 1   push 2   push 3   pop\n                  [3]\n         [2]      [2]      [2]\n[1]      [1]      [1]      [1]\n```\nL'ultimo inserito è il primo tolto: struttura **LIFO** (*Last-In, First-Out*), il contrario della coda FIFO dei processi pronti.\n\n**Lo ripetiamo** da *Processi, thread e concorrenza*, perché qui diventa concreto: ogni processo ha in memoria una zona **stack** per le chiamate di funzione, e il registro **stack pointer** ne indica la cima.\nLe zone della memoria di un processo, con i nomi dell'esempio `square` che vedrai tra poco:\n\n```text\n memoria di un processo (un programma mentre gira)\n ┌──────────────────────────────────┐\n │ text    il codice: main, square  │\n ├──────────────────────────────────┤\n │ data    le variabili globali     │\n │         (e le locali static)     │\n ├──────────────────────────────────┤\n │ heap    (la vedrai più avanti)   │\n │           ...                    │\n ├──────────────────────────────────┤\n │ stack   un frame per ogni        │ ◄ lo stack pointer\n │         chiamata in corso        │   ne indica la cima\n └──────────────────────────────────┘\n```\n\nLo **stack delle chiamate** è proprio la zona in basso; ogni thread ha il **suo**. Le altre zone: **text** contiene il codice delle funzioni, **data** le variabili globali (e le locali `static`, in *static: la variabile che ricorda*)."
+    },
+    {
+      "id": "prg.lib.s9",
+      "livello": "definizione",
+      "titolo": "Stack delle chiamate e stack frame",
+      "testo": "Lo **stack delle chiamate di funzione** (o **stack di esecuzione del programma**) lavora «dietro le quinte»: gestisce **chiamata e ritorno** e **creazione, mantenimento e distruzione** delle variabili locali.\n\nUna funzione ne chiama un'altra, che ne chiama un'altra… e ognuna deve **tornare** a chi l'ha chiamata: gli **indirizzi di ritorno** servono in ordine inverso, proprio LIFO.\n\nA ogni chiamata si fa **push** di uno **stack frame** che contiene:\n\n- l'**indirizzo di ritorno**: dove riprendere nella funzione chiamante (un indirizzo del codice, come quelli del program counter in *La CPU*);\n- lo spazio per le **variabili locali** (automatiche) della funzione chiamata;\n- alcune informazioni aggiuntive.\n\nAl **ritorno**: **pop** del frame e salto all'indirizzo di ritorno. Le locali **spariscono**: per questo una variabile automatica non ricorda nulla tra due chiamate.\n\nLa memoria è finita: se le chiamate sono troppe per la pila, si ha un errore fatale, lo **stack overflow** (da qui il nome del sito stackoverflow.com)."
+    },
+    {
+      "id": "prg.lib.s10",
+      "livello": "ragionamento",
+      "titolo": "square passo per passo",
+      "testo": "Il programma del docente:\n\n```c\n#include <stdio.h>\n\nint square(int x); // prototipo\n\nint main(void) {\n    int a = 10; // locale in main\n\n    printf(\"%d squared: %d\\n\", a, square(a));\n    return 0;\n}\n\nint square(int x) { // x è locale\n    return x * x;\n}\n```\n\n```text\n10 squared: 100\n```\n\n### Dove si torna: R1 e R2\n\nChi chiama una funzione deve sapere **dove riprendere** quando lei finisce: è l'**indirizzo di ritorno**. In questo programma ce ne sono due:\n\n```text\n sistema operativo: ... chiama main ...\n                                ▲\n                                └── R1: qui si torna quando main finisce\n\n int main(void) {\n     int a = 10;\n     printf(\"%d squared: %d\\n\", a, square(a));\n }                                 ▲\n                                   └── R2: qui torna square, con il valore 100\n```\n\nR2 sta proprio dentro la riga 8: il valore di `square(a)` serve lì, come argomento di `printf`.\n\n### La pila nei tre passi (Figure 1, 2 e 3 della dispensa)\n\n1. **Passo 1**: il **sistema operativo** chiama `main`. Push del frame di `main`: ritorno **R1** e spazio per `a` = 10.\n2. **Passo 2**: `main` chiama `square` alla riga 8. Push del frame di `square`: ritorno **R2** e `x`, una **copia** di `a`.\n3. **Passo 3**: `square` calcola 100 e ritorna. Pop del suo frame; il controllo torna a R2.\n\n```text\n dopo il passo 1           dopo il passo 2           dopo il passo 3\n cima: main                cima: square              cima: main\n                           ┌─────────────────────┐\n                           │ frame di square     │\n                           │ ritorno: R2         │\n                           │ x = 10, copia di a  │\n ┌─────────────────────┐   ├─────────────────────┤   ┌─────────────────────┐\n │ frame di main       │   │ frame di main       │   │ frame di main       │\n │ ritorno: R1         │   │ ritorno: R1         │   │ ritorno: R1         │\n │ a = 10              │   │ a = 10              │   │ a = 10              │\n └─────────────────────┘   └─────────────────────┘   └─────────────────────┘\n```\n\nNella colonna centrale il frame di `square` sta **sopra** quello di `main`: è arrivato dopo e se ne va per primo (LIFO). Nella terza colonna `x` **non esiste più**: il suo frame è stato tolto, e `a` vale ancora 10.\n\nPoi `main` chiama `printf`, che stampa, e infine termina: ritorno al SO (R1).\n\n### L'ordine vero\n\nNon è `printf` a chiamare `square`: gli argomenti di `printf` devono essere **noti prima** di chiamarla. I 6 passi della dispensa, con push e pop:\n\n| passo | che cosa succede | operazione | pila (la cima è a destra) |\n| --- | --- | --- | --- |\n| 1 | il SO chiama `main` | **push** | `[main]` |\n| 2 | `main` chiama `square` | **push** | `[main][square]` |\n| 3 | `square` restituisce 100 a `main` | **pop** | `[main]` |\n| 4 | `main` chiama `printf` | **push** | `[main][printf]` |\n| 5 | `printf` stampa e ritorna | **pop** | `[main]` |\n| 6 | `main` termina, si torna al SO | **pop** | vuota |\n\nAl massimo **2** frame insieme: `square` e `printf` non sono mai sulla pila nello stesso momento.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.lib.x20\",\"titolo\":\"Chi entra e chi esce dalla pila durante square(a)?\",\"come_si_usa\":\"Premi **Passo successivo**: la riga blu è quella in esecuzione, la tabella è la pila con la cima in alto; due volte scegli tu che cosa succede.\",\"cosa_osservare\":\"1. Ogni chiamata fa un **push**, ogni ritorno un **pop**: l'ultimo frame arrivato è il primo che se ne va (LIFO).\\n2. `square` viene chiamata **prima** di `printf`, perché il suo valore è un argomento di `printf`.\\n3. Al ritorno passa il **valore**: la variabile `x` sparisce con il suo frame.\",\"passi\":[{\"nota\":\"Prima di partire: la pila delle chiamate è vuota.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int square(int x); // prototipo\",\" 4\",\" 5  int main(void) {\",\" 6      int a = 10; // locale in main\",\" 7\",\" 8      printf(\\\"%d squared: %d\\\\n\\\", a, square(a));\",\" 9      return 0;\",\"10  }\",\"11\",\"12  int square(int x) { // x è locale\",\"13      return x * x;\",\"14  }\"]},{\"titolo\":\"la pila: 0 frame (la cima in alto)\",\"intestazione\":[\"frame\",\"ritorno a\",\"variabili\"],\"righe\":[[\"–\",\"–\",\"–\"]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"**Push**: il sistema operativo chiama `main`. Nel suo frame: l'indirizzo di ritorno **R1** (nel SO) e `a` = 10.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int square(int x); // prototipo\",\" 4\",\" 5  int main(void) {\",\" 6      int a = 10; // locale in main\",\" 7\",\" 8      printf(\\\"%d squared: %d\\\\n\\\", a, square(a));\",\" 9      return 0;\",\"10  }\",\"11\",\"12  int square(int x) { // x è locale\",\"13      return x * x;\",\"14  }\"],\"evidenzia\":[5]},{\"titolo\":\"la pila: 1 frame (la cima in alto)\",\"intestazione\":[\"frame\",\"ritorno a\",\"variabili\"],\"righe\":[[\"main\",\"R1 (nel SO)\",\"a = 10\"]],\"celle\":[[0,0],[0,1],[0,2]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"**Push** di `square`: il suo valore serve come argomento di `printf`, quindi si calcola **prima**. Nel frame: ritorno **R2** e `x`, una copia di `a`.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int square(int x); // prototipo\",\" 4\",\" 5  int main(void) {\",\" 6      int a = 10; // locale in main\",\" 7\",\" 8      printf(\\\"%d squared: %d\\\\n\\\", a, square(a));\",\" 9      return 0;\",\"10  }\",\"11\",\"12  int square(int x) { // x è locale\",\"13      return x * x;\",\"14  }\"],\"evidenzia\":[7,11]},{\"titolo\":\"la pila: 2 frame (la cima in alto)\",\"intestazione\":[\"frame\",\"ritorno a\",\"variabili\"],\"righe\":[[\"square\",\"R2 (dentro la riga 8)\",\"x = 10, copia di a\"],[\"main\",\"R1 (nel SO)\",\"a = 10\"]],\"celle\":[[0,0],[0,1],[0,2]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}],\"prevedi\":{\"domanda\":\"Riga 8: `printf(\\\"%d squared: %d\\\\n\\\", a, square(a));`. Quale funzione viene chiamata per prima?\",\"opzioni\":[{\"testo\":\"`square`\",\"giusta\":true,\"perche\":\"Per chiamare `printf` servono **tutti** i suoi argomenti, e uno è `square(a)`: prima si calcola quello.\"},{\"testo\":\"`printf`, che è scritta per prima nella riga\",\"giusta\":false,\"perche\":\"Per chiamare `printf` servono i valori di tutti i suoi argomenti. Li conosce già tutti?\"},{\"testo\":\"Tutte e due insieme: due push in un colpo\",\"giusta\":false,\"perche\":\"Ogni chiamata fa **un** push alla volta. Quale argomento manca ancora a `printf`?\"}]}},{\"nota\":\"`return x * x;`: **pop** del frame di `square`. `x` non esiste più; il valore 100 torna a **R2**, dentro la riga 8.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int square(int x); // prototipo\",\" 4\",\" 5  int main(void) {\",\" 6      int a = 10; // locale in main\",\" 7\",\" 8      printf(\\\"%d squared: %d\\\\n\\\", a, square(a));\",\" 9      return 0;\",\"10  }\",\"11\",\"12  int square(int x) { // x è locale\",\"13      return x * x;\",\"14  }\"],\"evidenzia\":[7]},{\"titolo\":\"la pila: 1 frame (la cima in alto)\",\"intestazione\":[\"frame\",\"ritorno a\",\"variabili\"],\"righe\":[[\"main\",\"R1 (nel SO)\",\"a = 10\"]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}],\"prevedi\":{\"domanda\":\"`square` esegue `return x * x;`. Che cosa succede alla pila?\",\"opzioni\":[{\"testo\":\"Pop del frame di square: x sparisce, 100 torna alla riga 8\",\"giusta\":true,\"perche\":\"Il frame in cima se ne va per primo (LIFO). A `main` serve il **valore** 100, non la variabile `x`.\"},{\"testo\":\"Il frame di square resta: main deve ancora usare x\",\"giusta\":false,\"perche\":\"Che cosa serve a `main` per continuare: la variabile `x` o il valore che `square` restituisce?\"},{\"testo\":\"Pop del frame di main: square ha fatto il suo lavoro\",\"giusta\":false,\"perche\":\"Quale frame è in **cima** alla pila? È quello che se ne va.\"}]}},{\"nota\":\"**Push** di `printf`, che ora ha tutti gli argomenti: il formato, 10 e 100.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int square(int x); // prototipo\",\" 4\",\" 5  int main(void) {\",\" 6      int a = 10; // locale in main\",\" 7\",\" 8      printf(\\\"%d squared: %d\\\\n\\\", a, square(a));\",\" 9      return 0;\",\"10  }\",\"11\",\"12  int square(int x) { // x è locale\",\"13      return x * x;\",\"14  }\"],\"evidenzia\":[7]},{\"titolo\":\"la pila: 2 frame (la cima in alto)\",\"intestazione\":[\"frame\",\"ritorno a\",\"variabili\"],\"righe\":[[\"printf\",\"dentro la riga 8\",\"il formato, 10, 100\"],[\"main\",\"R1 (nel SO)\",\"a = 10\"]],\"celle\":[[0,0],[0,1],[0,2]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"`printf` stampa e ritorna: **pop**.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int square(int x); // prototipo\",\" 4\",\" 5  int main(void) {\",\" 6      int a = 10; // locale in main\",\" 7\",\" 8      printf(\\\"%d squared: %d\\\\n\\\", a, square(a));\",\" 9      return 0;\",\"10  }\",\"11\",\"12  int square(int x) { // x è locale\",\"13      return x * x;\",\"14  }\"],\"evidenzia\":[7]},{\"titolo\":\"la pila: 1 frame (la cima in alto)\",\"intestazione\":[\"frame\",\"ritorno a\",\"variabili\"],\"righe\":[[\"main\",\"R1 (nel SO)\",\"a = 10\"]]},{\"titolo\":\"schermo\",\"righe\":[\"10 squared: 100\"]}]},{\"nota\":\"`return 0;`: **pop** del frame di `main`, si torna al SO (R1). La pila è vuota. Al massimo ci sono stati **2** frame insieme.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int square(int x); // prototipo\",\" 4\",\" 5  int main(void) {\",\" 6      int a = 10; // locale in main\",\" 7\",\" 8      printf(\\\"%d squared: %d\\\\n\\\", a, square(a));\",\" 9      return 0;\",\"10  }\",\"11\",\"12  int square(int x) { // x è locale\",\"13      return x * x;\",\"14  }\"],\"evidenzia\":[8]},{\"titolo\":\"la pila: 0 frame (la cima in alto)\",\"intestazione\":[\"frame\",\"ritorno a\",\"variabili\"],\"righe\":[[\"–\",\"–\",\"–\"]]},{\"titolo\":\"schermo\",\"righe\":[\"10 squared: 100\"]}]}]}\n```"
+    },
+    {
+      "id": "prg.lib.s11",
+      "livello": "definizione",
+      "titolo": "Header: libreria standard e header tuoi",
+      "testo": "I prototipi si raccolgono in file **header**, con estensione `.h`, e si rendono disponibili con `#include`: della libreria standard, di terze parti o nostri. Buona organizzazione: negli **header** le **dichiarazioni** e i prototipi, nei file `.c` le **definizioni**.\n\nIl preprocessore, quando incontra `#include`, **sostituisce la direttiva con una copia del file** (il preprocessore l'hai visto in *Introduzione al linguaggio C*).\n\nI 15 header che elenca il docente:\n\n- `<assert.h>`: diagnostica, per il debug;\n- `<ctype.h>`: test sui caratteri, conversione minuscole/maiuscole;\n- `<float.h>`: limiti dei tipi in virgola mobile;\n- `<limits.h>`: limiti dei tipi interi;\n- `<math.h>`: funzioni matematiche;\n- `<signal.h>`: condizioni durante l'esecuzione;\n- `<stdarg.h>`: argomenti in numero e tipo sconosciuti;\n- `<stdio.h>`: input/output standard;\n- `<stdlib.h>`: conversioni numero-testo, allocazione di memoria, numeri casuali, utilità;\n- `<string.h>`: elaborazione delle stringhe;\n- `<time.h>`: ora e data;\n- `<errno.h>`: condizioni di errore;\n- `<locale.h>`: formati locali (date, valute, numeri);\n- `<setjmp.h>`: aggirare la sequenza chiamata/ritorno;\n- `<stddef.h>`: tipi comuni.\n\n### Header tuoi\n\nSe il prototipo di `square` sta in `square.h`, scrivi `#include \"square.h\"`. Ecco che cosa fa il preprocessore con quella riga:\n\n```text\n                      square.h\n                     ┌────────────────────┐\n                     │ int square(int x); │\n                     └─────────┬──────────┘\n                               │ copiato al posto\n                               ▼ della riga #include\n ┌───────────────────────┐  preprocessore  ┌───────────────────────┐\n │ #include \"square.h\"   │ ──────────────► │ int square(int x);    │\n │ int main(void) {      │                 │ int main(void) {      │\n │     ... square(a) ... │                 │     ... square(a) ... │\n │ }                     │                 │ }                     │\n └───────────────────────┘                 └───────────────────────┘\n  main.c come lo scrivi tu                 main.c come lo riceve\n                                           il compilatore\n```\n\nIl compilatore non vede mai la riga `#include`: riceve il testo già copiato, quindi conosce il prototipo di `square` **prima** di incontrare la chiamata.\n\nLe due forme di `#include` cambiano **dove** il preprocessore cerca il file:\n\n- `#include <filename>`: nelle **cartelle di sistema** (dipendono dall'architettura): per la libreria standard;\n- `#include \"filename\"`: **prima nella cartella del file** con la direttiva, poi in quelle di sistema: per gli header del programmatore.\n\nIncludi lo stesso header **sia** dove le funzioni sono definite **sia** dove sono usate: se non combaciano, il compilatore lo vede."
+    },
+    {
+      "id": "prg.lib.s12",
+      "livello": "ragionamento",
+      "titolo": "Una libreria su tre file",
+      "testo": "Esempio del docente: sommare un numero al prodotto di altri due.\n\n**mathutils.h**, i prototipi:\n\n```c\n#ifndef MATHUTILS_H\n#define MATHUTILS_H\nint add(int a, int b);\nint mul(int x, int y);\n#endif\n```\n\n**mathutils.c**, le definizioni: di fatto, una **libreria di funzioni**.\n\n```c\n#include \"mathutils.h\"\nint add(int a, int b) {\n    return a + b;\n}\n\nint mul(int x, int y) {\n    return x * y;\n}\n```\n\n**main.c**, il programma che la usa:\n\n```c\n#include \"mathutils.h\"\nint main(void) {\n    return add(2, mul(3, 4));\n}\n```\n\n**Errore della dispensa**: il docente chiama i file prima `matutils`, poi nel codice `mathutils`. Usa un nome solo: qui `mathutils`.\n\nCompilazione in tre passi (con `gcc`, come nella dispensa):\n\n```text\ngcc -c mathutils.c -o mathutils.o\ngcc -c main.c -o main.o\ngcc main.o mathutils.o -o main\n```\noppure in un comando: `gcc main.c mathutils.c -o main`. Li abbiamo provati entrambi: lanciato con `./main ; echo $?`, il terminale mostra `14`.\n\n### Che cosa succede nei tre passi\n\nLe fasi le hai viste in *Introduzione al linguaggio C*. Qui le segui con i file veri dell'esempio:\n\n```text\n                    ┌─────────────────────┐        ┌─────────────────────┐\n  FILE SORGENTE     │ mathutils.c         │        │ main.c              │\n  (.c)              │ + mathutils.h       │        │ + mathutils.h       │\n                    │ definisce add, mul  │        │ main usa add e mul  │\n                    └──────────┬──────────┘        └──────────┬──────────┘\n  passi 1 e 2:                 │ gcc -c                       │ gcc -c\n  preprocessore                ▼                              ▼\n  e compilatore\n                    ┌─────────────────────┐        ┌─────────────────────┐\n  FILE OGGETTO      │ mathutils.o         │        │ main.o              │\n  (.o)              │ codice macchina     │        │ codice macchina     │\n                    │ di add e di mul     │        │ di main, con due    │\n                    │                     │        │ chiamate in sospeso:│\n                    │                     │        │ add? mul?           │\n                    └──────────┬──────────┘        └──────────┬──────────┘\n                               └──────────────┬───────────────┘\n  passo 3: linker                             │ gcc main.o mathutils.o -o main\n                                              ▼\n  ESEGUIBILE                 ┌─────────────────────────────────┐\n                             │ main, l'eseguibile              │\n                             │ il codice di main, add e mul    │\n                             │ insieme: le chiamate in sospeso │\n                             │ ora puntano al codice giusto    │\n                             └─────────────────────────────────┘\n```\n\n- **Passi 1 e 2.** `gcc -c` lavora su **un solo** file `.c` alla volta: il preprocessore copia dentro `mathutils.h`, il compilatore traduce. Si ferma al **file oggetto** `.o`: codice macchina, ma non ancora eseguibile.\n- **Le chiamate in sospeso.** Mentre compila `main.c`, il compilatore conosce i **prototipi** di `add` e `mul` (grazie all'header), quindi controlla le chiamate. Ma il loro **codice** sta in un altro file: in `main.o` le chiamate restano in attesa di un indirizzo.\n- **Passo 3.** Il **linker** unisce i due `.o` e **risolve i riferimenti**: collega ogni chiamata di `main` al codice di `add` e `mul` in `mathutils.o`. Nasce l'eseguibile `main`.\n\nIl comando unico `gcc main.c mathutils.c -o main` fa gli stessi passi, tutti insieme.\n\n### Il risultato\n\n`mul(3, 4)` = 12, `add(2, 12)` = 14: il programma termina con **codice di uscita** (*exit code*) 14.\n\nPer convenzione `main` restituisce 0 se va tutto bene: usare il risultato come exit code è lecito ma insolito; meglio stamparlo e restituire 0."
+    },
+    {
+      "id": "prg.lib.s13",
+      "livello": "definizione",
+      "titolo": "Header guard e #pragma once",
+      "testo": "`#ifndef`, `#define`, `#endif` in `mathutils.h` formano una **header guard** (guardia d'inclusione): impedisce di includere **due volte** lo stesso header nella stessa **unità di compilazione**, cioè il `.c` dopo l'espansione delle direttive (soprattutto gli `#include`).\n\nLa prima inclusione:\n\n1. `#ifndef MATHUTILS_H` («If Not DeFined»): il simbolo non è definito, si prosegue;\n2. `#define MATHUTILS_H`: ora lo è, per tutta l'unità di compilazione;\n3. si legge il contenuto tra `#define` ed `#endif`, che chiude la condizione.\n\nAlla seconda il simbolo esiste già: si salta fino a `#endif`.\n\nProva: `limite.h` contiene solo `int limite = 10;` (una **definizione**) ed è incluso due volte.\n\n```c\n#include <stdio.h>\n#include \"limite.h\"\n#include \"limite.h\" // per sbaglio due volte\n\nint main(void) {\n    printf(\"limite = %d\\n\", limite);\n    return 0;\n}\n```\n\nSenza guardia il compilatore risponde:\n\n```text\nerror: redefinition of 'limite'\n```\nCon la guardia (`#ifndef LIMITE_H` / `#define LIMITE_H` / … / `#endif`) compila:\n\n```text\nlimite = 10\n```\n\n### Che cosa fa il preprocessore, nei due casi\n\n**Senza guardia**: `limite.h` viene copiato due volte.\n\n| inclusione | che cosa copia il preprocessore | risultato |\n| --- | --- | --- |\n| 1ª `#include \"limite.h\"` | `int limite = 10;` | prima definizione |\n| 2ª `#include \"limite.h\"` | `int limite = 10;` | **seconda definizione: errore** |\n\n**Con guardia**: che cosa fa il preprocessore.\n\n| inclusione | riga di `limite.h` | che cosa fa il preprocessore |\n| --- | --- | --- |\n| 1ª | `#ifndef LIMITE_H` | LIMITE_H non esiste ancora: **si entra** |\n| 1ª | `#define LIMITE_H` | da qui in poi LIMITE_H esiste |\n| 1ª | `int limite = 10;` | questa riga **viene copiata** |\n| 1ª | `#endif` | fine della condizione |\n| 2ª | `#ifndef LIMITE_H` | LIMITE_H esiste già: **salta fino a `#endif`**, niente viene copiato |\n\nIl compilatore riceve `int limite = 10;` **una volta sola**.\n\nLa differenza è tutta nel preprocessore: con la guardia la seconda copia **non arriva mai** al compilatore.\n\nIl nome della guardia è arbitrario: per convenzione il nome del file in maiuscolo con underscore, **unico** nel progetto. Molti compilatori accettano anche `#pragma once` in cima all'header: stesso scopo, **non standard** ma molto diffuso. Le guardie classiche restano le più portabili."
+    },
+    {
+      "id": "prg.lib.s14",
+      "livello": "definizione",
+      "titolo": "Il passaggio per valore",
+      "testo": "Due modi di passare argomenti, in molti linguaggi:\n\n- **per valore**: alla funzione arriva una **copia**; se la cambia, l'originale nel chiamante **non cambia**;\n- **per riferimento**: la funzione può modificare la **variabile originale**.\n\nPer il docente: per valore se la funzione non deve modificare l'originale (niente **effetti collaterali**), per riferimento solo con funzioni fidate.\n\n**In C tutti gli argomenti passano per valore.** Il riferimento si ottiene con i **puntatori** (li vedrai nel capitolo sui puntatori).\n\n```c\n#include <stdio.h>\n\nvoid raddoppia(int n) {\n    n = n * 2;\n    printf(\"dentro: n = %d\\n\", n);\n}\n\nint main(void) {\n    int a = 5;\n    raddoppia(a);\n    printf(\"fuori: a = %d\\n\", a);\n    return 0;\n}\n```\n\n```text\ndentro: n = 10\nfuori: a = 5\n```\n\nLe caselle in memoria (come in *La memoria*), con indirizzi d'esempio, in tre momenti:\n\n```text\n             frame di main                    frame di raddoppia\n             indirizzo 1000                   indirizzo 2000\n             ┌────────────┐                   ┌────────────┐\n chiamata    │ a = 5      │ ── copia il 5 ──► │ n = 5      │\n             └────────────┘                   └────────────┘\n             ┌────────────┐                   ┌────────────┐\n n = n * 2   │ a = 5      │   nessun legame   │ n = 10     │\n             └────────────┘                   └────────────┘\n             ┌────────────┐\n ritorno     │ a = 5      │                   (pop: n non esiste più)\n             └────────────┘\n```\n\n1. **chiamata**: nasce il frame di `raddoppia` e nella sua casella `n` viene **copiato** il valore 5. Passa il valore, non la casella.\n2. **n = n * 2**: cambia solo la casella 2000. Tra `n` e `a` non c'è nessun legame: `a` resta 5, e `raddoppia` stampa `dentro: n = 10`.\n3. **ritorno**: pop del frame, `n` sparisce. `main` stampa `fuori: a = 5`.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.lib.x21\",\"titolo\":\"Per valore: quando cambia a?\",\"come_si_usa\":\"Premi **Passo successivo**: la stessa funzione, a sinistra chiamata da sola, a destra con il risultato assegnato ad `a`; due volte scegli tu che cosa succede.\",\"cosa_osservare\":\"1. Alla chiamata nasce una casella **nuova** (`n`), con dentro una copia di 5.\\n2. `n = n * 2` cambia la copia: la casella di `a` non cambia.\\n3. `a` cambia solo a destra, perché il valore restituito viene **assegnato** ad `a`.\",\"colonne\":[\"raddoppia(a);\",\"a = raddoppia(a);\"],\"passi\":[{\"note\":[\"Riga 9: nel frame di `main` nasce `a` = 5.\",\"Uguale.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int raddoppia(int n) {\",\" 4      n = n * 2;\",\" 5      return n;\",\" 6  }\",\" 7\",\" 8  int main(void) {\",\" 9      int a = 5;\",\"10      raddoppia(a);\",\"11      printf(\\\"a = %d\\\\n\\\", a);\",\"12      return 0;\",\"13  }\"],\"evidenzia\":[8]},{\"titolo\":\"la memoria (indirizzi d'esempio)\",\"intestazione\":[\"frame\",\"variabile\",\"indirizzo\",\"valore\"],\"righe\":[[\"main\",\"a\",\"1000\",\"5\"]],\"celle\":[[0,3]]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int raddoppia(int n) {\",\" 4      n = n * 2;\",\" 5      return n;\",\" 6  }\",\" 7\",\" 8  int main(void) {\",\" 9      int a = 5;\",\"10      a = raddoppia(a);\",\"11      printf(\\\"a = %d\\\\n\\\", a);\",\"12      return 0;\",\"13  }\"],\"evidenzia\":[8]},{\"titolo\":\"la memoria (indirizzi d'esempio)\",\"intestazione\":[\"frame\",\"variabile\",\"indirizzo\",\"valore\"],\"righe\":[[\"main\",\"a\",\"1000\",\"5\"]],\"celle\":[[0,3]]}]]},{\"note\":[\"Riga 10: chiamata. **Push** del frame di `raddoppia`: nella casella **nuova** `n` si copia il 5.\",\"Uguale.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int raddoppia(int n) {\",\" 4      n = n * 2;\",\" 5      return n;\",\" 6  }\",\" 7\",\" 8  int main(void) {\",\" 9      int a = 5;\",\"10      raddoppia(a);\",\"11      printf(\\\"a = %d\\\\n\\\", a);\",\"12      return 0;\",\"13  }\"],\"evidenzia\":[9,2]},{\"titolo\":\"la memoria (indirizzi d'esempio)\",\"intestazione\":[\"frame\",\"variabile\",\"indirizzo\",\"valore\"],\"righe\":[[\"raddoppia\",\"n\",\"2000\",\"5\"],[\"main\",\"a\",\"1000\",\"5\"]],\"celle\":[[0,3]]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int raddoppia(int n) {\",\" 4      n = n * 2;\",\" 5      return n;\",\" 6  }\",\" 7\",\" 8  int main(void) {\",\" 9      int a = 5;\",\"10      a = raddoppia(a);\",\"11      printf(\\\"a = %d\\\\n\\\", a);\",\"12      return 0;\",\"13  }\"],\"evidenzia\":[9,2]},{\"titolo\":\"la memoria (indirizzi d'esempio)\",\"intestazione\":[\"frame\",\"variabile\",\"indirizzo\",\"valore\"],\"righe\":[[\"raddoppia\",\"n\",\"2000\",\"5\"],[\"main\",\"a\",\"1000\",\"5\"]],\"celle\":[[0,3]]}]],\"prevedi\":{\"domanda\":\"Riga 10, `raddoppia(a)`. Che cosa riceve il parametro `n`?\",\"opzioni\":[{\"testo\":\"Una casella nuova con una copia di 5\",\"giusta\":true,\"perche\":\"In C tutti gli argomenti passano **per valore**: alla chiamata nasce `n` nel frame di `raddoppia` e ci si copia il valore di `a`.\"},{\"testo\":\"La casella di a: n è un altro nome per a\",\"giusta\":false,\"perche\":\"Così funziona un riferimento del C++ (`int& n`). Qui il parametro è `int n` e siamo in C: come passano gli argomenti, per il docente?\"},{\"testo\":\"L'indirizzo di a, 1000\",\"giusta\":false,\"perche\":\"Per passare un indirizzo servirebbe scrivere `&a` e un parametro puntatore. Qui si passa `a`.\"}]}},{\"note\":[\"Riga 4: `n = n * 2` cambia **solo** la casella 2000. `a` resta 5.\",\"Uguale: `a` resta 5.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int raddoppia(int n) {\",\" 4      n = n * 2;\",\" 5      return n;\",\" 6  }\",\" 7\",\" 8  int main(void) {\",\" 9      int a = 5;\",\"10      raddoppia(a);\",\"11      printf(\\\"a = %d\\\\n\\\", a);\",\"12      return 0;\",\"13  }\"],\"evidenzia\":[3]},{\"titolo\":\"la memoria (indirizzi d'esempio)\",\"intestazione\":[\"frame\",\"variabile\",\"indirizzo\",\"valore\"],\"righe\":[[\"raddoppia\",\"n\",\"2000\",\"10\"],[\"main\",\"a\",\"1000\",\"5\"]],\"celle\":[[0,3]]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int raddoppia(int n) {\",\" 4      n = n * 2;\",\" 5      return n;\",\" 6  }\",\" 7\",\" 8  int main(void) {\",\" 9      int a = 5;\",\"10      a = raddoppia(a);\",\"11      printf(\\\"a = %d\\\\n\\\", a);\",\"12      return 0;\",\"13  }\"],\"evidenzia\":[3]},{\"titolo\":\"la memoria (indirizzi d'esempio)\",\"intestazione\":[\"frame\",\"variabile\",\"indirizzo\",\"valore\"],\"righe\":[[\"raddoppia\",\"n\",\"2000\",\"10\"],[\"main\",\"a\",\"1000\",\"5\"]],\"celle\":[[0,3]]}]]},{\"note\":[\"Riga 5: `return n` restituisce 10 e il frame sparisce (**pop**). Il 10 non va da nessuna parte: nessuno lo assegna. `a` resta 5.\",\"Riga 5: `return n` restituisce 10, pop. Alla riga 10 l'**assegnamento** mette il 10 in `a`.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int raddoppia(int n) {\",\" 4      n = n * 2;\",\" 5      return n;\",\" 6  }\",\" 7\",\" 8  int main(void) {\",\" 9      int a = 5;\",\"10      raddoppia(a);\",\"11      printf(\\\"a = %d\\\\n\\\", a);\",\"12      return 0;\",\"13  }\"],\"evidenzia\":[4,9]},{\"titolo\":\"la memoria (indirizzi d'esempio)\",\"intestazione\":[\"frame\",\"variabile\",\"indirizzo\",\"valore\"],\"righe\":[[\"main\",\"a\",\"1000\",\"5\"]]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int raddoppia(int n) {\",\" 4      n = n * 2;\",\" 5      return n;\",\" 6  }\",\" 7\",\" 8  int main(void) {\",\" 9      int a = 5;\",\"10      a = raddoppia(a);\",\"11      printf(\\\"a = %d\\\\n\\\", a);\",\"12      return 0;\",\"13  }\"],\"evidenzia\":[4,9]},{\"titolo\":\"la memoria (indirizzi d'esempio)\",\"intestazione\":[\"frame\",\"variabile\",\"indirizzo\",\"valore\"],\"righe\":[[\"main\",\"a\",\"1000\",\"10\"]],\"celle\":[[0,3]]}]],\"prevedi\":{\"domanda\":\"`raddoppia` restituisce 10 e il suo frame sparisce. Quanto vale `a`, a sinistra e a destra?\",\"opzioni\":[{\"testo\":\"5 a sinistra, 10 a destra\",\"giusta\":true,\"perche\":\"La funzione lavora su una copia: `a` cambia solo se il **valore restituito** viene assegnato, come a destra.\"},{\"testo\":\"10 e 10: la funzione ha raddoppiato a\",\"giusta\":false,\"perche\":\"Che cosa ha raddoppiato la riga 4, la casella 1000 o la 2000?\"},{\"testo\":\"5 e 5: il valore restituito sparisce con il frame\",\"giusta\":false,\"perche\":\"Con il frame sparisce `n`, ma il valore del `return` arriva al chiamante. A destra che cosa ne fa la riga 10?\"}]}},{\"note\":[\"Riga 11: stampa `a = 5`.\",\"Riga 11: stampa `a = 10`.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int raddoppia(int n) {\",\" 4      n = n * 2;\",\" 5      return n;\",\" 6  }\",\" 7\",\" 8  int main(void) {\",\" 9      int a = 5;\",\"10      raddoppia(a);\",\"11      printf(\\\"a = %d\\\\n\\\", a);\",\"12      return 0;\",\"13  }\"],\"evidenzia\":[10]},{\"titolo\":\"la memoria (indirizzi d'esempio)\",\"intestazione\":[\"frame\",\"variabile\",\"indirizzo\",\"valore\"],\"righe\":[[\"main\",\"a\",\"1000\",\"5\"]]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int raddoppia(int n) {\",\" 4      n = n * 2;\",\" 5      return n;\",\" 6  }\",\" 7\",\" 8  int main(void) {\",\" 9      int a = 5;\",\"10      a = raddoppia(a);\",\"11      printf(\\\"a = %d\\\\n\\\", a);\",\"12      return 0;\",\"13  }\"],\"evidenzia\":[10]},{\"titolo\":\"la memoria (indirizzi d'esempio)\",\"intestazione\":[\"frame\",\"variabile\",\"indirizzo\",\"valore\"],\"righe\":[[\"main\",\"a\",\"1000\",\"10\"]]}]]}]}\n```"
+    },
+    {
+      "id": "prg.lib.s15",
+      "livello": "definizione",
+      "titolo": "Lo scope: quattro ambiti",
+      "testo": "Lo **scope** di un identificatore (un nome) è la **porzione del programma** in cui si può usare. In C ci sono **4** tipi di scope:\n\n1. **function scope** (ambito di funzione): ce l'hanno **solo le etichette** (*labels*), nomi seguiti da due punti come `start:`. Valgono in **tutta** la funzione, anche prima della loro riga, non fuori. Servono a `switch` (i `case`) e a `goto`;\n2. **file scope** (ambito di file): un nome dichiarato **fuori da ogni funzione** vale dalla dichiarazione **alla fine del file**: variabili **globali**, definizioni e prototipi esterni;\n3. **block scope** (ambito di blocco): un nome dichiarato in un blocco `{ }` vale fino alla `}` che lo chiude. Vale anche per i **parametri**. Se un blocco interno usa lo **stesso nome** di uno esterno, l'esterno resta **nascosto** fino alla fine del blocco interno;\n4. **function-prototype scope**: i nomi dei parametri di un **prototipo**; il compilatore li ignora, si possono riusare.\n\nUn'etichetta con `goto` (da evitare, come in *Controllo del flusso e cicli*):\n\n```c\nint i = 1;\nstart: // etichetta\nprintf(\"%d \", i);\n++i;\nif (i <= 3) {\n    goto start; // salta a start\n}\nputs(\"\");\n```\n\n```text\n1 2 3 \n```"
+    },
+    {
+      "id": "prg.lib.s16",
+      "livello": "ragionamento",
+      "titolo": "Il programma degli scope",
+      "testo": "Il programma del docente, messaggi accorciati. **Cinque** variabili di nome `x`: globale (1), di `main` (5), del blocco (7), di `useLocal` (25), `static` di `useStaticLocal` (50).\n\n```c\n// Visibilità (Scoping).\n#include <stdio.h>\n\nvoid useLocal(void);\nvoid useStaticLocal(void);\nvoid useGlobal(void);\n\nint x = 1; // variabile globale\n\nint main(void) {\n    int x = 5; // locale a main\n    printf(\"main esterno: x = %d\\n\", x);\n    { // nuovo scope\n        int x = 7;\n        printf(\"main interno: x = %d\\n\", x);\n    } // fine del nuovo scope\n    printf(\"main esterno: x = %d\\n\", x);\n\n    useLocal();\n    useStaticLocal();\n    useGlobal();\n    useLocal();\n    useStaticLocal();\n    useGlobal();\n    printf(\"\\nmain: x = %d\\n\", x);\n    return 0;\n}\n\nvoid useLocal(void) {\n    int x = 25; // a ogni chiamata\n    printf(\"\\nlocal entra: x = %d\\n\", x);\n    ++x;\n    printf(\"local esce: x = %d\\n\", x);\n}\n\nvoid useStaticLocal(void) {\n    static int x = 50; // una volta sola\n    printf(\"\\nstatic entra: x = %d\\n\", x);\n    ++x;\n    printf(\"static esce: x = %d\\n\", x);\n}\n\nvoid useGlobal(void) {\n    printf(\"\\nglobale entra: x = %d\\n\", x);\n    x *= 10;\n    printf(\"globale esce: x = %d\\n\", x);\n}\n```\n\nUscita (righe vuote dai `\\n` iniziali):\n\n```text\nmain esterno: x = 5\nmain interno: x = 7\nmain esterno: x = 5\n\nlocal entra: x = 25\nlocal esce: x = 26\n\nstatic entra: x = 50\nstatic esce: x = 51\n\nglobale entra: x = 1\nglobale esce: x = 10\n\nlocal entra: x = 25\nlocal esce: x = 26\n\nstatic entra: x = 51\nstatic esce: x = 52\n\nglobale entra: x = 10\nglobale esce: x = 100\n\nmain: x = 5\n```\n\n1. riga 11: la `x` di `main` (5) **nasconde** quella globale (1).\n2. riga 14: nel blocco una nuova `x` (7) nasconde quella di `main`; alla `}` viene distrutta e ritorna la 5.\n3. `useLocal`: `x` automatica, rinasce a **25** a ogni chiamata.\n4. `useStaticLocal`: `x` `static` **ricorda**: la seconda volta parte da 51.\n5. `useGlobal` usa la **globale**: 1, poi 10, poi 100.\n6. alla fine la `x` di `main` vale ancora 5.\n\n### Quale x vede chi\n\nLo stesso nome, cinque caselle diverse. Ogni parte del programma vede la `x` dichiarata **più vicino** a lei:\n\n| dove sei | quale `x` vedi | scope | valori |\n| --- | --- | --- | --- |\n| `useGlobal` | la **globale** | file scope | 1, 10, 100 |\n| `main` | quella di `main` | block scope | 5 |\n| blocco `{ }` in `main` | quella del **blocco** | block scope | 7 |\n| `useLocal` | la sua **automatica** | block scope | 25, poi 26 |\n| `useStaticLocal` | la sua **static** | block scope | 50, 51, 52 |\n\n`useGlobal` non dichiara nessuna `x`: per questo vede la globale. Le altre quattro funzioni o blocchi ne dichiarano una propria, che **nasconde** quelle più esterne."
+    },
+    {
+      "id": "prg.lib.s17",
+      "livello": "ragionamento",
+      "titolo": "static: la variabile che ricorda",
+      "testo": "Una locale `static` è **allocata e inizializzata una sola volta**, prima dell'avvio, e **conserva il valore** tra le chiamate. Ma ha **block scope**: fuori dalla funzione non si vede.\n\n```c\n#include <stdio.h>\n\nvoid conta(void) {\n    int a = 0;        // automatica\n    static int s = 0; // static\n    ++a;\n    ++s;\n    printf(\"a = %d, s = %d\\n\", a, s);\n}\n\nint main(void) {\n    conta();\n    conta();\n    conta();\n    return 0;\n}\n```\n\n```text\na = 1, s = 1\na = 1, s = 2\na = 1, s = 3\n```\n\nChe cosa succede alle due variabili a ogni chiamata di `conta`:\n\n| chiamata | `a` (automatica, nello stack) | `s` (static, zona data) | stampa |\n| --- | --- | --- | --- |\n| 1 | nasce 0, ++a → 1, sparisce | vale 0, ++s → **1** | a = 1, s = 1 |\n| 2 | nasce 0, ++a → 1, sparisce | vale 1, ++s → **2** | a = 1, s = 2 |\n| 3 | nasce 0, ++a → 1, sparisce | vale 2, ++s → **3** | a = 1, s = 3 |\n\n`a` riparte **ogni volta** da 0, perché nasce con il frame e sparisce con lui. `s` invece **continua** da dove era rimasta.\n\nDove sta `s`? Non nello stack frame, che sparisce al ritorno, ma nella zona **data** del processo, con le globali (disegno in *La pila*). La riga `static int s = 0;` **non** la rimette a 0: l'inizializzazione avviene una volta sola.\n\n### Prova tu: dove vive, chi la vede\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.lib.x40\",\"titolo\":\"Automatica, static locale o globale?\",\"come_si_usa\":\"Leggi la dichiarazione e tocca la casella giusta: conta **dove vive** la variabile e **chi la vede**.\",\"cosa_osservare\":\"1. **Automatica**: nasce nel frame a ogni chiamata e sparisce al ritorno; anche i parametri e la `i` del for.\\n2. **Static locale**: vive nella zona data per tutto il programma, ma il nome si vede solo nel suo blocco.\\n3. **Globale**: fuori da ogni funzione (anche se ci arriva con un `#include`), file scope, vive per tutto il programma.\\n4. Le variabili di `main` sono automatiche: durare a lungo non le rende globali.\",\"categorie\":[\"Automatica\",\"Static locale\",\"Globale\"],\"elementi\":[{\"testo\":\"`int somma = 0;` scritta nel corpo di una funzione `media`.\",\"in\":\"Automatica\",\"perche\":\"Dichiarata in un blocco senza `static`: nasce nel frame a ogni chiamata e sparisce al ritorno.\"},{\"testo\":\"`int contatore = 0;` scritta in cima al file, fuori da ogni funzione.\",\"in\":\"Globale\",\"perche\":\"Fuori da ogni funzione: **file scope**, vive per tutto il programma nella zona data.\"},{\"testo\":\"`static int chiamate = 0;` nel corpo di una funzione, con `++chiamate;` subito sotto.\",\"in\":\"Static locale\",\"perche\":\"`static` dentro una funzione: inizializzata **una volta**, vive nella zona data, ma si vede solo nel blocco.\"},{\"testo\":\"Il parametro `n` di `int raddoppia(int n)`.\",\"in\":\"Automatica\",\"perche\":\"I parametri hanno block scope e nascono nel frame alla chiamata, con la copia dell'argomento: sono locali automatiche.\",\"indizio\":\"Dove nasce `n` quando chiami `raddoppia`? E che cosa ne resta dopo il ritorno?\"},{\"testo\":\"`int i` dichiarata nell'header di un `for` dentro `main`.\",\"in\":\"Automatica\",\"perche\":\"Esiste solo nel ciclo: dopo la `}` non c'è più. Nessun `static`, nessun file scope.\"},{\"testo\":\"La `x = 5` dichiarata nel corpo di `main`.\",\"in\":\"Automatica\",\"perche\":\"`main` dura quasi tutto il programma, ma `x` sta nel **frame** di `main` e si vede solo lì: è una locale automatica, non una globale.\",\"indizio\":\"Sta nel frame di `main` o nella zona data? E chi la vede?\"},{\"testo\":\"`int limite = 10;` scritta in `limite.h`, che `main.c` include in cima.\",\"in\":\"Globale\",\"perche\":\"`#include` copia la riga in cima a `main.c`, fuori da ogni funzione: lì ha file scope, come una globale scritta a mano.\",\"indizio\":\"Dopo che il preprocessore ha copiato l'header, dove si trova la riga in `main.c`?\"},{\"testo\":\"`static double totale = 0.0;` dentro `aggiungi(double v)`, che fa `totale += v;`.\",\"in\":\"Static locale\",\"perche\":\"Conserva la somma tra una chiamata e l'altra, ma fuori da `aggiungi` il nome `totale` non si vede.\"},{\"testo\":\"`double media;` dichiarata dopo gli `#include`, prima di tutte le funzioni.\",\"in\":\"Globale\",\"perche\":\"Fuori da ogni funzione: file scope, vive per tutto il programma.\"},{\"testo\":\"`static int prima = 1;` in `stampaRiga`, che la mette a 0 dopo la prima stampa.\",\"in\":\"Static locale\",\"perche\":\"Ricorda il valore tra le chiamate (la seconda volta vale già 0), ma si vede solo in `stampaRiga`.\"}]}\n```"
+    },
+    {
+      "id": "prg.lib.s18",
+      "livello": "definizione",
+      "titolo": "string.h e ctype.h in pratica",
+      "testo": "*Approfondimento, non nelle dispense*, per l'esercitazione su stringhe e file. Una stringa è un **array di char** che finisce con `'\\0'` (in *Tipi di dato primitivi*). Da `<string.h>`:\n\n- `strlen(s)`: quanti caratteri **prima** di `'\\0'`;\n- `strcpy(dest, src)`: copia `src` in `dest`;\n- `strcat(dest, src)`: aggiunge `src` in fondo a `dest`.\n\n```c\nchar s[20];          // posto per 19 + '\\0'\nstrcpy(s, \"Ciao\");   // copia in s\nprintf(\"%s %d\\n\", s, (int) strlen(s));\nstrcat(s, \" mondo\"); // aggiunge in fondo\nprintf(\"%s %d\\n\", s, (int) strlen(s));\nprintf(\"%d\\n\", (int) sizeof(s));\n```\n\n```text\nCiao 4\nCiao mondo 10\n20\n```\n\nL'array `s` in memoria dopo `strcpy` e dopo `strcat` (`?` = un valore qualsiasi, rimasto lì da prima):\n\n```text\n indice     0   1   2   3   4   5   6   7   8   9  10      19\n          ┌───┬───┬───┬───┬───┬───┬───┬───┬───┬───┬───┬───┬───┐\n strcpy   │ C │ i │ a │ o │ \\0│ ? │ ? │ ? │ ? │ ? │ ? │ ..│ ? │  strlen = 4\n          └───┴───┴───┴───┴───┴───┴───┴───┴───┴───┴───┴───┴───┘\n          ┌───┬───┬───┬───┬───┬───┬───┬───┬───┬───┬───┬───┬───┐\n strcat   │ C │ i │ a │ o │   │ m │ o │ n │ d │ o │ \\0│ ..│ ? │  strlen = 10\n          └───┴───┴───┴───┴───┴───┴───┴───┴───┴───┴───┴───┴───┘\n```\n\n`strlen` conta le caselle **prima** di `'\\0'`: 4, poi 10 (lo spazio è un carattere). `strcat` scrive `\" mondo\"` a partire dal vecchio `'\\0'`, e mette un nuovo `'\\0'` in fondo.\n\nIl cast `(int)` adatta a `%d` il risultato di `strlen` (un intero senza segno). `sizeof` (i byte occupati) dà 20, la grandezza dell'array. Un array non si assegna con `=`: serve `strcpy`. E `dest` deve avere posto per tutto, `'\\0'` compreso: nessuno controlla.\n\n`strcmp(a, b)` dà **0** se uguali, **negativo** se `a` viene prima (codici ASCII), **positivo** se dopo. Perché non `==`? Il nome di un array vale l'**indirizzo** del primo carattere: `a == b` confronta due indirizzi, sempre diversi.\n\n```c\nchar a[] = \"casa\";\nchar b[] = \"casa\";\nif (a == b) {       // SBAGLIATO\n    printf(\"== dice: uguali\\n\");\n}\nelse {\n    printf(\"== dice: diverse\\n\");\n}\nif (strcmp(a, b) == 0) { // GIUSTO\n    printf(\"strcmp dice: uguali\\n\");\n}\nprintf(\"%d\\n\", strcmp(\"abc\", \"abd\") < 0);\n```\n\n```text\n== dice: diverse\nstrcmp dice: uguali\n1\n```\n\nIl compilatore avvisa: `array comparison always evaluates to false`.\n\nDa `<ctype.h>`: `toupper(c)` dà la maiuscola, `tolower(c)` la minuscola; chi non è una lettera, come `'7'`, resta uguale.\n\n```c\n#include <stdio.h>\n#include <ctype.h>\n\nint main(void) {\n    printf(\"%c %c %c\\n\", toupper('q'),\n           tolower('Q'), toupper('7'));\n    return 0;\n}\n```\n\n```text\nQ q 7\n```"
+    },
+    {
+      "id": "prg.lib.s19",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Prototipo senza `;`** o diverso dalla definizione: errore «conflicting types».\n- **Chiamare una funzione prima di dichiararla**: in C11 è un errore.\n- **`%f` in `scanf` per un `double`**: serve `%lf`.\n- **Credere che `(double)(a / b)` dia 2.25** (con a = 9 e b = 4, come in [[prg.lib.s6|Il cast]]): la divisione intera avviene prima del cast. Il cast va sull'operando: `(double) a / b`.\n- **Aspettarsi che una funzione cambi l'argomento**: passa una copia.\n- **Confrontare stringhe con `==`**: usa `strcmp`."
+    },
+    {
+      "id": "prg.lib.s20",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Prototipo = prima riga + `;`: il compilatore controlla le chiamate e converte gli argomenti (coercizione); promozione al tipo più alto; cast esplicito.\n- Stack delle chiamate LIFO: un frame (indirizzo di ritorno + locali) per chiamata, push e pop; troppi frame = stack overflow.\n- Header `.h` con i prototipi, `.c` con le definizioni; `< >` sistema, `\" \"` cartella del file; guardia o `#pragma once`.\n- In C tutto passa per valore; 4 scope: function (etichette), file, block, function-prototype; `static` ricorda."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.lib.t1",
+      "nome": "Disegnare lo stack delle chiamate",
+      "quando": "Quando chiedono quali frame ci sono sulla pila, o in che ordine si chiamano le funzioni.",
+      "esempio": {
+        "testo": "`printf(\"%d\\n\", doppio(succ(3)));` con `int succ(int n) { return n + 1; }` e `int doppio(int n) { return 2 * n; }`.",
+        "passi": [
+          "Parti da [main]: il SO lo chiama per primo.",
+          "Gli argomenti si calcolano prima: printf aspetta doppio(...), che aspetta succ(3).",
+          "Push di succ: [main][succ]; ritorna 4, pop: [main].",
+          "Push di doppio con n = 4: [main][doppio]; ritorna 8, pop.",
+          "Push di printf: [main][printf], stampa 8, pop. Al massimo 2 frame insieme."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.lib.e01",
+      "livello": "base",
+      "testo": "Scrivi due prototipi validi per una funzione `media` che riceve due `int` e restituisce un `double`. Dove li metti perché valgano in tutto il file?",
+      "suggerimento": "Il prototipo è la prima riga della definizione più `;`.",
+      "passi": [
+        "Tipo, nome, parametri, e il ; finale.",
+        "I nomi dei parametri sono facoltativi.",
+        "Fuori da ogni funzione, prima delle chiamate: ambito di file."
+      ],
+      "soluzione": "`double media(int a, int b);` oppure `double media(int, int);`, in cima al file, fuori dalle funzioni.",
+      "dopo_sezione": "prg.lib.s7",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Il prototipo con i nomi a e b",
+            "tipo": "testo",
+            "accettate": [
+              "double media(int a, int b);",
+              "double media(int a, int b)"
+            ],
+            "errori": {
+              "double media(int a, int b){": "Il prototipo non ha il corpo: finisce con ;.",
+              "int media(int a, int b);": "Deve restituire un double."
+            }
+          },
+          {
+            "etichetta": "Il prototipo senza i nomi",
+            "tipo": "testo",
+            "accettate": [
+              "double media(int, int);",
+              "double media(int, int)"
+            ]
+          },
+          {
+            "etichetta": "Dove lo metti?",
+            "tipo": "scelta",
+            "opzioni": [
+              "in cima al file, fuori dalle funzioni",
+              "dentro main",
+              "dopo la definizione di media"
+            ],
+            "accettate": [
+              "in cima al file, fuori dalle funzioni"
+            ],
+            "errori": {
+              "dentro main": "Dentro main vale solo in main: fuori dalle funzioni vale per tutto il file."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.lib.e02",
+      "livello": "base",
+      "testo": "Che cosa stampa?\n\n```c\nint a = 7, b = 2;\nprintf(\"%d\\n\", a / b);\nprintf(\"%f\\n\", a / 2.0);\nprintf(\"%f\\n\", (double) a / b);\nprintf(\"%d\\n\", (int) 9.99);\n```",
+      "suggerimento": "Guarda i tipi degli operandi prima di ogni divisione.",
+      "passi": [
+        "a / b: due int, divisione intera: 3.",
+        "a / 2.0: misto, a promosso a double: 3.500000.",
+        "(double) a / b: il cast agisce su a, poi divisione mista: 3.500000.",
+        "(int) 9.99: il cast tronca la parte frazionaria: 9."
+      ],
+      "soluzione": "Stampa:\n```text\n3\n3.500000\n3.500000\n9\n```",
+      "dopo_sezione": "prg.lib.s6",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "a / b",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "3.5": "a e b sono int: la divisione è intera."
+            }
+          },
+          {
+            "etichetta": "a / 2.0",
+            "tipo": "numero",
+            "accettate": [
+              3.5
+            ],
+            "errori": {
+              "3": "2.0 è un double: a viene promosso e la divisione è reale."
+            }
+          },
+          {
+            "etichetta": "(double) a / b",
+            "tipo": "numero",
+            "accettate": [
+              3.5
+            ],
+            "errori": {
+              "3": "Il cast vale solo per a, e si fa prima della divisione: (double)7 / 2 = 3.5."
+            }
+          },
+          {
+            "etichetta": "(int) 9.99",
+            "tipo": "numero",
+            "accettate": [
+              9
+            ],
+            "errori": {
+              "10": "Il cast a int tronca la parte decimale, non arrotonda."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.lib.e03",
+      "livello": "base",
+      "testo": "Quale header della libreria standard includi per: (a) `sqrt`; (b) `printf`; (c) `toupper`; (d) `strlen`; (e) i limiti degli `int`; (f) i numeri casuali?",
+      "suggerimento": "Usa l'elenco dei 15 header del docente.",
+      "passi": [
+        "Matematica: math.h; input/output: stdio.h.",
+        "Caratteri: ctype.h; stringhe: string.h.",
+        "Limiti degli interi: limits.h; numeri casuali: stdlib.h."
+      ],
+      "soluzione": "(a) math.h; (b) stdio.h; (c) ctype.h; (d) string.h; (e) limits.h; (f) stdlib.h.",
+      "dopo_sezione": "prg.lib.s18",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) sqrt",
+            "tipo": "testo",
+            "accettate": [
+              "math.h",
+              "<math.h>"
+            ],
+            "formato": "es. stdio.h"
+          },
+          {
+            "etichetta": "(b) printf",
+            "tipo": "testo",
+            "accettate": [
+              "stdio.h",
+              "<stdio.h>"
+            ]
+          },
+          {
+            "etichetta": "(c) toupper",
+            "tipo": "testo",
+            "accettate": [
+              "ctype.h",
+              "<ctype.h>"
+            ],
+            "errori": {
+              "string.h": "toupper lavora su un solo carattere: sta in ctype.h."
+            }
+          },
+          {
+            "etichetta": "(d) strlen",
+            "tipo": "testo",
+            "accettate": [
+              "string.h",
+              "<string.h>"
+            ]
+          },
+          {
+            "etichetta": "(e) i limiti degli int",
+            "tipo": "testo",
+            "accettate": [
+              "limits.h",
+              "<limits.h>"
+            ]
+          },
+          {
+            "etichetta": "(f) i numeri casuali",
+            "tipo": "testo",
+            "accettate": [
+              "stdlib.h",
+              "<stdlib.h>"
+            ],
+            "errori": {
+              "math.h": "rand e srand stanno in stdlib.h."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.lib.e04",
+      "livello": "medio",
+      "testo": "Il programma deve leggere un numero reale e stamparlo, ma con input `2.5` non funziona bene. Trova l'errore.\n\n```c\ndouble d;\nscanf(\"%f\", &d);\nprintf(\"%f\\n\", d);\n```",
+      "suggerimento": "Guarda la tabella dei formati: printf e scanf non usano sempre lo stesso specificatore.",
+      "passi": [
+        "In printf un double va con %f: giusto.",
+        "In scanf serve %lf: con %f scrive solo 4 byte, come per un float.",
+        "Con -Wall il compilatore avvisa: format specifies type 'float *' but the argument has type 'double *'."
+      ],
+      "soluzione": "Va scritto `scanf(\"%lf\", &d);`. Corretto, con input `2.5` stampa `2.500000`.",
+      "dopo_sezione": "prg.lib.s5",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Lo specificatore giusto nella scanf",
+            "tipo": "testo",
+            "accettate": [
+              "%lf"
+            ],
+            "errori": {
+              "%f": "In scanf %f è per i float (4 byte): per un double servono %lf (8 byte).",
+              "%d": "d è un double, non un intero."
+            }
+          },
+          {
+            "etichetta": "Corretto, con input 2.5 che cosa stampa?",
+            "tipo": "numero",
+            "accettate": [
+              2.5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.lib.e05",
+      "livello": "medio",
+      "testo": "Che cosa stampa? Spiega con il disegno della memoria.\n\n```c\n#include <stdio.h>\n\nvoid azzera(int n) {\n    n = 0;\n    printf(\"n = %d\\n\", n);\n}\n\nint main(void) {\n    int x = 8;\n    azzera(x);\n    printf(\"x = %d\\n\", x);\n    return 0;\n}\n```",
+      "suggerimento": "Al parametro arriva una copia.",
+      "passi": [
+        "azzera(x): push di un frame con n, copia di x: 8.",
+        "n = 0 cambia solo la copia; al ritorno il frame sparisce."
+      ],
+      "soluzione": "Stampa `n = 0` e poi `x = 8`: in C gli argomenti passano per valore.",
+      "dopo_sezione": "prg.lib.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Riga 1: n =",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ],
+            "errori": {
+              "8": "n riceve 8, ma la riga prima della printf lo mette a 0."
+            }
+          },
+          {
+            "etichetta": "Riga 2: x =",
+            "tipo": "numero",
+            "accettate": [
+              8
+            ],
+            "errori": {
+              "0": "azzera riceve una copia di x: cambia la copia, non l'originale."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.lib.e06",
+      "livello": "medio",
+      "testo": "Disegna lo stack chiamata dopo chiamata. Che cosa stampa? Quanti frame al massimo insieme?\n\n```c\n#include <stdio.h>\n\nint quadrato(int n) {\n    return n * n;\n}\n\nint sommaQuadrati(int a, int b) {\n    return quadrato(a) + quadrato(b);\n}\n\nint main(void) {\n    printf(\"%d\\n\", sommaQuadrati(2, 3));\n    return 0;\n}\n```",
+      "suggerimento": "Gli argomenti di printf si calcolano prima di chiamare printf.",
+      "passi": [
+        "```text\n[main][sommaQ][quadr] n=2 → 4\n[main][sommaQ]        pop\n[main][sommaQ][quadr] n=3 → 9\n[main][sommaQ]        4+9 → 13\n[main][printf]        stampa 13\n```",
+        "quadrato è chiamata due volte, una dopo l'altra.",
+        "Il massimo è 3 frame: main, sommaQuadrati, quadrato."
+      ],
+      "soluzione": "Stampa `13`. Massimo 3 frame insieme.",
+      "dopo_sezione": "prg.lib.s10",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Che cosa stampa?",
+            "tipo": "numero",
+            "accettate": [
+              13
+            ],
+            "errori": {
+              "25": "Non è (2 + 3)²: è 2² + 3²."
+            }
+          },
+          {
+            "etichetta": "Quanti frame al massimo insieme?",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "2": "Mentre quadrato lavora, sommaQuadrati aspetta e main aspetta: ci sono tre frame.",
+              "4": "Le due chiamate a quadrato non sono mai insieme: la seconda parte dopo che la prima è finita."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.lib.e07",
+      "livello": "difficile",
+      "testo": "Che cosa stampa? Fai una tabella con s, a e g a ogni chiamata.\n\n```c\n#include <stdio.h>\n\nint g = 0; // globale\n\nint f(void) {\n    static int s = 0;\n    int a = 0;\n    ++s;\n    ++a;\n    g += 10;\n    return s + a + g;\n}\n\nint main(void) {\n    printf(\"%d\\n\", f());\n    printf(\"%d\\n\", f());\n    printf(\"%d\\n\", f());\n    return 0;\n}\n```",
+      "suggerimento": "s è static, a è automatica, g è globale.",
+      "passi": [
+        "```text\nchiamata  s  a  g   s+a+g\n1         1  1  10  12\n2         2  1  20  23\n3         3  1  30  34\n```",
+        "a rinasce a 0 a ogni chiamata: dopo ++a vale sempre 1.",
+        "s e g conservano il valore: s cresce di 1, g di 10."
+      ],
+      "soluzione": "Stampa:\n```text\n12\n23\n34\n```",
+      "dopo_sezione": "prg.lib.s17",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima chiamata",
+            "tipo": "numero",
+            "accettate": [
+              12
+            ]
+          },
+          {
+            "etichetta": "Seconda chiamata",
+            "tipo": "numero",
+            "accettate": [
+              23
+            ],
+            "errori": {
+              "22": "a è automatica: rinasce a 0 a ogni chiamata, poi ++a la porta a 1.",
+              "13": "s è static: ricorda il valore della chiamata prima (1) e diventa 2."
+            }
+          },
+          {
+            "etichetta": "Terza chiamata",
+            "tipo": "numero",
+            "accettate": [
+              34
+            ],
+            "errori": {
+              "14": "g è globale: si accumula, 10 + 10 + 10 = 30."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.lib.e08",
+      "livello": "difficile",
+      "testo": "Crea una piccola libreria su tre file: `area.h` con la guardia e il prototipo di `int rettangolo(int b, int h)`, `area.c` con la definizione, `main.c` che stampa l'area di un rettangolo 3 × 4. Scrivi anche il comando di compilazione.",
+      "suggerimento": "Copia la struttura di mathutils. Per i tuoi header usa le virgolette.",
+      "passi": [
+        "area.h: guardia AREA_H e il prototipo con ;.",
+        "area.c e main.c includono l'header con le virgolette.",
+        "Nel comando vanno i due .c; l'header no, lo includono loro."
+      ],
+      "soluzione": "**area.h**\n```c\n#ifndef AREA_H\n#define AREA_H\nint rettangolo(int b, int h);\n#endif\n```\n**area.c** include `\"area.h\"` e definisce `rettangolo` con `return b * h;`. **main.c** include `<stdio.h>` e `\"area.h\"`, poi in `main`: `printf(\"Area: %d\\n\", rettangolo(3, 4));`. Comando: `gcc main.c area.c -o main`. Stampa `Area: 12`.",
+      "dopo_sezione": "prg.lib.s13",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Che cosa stampa il programma (l'area)?",
+            "tipo": "numero",
+            "accettate": [
+              12
+            ],
+            "errori": {
+              "7": "L'area del rettangolo è base per altezza, non la somma."
+            }
+          },
+          {
+            "etichetta": "Il comando di compilazione (eseguibile main)",
+            "tipo": "testo",
+            "accettate": [
+              "gcc -o main area.c main.c",
+              "gcc -o main main.c area.c",
+              "gcc area.c -o main main.c",
+              "gcc area.c main.c -o main",
+              "gcc main.c -o main area.c",
+              "gcc main.c area.c -o main"
+            ],
+            "formato": "gcc ...",
+            "errori": {
+              "gcc main.c -o main": "Manca area.c: il linker non troverebbe rettangolo.",
+              "gcc main.c area.c area.h -o main": "L'header non si compila: lo include il preprocessore."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega che cosa contiene uno stack frame e che cosa succede alla pila quando main chiama square e square ritorna.",
+      "Spiega la differenza tra `#include <stdio.h>` e `#include \"mathutils.h\"`, e a che cosa serve la header guard.",
+      "Spiega perché una funzione C non può cambiare la variabile che le passi come argomento, e che cosa fa invece static."
+    ],
+    "quiz": [
+      {
+        "id": "prg.lib.q1",
+        "domanda": "Quale prototipo è valido per int maximum(int x, int y, int z) { ... }?",
+        "opzioni": [
+          "int maximum(int x, int y, int z)",
+          "maximum(int, int, int);",
+          "void maximum(int x, int y, int z);",
+          "int maximum(int, int, int);"
+        ],
+        "corretta": 3,
+        "spiegazione": "Nomi facoltativi, ma servono tipo e ;. La prima non ha ;, la seconda il tipo; la terza dà conflicting types."
+      },
+      {
+        "id": "prg.lib.q2",
+        "domanda": "Con int square(int x) { return x * x; }, che cosa restituisce square(4.5)?",
+        "opzioni": [
+          "16",
+          "20",
+          "20.25"
+        ],
+        "corretta": 0,
+        "spiegazione": "Coercizione: 4.5 diventa l'int 4, e 4 * 4 = 16."
+      },
+      {
+        "id": "prg.lib.q3",
+        "domanda": "In un'espressione con un int e un double, che cosa fa il compilatore?",
+        "opzioni": [
+          "Converte una copia dell'int in double",
+          "Converte il double in int",
+          "Dà un errore di compilazione"
+        ],
+        "corretta": 0,
+        "spiegazione": "Promozione al tipo più alto: double, su copie temporanee."
+      },
+      {
+        "id": "prg.lib.q4",
+        "domanda": "Con int a = 7, b = 2; quanto vale double r = (double) a / b; ?",
+        "opzioni": [
+          "3.0",
+          "3.5",
+          "4.0"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il cast precede /: 7.0 / 2 = 3.5. Senza cast: 3."
+      },
+      {
+        "id": "prg.lib.q5",
+        "domanda": "Quale specificatore usa scanf per leggere un double?",
+        "opzioni": [
+          "%f",
+          "%Lf",
+          "%lf",
+          "%d"
+        ],
+        "corretta": 2,
+        "spiegazione": "double: %f in printf, %lf in scanf. %Lf è per long double."
+      },
+      {
+        "id": "prg.lib.q6",
+        "domanda": "Che cosa contiene uno stack frame, secondo la dispensa?",
+        "opzioni": [
+          "Il codice della funzione",
+          "L'indirizzo di ritorno e le variabili locali",
+          "Le variabili globali"
+        ],
+        "corretta": 1,
+        "spiegazione": "Dove tornare e le locali. Codice e globali stanno altrove."
+      },
+      {
+        "id": "prg.lib.q7",
+        "domanda": "Con #include \"square.h\", dove cerca il file il preprocessore?",
+        "opzioni": [
+          "Prima nella cartella del file, poi in quelle di sistema",
+          "Solo nelle cartelle di sistema",
+          "Solo nella cartella corrente"
+        ],
+        "corretta": 0,
+        "spiegazione": "Le virgolette partono dalla cartella del file; le parentesi angolari dal sistema."
+      },
+      {
+        "id": "prg.lib.q8",
+        "domanda": "Quali identificatori hanno function scope?",
+        "opzioni": [
+          "Le variabili globali",
+          "I parametri di funzione",
+          "Le etichette, come start:",
+          "I nomi nei prototipi"
+        ],
+        "corretta": 2,
+        "spiegazione": "Solo le etichette. Globali: file; parametri: block; nomi nei prototipi: function-prototype."
+      },
+      {
+        "id": "prg.lib.q9",
+        "domanda": "Una variabile locale static:",
+        "opzioni": [
+          "È visibile in tutto il file",
+          "Viene reinizializzata a ogni chiamata",
+          "Conserva il valore tra le chiamate ma ha block scope"
+        ],
+        "corretta": 2,
+        "spiegazione": "Inizializzata una volta, ricorda il valore, ma è invisibile fuori dalla funzione."
+      }
+    ]
+  }
+}

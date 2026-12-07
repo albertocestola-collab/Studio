@@ -1,0 +1,897 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.stor",
+  "titolo": "Introduzione, storia ed evoluzione dei calcolatori",
+  "fonte": "Dispensa M1 L01 (prof. R. Pietrini), paragrafi 1-5: Introduzione; Computer digitali; Organizzazione strutturata e livelli; Evoluzione storica (prima e seconda generazione; terza, quarta e quinta generazione)",
+  "incerto": [
+    "Generazioni: la dispensa (da Tanenbaum) ha la zero più cinque, con la terza dal 1965 al 1980: il 1971 è terza. Altri testi aprono la quarta con l'Intel 4004 (1971). Per il test vale la dispensa.",
+    "Colossus (1943) è nella prima generazione (1945-1955) pur essendo precedente: le date sono indicative.",
+    "Transistor: la dispensa dice 1948 (Bell Labs, Nobel 1956); fu dimostrato a dicembre 1947 e annunciato nel 1948. Per il test: 1948.",
+    "Moore: la dispensa dice 18 mesi, circa +60% l'anno (il conto esatto dà +58,7%). Altri testi dicono «ogni 2 anni» (revisione di Moore del 1975). Per il test: 18 mesi.",
+    "EDSAC (1949) è per la dispensa il primo computer a programma memorizzato; altri testi citano il prototipo Manchester Baby (1948).",
+    "La dispensa parla dei «tre livelli più bassi» sotto la rottura 3-4, ma i livelli sono quattro (0-3): intende quelli sopra l'hardware vero. Nel testo uso «i livelli da 0 a 3»."
+  ],
+  "prossimo_passo": "Leggi le sezioni fino a «Traduzione e interpretazione» e prova l'esercizio e05. Poi leggi le generazioni e fai l'esercizio e03.",
+  "sezioni": [
+    {
+      "id": "prg.stor.v2.s1",
+      "livello": "intuizione",
+      "titolo": "Che cos'è l'informatica",
+      "testo": "La parola **informatica** viene dal francese *informatique*, che unisce due parole:\n\n- *information*, cioè informazione;\n- *automatique*, cioè automatico.\n\nInformatica vuol dire **trattare l'informazione in modo automatico**, con una macchina.\n\nL'**ACM** (Association for Computing Machinery, grande associazione di informatici) la definisce: lo studio sistematico degli **algoritmi** che descrivono e trasformano l'informazione: teoria, analisi, progetto, efficienza, realizzazione.\n\nUn **algoritmo** è una sequenza di passi precisi che risolve un problema, come una ricetta (lo vedrai nel capitolo 2).\n\nPiù semplice, nella dispensa: l'informatica è **la scienza della rappresentazione e dell'elaborazione dell'informazione**.\n\n- *Rappresentare* = scrivere l'informazione in una forma che la macchina può conservare.\n- *Elaborare* = trasformarla seguendo delle istruzioni."
+    },
+    {
+      "id": "prg.stor.v2.s2",
+      "livello": "definizione",
+      "titolo": "Le aree dell'informatica e dove si usa",
+      "testo": "La dispensa elenca dieci **aree disciplinari**: algoritmi e strutture dati; architettura dei calcolatori; intelligenza artificiale e robotica; scienze computazionali; basi di dati e *information retrieval* (ricerca delle informazioni); grafica computerizzata; interazione uomo-calcolatore; sistemi operativi e reti; linguaggi di programmazione; ingegneria del software.\n\n**Dove si usa?** Ovunque: calcolo scientifico, gestionali e *office automation* (lavoro d'ufficio), telematica (internet, banche), automazione industriale (robot, progettazione **CAD**), controllo e monitoraggio in settori critici.\n\nLa frontiera più promettente, per la dispensa, sono i **sistemi embedded**: computer *invisibili* dentro auto, elettrodomestici e dispositivi **IoT** (*Internet of Things*, oggetti collegati a internet)."
+    },
+    {
+      "id": "prg.stor.v2.s3",
+      "livello": "definizione",
+      "titolo": "Computer, programma; analogico e digitale",
+      "testo": "Due definizioni di base della dispensa:\n\n- **Computer**: una macchina che svolge lavoro per le persone **eseguendo istruzioni**.\n- **Programma**: una **sequenza di istruzioni** che descrive come eseguire un compito preciso.\n\nI computer si dividono in due categorie.\n\n- **Analogici**: usano **grandezze fisiche continue** (tensioni, correnti, posizioni meccaniche), che possono avere qualsiasi valore, come una lancetta che scorre.\n- **Digitali**: usano solo **valori discreti**, cioè separati, di solito **0 e 1**. Ogni informazione diventa una sequenza di questi simboli, come le cifre a scatti di un orologio digitale.\n\nIn un disegno:\n\n```text\n ANALOGICO: qualsiasi valore           DIGITALE: solo 0 oppure 1\n  alta ┤       _.--._                    1 ┤   ┌─────┐     ┌────\n       │    _-'      '-_                   │   │     │     │\n bassa ┤_.-'            '-._             0 ┤───┘     └─────┘\n       └─────────────────────► tempo       └────────────────► tempo\n```\n\nLa curva passa per tutti i valori di mezzo; il segnale digitale salta da 0 a 1.\n\nOggi quasi tutti i computer sono digitali. Come si scrive tutto con 0 e 1 lo vedremo in *Rappresentazione binaria*.\n\nPer la dispensa il computer digitale è **uno strumento per la rappresentazione e l'elaborazione dell'informazione**: il mezzo pratico dell'informatica."
+    },
+    {
+      "id": "prg.stor.v2.s4",
+      "livello": "definizione",
+      "titolo": "Istruzioni primitive e linguaggio macchina",
+      "testo": "Ecco una cosa che sorprende: i circuiti di un computer sanno eseguire direttamente solo **poche istruzioni semplicissime**. Si chiamano **istruzioni primitive**.\n\nSono raramente più complicate di queste:\n\n- **sommare** due numeri;\n- **controllare se un numero è zero**;\n- **copiare dati** da una parte della memoria a un'altra.\n\nL'insieme delle istruzioni primitive di un computer si chiama **linguaggio macchina**.\n\n**Ma perché così semplici?** È una scelta voluta: istruzioni semplici → circuiti meno complessi → costi più bassi.\n\nTutto ciò che fa il tuo telefono è costruito, alla fine, con milioni di queste istruzioni eseguite una dopo l'altra, velocissime."
+    },
+    {
+      "id": "prg.stor.v2.s5",
+      "livello": "ragionamento",
+      "titolo": "Il problema fondamentale e le astrazioni",
+      "testo": "La scelta di istruzioni semplici crea quello che la dispensa chiama il **problema fondamentale dell'informatica**: c'è un enorme **divario** tra:\n\n- ciò che è comodo per le **persone**: linguaggi espressivi, interfacce intuitive, operazioni complesse;\n- ciò che è comodo per il **computer**: istruzioni primitive, operazioni binarie, logica elementare.\n\n**La soluzione**: progettare il computer come una **sequenza di astrazioni**, ognuna costruita su quella sotto.\n\nUn'**astrazione** nasconde i dettagli e ti lascia usare solo ciò che serve: guidi l'auto con volante e pedali senza sapere come funziona il motore.\n\nUn esempio (i passi intermedi sono inventati):\n\n```text\n persone    «ordina i clienti per cognome»\n               ↓   livello: «confronta due cognomi»\n               ↓   livello: «confronta due lettere»\n               ↓\n macchina   copia, somma, controlla se è 0, copia...\n```\n\nSenza i livelli in mezzo, tra la prima riga e l'ultima ci sarebbe solo il divario. Ogni **livello di astrazione** trasforma una richiesta in richieste un po' più semplici, fino alle istruzioni primitive. Fa da **ponte** tra utente e hardware: nasconde la complessità sotto e offre un'interfaccia più vicina al pensiero umano. Lo vedremo nell'*organizzazione strutturata*."
+    },
+    {
+      "id": "prg.stor.v2.s6",
+      "livello": "definizione",
+      "titolo": "Hardware e software",
+      "testo": "- **Hardware**: gli oggetti **tangibili**, che si toccano. Circuiti integrati, schede, cavi, alimentatori, memorie, stampanti. È la parte fisica del computer.\n- **Software**: **algoritmi e programmi**, cioè istruzioni dettagliate su come eseguire operazioni.\n\nAttenzione a un punto sottile della dispensa: l'essenza del software è **l'insieme delle istruzioni**, non il supporto su cui sono scritte. Una chiavetta USB è hardware; il programma salvato dentro è software. Se copi il programma su un'altra chiavetta, il software è lo stesso.\n\nParagone: l'hardware è il pianoforte, il software lo spartito (la musica scritta, non la carta). Cambiando software, lo stesso hardware fa cose diversissime."
+    },
+    {
+      "id": "prg.stor.v2.s7",
+      "livello": "ragionamento",
+      "titolo": "Hardware e software sono logicamente equivalenti",
+      "testo": "Un principio fondamentale della dispensa: **hardware e software sono logicamente equivalenti**.\n\n- Qualsiasi operazione fatta dal software può essere realizzata **direttamente in hardware** (con un circuito apposta).\n- Qualsiasi istruzione dell'hardware può essere **simulata in software**.\n\nKaren Panetta lo dice con una battuta: «l'hardware è solo software pietrificato».\n\n**Come si è spostato il confine nel tempo:**\n\n| periodo | il confine | che cosa vuol dire |\n| --- | --- | --- |\n| anni '40-'50 | **netto** | hardware = valvole, relè, cavi; software = programmi su schede perforate. Programmare voleva dire ricollegare fisicamente i cavi |\n| anni '60-'70 | **microprogrammazione** | il software comanda l'hardware |\n| anni '80-'90 | **firmware** | il confine diventa sempre più sfumato |\n| oggi | **difficile da tracciare** | esempi nella sezione dopo |\n\n- **Microprogrammazione**: un programma interno, il *microprogramma*, guida i circuiti del processore (lo rivedi al livello 1).\n- **Firmware**: software permanente memorizzato in un chip, come il **BIOS** che avvia il PC.\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"prg.stor.v2.x20\",\"titolo\":\"Hardware o software?\",\"domanda\":\"Copi un videogioco da una chiavetta USB a un'altra chiavetta. Che cosa hai adesso?\",\"opzioni\":[{\"testo\":\"Due pezzi di hardware (le chiavette) e **lo stesso software** (il gioco).\",\"giusta\":true,\"perche\":\"Sì. Il software è **l'insieme delle istruzioni**, non il supporto su cui sono scritte: le istruzioni copiate sono identiche, quindi il software è lo stesso. Le chiavette si toccano: sono due oggetti fisici, due hardware.\"},{\"testo\":\"Due software diversi, perché stanno su due chiavette diverse.\",\"giusta\":false,\"perche\":\"No: il software **non dipende dal supporto**. Se le istruzioni sono identiche, il software è lo stesso, ovunque sia salvato.\"},{\"testo\":\"Solo hardware: il gioco salvato fa parte della chiavetta.\",\"giusta\":false,\"perche\":\"La chiavetta si tocca, il gioco no: il gioco è un insieme di istruzioni, quindi è **software**. La chiavetta è solo il supporto.\"},{\"testo\":\"Un firmware, perché il gioco ora sta in un chip.\",\"giusta\":false,\"perche\":\"Il **firmware** è software **permanente** in un chip, come il BIOS che avvia il PC. Un file copiato su una chiavetta è software normale: lo cancelli e lo ricopi quando vuoi.\"}]}\n```"
+    },
+    {
+      "id": "prg.stor.v2.s8",
+      "livello": "intuizione",
+      "titolo": "Esempi di oggi e il continuum hardware-software",
+      "testo": "Tre esempi della dispensa in cui la stessa funzione sta a metà tra hardware e software.\n\n**GPU** (*Graphics Processing Unit*): hardware specializzato che accelera calcoli software lavorando **in parallelo**. Una NVIDIA RTX 4090 ha **16.384 CUDA core** che eseguono insieme migliaia di *thread* (flussi di istruzioni): machine learning, simulazioni.\n\n**FPGA** (*Field-Programmable Gate Array*): **hardware riprogrammabile come software** (Xilinx Zynq, Intel Stratix). Si programma con linguaggi di descrizione hardware (**HDL**: VHDL, Verilog) e dà un circuito su misura senza fabbricare un chip. Ericsson e Nokia li usano nel 5G.\n\n**Crittografia** (cifrare i dati). Lo stesso algoritmo, **AES-256**, si può far girare in tre modi:\n\n| dove gira | esempio | velocità |\n| --- | --- | --- |\n| **software** | libreria OpenSSL | circa **100 MB/s** |\n| **hardware dedicato** | HSM (*Hardware Security Module*), come i Thales Luna | oltre **10 GB/s** |\n| **firmware** | AES-NI di Intel; TPM (*Trusted Platform Module*) di Intel e AMD | **compromesso** tra velocità e flessibilità |\n\n**Il continuum hardware-software.** La stessa funzione si fa in **hardware** (veloce ma costoso) o in **software** (flessibile ma più lento). Si sceglie in base a costo, velocità, affidabilità, frequenza delle modifiche e vincoli di progetto."
+    },
+    {
+      "id": "prg.stor.v2.s9",
+      "livello": "definizione",
+      "titolo": "Macchine virtuali: L0, L1 e il costo-efficacia",
+      "testo": "Ora usiamo l'idea di **astrazione** (vista sopra) per capire come è organizzato un computer.\n\n- **L0** è il linguaggio macchina *built-in*, cioè costruito nei circuiti. La macchina che lo esegue è **M0**: l'hardware vero.\n- Sopra costruiamo un linguaggio **L1**, più comodo per le persone. La macchina che «capisce» L1 la chiamiamo **M1**.\n\nM1 è una **macchina virtuale**: si comporta come un computer che esegue L1, ma fisicamente c'è solo M0. Ogni linguaggio definisce una macchina virtuale.\n\n```text\n L1 / M1   macchina VIRTUALE, comoda per le persone\n    │\n    ▼      ogni istruzione L1 deve diventare istruzioni L0\n           (come? nella sezione dopo)\n L0 / M0   macchina REALE: i circuiti, che capiscono solo L0\n```\n\n**Perché non costruire una macchina che esegue direttamente C++ o Java?** Si potrebbe, ma sarebbe complessissima e costosa. Vince il **costo-efficacia**: hardware semplice più livelli intermedi.\n\n### Verifica subito\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"prg.stor.v2.x9\",\"domanda\":\"Nel senso della dispensa, che cos'è la macchina virtuale **M1**?\",\"opzioni\":[{\"testo\":\"Un computer fisico costruito apposta per eseguire L1.\",\"giusta\":false,\"perche\":\"No: fisicamente c'è **solo M0**. Una macchina che esegua direttamente un linguaggio comodo si potrebbe costruire, ma sarebbe complessissima e costosa: per il **costo-efficacia** si fanno livelli sopra un hardware semplice.\"},{\"testo\":\"La macchina che avrebbe L1 come linguaggio macchina: si comporta come un computer che esegue L1, ma è realizzata da M0 con traduzione o interpretazione.\",\"giusta\":true,\"perche\":\"Sì. È la definizione della dispensa: «ogni linguaggio definisce una macchina virtuale». Chi scrive in L1 lavora **come se** M1 esistesse; sotto, a eseguire davvero, c'è sempre M0 in L0.\"},{\"testo\":\"Un programma come VirtualBox, che fa girare un computer intero dentro un altro.\",\"giusta\":false,\"perche\":\"Questa è un'**altra accezione** della stessa parola (la macchina virtuale *di sistema*). In questa lezione «macchina virtuale» indica un **livello di linguaggio**, non un programma che riproduce un computer intero.\"},{\"testo\":\"È solo un altro nome del linguaggio L1.\",\"giusta\":false,\"perche\":\"Sono legati uno a uno (a ogni linguaggio corrisponde la sua macchina), ma non sono la stessa cosa: **L1 è l'insieme delle istruzioni**, **M1 è la macchina che le esegue**.\"}]}\n```"
+    },
+    {
+      "id": "prg.stor.v2.s10",
+      "livello": "ragionamento",
+      "titolo": "Traduzione e interpretazione",
+      "testo": "M0 capisce solo L0. Allora come si esegue un programma scritto in L1? La dispensa indica **due strade**. Le seguiamo sullo **stesso esempio**, così vedi la differenza.\n\nUn programma L1 di due istruzioni, e le istruzioni L0 che servono per eseguire ciascuna (sono inventate per l'esempio: quelle vere le vedrai in *La CPU*):\n\n| | istruzione L1 | istruzioni L0 equivalenti |\n| --- | --- | --- |\n| 1 | `A = B + C` | `CARICA B` · `SOMMA C` · `SALVA A` |\n| 2 | `STAMPA A` | `CARICA A` · `MANDA_A_VIDEO` |\n\nUna sola istruzione L1 diventa **una sequenza** di istruzioni L0: per questo L1 è più comodo.\n\n### 1. Traduzione: prima si traduce tutto, poi si esegue\n\nUn programma chiamato **traduttore** sostituisce ogni istruzione L1 con la sua sequenza equivalente di istruzioni L0. Il risultato è un **programma nuovo, scritto tutto in L0**. Solo dopo M0 lo esegue.\n\n```text\n FASE 1: traduzione (si fa una volta)\n ┌──────────────────┐   traduttore   ┌──────────────────┐\n │ programma L1     │ ─────────────► │ programma L0     │\n │ 1  A = B + C     │                │ CARICA B         │\n │ 2  STAMPA A      │                │ SOMMA  C         │\n └──────────────────┘                │ SALVA  A         │\n                                     │ CARICA A         │\n                                     │ MANDA_A_VIDEO    │\n                                     └──────────────────┘\n FASE 2: esecuzione\n M0 esegue il programma L0 dalla prima all'ultima riga.\n Il programma L1, a questo punto, non serve più.\n Chi comanda il computer mentre gira: il programma L0 appena generato.\n```\n\n### 2. Interpretazione: un'istruzione alla volta, subito\n\nUn programma scritto in L0, l'**interprete**, gira su M0. Legge il programma L1 **un'istruzione alla volta** e per ognuna fa tre cose: la **esamina**, la **decodifica** (capisce che cosa chiede) e la **esegue subito**. Poi passa alla successiva. Non nasce nessun programma tradotto.\n\n```text\n programma L1           l'interprete (programma L0 che gira su M0)\n ┌──────────────┐\n │ 1  A = B + C │ ──►  esamina:    legge «A = B + C»\n │              │      decodifica: è una somma da salvare in A\n │              │      esegue:     CARICA B, SOMMA C, SALVA A\n │ 2  STAMPA A  │ ──►  esamina:    legge «STAMPA A»\n │              │      decodifica: è una stampa\n │              │      esegue:     CARICA A, MANDA_A_VIDEO\n └──────────────┘\n Chi comanda il computer: l'interprete. Il programma L1, per lui, è solo\n un insieme di DATI da leggere, come un testo.\n```\n\n### Le differenze, una accanto all'altra\n\n| | traduzione | interpretazione |\n| --- | --- | --- |\n| nasce un programma L0? | **sì**, completo | **no** |\n| quando si lavora su L1? | **una volta**, prima di eseguire | **istruzione per istruzione**, mentre esegue |\n| chi comanda il computer? | il **programma L0** | l'**interprete** |\n| il programma L1 è... | il testo da tradurre | un **dato** da leggere |\n| se lo eseguo di nuovo | riuso il programma L0 già pronto | l'interprete **rifà tutto** il lavoro |\n\n### Guardalo succedere\nLo stesso programma, nelle due strade, un passo alla volta.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.stor.v2.x10\",\"titolo\":\"Lo stesso programma L1, nelle due strade\",\"come_si_usa\":\"Premi **Passo successivo**: a sinistra la traduzione, a destra l'interpretazione, insieme. Prima di alcuni passi scegli che cosa succederà. Riga blu = quella su cui si lavora; bordo verde = appena cambiata.\",\"cosa_osservare\":\"1. A sinistra, nei primi passi, **nasce un programma L0** e la memoria non cambia: tradurre non è eseguire.\\n2. A destra le tre fasi (esamina, decodifica, esegue) si ripetono **per ogni riga** di L1, e non nasce niente.\\n3. Alla fine memoria e schermo sono **uguali**: cambia solo il modo.\\n4. Rieseguire: a sinistra il programma L0 è già pronto, a destra l'interprete rifà tutto il lavoro.\",\"colonne\":[\"Traduzione\",\"Interpretazione\"],\"passi\":[{\"note\":[\"Il traduttore non ha ancora lavorato.\",\"L'interprete è pronto. **Non c'è nessun programma L0 da generare.**\"],\"colonne\":[[{\"titolo\":\"programma L1\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"]},{\"titolo\":\"programma L0 generato dal traduttore\",\"righe\":[\"(non esiste ancora)\"]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"?\"],[\"accumulatore\",\"?\"],[\"schermo\",\"(vuoto)\"]]}],[{\"titolo\":\"programma L1 (per l'interprete è un dato)\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"]},{\"titolo\":\"l'interprete: un programma L0 che gira su M0\",\"righe\":[\"1 esamina\",\"2 decodifica\",\"3 esegue\"]},{\"titolo\":\"istruzioni L0 che l'interprete esegue\",\"righe\":[\"(nessuna)\"]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"?\"],[\"accumulatore\",\"?\"],[\"schermo\",\"(vuoto)\"]]}]]},{\"note\":[\"Il **traduttore** legge la riga 1 di L1 e scrive le istruzioni L0 equivalenti. **Nessun calcolo**: la memoria non cambia.\",\"**Esamina**: l'interprete legge la riga 1 di L1 come testo.\"],\"colonne\":[[{\"titolo\":\"programma L1\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"],\"evidenzia\":[0]},{\"titolo\":\"programma L0 generato dal traduttore\",\"righe\":[\"CARICA B\",\"SOMMA  C\",\"SALVA  A\"],\"cambiate\":[0,1,2]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"?\"],[\"accumulatore\",\"?\"],[\"schermo\",\"(vuoto)\"]]}],[{\"titolo\":\"programma L1 (per l'interprete è un dato)\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"],\"evidenzia\":[0]},{\"titolo\":\"l'interprete: un programma L0 che gira su M0\",\"righe\":[\"1 esamina\",\"2 decodifica\",\"3 esegue\"],\"evidenzia\":[0]},{\"titolo\":\"istruzioni L0 che l'interprete esegue\",\"righe\":[\"(nessuna)\"]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"?\"],[\"accumulatore\",\"?\"],[\"schermo\",\"(vuoto)\"]]}]],\"prevedi\":{\"domanda\":\"A sinistra il **traduttore** lavora sulla riga 1, `A = B + C`. Che cosa succede alla memoria di M0?\",\"opzioni\":[{\"testo\":\"Niente: il traduttore scrive le istruzioni L0 equivalenti, ma non ne esegue nessuna\",\"giusta\":true,\"perche\":\"Tradurre vuol dire **scrivere** il programma L0, non eseguirlo: A e l'accumulatore restano «?» finché M0 non esegue il programma L0 completo.\"},{\"testo\":\"A diventa 5: mentre traduce la somma, il traduttore la calcola\",\"giusta\":false,\"perche\":\"Il traduttore produce testo in L0, non fa i conti del programma. Chi esegue `SOMMA C`, e quando?\"},{\"testo\":\"L'accumulatore diventa 2, per l'istruzione `CARICA B` appena scritta\",\"giusta\":false,\"perche\":\"Scrivere un'istruzione in un programma non vuol dire eseguirla. Chi la esegue, e il programma L0 è già finito?\"}]}},{\"note\":[\"Il **traduttore** legge la riga 2 di L1 e scrive le istruzioni L0 equivalenti. **Nessun calcolo**: la memoria non cambia.\",\"**Decodifica**: capisce che è una somma da salvare in A, e quindi quali istruzioni L0 servono.\"],\"colonne\":[[{\"titolo\":\"programma L1\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"],\"evidenzia\":[1]},{\"titolo\":\"programma L0 generato dal traduttore\",\"righe\":[\"CARICA B\",\"SOMMA  C\",\"SALVA  A\",\"CARICA A\",\"MANDA_A_VIDEO\"],\"cambiate\":[3,4]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"?\"],[\"accumulatore\",\"?\"],[\"schermo\",\"(vuoto)\"]]}],[{\"titolo\":\"programma L1 (per l'interprete è un dato)\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"],\"evidenzia\":[0]},{\"titolo\":\"l'interprete: un programma L0 che gira su M0\",\"righe\":[\"1 esamina\",\"2 decodifica\",\"3 esegue\"],\"evidenzia\":[1]},{\"titolo\":\"istruzioni L0 che l'interprete esegue\",\"righe\":[\"CARICA B\",\"SOMMA  C\",\"SALVA  A\"]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"?\"],[\"accumulatore\",\"?\"],[\"schermo\",\"(vuoto)\"]]}]]},{\"note\":[\"Il programma L0 è **completo**. Da qui in poi il programma L1 **non serve più**: comanda il programma L0.\",\"**Esegue subito**: `CARICA B`.\"],\"colonne\":[[{\"titolo\":\"programma L1\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"]},{\"titolo\":\"programma L0 generato dal traduttore\",\"righe\":[\"CARICA B\",\"SOMMA  C\",\"SALVA  A\",\"CARICA A\",\"MANDA_A_VIDEO\"]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"?\"],[\"accumulatore\",\"?\"],[\"schermo\",\"(vuoto)\"]]}],[{\"titolo\":\"programma L1 (per l'interprete è un dato)\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"],\"evidenzia\":[0]},{\"titolo\":\"l'interprete: un programma L0 che gira su M0\",\"righe\":[\"1 esamina\",\"2 decodifica\",\"3 esegue\"],\"evidenzia\":[2]},{\"titolo\":\"istruzioni L0 che l'interprete esegue\",\"righe\":[\"CARICA B\",\"SOMMA  C\",\"SALVA  A\"],\"evidenzia\":[0]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"?\"],[\"accumulatore\",\"2\"],[\"schermo\",\"(vuoto)\"]],\"celle\":[[3,1]]}]]},{\"note\":[\"**M0** esegue la riga 1 del programma L0: `CARICA B`.\",\"**Esegue subito**: `SOMMA  C`.\"],\"colonne\":[[{\"titolo\":\"programma L1\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"]},{\"titolo\":\"programma L0 generato dal traduttore\",\"righe\":[\"CARICA B\",\"SOMMA  C\",\"SALVA  A\",\"CARICA A\",\"MANDA_A_VIDEO\"],\"evidenzia\":[0]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"?\"],[\"accumulatore\",\"2\"],[\"schermo\",\"(vuoto)\"]],\"celle\":[[3,1]]}],[{\"titolo\":\"programma L1 (per l'interprete è un dato)\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"],\"evidenzia\":[0]},{\"titolo\":\"l'interprete: un programma L0 che gira su M0\",\"righe\":[\"1 esamina\",\"2 decodifica\",\"3 esegue\"],\"evidenzia\":[2]},{\"titolo\":\"istruzioni L0 che l'interprete esegue\",\"righe\":[\"CARICA B\",\"SOMMA  C\",\"SALVA  A\"],\"evidenzia\":[1]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"?\"],[\"accumulatore\",\"5\"],[\"schermo\",\"(vuoto)\"]],\"celle\":[[3,1]]}]]},{\"note\":[\"**M0** esegue la riga 2 del programma L0: `SOMMA  C`.\",\"**Esegue subito**: `SALVA  A`.\"],\"colonne\":[[{\"titolo\":\"programma L1\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"]},{\"titolo\":\"programma L0 generato dal traduttore\",\"righe\":[\"CARICA B\",\"SOMMA  C\",\"SALVA  A\",\"CARICA A\",\"MANDA_A_VIDEO\"],\"evidenzia\":[1]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"?\"],[\"accumulatore\",\"5\"],[\"schermo\",\"(vuoto)\"]],\"celle\":[[3,1]]}],[{\"titolo\":\"programma L1 (per l'interprete è un dato)\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"],\"evidenzia\":[0]},{\"titolo\":\"l'interprete: un programma L0 che gira su M0\",\"righe\":[\"1 esamina\",\"2 decodifica\",\"3 esegue\"],\"evidenzia\":[2]},{\"titolo\":\"istruzioni L0 che l'interprete esegue\",\"righe\":[\"CARICA B\",\"SOMMA  C\",\"SALVA  A\"],\"evidenzia\":[2]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"5\"],[\"accumulatore\",\"5\"],[\"schermo\",\"(vuoto)\"]],\"celle\":[[2,1]]}]]},{\"note\":[\"**M0** esegue la riga 3 del programma L0: `SALVA  A`.\",\"**Esamina**: l'interprete legge la riga 2 di L1 come testo.\"],\"colonne\":[[{\"titolo\":\"programma L1\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"]},{\"titolo\":\"programma L0 generato dal traduttore\",\"righe\":[\"CARICA B\",\"SOMMA  C\",\"SALVA  A\",\"CARICA A\",\"MANDA_A_VIDEO\"],\"evidenzia\":[2]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"5\"],[\"accumulatore\",\"5\"],[\"schermo\",\"(vuoto)\"]],\"celle\":[[2,1]]}],[{\"titolo\":\"programma L1 (per l'interprete è un dato)\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"],\"evidenzia\":[1]},{\"titolo\":\"l'interprete: un programma L0 che gira su M0\",\"righe\":[\"1 esamina\",\"2 decodifica\",\"3 esegue\"],\"evidenzia\":[0]},{\"titolo\":\"istruzioni L0 che l'interprete esegue\",\"righe\":[\"(nessuna)\"]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"5\"],[\"accumulatore\",\"5\"],[\"schermo\",\"(vuoto)\"]]}]],\"prevedi\":{\"domanda\":\"A destra l'interprete ha appena eseguito `SALVA A`, l'ultima istruzione L0 della riga 1. Che cosa fa adesso?\",\"opzioni\":[{\"testo\":\"Esamina la riga 2 di L1, leggendola come testo\",\"giusta\":true,\"perche\":\"Le tre fasi **esamina, decodifica, esegue** si ripetono per **ogni** riga di L1. La riga 2 l'interprete non l'ha ancora guardata: comincia da capo.\"},{\"testo\":\"Esegue subito `CARICA A`, la prima istruzione della riga 2\",\"giusta\":false,\"perche\":\"Per sapere che servono `CARICA A` e `MANDA_A_VIDEO` l'interprete deve prima leggere e capire la riga 2. L'ha già fatto?\"},{\"testo\":\"Niente: il programma L1 è stato tutto tradotto, ora tocca a M0\",\"giusta\":false,\"perche\":\"A destra non nasce nessun programma tradotto: le istruzioni L0 della riga 1 sono state eseguite e basta. Che cosa resta da fare della riga 2?\"}]}},{\"note\":[\"**M0** esegue la riga 4 del programma L0: `CARICA A`.\",\"**Decodifica**: capisce che è una stampa di A, e quindi quali istruzioni L0 servono.\"],\"colonne\":[[{\"titolo\":\"programma L1\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"]},{\"titolo\":\"programma L0 generato dal traduttore\",\"righe\":[\"CARICA B\",\"SOMMA  C\",\"SALVA  A\",\"CARICA A\",\"MANDA_A_VIDEO\"],\"evidenzia\":[3]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"5\"],[\"accumulatore\",\"5\"],[\"schermo\",\"(vuoto)\"]],\"celle\":[[3,1]]}],[{\"titolo\":\"programma L1 (per l'interprete è un dato)\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"],\"evidenzia\":[1]},{\"titolo\":\"l'interprete: un programma L0 che gira su M0\",\"righe\":[\"1 esamina\",\"2 decodifica\",\"3 esegue\"],\"evidenzia\":[1]},{\"titolo\":\"istruzioni L0 che l'interprete esegue\",\"righe\":[\"CARICA A\",\"MANDA_A_VIDEO\"]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"5\"],[\"accumulatore\",\"5\"],[\"schermo\",\"(vuoto)\"]]}]]},{\"note\":[\"**M0** esegue la riga 5 del programma L0: `MANDA_A_VIDEO`.\",\"**Esegue subito**: `CARICA A`.\"],\"colonne\":[[{\"titolo\":\"programma L1\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"]},{\"titolo\":\"programma L0 generato dal traduttore\",\"righe\":[\"CARICA B\",\"SOMMA  C\",\"SALVA  A\",\"CARICA A\",\"MANDA_A_VIDEO\"],\"evidenzia\":[4]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"5\"],[\"accumulatore\",\"5\"],[\"schermo\",\"5\"]],\"celle\":[[4,1]]}],[{\"titolo\":\"programma L1 (per l'interprete è un dato)\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"],\"evidenzia\":[1]},{\"titolo\":\"l'interprete: un programma L0 che gira su M0\",\"righe\":[\"1 esamina\",\"2 decodifica\",\"3 esegue\"],\"evidenzia\":[2]},{\"titolo\":\"istruzioni L0 che l'interprete esegue\",\"righe\":[\"CARICA A\",\"MANDA_A_VIDEO\"],\"evidenzia\":[0]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"5\"],[\"accumulatore\",\"5\"],[\"schermo\",\"(vuoto)\"]],\"celle\":[[3,1]]}]]},{\"note\":[\"**Finito.** Se lo esegui di nuovo, M0 riparte dal programma L0 **già pronto**: niente da ritradurre.\",\"**Esegue subito**: `MANDA_A_VIDEO`.\"],\"colonne\":[[{\"titolo\":\"programma L1\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"]},{\"titolo\":\"programma L0 generato dal traduttore\",\"righe\":[\"CARICA B\",\"SOMMA  C\",\"SALVA  A\",\"CARICA A\",\"MANDA_A_VIDEO\"]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"5\"],[\"accumulatore\",\"5\"],[\"schermo\",\"5\"]]}],[{\"titolo\":\"programma L1 (per l'interprete è un dato)\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"],\"evidenzia\":[1]},{\"titolo\":\"l'interprete: un programma L0 che gira su M0\",\"righe\":[\"1 esamina\",\"2 decodifica\",\"3 esegue\"],\"evidenzia\":[2]},{\"titolo\":\"istruzioni L0 che l'interprete esegue\",\"righe\":[\"CARICA A\",\"MANDA_A_VIDEO\"],\"evidenzia\":[1]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"5\"],[\"accumulatore\",\"5\"],[\"schermo\",\"5\"]],\"celle\":[[4,1]]}]]},{\"note\":[\"**Finito.** Se lo esegui di nuovo, M0 riparte dal programma L0 **già pronto**: niente da ritradurre.\",\"**Finito.** Se lo esegui di nuovo, l'interprete deve **rifare tutto**: esaminare e decodificare ogni riga un'altra volta.\"],\"colonne\":[[{\"titolo\":\"programma L1\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"]},{\"titolo\":\"programma L0 generato dal traduttore\",\"righe\":[\"CARICA B\",\"SOMMA  C\",\"SALVA  A\",\"CARICA A\",\"MANDA_A_VIDEO\"]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"5\"],[\"accumulatore\",\"5\"],[\"schermo\",\"5\"]]}],[{\"titolo\":\"programma L1 (per l'interprete è un dato)\",\"righe\":[\"1  A = B + C\",\"2  STAMPA A\"]},{\"titolo\":\"l'interprete: un programma L0 che gira su M0\",\"righe\":[\"1 esamina\",\"2 decodifica\",\"3 esegue\"]},{\"titolo\":\"istruzioni L0 che l'interprete esegue\",\"righe\":[\"(nessuna)\"]},{\"titolo\":\"memoria di M0 e schermo\",\"intestazione\":[\"casella\",\"valore\"],\"righe\":[[\"B\",\"2\"],[\"C\",\"3\"],[\"A\",\"5\"],[\"accumulatore\",\"5\"],[\"schermo\",\"5\"]]}]],\"prevedi\":{\"domanda\":\"Il programma è finito in tutte e due le colonne. Lo **esegui di nuovo**: che cosa succede a destra?\",\"opzioni\":[{\"testo\":\"L'interprete esamina e decodifica di nuovo ogni riga, poi la esegue\",\"giusta\":true,\"perche\":\"L'interprete non ha salvato niente: le istruzioni L0 di ogni riga le ha eseguite e basta. A sinistra invece il programma L0 è già pronto e M0 riparte da quello.\"},{\"testo\":\"L'interprete riusa le istruzioni L0 della volta prima, come a sinistra\",\"giusta\":false,\"perche\":\"A destra è mai nato un programma L0 da conservare? Guarda il pannello delle istruzioni che l'interprete esegue: cambiava a ogni riga.\"},{\"testo\":\"Prima l'interprete traduce il programma, poi lo esegue più in fretta\",\"giusta\":false,\"perche\":\"Quello è il modo di lavorare della colonna di **sinistra**. L'interprete lavora sempre un'istruzione alla volta.\"}]}}]}\n```\n\n**Le due strade le ritrovi più avanti:** il C, che studierai nel capitolo 2, si **traduce** (il traduttore si chiama compilatore), mentre altri linguaggi di solito si **interpretano**. La dispensa aggiunge che si usano entrambe, e sempre più spesso **combinate**."
+    },
+    {
+      "id": "prg.stor.v2.s11",
+      "livello": "ragionamento",
+      "titolo": "Una pila di linguaggi: n livelli, n macchine",
+      "testo": "C'è un vincolo: per tradurre o interpretare in modo pratico, **L0 e L1 non devono essere «troppo» diversi**.\n\nQuindi L1 è migliore di L0 ma resta **lontano dall'ideale**: sembra scoraggiante, perché lo scopo era liberare il programmatore da un linguaggio fatto per la macchina.\n\n**La soluzione**: un linguaggio **L2** ancora più vicino alle persone, con la sua macchina virtuale **M2**. E così via, fino a un linguaggio adeguato:\n\n```text\n Ln / Mn   il linguaggio più comodo per le persone\n    ↓      ...\n L2 / M2\n    ↓      tradotto in L1, o eseguito da un interprete scritto in L1\n L1 / M1\n    ↓      tradotto in L0, o eseguito da un interprete scritto in L0\n L0 / M0   l'hardware vero: esegue L0 direttamente\n```\n\nOgni freccia è una traduzione o un'interpretazione. Ogni linguaggio usa quello sotto come base. Per questo un computer si può vedere come una **serie di strati, o livelli**.\n\nFrase da ricordare per il test: **un computer con n livelli può essere visto come n macchine virtuali diverse, ognuna con il suo linguaggio macchina.**"
+    },
+    {
+      "id": "prg.stor.v2.s12",
+      "livello": "definizione",
+      "titolo": "I sei livelli: dal 0 al 2",
+      "testo": "Secondo la dispensa i computer moderni hanno **sei livelli**. Ecco lo schema completo (Figura 2 della dispensa).\n\n```text\n 5  linguaggi ad alto livello\n      ↓ traduzione (con il compilatore)\n 4  assembly\n      ↓ traduzione (con l'assembler)\n 3  sistema operativo\n      ↓ interpretazione parziale\n 2  ISA\n      ↓ interpretazione (con il microprogramma) oppure esecuzione diretta\n 1  microarchitettura\n      ↓ hardware\n 0  logica digitale\n```\n\nOgni freccia dice come un livello viene eseguito da quello sotto. Partiamo dal basso.\n\n**Livello 0, logica digitale.** Il vero hardware. Qui ci sono le **porte logiche**: circuiti di pochi transistor con ingressi 0 o 1, che calcolano una funzione semplice come AND o OR (le vedrai in *Logica booleana*). Le porte formano **memorie da 1 bit**, raggruppate in **registri** da 16, 32 o 64 bit.\n\n**Livello 1, microarchitettura.** Di solito **8-32 registri** (piccole memorie velocissime nel processore) e l'**ALU** (*Arithmetic Logic Unit*), il circuito dei calcoli. Insieme formano il **data path**, la strada dei dati: scegli uno o due registri, l'ALU li somma, il risultato va in un registro. Lo comanda un **microprogramma** o direttamente l'hardware.\n\n**Livello 2, ISA** (*Instruction Set Architecture*). Il set di istruzioni definito dal produttore. Il manuale «Machine Language Reference Manual» descrive **questo livello**, non quelli sotto."
+    },
+    {
+      "id": "prg.stor.v2.s13",
+      "livello": "definizione",
+      "titolo": "I sei livelli: dal 3 al 5 e la rottura",
+      "testo": "**Livello 3, sistema operativo.** Livello **ibrido**: ha quasi tutte le istruzioni dell'ISA, più istruzioni nuove, un'altra organizzazione della memoria e la capacità di eseguire **due o più programmi insieme**. Le aggiunte sono realizzate da un **interprete che gira al livello 2**, chiamato **sistema operativo** (lo studierai in *Introduzione ai sistemi operativi*). Per questo nello schema c'è «interpretazione parziale»: passa dall'interprete solo la parte nuova.\n\n**La rottura tra livello 3 e 4.** I livelli sotto non sono per il programmatore medio: servono a far girare interpreti e traduttori dei livelli sopra. Li scrivono i **programmatori di sistema**, che progettano nuove macchine virtuali.\n\n```text\n 5  linguaggi ad alto livello   ┐ programmatori applicativi\n 4  assembly                    ┘\n ──────── rottura ────────\n 3  sistema operativo           ┐\n 2  ISA                         │ programmatori di sistema\n 1  microarchitettura           │\n 0  logica digitale             ┘\n```\n\n**Livello 4, assembly.** **Forma simbolica** dei linguaggi sotto: parole brevi come `ADD` al posto dei numeri binari. Lo traduce l'**assembler** nel linguaggio del livello 2 o 3.\n\n**Livello 5, alto livello.** C, C++, Java, Python, PHP, per i **programmatori applicativi**. Li traducono i **compilatori**.\n\n### Esplora i sei livelli\n```strumento\n{\"tipo\":\"schema\",\"id\":\"prg.stor.v2.x13\",\"titolo\":\"I sei livelli, uno alla volta\",\"come_si_usa\":\"Tocca un livello: a destra (sul telefono sotto) vedi **cosa c'è** a quel livello e **come diventa** lavoro del livello sotto. Con i pulsanti in fondo al dettaglio passi al livello vicino.\",\"cosa_osservare\":\"Scendendo, ogni livello è più semplice e più vicino ai circuiti. Le frecce dicono **con quale strada** (traduzione o interpretazione) un livello si appoggia a quello **subito sotto**: è la pila di macchine virtuali della sezione 11 in versione concreta.\",\"nodi\":[{\"etichetta\":\"5 · linguaggi ad alto livello\",\"sotto\":\"C, C++, Java, Python, PHP\",\"dettaglio\":\"**Chi lo usa:** i programmatori applicativi.\\n\\n**Cosa c'è:** costrutti vicini al modo di ragionare delle persone, per esempio `c = a + b` invece di caricare valori in un registro.\\n\\n**Come scende al livello sotto:** **traduzione**. Un **compilatore** traduce il programma in uno dei linguaggi dei livelli inferiori.\"},{\"etichetta\":\"4 · assembly\",\"sotto\":\"forma simbolica, per esempio ADD\",\"dettaglio\":\"**Cosa c'è:** la **forma simbolica** dei linguaggi sottostanti: parole brevi come `ADD` al posto dei numeri binari. È il ponte tra i linguaggi numerici e quelli simbolici.\\n\\n**Come scende:** **traduzione**. L'**assembler** traduce nel linguaggio del livello 2 (ISA) o 3 (sistema operativo).\"},{\"etichetta\":\"3 · sistema operativo\",\"sotto\":\"livello ibrido\",\"dettaglio\":\"**Cosa c'è:** quasi tutte le istruzioni dell'ISA, **più** istruzioni nuove, un'altra organizzazione della memoria e la capacità di eseguire **due o più programmi insieme**.\\n\\n**Come scende:** **interpretazione parziale**. Le parti nuove le esegue un **interprete che gira al livello 2**: è quello che chiamiamo sistema operativo.\\n\\nSotto la riga della **rottura** ci sono i livelli per i **programmatori di sistema**: servono a far girare interpreti e traduttori dei livelli sopra.\"},{\"etichetta\":\"2 · ISA\",\"sotto\":\"Instruction Set Architecture\",\"dettaglio\":\"**Cosa c'è:** il **set di istruzioni** definito dal produttore. Il manuale «Machine Language Reference Manual» descrive **questo** livello, non quelli sotto.\\n\\n**Come scende:** le istruzioni ISA sono **eseguite interpretativamente dal microprogramma**, oppure **direttamente dai circuiti** hardware.\"},{\"etichetta\":\"1 · microarchitettura\",\"sotto\":\"registri, ALU, data path\",\"dettaglio\":\"**Cosa c'è:** di solito **8-32 registri** (una memoria locale velocissima) e l'**ALU** (*Arithmetic Logic Unit*), il circuito dei calcoli. Insieme formano il **data path**.\\n\\n**L'operazione base:** scegli uno o due registri, l'ALU opera su di essi (per esempio li somma), il risultato va in un registro.\\n\\n**Chi la comanda:** un **microprogramma**, oppure direttamente l'hardware.\"},{\"etichetta\":\"0 · logica digitale\",\"sotto\":\"porte logiche: il vero hardware\",\"dettaglio\":\"**Cosa c'è:** le **porte logiche**, circuiti di pochi transistor con ingressi 0 o 1 che calcolano una funzione semplice come AND o OR.\\n\\n**Come si sale:** le porte formano **memorie da 1 bit**, raggruppate in **registri** da 16, 32 o 64 bit. È il livello che esegue davvero: tutto quello che sta sopra alla fine diventa lavoro di questi circuiti.\"}],\"tra\":[\"↓ tradotto dal compilatore\",\"↓ tradotto dall'assembler  ·  ── rottura ──\",\"↓ interpretazione parziale (il sistema operativo)\",\"↓ interpretato dal microprogramma, o eseguito dai circuiti\",\"↓ realizzata con\"]}\n```\n\n### Traduzione o interpretazione?\nOgni freccia della pila è una delle due strade di [[prg.stor.v2.s10]]. Riconoscile dalle conseguenze, in situazioni concrete:\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.stor.v2.x40\",\"titolo\":\"Traduzione o interpretazione?\",\"come_si_usa\":\"Leggi la situazione e tocca la strada giusta: decide che cosa succede, non il nome del programma.\",\"cosa_osservare\":\"1. La domanda decisiva: **nasce un programma nuovo** nel linguaggio sotto, prima di eseguire? Allora è traduzione.\\n2. Con l'interpretazione il programma L1 resta **un dato** che serve fino all'ultima riga, e ogni riga si esamina solo quando tocca a lei.\\n3. Nei sei livelli ci sono tutte e due: traduzione in alto (compilatore, assembler), interpretazione in basso (sistema operativo, microprogramma).\",\"categorie\":[\"Traduzione\",\"Interpretazione\"],\"elementi\":[{\"testo\":\"Il compilatore C trasforma `somma.c` in un file eseguibile; poi lanci l'eseguibile.\",\"in\":\"Traduzione\",\"perche\":\"Prima nasce un **programma nuovo** nel linguaggio sotto, poi si esegue quello: è la traduzione (livello 5).\"},{\"testo\":\"Al livello 2, ogni istruzione ISA viene eseguita dal microprogramma, un passo alla volta.\",\"in\":\"Interpretazione\",\"perche\":\"Per la dispensa le istruzioni ISA sono eseguite **interpretativamente** dal microprogramma: nessun programma tradotto, ogni istruzione si esegue quando arriva.\"},{\"testo\":\"L'assembler trasforma un file di istruzioni `ADD`, `MOV` nel linguaggio del livello 2.\",\"in\":\"Traduzione\",\"perche\":\"L'assembler produce un programma completo nel linguaggio sotto, che poi verrà eseguito: traduzione.\"},{\"testo\":\"Lanci lo stesso programma una seconda volta e parte subito: nessuno rilegge il programma L1.\",\"in\":\"Traduzione\",\"perche\":\"Il programma L0 è già pronto dalla prima volta. Con l'interpretazione si rifarebbero esamina e decodifica di ogni riga.\"},{\"testo\":\"Mentre il programma gira, un altro programma legge il file L1 come un testo, una riga alla volta.\",\"in\":\"Interpretazione\",\"perche\":\"Per l'interprete il programma L1 è un **dato** da leggere: è proprio la definizione dell'interpretazione.\"},{\"testo\":\"Mentre il programma gira, cancelli il file del programma L1: l'esecuzione continua fino alla fine senza problemi.\",\"in\":\"Traduzione\",\"perche\":\"Dopo la traduzione il programma L1 **non serve più**: comanda il programma L0 generato. Un interprete invece avrebbe ancora bisogno delle righe da leggere.\",\"indizio\":\"Mentre gira, chi comanda il computer ha ancora bisogno del programma L1?\"},{\"testo\":\"Il programma ha un errore di scrittura alla riga 50: le righe da 1 a 49 vengono eseguite, poi tutto si ferma alla 50.\",\"in\":\"Interpretazione\",\"perche\":\"L'interprete esamina e decodifica una riga solo quando arriva il suo turno: le righe prima sono già state eseguite. Un traduttore incontra la riga 50 mentre traduce, **prima** di eseguire qualunque cosa.\",\"indizio\":\"Quando viene letta per la prima volta la riga 50: prima di eseguire, o quando l'esecuzione ci arriva?\"},{\"testo\":\"Al livello 3, le istruzioni nuove (per esempio far girare due programmi insieme) le esegue il sistema operativo mentre il programma gira.\",\"in\":\"Interpretazione\",\"perche\":\"È l'**interpretazione parziale** della dispensa: le parti nuove le esegue un interprete che gira al livello 2, il sistema operativo.\",\"indizio\":\"Il nome «sistema operativo» non dice la strada: nasce un programma tradotto, o qualcuno esegue le istruzioni man mano?\"}]}\n```"
+    },
+    {
+      "id": "prg.stor.v2.s14",
+      "livello": "intuizione",
+      "titolo": "Generazione zero: le macchine meccaniche",
+      "testo": "La **generazione zero** (**1642-1945**) è quella dei dispositivi di calcolo **meccanici**, a ruote e ingranaggi.\n\n- **Blaise Pascal, 1642**: a **19 anni** costruisce la prima calcolatrice funzionante, per aiutare il padre **esattore delle tasse**.\n- **Leibniz, trent'anni dopo**: una macchina che fa anche **moltiplicazione e divisione**.\n- **Charles Babbage, 1834**: la **macchina analitica**, primo tentativo di computer *general-purpose* (per ogni tipo di calcolo).\n\nLa macchina analitica aveva **quattro componenti**. Le **schede perforate** sono cartoncini bucati che portano le istruzioni.\n\n```text\n INPUT                   MILL                         OUTPUT\n lettore di      ──►     unità di calcolo:      ──►   l'uscita dei\n schede perforate        operazioni aritmetiche       risultati\n                            │      ▲\n         prende i numeri    ▼      │    ci rimette i risultati\n                         STORE (memoria):\n                         1000 numeri da 50 cifre decimali\n```\n\nLa struttura è simile ai computer di oggi, ma la macchina fu **sconfitta dalla tecnologia inadeguata**: doveva andare a vapore, lunga oltre 30 metri per 10 di profondità.\n\n**Ada Lovelace** lavorò con Babbage: è riconosciuta come **la prima programmatrice della storia**."
+    },
+    {
+      "id": "prg.stor.v2.s15",
+      "livello": "definizione",
+      "titolo": "Prima generazione (1945-1955): le valvole",
+      "testo": "Si usano le **valvole termoioniche**: tubi di vetro che fanno da **interruttore elettrico** (la corrente passa o no). Scaldano, consumano e si bruciano spesso.\n\nLe macchine da ricordare:\n\n| anno | macchina | primato secondo la dispensa |\n| --- | --- | --- |\n| 1943 | **Colossus** | primo computer elettronico digitale |\n| 1946 | **ENIAC** | inizio della storia moderna dei computer |\n| 1949 | **EDSAC** | primo computer a programma memorizzato |\n| 1952 | **IAS** (di von Neumann) | architettura fondamentale usata ancora oggi |\n\n- **Colossus**: usato per **decrittare** messaggi nella Seconda guerra mondiale.\n- **ENIAC**: **18.000 valvole**, **30 tonnellate**, **140 kW**.\n- **EDSAC**: **programma memorizzato** = istruzioni in memoria insieme ai dati. Prima, per cambiare programma, si ricollegavano i cavi.\n- **IAS**: la sua architettura la studierai in *Architetture dei calcolatori*."
+    },
+    {
+      "id": "prg.stor.v2.s16",
+      "livello": "definizione",
+      "titolo": "Seconda generazione (1955-1965): il transistor",
+      "testo": "Il **transistor** è un interruttore elettrico fatto di materiale solido, minuscolo. Fa lo stesso lavoro della valvola, ma molto meglio.\n\n- Inventato nel **1948** presso i **Bell Labs**.\n- Premio **Nobel nel 1956**.\n\n**Perché è una rivoluzione?** I computer a transistor erano **più affidabili** (niente filamenti che si bruciano), **consumavano meno** e **occupavano meno spazio**.\n\n- **PDP-1 (1961)**: costava **120.000 dollari** ed eseguiva **200.000 istruzioni al secondo**.\n- **PDP-8**: architettura a **bus singolo**; vendette **50.000 unità** a **16.000 dollari** l'una.\n- **CDC 6600**: il **primo supercomputer**, **dieci volte più veloce** del precedente IBM 7094.\n\nUn **bus** trasferisce dati tra i componenti del computer; nel *bus singolo* tutti condividono un'unica strada:\n\n```text\n  CPU         memoria        input/output\n   │             │                │\n ──┴─────────────┴────────────────┴──  bus singolo\n```\n\nEsempio: un dato che va dalla memoria alla CPU viaggia su questa strada. Lo vedrai bene in *Architetture dei calcolatori*."
+    },
+    {
+      "id": "prg.stor.v2.s17",
+      "livello": "definizione",
+      "titolo": "Terza e quarta generazione",
+      "testo": "**Terza generazione (1965-1980): circuiti integrati.** Un **circuito integrato** (o *chip*) contiene molti transistor fabbricati insieme su una piastrina di silicio, invece che saldati uno per uno.\n\nIdea nuova: la **famiglia di computer**. L'**IBM System/360** risolse l'incompatibilità tra computer scientifici e aziendali: prima famiglia di computer compatibili, con **lo stesso assembly su tutta la gamma**. Un programma girava su tutti i modelli.\n\nDiventano normali la **multiprogrammazione** (più programmi in memoria, eseguiti alternandoli rapidamente) e l'**emulazione** dei computer precedenti.\n\n**Quarta generazione (1980-oggi): VLSI** (*Very Large Scale Integration*): **milioni di transistor su un chip**.\n\n- **IBM PC (1981)**: **Intel 8088** e **design aperto**, da cui nascono i **cloni**.\n- **Apple Macintosh (1984)**: prima **GUI** di successo commerciale (interfaccia grafica: finestre, icone, menu invece dei comandi scritti).\n- Anni '80-'90: **RISC**, processori **superscalari** (più istruzioni insieme), sistemi a **64 bit** (dati a blocchi di 64 bit invece di 32)."
+    },
+    {
+      "id": "prg.stor.v2.s18",
+      "livello": "definizione",
+      "titolo": "Quinta generazione e il computer di oggi",
+      "testo": "**Quinta generazione**: un cambio di paradigma verso **computer invisibili e pervasivi**, cioè presenti ovunque.\n\n- **GridPad (1989)**: primo **tablet**; **IBM Simon (1992)**: primo **smartphone**.\n- Sistemi **embedded** in auto, elettrodomestici, IoT.\n- **Era multicore** dal **2001** (**IBM POWER4**): più processori (*core*) sullo stesso chip.\n\nRipetiamo tutte le generazioni, perché è la classificazione del test:\n\n| generazione | periodo | tecnologia | un esempio |\n| :---: | --- | --- | --- |\n| 0 | 1642-1945 | **meccanica** | Pascal, Babbage |\n| 1 | 1945-1955 | **valvole** | ENIAC, EDSAC |\n| 2 | 1955-1965 | **transistor** | PDP-1, CDC 6600 |\n| 3 | 1965-1980 | **circuiti integrati** | IBM System/360 |\n| 4 | 1980-oggi | **VLSI** | IBM PC, Macintosh |\n| 5 | (senza date) | **computer pervasivi** | GridPad, IBM Simon |\n\n**Il computer di oggi**: processori, memorie e dispositivi di input/output collegati. La **CPU** (*Central Processing Unit*), il «cervello», ha:\n\n- **unità di controllo**: preleva e decodifica le istruzioni;\n- **ALU**: operazioni aritmetiche e logiche;\n- **registri**: risultati temporanei;\n- **program counter**: punta alla prossima istruzione.\n\nLa vedrai in dettaglio in *La CPU*."
+    },
+    {
+      "id": "prg.stor.v2.s19",
+      "livello": "ragionamento",
+      "titolo": "La legge di Moore",
+      "testo": "**Gordon Moore**, co-fondatore di Intel, osservò la regola che ha guidato l'industria per oltre quarant'anni:\n\n**il numero di transistor su un chip raddoppia ogni 18 mesi, cioè cresce circa del 60% l'anno.**\n\n**Da dove viene il 60%?** In un anno (12 mesi) c'è $12/18 = 2/3$ di raddoppio. Il fattore in un anno è quindi $2^{2/3} \\approx 1{,}587$, cioè circa +59%, arrotondato a **60%**.\n\n**Il conto in generale.** In $t$ anni i raddoppi sono $t / 1{,}5$, e ogni raddoppio moltiplica per 2:\n\n$$\\text{fattore} = 2^{t/1{,}5}$$\n\n| anni | raddoppi | fattore |\n| ---: | ---: | ---: |\n| 1,5 | 1 | ×2 |\n| 3 | 2 | ×4 |\n| 4,5 | 3 | ×8 |\n| 6 | 4 | ×16 |\n\nCrescita **esponenziale**: memorie più grandi, processori più potenti, costi più bassi per unità di prestazione.\n\nNon è una legge fisica ma un'**osservazione** sull'industria. In altri testi trovi «ogni 2 anni»: per il test usa i 18 mesi.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.stor.v2.x22\",\"titolo\":\"La legge di Moore, 18 mesi alla volta\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo fa passare 18 mesi. Prima di alcuni passi scegli il risultato, poi guardi. La riga verde è appena arrivata.\",\"cosa_osservare\":\"1. Ogni passo aggiunge **18 mesi** e **un raddoppio**: il fattore è 2, 4, 8, 16...\\n2. Gli anni crescono di poco (+1,5), i transistor **esplodono**: è la crescita esponenziale.\\n3. L'ultimo passo: da dove viene il «+60% l'anno».\",\"passi\":[{\"nota\":\"Un chip ha **1.000 transistor** (numero inventato). Ogni passo fa passare **18 mesi**.\",\"pannelli\":[{\"titolo\":\"la tabella cresce\",\"intestazione\":[\"anni\",\"raddoppi\",\"fattore\",\"transistor\"],\"righe\":[[\"0\",\"0\",\"×1\",\"1.000\"]],\"cambiate\":[0]},{\"titolo\":\"il conto\",\"righe\":[\"raddoppi = anni / 1,5 = 0\",\"fattore = 2^0 = 1\",\"transistor = 1.000 × 1 = 1.000\"]}]},{\"nota\":\"Passano altri 18 mesi: siamo a **1,5 anni**. Un raddoppio in più: il numero si moltiplica **per 2**.\",\"pannelli\":[{\"titolo\":\"la tabella cresce\",\"intestazione\":[\"anni\",\"raddoppi\",\"fattore\",\"transistor\"],\"righe\":[[\"0\",\"0\",\"×1\",\"1.000\"],[\"1,5\",\"1\",\"×2\",\"2.000\"]],\"cambiate\":[1]},{\"titolo\":\"il conto\",\"righe\":[\"raddoppi = anni / 1,5 = 1\",\"fattore = 2^1 = 2\",\"transistor = 1.000 × 2 = 2.000\"]}]},{\"nota\":\"Passano altri 18 mesi: siamo a **3 anni**. Un raddoppio in più: il numero si moltiplica **per 2**.\",\"pannelli\":[{\"titolo\":\"la tabella cresce\",\"intestazione\":[\"anni\",\"raddoppi\",\"fattore\",\"transistor\"],\"righe\":[[\"0\",\"0\",\"×1\",\"1.000\"],[\"1,5\",\"1\",\"×2\",\"2.000\"],[\"3\",\"2\",\"×4\",\"4.000\"]],\"cambiate\":[2]},{\"titolo\":\"il conto\",\"righe\":[\"raddoppi = anni / 1,5 = 2\",\"fattore = 2^2 = 4\",\"transistor = 1.000 × 4 = 4.000\"]}]},{\"nota\":\"Passano altri 18 mesi: siamo a **4,5 anni**. Un raddoppio in più: il numero si moltiplica **per 2**.\",\"pannelli\":[{\"titolo\":\"la tabella cresce\",\"intestazione\":[\"anni\",\"raddoppi\",\"fattore\",\"transistor\"],\"righe\":[[\"0\",\"0\",\"×1\",\"1.000\"],[\"1,5\",\"1\",\"×2\",\"2.000\"],[\"3\",\"2\",\"×4\",\"4.000\"],[\"4,5\",\"3\",\"×8\",\"8.000\"]],\"cambiate\":[3]},{\"titolo\":\"il conto\",\"righe\":[\"raddoppi = anni / 1,5 = 3\",\"fattore = 2^3 = 8\",\"transistor = 1.000 × 8 = 8.000\"]}],\"prevedi\":{\"domanda\":\"Passano altri 18 mesi: siamo a **4,5 anni** dall'inizio. Quanti transistor ha il chip?\",\"opzioni\":[{\"testo\":\"8.000\",\"giusta\":true,\"perche\":\"Tre raddoppi: $1000 \\\\cdot 2 \\\\cdot 2 \\\\cdot 2 = 8000$. Ogni raddoppio parte dal numero già raddoppiato.\"},{\"testo\":\"4.000\",\"giusta\":false,\"perche\":\"Hai aggiunto 1.000 ogni 18 mesi? Quella è crescita **lineare**: la legge di Moore **moltiplica** per 2 a ogni periodo.\"},{\"testo\":\"6.000\",\"giusta\":false,\"perche\":\"Hai fatto 3 raddoppi × 2 = ×6? I raddoppi non si sommano: ognuno moltiplica il risultato di quello prima.\"}]}},{\"nota\":\"Passano altri 18 mesi: siamo a **6 anni**. Un raddoppio in più: il numero si moltiplica **per 2**.\",\"pannelli\":[{\"titolo\":\"la tabella cresce\",\"intestazione\":[\"anni\",\"raddoppi\",\"fattore\",\"transistor\"],\"righe\":[[\"0\",\"0\",\"×1\",\"1.000\"],[\"1,5\",\"1\",\"×2\",\"2.000\"],[\"3\",\"2\",\"×4\",\"4.000\"],[\"4,5\",\"3\",\"×8\",\"8.000\"],[\"6\",\"4\",\"×16\",\"16.000\"]],\"cambiate\":[4]},{\"titolo\":\"il conto\",\"righe\":[\"raddoppi = anni / 1,5 = 4\",\"fattore = 2^4 = 16\",\"transistor = 1.000 × 16 = 16.000\"]}]},{\"nota\":\"Passano altri 18 mesi: siamo a **7,5 anni**. Un raddoppio in più: il numero si moltiplica **per 2**.\",\"pannelli\":[{\"titolo\":\"la tabella cresce\",\"intestazione\":[\"anni\",\"raddoppi\",\"fattore\",\"transistor\"],\"righe\":[[\"0\",\"0\",\"×1\",\"1.000\"],[\"1,5\",\"1\",\"×2\",\"2.000\"],[\"3\",\"2\",\"×4\",\"4.000\"],[\"4,5\",\"3\",\"×8\",\"8.000\"],[\"6\",\"4\",\"×16\",\"16.000\"],[\"7,5\",\"5\",\"×32\",\"32.000\"]],\"cambiate\":[5]},{\"titolo\":\"il conto\",\"righe\":[\"raddoppi = anni / 1,5 = 5\",\"fattore = 2^5 = 32\",\"transistor = 1.000 × 32 = 32.000\"]}]},{\"nota\":\"Passano altri 18 mesi: siamo a **9 anni**. Un raddoppio in più: il numero si moltiplica **per 2**.\",\"pannelli\":[{\"titolo\":\"la tabella cresce\",\"intestazione\":[\"anni\",\"raddoppi\",\"fattore\",\"transistor\"],\"righe\":[[\"0\",\"0\",\"×1\",\"1.000\"],[\"1,5\",\"1\",\"×2\",\"2.000\"],[\"3\",\"2\",\"×4\",\"4.000\"],[\"4,5\",\"3\",\"×8\",\"8.000\"],[\"6\",\"4\",\"×16\",\"16.000\"],[\"7,5\",\"5\",\"×32\",\"32.000\"],[\"9\",\"6\",\"×64\",\"64.000\"]],\"cambiate\":[6]},{\"titolo\":\"il conto\",\"righe\":[\"raddoppi = anni / 1,5 = 6\",\"fattore = 2^6 = 64\",\"transistor = 1.000 × 64 = 64.000\"]}],\"prevedi\":{\"domanda\":\"Siamo a **9 anni**. Quanti raddoppi ci sono stati, e di quanto è moltiplicato il numero di partenza?\",\"opzioni\":[{\"testo\":\"6 raddoppi, fattore ×64\",\"giusta\":true,\"perche\":\"$9 / 1{,}5 = 6$ raddoppi, e $2^6 = 64$: da 1.000 a 64.000 transistor.\"},{\"testo\":\"6 raddoppi, fattore ×12\",\"giusta\":false,\"perche\":\"$6 \\\\cdot 2$ è la somma di sei 2. Ma ogni raddoppio moltiplica il numero che c'è già: il fattore è un prodotto di 2.\"},{\"testo\":\"4,5 raddoppi, fattore circa ×23\",\"giusta\":false,\"perche\":\"Hai diviso per 2 anni, come in altri testi. Per la dispensa un raddoppio dura **18 mesi**: quanti anni sono?\"}]}},{\"nota\":\"E in **un anno solo**? 12 mesi sono 12/18 = 2/3 di raddoppio. Il fattore è 2 alla 2/3, circa **1,587**: cioè circa **+60%** l'anno, come dice la dispensa.\",\"pannelli\":[{\"titolo\":\"la tabella cresce\",\"intestazione\":[\"anni\",\"raddoppi\",\"fattore\",\"transistor\"],\"righe\":[[\"0\",\"0\",\"×1\",\"1.000\"],[\"1,5\",\"1\",\"×2\",\"2.000\"],[\"3\",\"2\",\"×4\",\"4.000\"],[\"4,5\",\"3\",\"×8\",\"8.000\"],[\"6\",\"4\",\"×16\",\"16.000\"],[\"7,5\",\"5\",\"×32\",\"32.000\"],[\"9\",\"6\",\"×64\",\"64.000\"]]},{\"titolo\":\"il conto per un anno\",\"righe\":[\"raddoppi in un anno = 12 / 18 = 2/3\",\"fattore = 2^(2/3) = 1,587\",\"crescita = circa +59%, arrotondato a +60%\"],\"cambiate\":[1,2]}],\"prevedi\":{\"domanda\":\"E in **un anno solo** (12 mesi)? Di quanto cresce il numero di transistor?\",\"opzioni\":[{\"testo\":\"Circa ×1,59, cioè circa +60%\",\"giusta\":true,\"perche\":\"12 mesi sono $12/18 = 2/3$ di raddoppio, e il fattore è $2^{2/3} \\\\approx 1{,}587$: arrotondato, il +60% della dispensa.\"},{\"testo\":\"×1,67, cioè +67%: 2/3 di raddoppio vuol dire +2/3\",\"giusta\":false,\"perche\":\"La crescita non è lineare nemmeno dentro un periodo. Prova: due «mezzi raddoppi» di fila devono dare ×2; $1{,}5 \\\\cdot 1{,}5$ fa 2?\"},{\"testo\":\"×1,33: il fattore 2 per 2/3\",\"giusta\":false,\"perche\":\"Una frazione di raddoppio non si moltiplica per il fattore 2: va all'**esponente**, come i raddoppi interi della tabella.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.stor.v2.s20",
+      "livello": "ragionamento",
+      "titolo": "Sfide e futuro",
+      "testo": "Le **quattro sfide** delle architetture moderne:\n\n1. **limiti fisici della miniaturizzazione** (i transistor non rimpiccioliscono all'infinito);\n2. **consumo di energia** e **dissipazione del calore**;\n3. **complessità della programmazione parallela**;\n4. **sicurezza e privacy** dei dati.\n\n**Perché il multicore?** Le ottimizzazioni tradizionali del singolo processore si sono esaurite: la risposta è l'**era multicore** (IBM POWER4, 2001). Ma più core servono solo se il programma divide il lavoro: servono **nuovi paradigmi di programmazione** e algoritmi paralleli.\n\n**Il futuro**: computer sempre più **pervasivi e invisibili**, integrati in ogni aspetto della vita. È il paradigma dell'**ubiquitous computing** (informatica onnipresente), teorizzato da **Mark Weiser**."
+    },
+    {
+      "id": "prg.stor.v2.s21",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **«Le generazioni sono quattro.»** Per la dispensa sono la generazione zero più cinque.\n- **«Il 1971 è quarta generazione.»** La terza va dal 1965 al 1980: il 1971 è terza. La quarta è quella del **VLSI**, dal 1980.\n- **«Moore: raddoppio ogni 2 anni.»** La dispensa dice **18 mesi** (+60% l'anno).\n- **«Transistor 1947.»** La dispensa dice **1948**, Bell Labs.\n- **«L'ENIAC fu il primo computer elettronico.»** Per la dispensa il primo è **Colossus** (1943); l'ENIAC segna l'inizio della storia moderna.\n- **«Nell'interpretazione si crea un programma tradotto.»** No: quello è la traduzione. Nell'interpretazione comanda l'interprete e il programma L1 è un dato.\n- **«Il manuale del linguaggio macchina descrive i circuiti.»** Descrive il livello **ISA** (2)."
+    },
+    {
+      "id": "prg.stor.v2.s22",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Informatica = scienza della rappresentazione ed elaborazione dell'informazione; computer digitali = valori discreti 0/1.\n- Istruzioni primitive → divario con le persone → livelli di astrazione; hardware e software sono logicamente equivalenti.\n- Macchine virtuali: traduzione (nasce un programma L0) o interpretazione (comanda l'interprete); 6 livelli, rottura tra 3 e 4.\n- Generazioni: 0 meccanica, 1 valvole, 2 transistor (1948), 3 circuiti integrati (1965-1980), 4 VLSI, 5 pervasiva.\n- Moore: transistor ×2 ogni 18 mesi (+60% l'anno)."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.stor.v2.t1",
+      "nome": "Collocare una macchina nella sua generazione",
+      "quando": "Quando una domanda chiede a quale generazione appartiene un computer, o quale tecnologia usava.",
+      "esempio": {
+        "testo": "A quale generazione appartiene l'IBM System/360? E un computer del 1971?",
+        "passi": [
+          "Riprendi la tabella delle generazioni con le date della dispensa (sezione «Quinta generazione»): è il riferimento del test.",
+          "System/360: è la prima **famiglia di computer** compatibili. La dispensa la mette nella **terza generazione** (circuiti integrati).",
+          "Computer del 1971: cerca l'intervallo che contiene 1971. È $1965 \\le 1971 \\le 1980$, quindi **terza generazione**.",
+          "Attenzione alla trappola: in altri libri il 1971 (microprocessore Intel 4004) apre la quarta. Per il test vale la dispensa: terza."
+        ]
+      }
+    },
+    {
+      "id": "prg.stor.v2.t2",
+      "nome": "Fare un conto con la legge di Moore (18 mesi)",
+      "quando": "Quando conosci il numero di transistor oggi e devi stimarlo fra qualche anno, o trovare quanti anni servono per un certo aumento.",
+      "esempio": {
+        "testo": "Un chip ha 1.000 transistor. Quanti ne avrà un chip di 6 anni dopo, secondo la dispensa?",
+        "passi": [
+          "Usa la stessa unità: 18 mesi = 1,5 anni. Raddoppi: $6 / 1{,}5 = 4$.",
+          "Ogni raddoppio moltiplica per 2: $2^4 = 16$.",
+          "Moltiplica: $1000 \\cdot 16 = 16\\,000$ transistor.",
+          "Controllo a passi:\n\n| anni | transistor |\n| ---: | ---: |\n| 0 | 1.000 |\n| 1,5 | 2.000 |\n| 3 | 4.000 |\n| 4,5 | 8.000 |\n| 6 | **16.000** |"
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.stor.v2.e01",
+      "livello": "base",
+      "testo": "Dividi in **hardware** e **software**: scheda video, sistema operativo, chiavetta USB, il file di un videogioco, stampante, il BIOS.",
+      "suggerimento": "Hardware si tocca. Software sono istruzioni. Il BIOS è firmware: software memorizzato in un chip.",
+      "passi": [
+        "Scheda video, chiavetta, stampante: oggetti fisici → **hardware**.",
+        "Sistema operativo e videogioco: istruzioni → **software**, anche se stanno su una chiavetta (conta l'istruzione, non il supporto).",
+        "BIOS: **firmware**. Il chip è hardware, le istruzioni dentro sono software."
+      ],
+      "soluzione": "Hardware: scheda video, chiavetta USB, stampante. Software: sistema operativo, videogioco, BIOS (firmware, cioè software fisso in un chip).",
+      "dopo_sezione": "prg.stor.v2.s7",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Scheda video",
+            "tipo": "scelta",
+            "opzioni": [
+              "Hardware",
+              "Software"
+            ],
+            "accettate": [
+              "Hardware"
+            ]
+          },
+          {
+            "etichetta": "Sistema operativo",
+            "tipo": "scelta",
+            "opzioni": [
+              "Hardware",
+              "Software"
+            ],
+            "accettate": [
+              "Software"
+            ]
+          },
+          {
+            "etichetta": "Chiavetta USB",
+            "tipo": "scelta",
+            "opzioni": [
+              "Hardware",
+              "Software"
+            ],
+            "accettate": [
+              "Hardware"
+            ],
+            "errori": {
+              "Software": "La chiavetta si tocca: è il supporto, quindi hardware. Il software è quello che c'è salvato dentro."
+            }
+          },
+          {
+            "etichetta": "Il file di un videogioco",
+            "tipo": "scelta",
+            "opzioni": [
+              "Hardware",
+              "Software"
+            ],
+            "accettate": [
+              "Software"
+            ]
+          },
+          {
+            "etichetta": "Stampante",
+            "tipo": "scelta",
+            "opzioni": [
+              "Hardware",
+              "Software"
+            ],
+            "accettate": [
+              "Hardware"
+            ]
+          },
+          {
+            "etichetta": "Il BIOS",
+            "tipo": "scelta",
+            "opzioni": [
+              "Hardware",
+              "Software"
+            ],
+            "accettate": [
+              "Software"
+            ],
+            "errori": {
+              "Hardware": "Il BIOS sta in un chip, ma è un insieme di istruzioni: è firmware, cioè software fisso in un chip."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.stor.v2.e02",
+      "livello": "base",
+      "testo": "Metti in ordine di tempo: IBM PC, EDSAC, macchina analitica, Colossus, IBM Simon, Pascalina, ENIAC, IBM POWER4.",
+      "suggerimento": "Scrivi accanto a ciascuno l'anno della dispensa, poi ordina i numeri.",
+      "passi": [
+        "Scrivi gli anni: Pascalina 1642, macchina analitica 1834, Colossus 1943, ENIAC 1946, EDSAC 1949, IBM PC 1981, IBM Simon 1992, POWER4 2001.",
+        "Ordina dal più piccolo al più grande: la lista sopra è già in ordine."
+      ],
+      "soluzione": "Pascalina, macchina analitica, Colossus, ENIAC, EDSAC, IBM PC, IBM Simon, IBM POWER4.",
+      "dopo_sezione": "prg.stor.v2.s18",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1° (il più antico)",
+            "tipo": "scelta",
+            "opzioni": [
+              "IBM PC",
+              "EDSAC",
+              "macchina analitica",
+              "Colossus",
+              "IBM Simon",
+              "Pascalina",
+              "ENIAC",
+              "IBM POWER4"
+            ],
+            "accettate": [
+              "Pascalina"
+            ]
+          },
+          {
+            "etichetta": "2°",
+            "tipo": "scelta",
+            "opzioni": [
+              "IBM PC",
+              "EDSAC",
+              "macchina analitica",
+              "Colossus",
+              "IBM Simon",
+              "Pascalina",
+              "ENIAC",
+              "IBM POWER4"
+            ],
+            "accettate": [
+              "macchina analitica"
+            ]
+          },
+          {
+            "etichetta": "3°",
+            "tipo": "scelta",
+            "opzioni": [
+              "IBM PC",
+              "EDSAC",
+              "macchina analitica",
+              "Colossus",
+              "IBM Simon",
+              "Pascalina",
+              "ENIAC",
+              "IBM POWER4"
+            ],
+            "accettate": [
+              "Colossus"
+            ],
+            "errori": {
+              "ENIAC": "L'ENIAC è del 1946: prima c'è il Colossus (1943)."
+            }
+          },
+          {
+            "etichetta": "4°",
+            "tipo": "scelta",
+            "opzioni": [
+              "IBM PC",
+              "EDSAC",
+              "macchina analitica",
+              "Colossus",
+              "IBM Simon",
+              "Pascalina",
+              "ENIAC",
+              "IBM POWER4"
+            ],
+            "accettate": [
+              "ENIAC"
+            ],
+            "errori": {
+              "EDSAC": "L'EDSAC è del 1949: l'ENIAC (1946) viene prima."
+            }
+          },
+          {
+            "etichetta": "5°",
+            "tipo": "scelta",
+            "opzioni": [
+              "IBM PC",
+              "EDSAC",
+              "macchina analitica",
+              "Colossus",
+              "IBM Simon",
+              "Pascalina",
+              "ENIAC",
+              "IBM POWER4"
+            ],
+            "accettate": [
+              "EDSAC"
+            ],
+            "errori": {
+              "ENIAC": "L'ENIAC (1946) è già passato: qui va la macchina del 1949."
+            }
+          },
+          {
+            "etichetta": "6°",
+            "tipo": "scelta",
+            "opzioni": [
+              "IBM PC",
+              "EDSAC",
+              "macchina analitica",
+              "Colossus",
+              "IBM Simon",
+              "Pascalina",
+              "ENIAC",
+              "IBM POWER4"
+            ],
+            "accettate": [
+              "IBM PC"
+            ]
+          },
+          {
+            "etichetta": "7°",
+            "tipo": "scelta",
+            "opzioni": [
+              "IBM PC",
+              "EDSAC",
+              "macchina analitica",
+              "Colossus",
+              "IBM Simon",
+              "Pascalina",
+              "ENIAC",
+              "IBM POWER4"
+            ],
+            "accettate": [
+              "IBM Simon"
+            ],
+            "errori": {
+              "IBM POWER4": "Il POWER4, primo multicore, è del 2001: l'IBM Simon (1992) viene prima."
+            }
+          },
+          {
+            "etichetta": "8° (il più recente)",
+            "tipo": "scelta",
+            "opzioni": [
+              "IBM PC",
+              "EDSAC",
+              "macchina analitica",
+              "Colossus",
+              "IBM Simon",
+              "Pascalina",
+              "ENIAC",
+              "IBM POWER4"
+            ],
+            "accettate": [
+              "IBM POWER4"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.stor.v2.e03",
+      "livello": "base",
+      "testo": "Indica la generazione di: ENIAC, PDP-1, IBM System/360, IBM PC, GridPad, la macchina di Leibniz.",
+      "suggerimento": "Usa la tecnologia e le date della dispensa (tecnica t1).",
+      "passi": [
+        "Leibniz: meccanica → **zero**. ENIAC (1946): valvole → **prima**.",
+        "PDP-1 (1961): transistor, tra 1955 e 1965 → **seconda**.",
+        "System/360: circuiti integrati, famiglia di computer → **terza**.",
+        "IBM PC (1981): VLSI → **quarta**. GridPad (1989): primo tablet, computer pervasivi → **quinta**."
+      ],
+      "soluzione": "Leibniz 0, ENIAC 1, PDP-1 2, System/360 3, IBM PC 4, GridPad 5.",
+      "dopo_sezione": "prg.stor.v2.s18",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "ENIAC",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "0": "L'ENIAC è elettronico, fatto di valvole: non è una macchina meccanica."
+            }
+          },
+          {
+            "etichetta": "PDP-1",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Il PDP-1 (1961) usa i transistor, non le valvole."
+            }
+          },
+          {
+            "etichetta": "IBM System/360",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "2": "Il System/360 usa i circuiti integrati: è l'idea nuova della sua generazione.",
+              "4": "Il VLSI arriva dal 1980: il System/360 è del periodo 1965-1980."
+            }
+          },
+          {
+            "etichetta": "IBM PC",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "5": "L'IBM PC del 1981 è VLSI: per la dispensa la quinta è quella dei computer pervasivi (tablet, smartphone)."
+            }
+          },
+          {
+            "etichetta": "GridPad",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "4": "Per data (1989) cadrebbe nella quarta, ma la dispensa mette tablet e smartphone nella quinta generazione."
+            }
+          },
+          {
+            "etichetta": "La macchina di Leibniz",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ],
+            "errori": {
+              "1": "La macchina di Leibniz è meccanica, a ingranaggi: generazione zero."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.stor.v2.e04",
+      "livello": "medio",
+      "testo": "Indica il livello (0-5): (a) porte AND e OR; (b) il «Machine Language Reference Manual»; (c) un programma Python; (d) registri e ALU del data path; (e) l'interprete che esegue più programmi insieme; (f) un programma tradotto dall'assembler.",
+      "suggerimento": "Ripassa lo schema dei sei livelli.",
+      "passi": [
+        "(a) Porte logiche = hardware vero → **0**.",
+        "(b) Il manuale descrive le istruzioni del produttore → **2, ISA**.",
+        "(c) Python è ad alto livello → **5**.",
+        "(d) Registri + ALU = data path → **1, microarchitettura**.",
+        "(e) Più programmi insieme: funzione aggiunta dal sistema operativo → **3**.",
+        "(f) L'assembler traduce l'assembly → **4**."
+      ],
+      "soluzione": "(a) 0; (b) 2; (c) 5; (d) 1; (e) 3; (f) 4.",
+      "dopo_sezione": "prg.stor.v2.s13",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) porte AND e OR",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ]
+          },
+          {
+            "etichetta": "(b) il «Machine Language Reference Manual»",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "0": "Il manuale non descrive i circuiti: descrive le istruzioni definite dal produttore.",
+              "1": "Il manuale non descrive registri e ALU: descrive il set di istruzioni del produttore."
+            }
+          },
+          {
+            "etichetta": "(c) un programma Python",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ]
+          },
+          {
+            "etichetta": "(d) registri e ALU del data path",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "0": "Registri e ALU sono fatti di porte, ma come blocchi collegati formano il livello sopra le porte."
+            }
+          },
+          {
+            "etichetta": "(e) l'interprete che esegue più programmi insieme",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "2": "L'interprete che aggiunge l'esecuzione di più programmi insieme ha un nome preciso: è il livello sopra l'ISA."
+            }
+          },
+          {
+            "etichetta": "(f) un programma tradotto dall'assembler",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "2": "L'assembler traduce verso il livello 2, ma il programma che gli dai da tradurre è scritto in assembly."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.stor.v2.e05",
+      "livello": "medio",
+      "testo": "Un programma L1 ha 3 istruzioni. Descrivi passo per passo cosa succede (a) con la traduzione e (b) con l'interpretazione. Chi comanda il computer nei due casi?",
+      "suggerimento": "Chiediti sempre: nasce un programma nuovo? Nella traduzione sì, nell'interpretazione no.",
+      "passi": [
+        "(a) Il traduttore sostituisce ogni istruzione L1 con una sequenza L0: nasce un programma L0 completo.",
+        "(a) Poi si esegue il programma L0: comanda **lui**.",
+        "(b) L'interprete (scritto in L0) prende l'istruzione 1, la esamina, la decodifica, la esegue; poi la 2, poi la 3.",
+        "(b) Nessun programma nuovo: comanda **l'interprete**, il programma L1 è un dato.\n```text\nTRADUZIONE      INTERPRETAZIONE\nL1: i1 i2 i3    i1 → esegui\n ↓ traduce      i2 → esegui\nL0: a b c d e   i3 → esegui\n ↓ esegue\ncomanda L0      comanda interprete\n```"
+      ],
+      "soluzione": "(a) Si crea un programma L0 equivalente e poi lo si esegue: comanda il programma L0. (b) L'interprete esamina, decodifica ed esegue le istruzioni una per una: comanda l'interprete, il programma L1 è un dato.",
+      "dopo_sezione": "prg.stor.v2.s10",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Traduzione: chi comanda il computer mentre il programma gira?",
+            "tipo": "scelta",
+            "opzioni": [
+              "il programma L1",
+              "il programma L0 generato",
+              "il traduttore",
+              "l'interprete"
+            ],
+            "accettate": [
+              "il programma L0 generato"
+            ],
+            "errori": {
+              "il traduttore": "Il traduttore lavora prima, una volta sola: quando il programma gira ha già finito.",
+              "il programma L1": "Dopo la traduzione il programma L1 non serve più."
+            }
+          },
+          {
+            "etichetta": "(b) Interpretazione: chi comanda il computer?",
+            "tipo": "scelta",
+            "opzioni": [
+              "il programma L1",
+              "il programma L0 generato",
+              "il traduttore",
+              "l'interprete"
+            ],
+            "accettate": [
+              "l'interprete"
+            ],
+            "errori": {
+              "il programma L1": "Per l'interprete il programma L1 è solo un dato da leggere, come un testo.",
+              "il programma L0 generato": "Con l'interpretazione non nasce nessun programma L0."
+            }
+          },
+          {
+            "etichetta": "(b) Con 3 istruzioni, quante volte l'interprete fa esamina-decodifica-esegui?",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "1": "Il giro esamina-decodifica-esegui si ripete per ogni istruzione L1, non una volta sola."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.stor.v2.e06",
+      "livello": "medio",
+      "testo": "Un chip ha 2.300 transistor. Secondo la dispensa, quanti ne avrà un chip di 12 anni dopo?",
+      "suggerimento": "Raddoppio ogni 1,5 anni: conta i raddoppi.",
+      "passi": [
+        "Raddoppi: $12 / 1{,}5 = 8$.",
+        "Fattore: $2^8 = 256$.",
+        "Risultato: $2300 \\cdot 256 = 588\\,800$."
+      ],
+      "soluzione": "Circa **588.800** transistor (8 raddoppi, fattore 256). È la stima teorica della legge, non un chip reale.",
+      "dopo_sezione": "prg.stor.v2.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Transistor dopo 12 anni",
+            "tipo": "numero",
+            "accettate": [
+              588800
+            ],
+            "tolleranza": 1,
+            "errori": {
+              "147200": "Hai usato un raddoppio ogni 2 anni: la dispensa dice ogni 18 mesi.",
+              "9420800": "Hai raddoppiato ogni anno: il raddoppio è ogni 18 mesi.",
+              "256": "256 è il fattore di crescita: va moltiplicato per i transistor di partenza.",
+              "647392": "Hai usato +60% l'anno, che è un arrotondamento: conta i raddoppi da 18 mesi e il conto torna preciso."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.stor.v2.e07",
+      "livello": "difficile",
+      "testo": "Secondo la dispensa, dopo quanti anni il numero di transistor diventa circa **mille volte** più grande? E perché la dispensa dice «+60% l'anno»?",
+      "suggerimento": "Cerca la potenza di 2 vicina a 1000. Per il 60%: quanti raddoppi ci sono in 12 mesi?",
+      "passi": [
+        "Cerco $n$ con $2^n \\approx 1000$: $2^9 = 512$ (poco), $2^{10} = 1024$. Quindi 10 raddoppi.",
+        "Ogni raddoppio dura 1,5 anni: $10 \\cdot 1{,}5 = 15$ anni.",
+        "In 12 mesi c'è $12/18 = 2/3$ di raddoppio: fattore $2^{2/3} \\approx 1{,}587$, cioè +58,7%, arrotondato a **60%**."
+      ],
+      "soluzione": "Circa **15 anni** (10 raddoppi da 18 mesi). Il 60% viene da $2^{2/3} \\approx 1{,}59$ all'anno.",
+      "dopo_sezione": "prg.stor.v2.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Dopo quanti anni circa ×1000?",
+            "tipo": "numero",
+            "accettate": [
+              15
+            ],
+            "tolleranza": 0.1,
+            "errori": {
+              "10": "10 sono i raddoppi (2 alla 10 = 1024): ognuno dura 18 mesi.",
+              "20": "Hai usato un raddoppio ogni 2 anni: la dispensa dice 18 mesi."
+            }
+          },
+          {
+            "etichetta": "In un anno i transistor si moltiplicano per... (2 decimali)",
+            "tipo": "numero",
+            "accettate": [
+              1.59
+            ],
+            "tolleranza": 0.006,
+            "errori": {
+              "1.6": "1,6 è l'arrotondamento della dispensa (+60%). Fai il conto preciso: quanti raddoppi ci sono in 12 mesi?",
+              "1.5": "In un anno c'è una frazione di raddoppio, ma i raddoppi moltiplicano: il fattore è 2 elevato a quella frazione.",
+              "1.67": "In un anno c'è una frazione di raddoppio, ma i raddoppi moltiplicano: il fattore è 2 elevato a quella frazione."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.stor.v2.e08",
+      "livello": "difficile",
+      "testo": "Devi cifrare con AES-256 un file da 1.000 MB. Con i numeri della dispensa, quanto tempo serve in software e quanto in hardware dedicato? Che cosa ne ricavi sul continuum hardware-software?",
+      "suggerimento": "Software circa 100 MB/s, hardware oltre 10 GB/s, cioè oltre 10.000 MB/s. Tempo = dati / velocità.",
+      "passi": [
+        "Software: $1000 / 100 = 10$ secondi.",
+        "Hardware: $1000 / 10\\,000 = 0{,}1$ secondi (o meno, perché la velocità è oltre 10 GB/s).",
+        "Rapporto: $10 / 0{,}1 = 100$. L'hardware è almeno 100 volte più veloce.",
+        "Ma l'hardware costa e non si cambia facilmente; il software si aggiorna. La scelta dipende da costo, velocità, affidabilità, frequenza delle modifiche."
+      ],
+      "soluzione": "Software circa 10 s, hardware 0,1 s o meno: almeno 100 volte più veloce. È il continuum: hardware veloce ma costoso, software flessibile ma più lento.",
+      "dopo_sezione": "prg.stor.v2.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "In software (secondi)",
+            "tipo": "numero",
+            "accettate": [
+              10
+            ],
+            "errori": {
+              "1/10": "Hai diviso al contrario: tempo = dimensione / velocità."
+            }
+          },
+          {
+            "etichetta": "In hardware dedicato (secondi)",
+            "tipo": "numero",
+            "accettate": [
+              0.1
+            ],
+            "errori": {
+              "100": "10 GB/s sono 10.000 MB/s, non 10."
+            }
+          },
+          {
+            "etichetta": "Quante volte più veloce l'hardware?",
+            "tipo": "numero",
+            "accettate": [
+              100
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega la differenza tra traduzione e interpretazione dicendo, in ciascun caso, chi comanda il computer.",
+      "Perché non si costruisce un computer che esegue direttamente Java? Usa le parole «costo-efficacia» e «macchina virtuale».",
+      "Racconta le generazioni dalla zero alla quinta, con la tecnologia e un esempio per ciascuna."
+    ],
+    "quiz": [
+      {
+        "id": "prg.stor.v2.q1",
+        "domanda": "Da quali parole deriva il termine «informatica»?",
+        "opzioni": [
+          "Da «information» e «mathématique»",
+          "Da «information» e «automatique»",
+          "Da «informazione» e «tecnica»",
+          "Da «in-formare» e «matica»"
+        ],
+        "corretta": 1,
+        "spiegazione": "Informatique = information + automatique: trattamento automatico dell'informazione. Matematica e «tecnica» non sono nel nome."
+      },
+      {
+        "id": "prg.stor.v2.q2",
+        "domanda": "Secondo la dispensa, che cosa dice la legge di Moore?",
+        "opzioni": [
+          "La velocità dei processori raddoppia ogni anno",
+          "Il numero di transistor su un chip raddoppia ogni 2 anni",
+          "Il costo dei computer si dimezza ogni 10 anni",
+          "Il numero di transistor su un chip raddoppia ogni 18 mesi"
+        ],
+        "corretta": 3,
+        "spiegazione": "18 mesi, circa +60% l'anno. «Ogni 2 anni» è di altri testi; la legge parla di transistor, non di velocità o costo."
+      },
+      {
+        "id": "prg.stor.v2.q3",
+        "domanda": "Nell'interpretazione, chi controlla il computer durante l'esecuzione?",
+        "opzioni": [
+          "L'interprete; il programma L1 è trattato come dati",
+          "Il programma L0 generato dalla traduzione",
+          "Il programma L1, eseguito direttamente dall'hardware",
+          "Il compilatore"
+        ],
+        "corretta": 0,
+        "spiegazione": "Comanda l'interprete. Il programma L0 generato è la traduzione; l'hardware non capisce L1; il compilatore è un traduttore."
+      },
+      {
+        "id": "prg.stor.v2.q4",
+        "domanda": "Quale livello descrive il manuale «Machine Language Reference Manual» del produttore?",
+        "opzioni": [
+          "Il livello 0, logica digitale",
+          "Il livello 1, microarchitettura",
+          "Il livello 2, ISA",
+          "Il livello 4, assembly"
+        ],
+        "corretta": 2,
+        "spiegazione": "Descrive il livello ISA, non quelli sotto (porte logiche e data path). L'assembly (4) è una forma simbolica che sta sopra."
+      },
+      {
+        "id": "prg.stor.v2.q5",
+        "domanda": "Quale livello la dispensa definisce «ibrido»?",
+        "opzioni": [
+          "Il livello 5, linguaggi ad alto livello",
+          "Il livello 3, sistema operativo",
+          "Il livello 1, microarchitettura"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il sistema operativo ha quasi tutte le istruzioni dell'ISA più funzioni nuove, date da un interprete al livello 2. Gli altri livelli non sono ibridi."
+      },
+      {
+        "id": "prg.stor.v2.q6",
+        "domanda": "Secondo la dispensa, quale generazione è caratterizzata dai circuiti integrati e dalla famiglia IBM System/360?",
+        "opzioni": [
+          "Seconda (1955-1965)",
+          "Quarta (1980-oggi)",
+          "Terza (1965-1980)",
+          "Quinta"
+        ],
+        "corretta": 2,
+        "spiegazione": "Terza, 1965-1980. Seconda = transistor, quarta = VLSI, quinta = computer pervasivi."
+      },
+      {
+        "id": "prg.stor.v2.q7",
+        "domanda": "Secondo la dispensa, quale fu il primo computer a programma memorizzato?",
+        "opzioni": [
+          "ENIAC (1946)",
+          "EDSAC (1949)",
+          "Colossus (1943)",
+          "PDP-1 (1961)"
+        ],
+        "corretta": 1,
+        "spiegazione": "EDSAC, 1949. Colossus è il primo elettronico digitale; l'ENIAC apre la storia moderna; il PDP-1 è di seconda generazione."
+      },
+      {
+        "id": "prg.stor.v2.q8",
+        "domanda": "Quando e dove fu inventato il transistor, secondo la dispensa?",
+        "opzioni": [
+          "Nel 1948 ai Bell Labs",
+          "Nel 1956 alla IBM",
+          "Nel 1943 in Inghilterra"
+        ],
+        "corretta": 0,
+        "spiegazione": "1948, Bell Labs. Il 1956 è l'anno del Nobel; il 1943 è Colossus, a valvole."
+      },
+      {
+        "id": "prg.stor.v2.q9",
+        "domanda": "Che cosa caratterizza la quarta generazione secondo la dispensa?",
+        "opzioni": [
+          "Le valvole termoioniche",
+          "La tecnologia VLSI: milioni di transistor su un chip",
+          "I computer invisibili e pervasivi",
+          "Le macchine meccaniche a ingranaggi"
+        ],
+        "corretta": 1,
+        "spiegazione": "Quarta = VLSI, dal 1980. Valvole = prima, computer pervasivi = quinta, macchine meccaniche = zero."
+      },
+      {
+        "id": "prg.stor.v2.q10",
+        "domanda": "Che cosa vuol dire che hardware e software sono «logicamente equivalenti»?",
+        "opzioni": [
+          "Che costano uguale",
+          "Che hanno la stessa velocità",
+          "Che una funzione software si può realizzare in hardware e viceversa",
+          "Che il software non serve più"
+        ],
+        "corretta": 2,
+        "spiegazione": "Ogni operazione software si può fare in hardware e viceversa. Ma costo e velocità sono diversi (hardware veloce e costoso, software flessibile e lento), e il software resta utile."
+      }
+    ]
+  }
+}

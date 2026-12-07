@@ -1,0 +1,854 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l16",
+  "titolo": "Lezione 16: Worm",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 16",
+  "incerto": [
+    "Dispensa: il romanzo di John Brunner è chiamato «da Shockwave Raider». Il titolo è «The Shockwave Rider» (1975): corretto nel testo.",
+    "Dispensa: nel testo la prima fase è «esponenziale», nella figura «slow start phase». Non si contraddicono: la crescita è esponenziale ma i numeri sono ancora piccoli. L'ho spiegato nella sezione sulle tre fasi.",
+    "Dispensa, Nimda: «NETBios86» come trasporto. Probabilmente un refuso (NetBIOS); nel testo non l'ho citato.",
+    "Dispensa, Morris: «trapdoor nel debug nel servizio remoto che invia e riceve e-mail». È la modalità di debug di sendmail; ho lasciato la formulazione del docente senza il nome del programma.",
+    "Simulazione del modello (soluzione esatta logistica, N = 1000, βN = ln 3), soglie delle fasi (10% e 90%) sono approfondimenti miei, segnalati nel testo. Stuxnet: «danneggiare impianti fisici» è una mia precisazione di «sistemi di controllo industriali» (fatto noto, non verificato su una fonte in questa sessione)."
+  ],
+  "prossimo_passo": "Leggi fino a «Lo scanning» e fai il primo esercizio. Poi il modello epidemico con la simulazione (prevedi prima di guardare): la formula e le tre fasi sono domande probabili.",
+  "mappa": "Nel blocco sul malware ([[sic.l14]]) questa lezione è la classe **Network Worm**:\n\n```text\n worm\n ├─ natura: 5 accessi remoti, fasi,\n │   scanning (4 strategie)\n ├─ modello epidemico: 3 fasi\n ├─ storia: Morris 1988 … WannaCry 2017\n └─ oggi: 7 caratteristiche, codice\n     mobile, worm mobili, drive-by e\n     varianti\n```\n\nSi collega alle **reti** ([[prg.reti]]): indirizzi IP, LAN e servizi di rete sono il terreno su cui si muove il worm.",
+  "prerequisiti": [
+    {
+      "rif": "sic.l14",
+      "perche": "La classe Network Worm e i suoi sei tipi; backdoor e ransomware, che i worm trasportano."
+    },
+    {
+      "rif": "sic.l15",
+      "perche": "Le quattro fasi del virus (le stesse del worm) e il polimorfismo."
+    },
+    {
+      "rif": "prg.reti.v2.s19",
+      "perche": "Gli indirizzi IP: lo scanning li prova uno per uno."
+    },
+    {
+      "rif": "prg.reti.v2.s5",
+      "perche": "LAN e WAN: lo scanning local subnet resta dentro la rete locale."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l16.g.worm",
+      "termine": "worm",
+      "inglese": "worm",
+      "tipo": "ufficiale",
+      "docente": "Malware di propagazione che sfrutta vulnerabilità del software, cerca attivamente altre macchine e fa di ogni macchina infetta una piattaforma di lancio.",
+      "spiegato_in": "sic.l16.s1"
+    },
+    {
+      "id": "sic.l16.g.scanning",
+      "termine": "scanning",
+      "inglese": "scanning",
+      "tipo": "ufficiale",
+      "docente": "La ricerca di altri sistemi da infettare, prima funzione della fase di propagazione.",
+      "spiegato_in": "sic.l16.s4"
+    },
+    {
+      "id": "sic.l16.g.hit-list",
+      "termine": "hit-list",
+      "inglese": "hit-list scanning",
+      "tipo": "ufficiale",
+      "docente": "Strategia di scanning con una lunga lista di vittime preparata lentamente prima dell'attacco.",
+      "spiegato_in": "sic.l16.s4"
+    },
+    {
+      "id": "sic.l16.g.local-subnet",
+      "termine": "local subnet",
+      "inglese": "local subnet scanning",
+      "tipo": "ufficiale",
+      "docente": "Strategia di scanning: da una macchina infetta dietro un firewall si cercano bersagli nella stessa rete locale.",
+      "spiegato_in": "sic.l16.s4"
+    },
+    {
+      "id": "sic.l16.g.modello-epidemico",
+      "termine": "modello epidemico",
+      "inglese": "epidemic model",
+      "tipo": "ufficiale",
+      "docente": "dI/dt = β I(t) S(t), con N = I + S: infetti, suscettibili, tasso di infezione, popolazione.",
+      "spiegato_in": "sic.l16.s5"
+    },
+    {
+      "id": "sic.l16.g.zero-day",
+      "termine": "zero-day exploit",
+      "inglese": "zero-day exploit",
+      "tipo": "ufficiale",
+      "docente": "Sfruttamento di una vulnerabilità ancora sconosciuta, rivelata solo quando il malware è già in giro.",
+      "spiegato_in": "sic.l16.s10"
+    },
+    {
+      "id": "sic.l16.g.codice-mobile",
+      "termine": "codice mobile",
+      "inglese": "mobile code",
+      "tipo": "ufficiale",
+      "docente": "Programmi eseguibili su macchine diverse con la stessa semantica, trasmessi da remoto ed eseguiti senza istruzioni esplicite dell'utente.",
+      "spiegato_in": "sic.l16.s13"
+    },
+    {
+      "id": "sic.l16.g.drive-by",
+      "termine": "drive-by-download",
+      "inglese": "drive-by download",
+      "tipo": "ufficiale",
+      "docente": "Una pagina sfrutta un bug del browser per scaricare e installare malware senza che l'utente se ne accorga.",
+      "spiegato_in": "sic.l16.s13"
+    },
+    {
+      "id": "sic.l16.g.watering-hole",
+      "termine": "watering-hole attack",
+      "inglese": "watering-hole attack",
+      "tipo": "ufficiale",
+      "docente": "Drive-by-download mirato: i siti sono scelti studiando quelli che le vittime visitano.",
+      "spiegato_in": "sic.l16.s13"
+    },
+    {
+      "id": "sic.l16.g.malvertising",
+      "termine": "malvertising",
+      "inglese": "malvertising",
+      "tipo": "ufficiale",
+      "docente": "Malware dentro pubblicità pagate dall'attaccante, che compaiono su siti non compromessi.",
+      "spiegato_in": "sic.l16.s13"
+    },
+    {
+      "id": "sic.l16.g.clickjacking",
+      "termine": "clickjacking",
+      "inglese": "clickjacking",
+      "tipo": "ufficiale",
+      "docente": "L'attaccante dirotta i clic dell'utente, per esempio con pulsanti trasparenti sopra quelli legittimi.",
+      "spiegato_in": "sic.l16.s13"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l16.s1",
+      "livello": "intuizione",
+      "titolo": "Che cos'è un worm",
+      "testo": "È la classe **Network Worm** di [[sic.l14]].\n\n**Definizione del docente.** Un worm è un **malware di propagazione** che **sfrutta le vulnerabilità del software** di client e server. **Cerca attivamente** altre macchine da infettare; poi **ogni macchina infettata diventa una piattaforma di lancio** per attaccarne altre. Passa da una macchina all'altra con le **connessioni di rete**, ma anche con **dispositivi di memorizzazione** (penne USB, CD, DVD).\n\n**Differenza dal virus** ([[sic.l15]]): il virus aspetta che qualcuno esegua il file ospite; il worm **cerca da solo** le vittime e **si fa eseguire** da solo.\n\nL'idea è di **John Brunner** (romanzo *The Shockwave Rider*, **1975**); i primi worm veri nacquero nei laboratori **Xerox** all'inizio degli anni '80."
+    },
+    {
+      "id": "sic.l16.s2",
+      "livello": "definizione",
+      "titolo": "Come si propaga",
+      "testo": "Per replicarsi un worm usa uno di **cinque** modi di **accesso remoto**:\n\n| modo di accesso remoto | come parte la copia |\n| --- | --- |\n| **posta o messaggistica** | quando la mail o l'allegato viene ricevuto o aperto |\n| **condivisione di file** | da un disco rimovibile, con l'**autorun** o quando l'utente apre il file |\n| **esecuzione remota** | con un servizio di esecuzione remota o una **falla** in un servizio di rete |\n| **accesso o trasferimento file remoto** | si copia sull'altro sistema; lo eseguiranno gli utenti |\n| **login remoto** | si **autentica come un utente** e da utente lancia la copia |\n\nLe **fasi** sono le stesse del virus ([[sic.l15]]): **dormiente, propagazione, attivazione, esecuzione**. Nella **fase di propagazione** il worm fa **due cose**:\n\n1. **cerca meccanismi di accesso** ad altri sistemi, esaminando **tabelle**, **indirizzi**, **mailing list** e strutture simili;\n2. **usa il meccanismo trovato** per trasferire una copia di sé e **farla eseguire**."
+    },
+    {
+      "id": "sic.l16.s4",
+      "livello": "definizione",
+      "titolo": "Lo scanning: quattro strategie",
+      "testo": "La prima funzione della propagazione, **cercare altri sistemi da infettare**, si chiama **scanning**. Le **quattro strategie**:\n\n| strategia | da dove arrivano i bersagli |\n| --- | --- |\n| **Random** | **indirizzi IP casuali** ([[prg.reti.v2.s19]]), con un **seed** (il valore iniziale dei numeri casuali) diverso per ogni macchina. Produce **moltissimo traffico** (quasi tutti i tentativi vanno a vuoto), che può bloccare i servizi **prima ancora** dell'attacco |\n| **Hit-list** | una **lunga lista di vittime** preparata **prima**, lentamente, per non farsi scoprire: il worm **conosce già** le macchine da infettare, e le infetta tutte |\n| **Topological** | le **informazioni contenute nella macchina infetta** (per esempio gli indirizzi di altre macchine) |\n| **Local subnet** | da una macchina infetta **dietro un firewall** ([[sic.l26]]), bersagli nella **stessa rete locale** (stessa subnet): host che il firewall proteggeva solo dall'esterno |"
+    },
+    {
+      "id": "sic.l16.s5",
+      "livello": "ragionamento",
+      "titolo": "Il modello epidemico",
+      "testo": "I worm si propagano come i virus biologici: si usa un **modello epidemico** classico:\n\n$\\frac{dI(t)}{dt} = \\beta \\cdot I(t) \\cdot S(t)$, con $N = I(t) + S(t)$\n\n- $I(t)$: macchine **infette** al tempo $t$;\n- $S(t)$: macchine **suscettibili**, cioè infettabili ma non ancora infette;\n- $\\beta$: il **tasso di infezione**;\n- $N = I(t) + S(t)$: la **dimensione della popolazione**.\n\n$\\frac{dI}{dt}$ è la **velocità di propagazione**: quante nuove infezioni per unità di tempo. Dipende **solo** da tre cose: $\\beta$, quanti attaccano ($I$) e quanti si possono ancora colpire ($S$). La **strategia di scanning non compare** nella formula.\n\n**All'inizio** $S$ è quasi $N$, quindi la crescita dipende solo da $I$: più infetti, più infezioni. È una crescita **esponenziale**: se ogni macchina ne infetta altre **due**, a ogni passo il numero si **triplica**."
+    },
+    {
+      "id": "sic.l16.s6",
+      "livello": "ragionamento",
+      "titolo": "Le tre fasi della propagazione",
+      "testo": "Per il modello la propagazione ha **tre fasi** (nella figura del docente: *slow start*, *fast spread*, *slow finish*):\n\n1. **Inizio**: gli infetti crescono **esponenzialmente**. Nel grafico la fase si chiama «lenta» perché i numeri assoluti sono ancora **piccoli**.\n2. **Fase centrale**: gli host cominciano a **perdere tempo attaccando macchine già infette** e il tasso di infezione cala; la crescita è **circa lineare**, ma ancora **rapida**.\n3. **Fase finale**: le macchine vulnerabili sono quasi tutte infette; il worm cerca quelle **rimaste**, difficili da trovare, e la diffusione **rallenta**.\n\n### Prova tu: prevedi la curva\n\nUna simulazione con $N = 1000$ macchine e una sola infetta all'inizio. Approfondimento: i numeri vengono dalla soluzione esatta del modello (le soglie delle fasi, 10% e 90%, sono una scelta per la tabella).\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l16.x2\",\"titolo\":\"Il modello epidemico, passo per passo\",\"come_si_usa\":\"Premi **Passo successivo**: prima di alcuni passi scegli che cosa succederà. Ogni riga è un istante: infette (I), ancora sane (S), nuove infezioni, fase. La riga blu è l'istante attuale.\",\"cosa_osservare\":\"1. All'inizio I si **triplica** a ogni passo, ma i numeri sono piccoli.\\n2. Le nuove infezioni sono **massime a metà**, quando I e S sono tutte e due grandi.\\n3. Dopo il picco le nuove calano anche se gli infetti aumentano: conta il **prodotto** I · S.\",\"passi\":[{\"nota\":\"All'inizio **una** macchina infetta su 1000. S, le suscettibili, sono 999.\",\"pannelli\":[{\"intestazione\":[\"t\",\"infette I\",\"sane S\",\"nuove\",\"fase\",\"I su 1000\"],\"righe\":[[\"0\",\"1\",\"999\",\"–\",\"inizio\",\"·\"]],\"toni\":{\"inizio\":\"blu\",\"centrale\":\"giallo\",\"finale\":\"verde\"},\"evidenzia\":[0]}]},{\"nota\":\"Passo 1: **2** nuove infezioni. Pochi infetti, ma ognuno trova quasi solo macchine sane: il numero **si triplica**.\",\"pannelli\":[{\"intestazione\":[\"t\",\"infette I\",\"sane S\",\"nuove\",\"fase\",\"I su 1000\"],\"righe\":[[\"0\",\"1\",\"999\",\"–\",\"inizio\",\"·\"],[\"1\",\"3\",\"997\",\"2\",\"inizio\",\"·\"]],\"toni\":{\"inizio\":\"blu\",\"centrale\":\"giallo\",\"finale\":\"verde\"},\"evidenzia\":[1],\"celle\":[[1,1],[1,3]]}]},{\"nota\":\"Passo 2: **6** nuove infezioni. Pochi infetti, ma ognuno trova quasi solo macchine sane: il numero **si triplica**.\",\"pannelli\":[{\"intestazione\":[\"t\",\"infette I\",\"sane S\",\"nuove\",\"fase\",\"I su 1000\"],\"righe\":[[\"0\",\"1\",\"999\",\"–\",\"inizio\",\"·\"],[\"1\",\"3\",\"997\",\"2\",\"inizio\",\"·\"],[\"2\",\"9\",\"991\",\"6\",\"inizio\",\"·\"]],\"toni\":{\"inizio\":\"blu\",\"centrale\":\"giallo\",\"finale\":\"verde\"},\"evidenzia\":[2],\"celle\":[[2,1],[2,3]]}]},{\"nota\":\"Passo 3: **17** nuove infezioni. Pochi infetti, ma ognuno trova quasi solo macchine sane: il numero **si triplica**.\",\"pannelli\":[{\"intestazione\":[\"t\",\"infette I\",\"sane S\",\"nuove\",\"fase\",\"I su 1000\"],\"righe\":[[\"0\",\"1\",\"999\",\"–\",\"inizio\",\"·\"],[\"1\",\"3\",\"997\",\"2\",\"inizio\",\"·\"],[\"2\",\"9\",\"991\",\"6\",\"inizio\",\"·\"],[\"3\",\"26\",\"974\",\"17\",\"inizio\",\"·\"]],\"toni\":{\"inizio\":\"blu\",\"centrale\":\"giallo\",\"finale\":\"verde\"},\"evidenzia\":[3],\"celle\":[[3,1],[3,3]]}],\"prevedi\":{\"domanda\":\"Finora: 1, 3, 9 infette. Ogni infetta ne infetta altre 2 per passo. Quante saranno, circa, al passo 3?\",\"opzioni\":[{\"testo\":\"Circa 27: si triplica ancora\",\"giusta\":true,\"perche\":\"Chi è infetto resta infetto e ne aggiunge 2: ×3. Esce 26 e non 27 perché S è già un po' sceso.\"},{\"testo\":\"12: si aggiungono 3 per passo\",\"giusta\":false,\"perche\":\"La crescita non è una somma fissa: più infetti ci sono, più ne infettano. Guarda come si è passati da 3 a 9.\"},{\"testo\":\"18: raddoppia\",\"giusta\":false,\"perche\":\"Ogni infetta **resta** infetta e ne aggiunge **altre** 2: il fattore è 3, non 2.\"}]}},{\"nota\":\"Passo 4: **49** nuove infezioni. Pochi infetti, ma ognuno trova quasi solo macchine sane: il numero **si triplica**.\",\"pannelli\":[{\"intestazione\":[\"t\",\"infette I\",\"sane S\",\"nuove\",\"fase\",\"I su 1000\"],\"righe\":[[\"0\",\"1\",\"999\",\"–\",\"inizio\",\"·\"],[\"1\",\"3\",\"997\",\"2\",\"inizio\",\"·\"],[\"2\",\"9\",\"991\",\"6\",\"inizio\",\"·\"],[\"3\",\"26\",\"974\",\"17\",\"inizio\",\"·\"],[\"4\",\"75\",\"925\",\"49\",\"inizio\",\"■\"]],\"toni\":{\"inizio\":\"blu\",\"centrale\":\"giallo\",\"finale\":\"verde\"},\"evidenzia\":[4],\"celle\":[[4,1],[4,3]]}]},{\"nota\":\"Passo 5: **121** nuove infezioni. Molti attaccanti e ancora molte vittime: il prodotto I · S è grande, la crescita è la più veloce.\",\"pannelli\":[{\"intestazione\":[\"t\",\"infette I\",\"sane S\",\"nuove\",\"fase\",\"I su 1000\"],\"righe\":[[\"0\",\"1\",\"999\",\"–\",\"inizio\",\"·\"],[\"1\",\"3\",\"997\",\"2\",\"inizio\",\"·\"],[\"2\",\"9\",\"991\",\"6\",\"inizio\",\"·\"],[\"3\",\"26\",\"974\",\"17\",\"inizio\",\"·\"],[\"4\",\"75\",\"925\",\"49\",\"inizio\",\"■\"],[\"5\",\"196\",\"804\",\"121\",\"centrale\",\"■■\"]],\"toni\":{\"inizio\":\"blu\",\"centrale\":\"giallo\",\"finale\":\"verde\"},\"evidenzia\":[5],\"celle\":[[5,1],[5,3]]}]},{\"nota\":\"Passo 6: **226** nuove infezioni. Molti attaccanti e ancora molte vittime: il prodotto I · S è grande, la crescita è la più veloce.\",\"pannelli\":[{\"intestazione\":[\"t\",\"infette I\",\"sane S\",\"nuove\",\"fase\",\"I su 1000\"],\"righe\":[[\"0\",\"1\",\"999\",\"–\",\"inizio\",\"·\"],[\"1\",\"3\",\"997\",\"2\",\"inizio\",\"·\"],[\"2\",\"9\",\"991\",\"6\",\"inizio\",\"·\"],[\"3\",\"26\",\"974\",\"17\",\"inizio\",\"·\"],[\"4\",\"75\",\"925\",\"49\",\"inizio\",\"■\"],[\"5\",\"196\",\"804\",\"121\",\"centrale\",\"■■\"],[\"6\",\"422\",\"578\",\"226\",\"centrale\",\"■■■■\"]],\"toni\":{\"inizio\":\"blu\",\"centrale\":\"giallo\",\"finale\":\"verde\"},\"evidenzia\":[6],\"celle\":[[6,1],[6,3]]}]},{\"nota\":\"Passo 7: **264** nuove infezioni. Molti attaccanti e ancora molte vittime: il prodotto I · S è grande, la crescita è la più veloce.\",\"pannelli\":[{\"intestazione\":[\"t\",\"infette I\",\"sane S\",\"nuove\",\"fase\",\"I su 1000\"],\"righe\":[[\"0\",\"1\",\"999\",\"–\",\"inizio\",\"·\"],[\"1\",\"3\",\"997\",\"2\",\"inizio\",\"·\"],[\"2\",\"9\",\"991\",\"6\",\"inizio\",\"·\"],[\"3\",\"26\",\"974\",\"17\",\"inizio\",\"·\"],[\"4\",\"75\",\"925\",\"49\",\"inizio\",\"■\"],[\"5\",\"196\",\"804\",\"121\",\"centrale\",\"■■\"],[\"6\",\"422\",\"578\",\"226\",\"centrale\",\"■■■■\"],[\"7\",\"686\",\"314\",\"264\",\"centrale\",\"■■■■■■■\"]],\"toni\":{\"inizio\":\"blu\",\"centrale\":\"giallo\",\"finale\":\"verde\"},\"evidenzia\":[7],\"celle\":[[7,1],[7,3]]}],\"prevedi\":{\"domanda\":\"Al passo 6 le nuove infezioni sono state 226, e ora le infette sono 422 su 1000. Al passo 7 le nuove saranno di più o di meno?\",\"opzioni\":[{\"testo\":\"Di più\",\"giusta\":true,\"perche\":\"I e S sono tutte e due grandi (circa metà e metà): il prodotto I · S è vicino al massimo. Nuove: 264.\"},{\"testo\":\"Di meno: metà delle macchine sono già infette\",\"giusta\":false,\"perche\":\"Metà sono infette, ma metà sono ancora sane: il prodotto I · S qui è il più grande possibile.\"},{\"testo\":\"Uguali: siamo nella fase lineare\",\"giusta\":false,\"perche\":\"«Circa lineare» descrive la forma della curva in questa zona, non un numero fisso di nuove infezioni per passo.\"}]}},{\"nota\":\"Passo 8: **182** nuove infezioni. Molti attaccanti e ancora molte vittime: il prodotto I · S è grande, la crescita è la più veloce.\",\"pannelli\":[{\"intestazione\":[\"t\",\"infette I\",\"sane S\",\"nuove\",\"fase\",\"I su 1000\"],\"righe\":[[\"1\",\"3\",\"997\",\"2\",\"inizio\",\"·\"],[\"2\",\"9\",\"991\",\"6\",\"inizio\",\"·\"],[\"3\",\"26\",\"974\",\"17\",\"inizio\",\"·\"],[\"4\",\"75\",\"925\",\"49\",\"inizio\",\"■\"],[\"5\",\"196\",\"804\",\"121\",\"centrale\",\"■■\"],[\"6\",\"422\",\"578\",\"226\",\"centrale\",\"■■■■\"],[\"7\",\"686\",\"314\",\"264\",\"centrale\",\"■■■■■■■\"],[\"8\",\"868\",\"132\",\"182\",\"centrale\",\"■■■■■■■■■\"]],\"toni\":{\"inizio\":\"blu\",\"centrale\":\"giallo\",\"finale\":\"verde\"},\"evidenzia\":[7],\"celle\":[[7,1],[7,3]]}],\"prevedi\":{\"domanda\":\"Al passo 7: 264 nuove, 686 infette. Al passo 8 le nuove saranno di più o di meno?\",\"opzioni\":[{\"testo\":\"Di meno\",\"giusta\":true,\"perche\":\"Gli attaccanti sono tanti, ma le vittime sane sono poche (S = 314): molti tentativi colpiscono macchine già infette. Nuove: 182.\"},{\"testo\":\"Di più: ci sono più infette che attaccano\",\"giusta\":false,\"perche\":\"Conta il **prodotto** I · S, non solo I. Guarda quanto è diventato piccolo S.\"},{\"testo\":\"Zero: ormai sono tutte infette\",\"giusta\":false,\"perche\":\"Ne restano più di 300 sane: la diffusione rallenta, non si ferma di colpo.\"}]}},{\"nota\":\"Passo 9: **84** nuove infezioni. Quasi tutti infetti: i worm perdono tempo su macchine **già infette**, le poche sane sono difficili da trovare.\",\"pannelli\":[{\"intestazione\":[\"t\",\"infette I\",\"sane S\",\"nuove\",\"fase\",\"I su 1000\"],\"righe\":[[\"2\",\"9\",\"991\",\"6\",\"inizio\",\"·\"],[\"3\",\"26\",\"974\",\"17\",\"inizio\",\"·\"],[\"4\",\"75\",\"925\",\"49\",\"inizio\",\"■\"],[\"5\",\"196\",\"804\",\"121\",\"centrale\",\"■■\"],[\"6\",\"422\",\"578\",\"226\",\"centrale\",\"■■■■\"],[\"7\",\"686\",\"314\",\"264\",\"centrale\",\"■■■■■■■\"],[\"8\",\"868\",\"132\",\"182\",\"centrale\",\"■■■■■■■■■\"],[\"9\",\"952\",\"48\",\"84\",\"finale\",\"■■■■■■■■■■\"]],\"toni\":{\"inizio\":\"blu\",\"centrale\":\"giallo\",\"finale\":\"verde\"},\"evidenzia\":[7],\"celle\":[[7,1],[7,3]]}]},{\"nota\":\"Passo 10: **31** nuove infezioni. Quasi tutti infetti: i worm perdono tempo su macchine **già infette**, le poche sane sono difficili da trovare.\",\"pannelli\":[{\"intestazione\":[\"t\",\"infette I\",\"sane S\",\"nuove\",\"fase\",\"I su 1000\"],\"righe\":[[\"3\",\"26\",\"974\",\"17\",\"inizio\",\"·\"],[\"4\",\"75\",\"925\",\"49\",\"inizio\",\"■\"],[\"5\",\"196\",\"804\",\"121\",\"centrale\",\"■■\"],[\"6\",\"422\",\"578\",\"226\",\"centrale\",\"■■■■\"],[\"7\",\"686\",\"314\",\"264\",\"centrale\",\"■■■■■■■\"],[\"8\",\"868\",\"132\",\"182\",\"centrale\",\"■■■■■■■■■\"],[\"9\",\"952\",\"48\",\"84\",\"finale\",\"■■■■■■■■■■\"],[\"10\",\"983\",\"17\",\"31\",\"finale\",\"■■■■■■■■■■\"]],\"toni\":{\"inizio\":\"blu\",\"centrale\":\"giallo\",\"finale\":\"verde\"},\"evidenzia\":[7],\"celle\":[[7,1],[7,3]]}]},{\"nota\":\"Passo 11: **11** nuove infezioni. Quasi tutti infetti: i worm perdono tempo su macchine **già infette**, le poche sane sono difficili da trovare.\",\"pannelli\":[{\"intestazione\":[\"t\",\"infette I\",\"sane S\",\"nuove\",\"fase\",\"I su 1000\"],\"righe\":[[\"4\",\"75\",\"925\",\"49\",\"inizio\",\"■\"],[\"5\",\"196\",\"804\",\"121\",\"centrale\",\"■■\"],[\"6\",\"422\",\"578\",\"226\",\"centrale\",\"■■■■\"],[\"7\",\"686\",\"314\",\"264\",\"centrale\",\"■■■■■■■\"],[\"8\",\"868\",\"132\",\"182\",\"centrale\",\"■■■■■■■■■\"],[\"9\",\"952\",\"48\",\"84\",\"finale\",\"■■■■■■■■■■\"],[\"10\",\"983\",\"17\",\"31\",\"finale\",\"■■■■■■■■■■\"],[\"11\",\"994\",\"6\",\"11\",\"finale\",\"■■■■■■■■■■\"]],\"toni\":{\"inizio\":\"blu\",\"centrale\":\"giallo\",\"finale\":\"verde\"},\"evidenzia\":[7],\"celle\":[[7,1],[7,3]]}]},{\"nota\":\"Passo 12: **4** nuove infezioni. Quasi tutti infetti: i worm perdono tempo su macchine **già infette**, le poche sane sono difficili da trovare.\",\"pannelli\":[{\"intestazione\":[\"t\",\"infette I\",\"sane S\",\"nuove\",\"fase\",\"I su 1000\"],\"righe\":[[\"5\",\"196\",\"804\",\"121\",\"centrale\",\"■■\"],[\"6\",\"422\",\"578\",\"226\",\"centrale\",\"■■■■\"],[\"7\",\"686\",\"314\",\"264\",\"centrale\",\"■■■■■■■\"],[\"8\",\"868\",\"132\",\"182\",\"centrale\",\"■■■■■■■■■\"],[\"9\",\"952\",\"48\",\"84\",\"finale\",\"■■■■■■■■■■\"],[\"10\",\"983\",\"17\",\"31\",\"finale\",\"■■■■■■■■■■\"],[\"11\",\"994\",\"6\",\"11\",\"finale\",\"■■■■■■■■■■\"],[\"12\",\"998\",\"2\",\"4\",\"finale\",\"■■■■■■■■■■\"]],\"toni\":{\"inizio\":\"blu\",\"centrale\":\"giallo\",\"finale\":\"verde\"},\"evidenzia\":[7],\"celle\":[[7,1],[7,3]]}]}]}\n```"
+    },
+    {
+      "id": "sic.l16.s7",
+      "livello": "definizione",
+      "titolo": "La storia: da Morris a WannaCry",
+      "testo": "**Morris (1988)**: la **prima infezione significativa** da worm su Internet, su sistemi **UNIX**. Trovava le vittime nelle liste dell'host e su ognuna provava **tre metodi** di accesso:\n\n1. **crackare la password** ed entrare come utente legittimo (molti usano la stessa password ovunque, [[sic.l09]]);\n2. un **bug del protocollo finger** di UNIX, che segnala dove si trova un utente remoto;\n3. una **trapdoor nel debug** del servizio remoto che invia e riceve e-mail.\n\nGli altri:\n\n| worm | anno | la cosa da ricordare |\n| --- | --- | --- |\n| **Melissa** | 1998 | **macro di Word** in un allegato; **virus, worm e trojan insieme** |\n| **Code Red** | 2001 | falla di **Microsoft IIS** (server web), scanning **random**, poi **DoS** contro siti governativi |\n| **Nimda** | 2001 | worm **e** virus, con **cinque** vie di diffusione insieme |\n| **SQL Slammer** | 2003 | **buffer overflow** ([[sic.l19]]) nei server Microsoft SQL: **90% dei sistemi vulnerabili in 10 minuti** |\n| **Warezov** | 2006 | si avvia da solo con voci nel **registro** di Windows |\n| **Stuxnet** | 2010 | il **primo** a colpire **sistemi di controllo industriali**: lo scopo è danneggiare impianti fisici. **Rallenta di proposito** per non farsi scoprire |\n| **Duqu e Flame** | 2011–2012 | **cyberspionaggio** |\n| **WannaCry** | 2017 | **ransomware** che si diffonde **come un worm** (falla di **SMB**, Windows) |"
+    },
+    {
+      "id": "sic.l16.s10",
+      "livello": "definizione",
+      "titolo": "I worm moderni e i telefoni",
+      "testo": "La tecnologia dei worm moderni ha **sette caratteristiche**:\n\n1. **Multipiattaforma**: non solo Windows, anche **UNIX** o macro di documenti.\n2. **Multi-exploit**: infettano in **molti modi** (web server, browser, e-mail, file sharing).\n3. **Diffusione ultraveloce**: più macchine possibile nel minor tempo.\n4. **Polimorfismo**: ogni copia ha **codice nuovo**, funzionalmente equivalente ([[sic.l15]]).\n5. **Metamorfismo**: cambiano anche il **comportamento**.\n6. **Mezzo di trasporto**: **portano altri attacchi** (DDoS, rootkit, spam, spyware).\n7. **Zero-day exploit**: sfruttano una vulnerabilità **ancora sconosciuta**.\n\n**Sui telefoni.** I primi worm per dispositivi mobili sono del **2004** e si diffondevano con il **Bluetooth** o con gli **MMS** (messaggi multimediali). Oggi esistono anche per Android e iPhone, ma sono **poco diffusi**: quasi tutto il malware per telefoni è fatto di **trojan** ([[sic.l17]])."
+    },
+    {
+      "id": "sic.l16.s13",
+      "livello": "definizione",
+      "titolo": "Codice mobile e drive-by-download",
+      "testo": "**Codice mobile** (documento «Guidelines on Active Content and Mobile Code»): programmi **eseguibili su macchine diverse con la stessa semantica**, **trasmessi da un sistema remoto** ed **eseguiti localmente senza istruzioni esplicite dell'utente**. Per questo è terreno fertile per virus, worm e trojan (vie tipiche: **cross-site scripting**, [[sic.l03]], allegati, download da siti non affidabili).\n\nUn altro modo di installare malware sfrutta i **bug delle applicazioni dell'utente**, soprattutto **browser e plugin**:\n\n| tecnica | il trucco | chi colpisce |\n| --- | --- | --- |\n| **drive-by-download** | la pagina sfrutta un **bug del browser o di un plugin** e installa il malware **senza che l'utente se ne accorga** | **chiunque** visiti il sito compromesso con un browser vulnerabile |\n| **watering-hole** | lo stesso, ma su siti scelti **studiando le vittime** (una via d'ingresso delle APT di [[sic.l14]]) | un gruppo **preciso** |\n| **malvertising** | il malware sta in **pubblicità pagate** dall'attaccante; il sito **non è compromesso** | chi visualizza la pubblicità |\n| **clickjacking** | i **clic** dell'utente vengono **dirottati** (per esempio con pulsanti trasparenti) | chi clicca |"
+    },
+    {
+      "id": "sic.l16.s14",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "- Il worm **cerca da solo** le vittime; ogni macchina infetta è una **piattaforma di lancio**. Il virus aspetta un ospite eseguito.\n- Esaminare **tabelle, indirizzi, mailing list** = **fase di propagazione**.\n- Scanning: random = IP **casuali**; hit-list = vittime **già note**; topological = dati **della macchina infetta**; local subnet = **stessa rete locale**.\n- $\\frac{dI}{dt} = \\beta \\cdot I \\cdot S$: conta il **prodotto**, la strategia di scanning **non** c'entra.\n- Fasi: inizio **esponenziale**, centro **circa lineare**, fine che **rallenta** (le macchine sane sono poche e difficili da trovare).\n- **Morris** (1988) è il **primo** worm significativo; **Stuxnet** (2010) il primo contro **sistemi industriali**.\n- Polimorfismo cambia il **codice**, metamorfismo anche il **comportamento**.\n- Telefoni: **Bluetooth** o **MMS** (non gli SMS).\n- Drive-by = **bug di browser e plugin**; watering-hole = drive-by **mirato**; malvertising = malware nelle **pubblicità**; clickjacking = **clic dirottati**."
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sic.l16.e01",
+      "livello": "base",
+      "testo": "Quale strategia di scanning?\n\n1. Per mesi l'attaccante raccoglie in silenzio gli indirizzi di 50 000 server vulnerabili; poi li infetta tutti.\n2. Ogni copia genera indirizzi IP a caso, con un seed diverso.\n3. Su un PC dell'ufficio, dietro il firewall, il worm prova gli indirizzi della stessa rete locale.\n4. Il worm legge la rubrica e la cronologia di connessioni del PC infetto per trovare altre macchine.",
+      "suggerimento": "Da dove arrivano gli indirizzi: dal caso, da una lista fatta prima, dalla macchina infetta, dalla stessa subnet?",
+      "passi": [
+        "1. Lista preparata lentamente: Hit-list.",
+        "2. Indirizzi casuali: Random.",
+        "3. Stessa rete locale, dietro il firewall: Local subnet.",
+        "4. Informazioni contenute nella macchina infetta: Topological."
+      ],
+      "soluzione": "1. Hit-list. 2. Random. 3. Local subnet. 4. Topological.",
+      "dopo_sezione": "sic.l16.s4",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1.",
+            "tipo": "scelta",
+            "accettate": [
+              "Hit-list"
+            ],
+            "opzioni": [
+              "Random",
+              "Hit-list",
+              "Topological",
+              "Local subnet"
+            ]
+          },
+          {
+            "etichetta": "2.",
+            "tipo": "scelta",
+            "accettate": [
+              "Random"
+            ],
+            "opzioni": [
+              "Random",
+              "Hit-list",
+              "Topological",
+              "Local subnet"
+            ]
+          },
+          {
+            "etichetta": "3.",
+            "tipo": "scelta",
+            "accettate": [
+              "Local subnet"
+            ],
+            "opzioni": [
+              "Random",
+              "Hit-list",
+              "Topological",
+              "Local subnet"
+            ],
+            "errori": {
+              "Topological": "Il punto qui è la stessa subnet dietro il firewall."
+            }
+          },
+          {
+            "etichetta": "4.",
+            "tipo": "scelta",
+            "accettate": [
+              "Topological"
+            ],
+            "opzioni": [
+              "Random",
+              "Hit-list",
+              "Topological",
+              "Local subnet"
+            ],
+            "errori": {
+              "Hit-list": "La hit-list si prepara prima dell'attacco; qui le informazioni le dà la macchina appena infettata."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l16.e03",
+      "livello": "difficile",
+      "testo": "Modello epidemico $\\frac{dI}{dt} = \\beta \\cdot I \\cdot S$.\n\n1. All'inizio c'è **1** macchina infetta e ognuna ne infetta altre **2** a ogni passo (popolazione enorme, nessuna già infetta). Quante infette dopo **4** passi?\n2. Con $\\beta = 0{,}0001$, $I = 100$, $S = 900$: quanto vale $\\frac{dI}{dt}$?\n3. Con lo stesso $\\beta$, $I = 990$, $S = 10$: quanto vale $\\frac{dI}{dt}$?\n4. Il caso 3 in quale fase della propagazione si trova?",
+      "suggerimento": "Nel punto 1 a ogni passo il numero si moltiplica per 3 (chi c'era + 2 nuove ciascuno). Nei punti 2–3 moltiplica i tre numeri.",
+      "passi": [
+        "1. 1 → 3 → 9 → 27 → 81: $3^4 = 81$.",
+        "2. $0{,}0001 \\cdot 100 \\cdot 900 = 9$.",
+        "3. $0{,}0001 \\cdot 990 \\cdot 10 = 0{,}99$.",
+        "4. Quasi tutti infetti, pochissime nuove infezioni: fase finale (slow finish)."
+      ],
+      "soluzione": "1. **81**. 2. **9**. 3. **0,99**. 4. Fase finale, la diffusione rallenta.",
+      "dopo_sezione": "sic.l16.s6",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. Infette dopo 4 passi",
+            "tipo": "numero",
+            "accettate": [
+              81
+            ],
+            "errori": {
+              "16": "Hai raddoppiato: ogni infetta resta infetta E ne aggiunge 2, quindi si moltiplica per 3.",
+              "9": "Hai fatto 2 passi, non 4.",
+              "8": "Hai sommato 2 per passo: la crescita è moltiplicativa."
+            }
+          },
+          {
+            "etichetta": "2. dI/dt",
+            "tipo": "numero",
+            "accettate": [
+              9
+            ],
+            "errori": {
+              "90": "Ricontrolla le cifre di beta: 0,0001 · 100 · 900.",
+              "0.9": "Ricontrolla le cifre di beta: 0,0001 · 100 · 900."
+            }
+          },
+          {
+            "etichetta": "3. dI/dt",
+            "tipo": "numero",
+            "accettate": [
+              "0,99"
+            ],
+            "tolleranza": 0.001,
+            "errori": {
+              "9.9": "0,0001 · 990 · 10: controlla gli zeri."
+            }
+          },
+          {
+            "etichetta": "4. Fase",
+            "tipo": "scelta",
+            "accettate": [
+              "fase finale (slow finish)"
+            ],
+            "opzioni": [
+              "inizio (slow start)",
+              "fase centrale (fast spread)",
+              "fase finale (slow finish)"
+            ],
+            "errori": {
+              "fase centrale (fast spread)": "Con 990 infetti su 1000 le vittime rimaste sono pochissime: siamo alla fine."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l16.e04",
+      "livello": "base",
+      "testo": "Quale worm?\n\n1. Primo worm significativo su Internet, 1988, sistemi UNIX.\n2. Macro di Word in un allegato: virus, worm e trojan insieme.\n3. Falla in IIS; dopo un periodo, DoS contro siti governativi.\n4. Infetta il 90% dei sistemi vulnerabili in 10 minuti.\n5. Riduce di proposito la velocità di diffusione; colpisce sistemi industriali.",
+      "suggerimento": "Associa ogni worm alla sua «firma».",
+      "passi": [
+        "1. Morris (1988).",
+        "2. Melissa (1998).",
+        "3. Code Red (2001).",
+        "4. SQL Slammer (2003).",
+        "5. Stuxnet (2010)."
+      ],
+      "soluzione": "1. Morris. 2. Melissa. 3. Code Red. 4. SQL Slammer. 5. Stuxnet.",
+      "dopo_sezione": "sic.l16.s7",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1.",
+            "tipo": "scelta",
+            "accettate": [
+              "Morris"
+            ],
+            "opzioni": [
+              "Morris",
+              "Melissa",
+              "Code Red",
+              "SQL Slammer",
+              "Stuxnet",
+              "WannaCry"
+            ]
+          },
+          {
+            "etichetta": "2.",
+            "tipo": "scelta",
+            "accettate": [
+              "Melissa"
+            ],
+            "opzioni": [
+              "Morris",
+              "Melissa",
+              "Code Red",
+              "SQL Slammer",
+              "Stuxnet",
+              "WannaCry"
+            ]
+          },
+          {
+            "etichetta": "3.",
+            "tipo": "scelta",
+            "accettate": [
+              "Code Red"
+            ],
+            "opzioni": [
+              "Morris",
+              "Melissa",
+              "Code Red",
+              "SQL Slammer",
+              "Stuxnet",
+              "WannaCry"
+            ]
+          },
+          {
+            "etichetta": "4.",
+            "tipo": "scelta",
+            "accettate": [
+              "SQL Slammer"
+            ],
+            "opzioni": [
+              "Morris",
+              "Melissa",
+              "Code Red",
+              "SQL Slammer",
+              "Stuxnet",
+              "WannaCry"
+            ],
+            "errori": {
+              "WannaCry": "WannaCry si diffuse in fretta, ma il «90% in 10 minuti» è di SQL Slammer."
+            }
+          },
+          {
+            "etichetta": "5.",
+            "tipo": "scelta",
+            "accettate": [
+              "Stuxnet"
+            ],
+            "opzioni": [
+              "Morris",
+              "Melissa",
+              "Code Red",
+              "SQL Slammer",
+              "Stuxnet",
+              "WannaCry"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l16.e06",
+      "livello": "medio",
+      "testo": "Quale tecnica?\n\n1. Un pulsante trasparente sopra «Annulla» fa partire in realtà un download.\n2. L'attaccante scopre che i dipendenti di una banca leggono un certo forum, e mette lì il codice che sfrutta il browser.\n3. Un sito di notizie, pulito, mostra un banner pubblicitario che porta il malware.\n4. Chi visita un sito compromesso con un browser vulnerabile riceve il malware senza accorgersene.",
+      "suggerimento": "Mirato o no? Il sito è compromesso o no? C'è un clic dirottato?",
+      "passi": [
+        "1. Clic dirottato con pulsanti trasparenti: Clickjacking.",
+        "2. Siti scelti studiando le vittime: Watering-hole.",
+        "3. Pubblicità pagata, sito pulito: Malvertising.",
+        "4. Chiunque visiti il sito: Drive-by-download."
+      ],
+      "soluzione": "1. Clickjacking. 2. Watering-hole attack. 3. Malvertising. 4. Drive-by-download.",
+      "dopo_sezione": "sic.l16.s13",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1.",
+            "tipo": "scelta",
+            "accettate": [
+              "Clickjacking"
+            ],
+            "opzioni": [
+              "Drive-by-download",
+              "Watering-hole attack",
+              "Malvertising",
+              "Clickjacking"
+            ]
+          },
+          {
+            "etichetta": "2.",
+            "tipo": "scelta",
+            "accettate": [
+              "Watering-hole attack"
+            ],
+            "opzioni": [
+              "Drive-by-download",
+              "Watering-hole attack",
+              "Malvertising",
+              "Clickjacking"
+            ],
+            "errori": {
+              "Drive-by-download": "Il meccanismo è un drive-by, ma il sito è scelto studiando le vittime: la variante mirata ha un nome suo."
+            }
+          },
+          {
+            "etichetta": "3.",
+            "tipo": "scelta",
+            "accettate": [
+              "Malvertising"
+            ],
+            "opzioni": [
+              "Drive-by-download",
+              "Watering-hole attack",
+              "Malvertising",
+              "Clickjacking"
+            ]
+          },
+          {
+            "etichetta": "4.",
+            "tipo": "scelta",
+            "accettate": [
+              "Drive-by-download"
+            ],
+            "opzioni": [
+              "Drive-by-download",
+              "Watering-hole attack",
+              "Malvertising",
+              "Clickjacking"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l16.f01",
+      "livello": "medio",
+      "titolo": "Quando corre di più il worm?",
+      "testo": "Un worm si diffonde in una popolazione di $N = 10\\,000$ macchine vulnerabili, con tasso di infezione $\\beta = 0{,}00002$. Usa il [[sic.l16.s5|modello epidemico]] della dispensa, $\\frac{dI}{dt} = \\beta \\cdot I \\cdot S$ con $N = I + S$.\n\n1. Quanto vale la velocità $\\frac{dI}{dt}$ quando le infette sono $I = 1000$?\n2. E quando le infette sono $I = 9000$?\n3. Per quale valore di $I$ la velocità è la **più alta**? E quanto vale?\n4. Le risposte 1 e 2 sono uguali: che cosa distingue i due momenti?",
+      "suggerimento": "Ogni volta ricava prima $S$ da $N = I + S$: il modello moltiplica **due** numeri che vanno in direzioni opposte. Per la domanda 3 prova $I = 4000$, $5000$, $6000$ e guarda dove il prodotto $I \\cdot S$ smette di crescere.",
+      "passi": [
+        "Con $I = 1000$: $S = N - I = 9000$. Velocità $= 0{,}00002 \\cdot 1000 \\cdot 9000 = 180$ nuove macchine per unità di tempo.",
+        "Con $I = 9000$: $S = 1000$. Velocità $= 0{,}00002 \\cdot 9000 \\cdot 1000 = 180$. Lo stesso valore: il prodotto $I \\cdot S$ è $9\\,000\\,000$ in tutti e due i casi, solo con i fattori scambiati.",
+        "La velocità dipende da $I \\cdot (N - I)$. Provando: con $I = 4000$ vale $0{,}00002 \\cdot 4000 \\cdot 6000 = 480$; con $I = 5000$ vale $0{,}00002 \\cdot 5000 \\cdot 5000 = 500$; con $I = 6000$ torna a $480$. Il massimo è a **metà popolazione**, $I = N/2 = 5000$, con velocità **500**. (È una parabola rivolta in basso: il vertice sta a metà strada tra gli zeri $I = 0$ e $I = N$.)",
+        "Il tempo fa solo crescere $I$. Con $I = 1000$ siamo **prima** del massimo: andando avanti $I$ sale verso 5000 e la velocità **aumenta**. Con $I = 9000$ siamo **dopo** il massimo: $I$ sale verso 10 000, $S$ va verso zero e la velocità **cala**. È la differenza tra l'inizio della propagazione e la [[sic.l16.s6|fase finale]], dove il worm cerca le poche macchine rimaste."
+      ],
+      "soluzione": "1. **180** per unità di tempo. 2. **180**. 3. Massima con **$I = 5000$**, dove vale **500**. 4. A $I = 1000$ la velocità sta **crescendo**,\na $I = 9000$ sta **calando** (fase finale).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. dI/dt con I = 1000",
+            "tipo": "numero",
+            "accettate": [
+              180
+            ],
+            "errori": {
+              "200": "Hai usato N = 10 000 al posto di S: le macchine ancora infettabili sono N − I."
+            }
+          },
+          {
+            "etichetta": "2. dI/dt con I = 9000",
+            "tipo": "numero",
+            "accettate": [
+              180
+            ],
+            "errori": {
+              "1620": "Hai lasciato S = 9000 come all'inizio: ora le suscettibili sono solo N − I = 1000.",
+              "1800": "Hai usato N al posto di S: nel modello contano le macchine ancora infettabili, non tutta la popolazione."
+            }
+          },
+          {
+            "etichetta": "3a. I con velocità massima",
+            "tipo": "numero",
+            "accettate": [
+              5000
+            ],
+            "errori": {
+              "10000": "Con I = 10 000 le suscettibili sono zero e il prodotto β · I · S vale zero: il worm non trova più nessuno.",
+              "9000": "Con I = 9000 la velocità è 180, meno che a metà popolazione: prova I = 5000."
+            }
+          },
+          {
+            "etichetta": "3b. velocità massima",
+            "tipo": "numero",
+            "accettate": [
+              500
+            ],
+            "errori": {
+              "1000": "Hai usato I · N: con I = 5000 le suscettibili sono 5000, non 10 000."
+            }
+          },
+          {
+            "etichetta": "4. Che cosa distingue I = 1000 da I = 9000?",
+            "tipo": "scelta",
+            "opzioni": [
+              "A 1000 la velocità sta crescendo, a 9000 sta calando",
+              "A 9000 il worm è più veloce: ci sono 9 volte più infette",
+              "Niente: stessa velocità vuol dire stessa fase",
+              "A 1000 la velocità sta calando, a 9000 sta crescendo"
+            ],
+            "accettate": [
+              "A 1000 la velocità sta crescendo, a 9000 sta calando"
+            ],
+            "errori": {
+              "A 9000 il worm è più veloce: ci sono 9 volte più infette": "Le risposte 1 e 2 dicono che la velocità è la stessa: contano infette e suscettibili insieme.",
+              "Niente: stessa velocità vuol dire stessa fase": "Guarda dove stanno i due punti rispetto al massimo (I = 5000) e in che direzione si muove I col tempo.",
+              "A 1000 la velocità sta calando, a 9000 sta crescendo": "Al passare del tempo I aumenta: da 1000 va verso il massimo, da 9000 se ne allontana."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l16.f02",
+      "livello": "difficile",
+      "titolo": "Dove sbaglia il collega",
+      "testo": "Il worm «Talpa» è entrato in **un** PC della rete interna di un'azienda: 2000 PC, tutti con la stessa vulnerabilità, dietro un firewall che blocca le connessioni da Internet. Un collega scrive il rapporto:\n\n1. Il firewall non ha fermato la diffusione interna: il worm, da un PC già dentro, ha provato gli indirizzi della **stessa rete locale**.\n   È lo scanning *local subnet*.\n2. All'inizio quasi tutti i 2000 PC erano suscettibili, quindi ogni PC infetto ne infettava circa **2** per unità di tempo e le infette\n   si triplicavano.\n3. Dopo 4 unità di tempo le infette erano circa $3^4 = 81$.\n4. La triplicazione continua finché ci sono PC da infettare: $3^7 = 2187$ è più di 2000, quindi dopo 7 unità di tempo **tutta** la rete è infetta.\n5. Se il worm avesse controllato prima se un PC era già infetto, avrebbe evitato di copiarsi due volte sullo stesso PC.\n\nRispondi:\n- quale passo è sbagliato;\n- il tasso di infezione $\\beta$ che il passo 2 implica, con il modello $\\frac{dI}{dt} = \\beta \\cdot I \\cdot S$;\n- con quel $\\beta$, quante nuove infezioni produce in media **ogni** PC infetto, per unità di tempo, quando le infette sono 500, e quando sono 1600.",
+      "suggerimento": "Nel modello, quante nuove infezioni produce **un** PC infetto per unità di tempo? Dividi $\\frac{dI}{dt}$ per $I$ e guarda da che cosa dipende il risultato. Poi chiediti per quanto tempo quel numero resta circa 2.",
+      "passi": [
+        "Passo 1: corretto. È la definizione di scanning [[sic.l16.s4|local subnet]]: il firewall filtra il traffico tra Internet e la rete locale, non quello tra due PC della stessa rete.",
+        "Passo 2: corretto per l'**inizio**. Con $S \\approx N$ ogni infetto produce $\\beta \\cdot S \\approx \\beta \\cdot N$ nuove infezioni: se sono 2, allora $\\beta = 2 / N = 2 / 2000 = 0{,}001$. Ogni infetto resta e ne aggiunge 2: le infette si triplicano.",
+        "Passo 3: corretto, circa. Con 81 infette su 2000 le suscettibili sono ancora il 96%: l'esponenziale è una buona approssimazione.",
+        "Passo 4: **sbagliato**. Le nuove infezioni per PC infetto sono $\\frac{dI/dt}{I} = \\beta \\cdot S$: dipendono da $S$, che cala man mano che il worm avanza. È la fase centrale della dispensa: gli host **perdono tempo ad attaccare macchine già infette** e il tasso cala. La triplicazione vale solo all'inizio.",
+        "Con 500 infette: $S = 1500$, ogni PC infetto produce $0{,}001 \\cdot 1500 = 1{,}5$ nuove infezioni, non 2. Con 1600 infette: $S = 400$, ne produce $0{,}001 \\cdot 400 = 0{,}4$. Verso la fine ogni PC infetto impiega più di due unità di tempo per infettarne uno nuovo: è la fase finale, che **rallenta**.",
+        "Passo 5: corretto. La dispensa dice che un worm può verificare se un sistema è già infetto prima di copiarsi. (Non elimina il rallentamento: il tentativo verso un PC già infetto è comunque tempo perso.)",
+        "Per controllo (approfondimento): facendo crescere le infette a passi di un'unità di tempo con il modello, dopo 7 unità sono circa 1520, non 2000; la rete intera si avvicina solo lentamente, nella fase finale."
+      ],
+      "soluzione": "Sbagliato il **passo 4**: la triplicazione vale solo quando $S \\approx N$. $\\beta = 0{,}001$; ogni PC infetto produce **1,5** nuove infezioni con 500 infette e **0,4** con 1600.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "accettate": [
+              "4"
+            ],
+            "errori": {
+              "1": "Local subnet è proprio questo: da un PC dietro il firewall si provano gli indirizzi della stessa rete locale.",
+              "2": "All'inizio S è quasi N: in quel momento la crescita esponenziale è corretta. Cerca il passo che la usa quando S non è più quasi N.",
+              "3": "Con 81 infette su 2000 quasi tutti sono ancora suscettibili: l'approssimazione regge.",
+              "5": "La dispensa lo dice: un worm può verificare se un sistema è già infetto prima di copiarsi."
+            }
+          },
+          {
+            "etichetta": "β implicato dal passo 2",
+            "tipo": "numero",
+            "accettate": [
+              0.001
+            ],
+            "tolleranza": 1e-05,
+            "errori": {
+              "2": "2 è β · N, cioè quante ne infetta un PC quando quasi tutti sono suscettibili. β è quel numero diviso per N.",
+              "0,002": "Hai diviso 2 per 1000 invece che per N = 2000."
+            }
+          },
+          {
+            "etichetta": "Nuove per PC infetto, con 500 infette",
+            "tipo": "numero",
+            "accettate": [
+              1.5
+            ],
+            "tolleranza": 0.01,
+            "errori": {
+              "2": "2 vale solo all'inizio: ogni PC infetto ne produce β · S, e ora S = 1500.",
+              "0,5": "Hai usato le infette (500) al posto delle suscettibili: S = 2000 − 500.",
+              "750": "Questo è dI/dt per tutta la rete (β · I · S): la domanda chiede quante ne produce ogni singolo PC infetto."
+            }
+          },
+          {
+            "etichetta": "Nuove per PC infetto, con 1600 infette",
+            "tipo": "numero",
+            "accettate": [
+              0.4
+            ],
+            "tolleranza": 0.01,
+            "errori": {
+              "1,6": "Hai usato le infette (1600) al posto delle suscettibili: S = 2000 − 1600.",
+              "640": "Questo è dI/dt per tutta la rete: dividi per I, cioè guarda un solo PC infetto."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l16.f03",
+      "livello": "difficile",
+      "titolo": "Il worm dei laboratori",
+      "testo": "Un worm arriva sul PC di un ricercatore, in un laboratorio universitario. Ecco che cosa fa, in ordine:\n\n- legge sul PC l'elenco dei server a cui il ricercatore si collega di solito (in altre università, in altre città) e le password che il\n  programma di collegamento ha salvato;\n- per ogni server dell'elenco **entra con il nome utente e la password** trovati e, da dentro, lancia il comando che copia ed esegue sé stesso;\n- ogni copia nuova riscrive il proprio codice con istruzioni equivalenti e lo cifra con una chiave diversa;\n- nelle prime ore cerca di infettare il più possibile; poi passa a un altro modo di agire: rallenta, prova un server ogni tanto e si nasconde.\n\nClassificalo con le categorie della dispensa: quale modo di accesso remoto usa, quale strategia di scanning, e quale caratteristica dei worm moderni descrive **meglio** le ultime due righe insieme.",
+      "suggerimento": "Per ogni domanda cerca la parola che decide nella definizione del docente: per l'accesso, **chi** fa partire la copia e **come** entra; per lo scanning, **da dove** viene l'elenco delle vittime; per l'ultima, **che cosa** cambia da una copia all'altra o da una fase all'altra.",
+      "passi": [
+        "Accesso: il worm **si autentica come un utente** (nome e password) e da utente lancia la copia. È il [[sic.l16.s2|login remoto]]. Non è esecuzione remota, che fa partire la copia con un servizio di esecuzione o sfruttando una falla, senza entrare come utente; non è trasferimento file, dove la copia aspetta che sia un utente a eseguirla.",
+        "Scanning: l'elenco dei server viene **dalla macchina infettata**. È lo scanning *topological*. Non è hit-list, perché la lista non l'ha preparata l'attaccante prima, lentamente; non è local subnet, perché i server sono in altre città, non nella rete locale; non è random, perché gli indirizzi non sono casuali.",
+        "Codice riscritto con istruzioni equivalenti e cifrato: da solo sarebbe **polimorfismo**, che cambia l'aspetto.",
+        "Ma il worm cambia anche **comportamento** secondo la fase della propagazione (prima veloce, poi lento e nascosto). La dispensa definisce il **metamorfismo** proprio così: «oltre a cambiare la propria apparenza», ha una riserva di schemi di comportamento usati in fasi diverse. Il metamorfismo comprende quindi anche il cambio d'aspetto: è la caratteristica che descrive tutte e due le righe.",
+        "Diffusione ultraveloce no: la velocità alta è solo la prima fase, e poi il worm rallenta di proposito. Multi-exploit no: entra in un modo solo."
+      ],
+      "soluzione": "Accesso: **login remoto**. Scanning: **topological**. Caratteristica: **metamorfismo** (cambia aspetto e comportamento).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Modo di accesso remoto",
+            "tipo": "scelta",
+            "opzioni": [
+              "Posta elettronica o messaggistica",
+              "Condivisione di file",
+              "Esecuzione remota",
+              "Accesso o trasferimento file remoto",
+              "Login remoto"
+            ],
+            "accettate": [
+              "Login remoto"
+            ],
+            "errori": {
+              "Esecuzione remota": "L'esecuzione remota fa partire la copia con un servizio o una falla; qui il worm prima entra come un utente, con nome e password.",
+              "Accesso o trasferimento file remoto": "Con il trasferimento file la copia aspetta che un utente la esegua; qui la lancia il worm stesso."
+            }
+          },
+          {
+            "etichetta": "Strategia di scanning",
+            "tipo": "scelta",
+            "opzioni": [
+              "Random",
+              "Hit-list",
+              "Topological",
+              "Local subnet"
+            ],
+            "accettate": [
+              "Topological"
+            ],
+            "errori": {
+              "Hit-list": "La hit-list la prepara l'attaccante prima, lentamente. Qui da dove viene l'elenco dei server?",
+              "Local subnet": "I server sono in altre università e altre città: non è la stessa rete locale.",
+              "Random": "Gli indirizzi non sono casuali: vengono da un elenco."
+            }
+          },
+          {
+            "etichetta": "Caratteristica che descrive le ultime due righe",
+            "tipo": "scelta",
+            "opzioni": [
+              "Polimorfismo",
+              "Metamorfismo",
+              "Diffusione ultraveloce",
+              "Multi-exploit"
+            ],
+            "accettate": [
+              "Metamorfismo"
+            ],
+            "errori": {
+              "Polimorfismo": "Il polimorfismo spiega il codice riscritto, ma non il cambio di modo di agire da una fase all'altra.",
+              "Diffusione ultraveloce": "Dopo le prime ore il worm rallenta di proposito: la velocità non è ciò che lo caratterizza.",
+              "Multi-exploit": "Multi-exploit vuol dire entrare in molti modi: questo worm entra in uno solo."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega la differenza tra un worm e un virus, e perché ogni macchina infetta diventa una piattaforma di lancio.",
+      "Spiega il modello epidemico: che cosa sono I, S, β e N, e perché la propagazione ha tre fasi.",
+      "Spiega le quattro strategie di scanning e perché lo scanning random genera tanto traffico."
+    ],
+    "quiz": [
+      {
+        "id": "sic.l16.q1",
+        "domanda": "Secondo la dispensa, che cosa caratterizza un worm?",
+        "opzioni": [
+          "Ha bisogno che l'utente esegua un file ospite",
+          "Cerca attivamente altre macchine da infettare, e ogni macchina infetta diventa una piattaforma di lancio",
+          "Infetta solo il settore di boot",
+          "Si diffonde solo con le penne USB"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il worm cerca da solo le vittime sfruttando vulnerabilità. L'ospite eseguito è tipico del virus; USB è solo uno dei mezzi possibili."
+      },
+      {
+        "id": "sic.l16.q2",
+        "domanda": "Quale NON è una delle strategie di scanning della dispensa?",
+        "opzioni": [
+          "Random",
+          "Hit-list",
+          "Brute-force",
+          "Local subnet"
+        ],
+        "corretta": 2,
+        "spiegazione": "Le quattro strategie sono Random, Hit-list, Topological e Local subnet."
+      },
+      {
+        "id": "sic.l16.q3",
+        "domanda": "Nello scanning Local subnet…",
+        "opzioni": [
+          "si scelgono indirizzi IP casuali",
+          "si usa una lista preparata in anticipo",
+          "una macchina infettata dietro un firewall cerca altri bersagli nella stessa rete locale",
+          "si leggono le e-mail della vittima"
+        ],
+        "corretta": 2,
+        "spiegazione": "Local subnet sfrutta il fatto che il firewall protegge dall'esterno, non dall'interno della subnet."
+      },
+      {
+        "id": "sic.l16.q4",
+        "domanda": "Nel modello epidemico dI/dt = β I(t) S(t), che cosa rappresenta S(t)?",
+        "opzioni": [
+          "Il numero di macchine infette",
+          "La dimensione della popolazione",
+          "Il tasso di infezione",
+          "Il numero di macchine suscettibili non ancora infette"
+        ],
+        "corretta": 3,
+        "spiegazione": "I(t) sono gli infetti, β il tasso di infezione, N = I + S la popolazione."
+      },
+      {
+        "id": "sic.l16.q5",
+        "domanda": "Nella fase centrale della propagazione, perché il tasso di infezione cala?",
+        "opzioni": [
+          "Perché gli host perdono tempo ad attaccare macchine già infette",
+          "Perché il worm si disattiva",
+          "Perché gli antivirus sono aggiornati",
+          "Perché β diventa zero"
+        ],
+        "corretta": 0,
+        "spiegazione": "S diminuisce: molti tentativi colpiscono macchine già infette. La crescita resta rapida, circa lineare."
+      },
+      {
+        "id": "sic.l16.q6",
+        "domanda": "Quali metodi di accesso usava il worm di Morris (1988)?",
+        "opzioni": [
+          "Macro di Word, allegati, IIS",
+          "Password crackate, bug di finger, trapdoor nel debug del servizio di posta",
+          "Buffer overflow in SQL Server",
+          "Bluetooth e MMS"
+        ],
+        "corretta": 1,
+        "spiegazione": "Morris provava tre metodi su sistemi UNIX. Le macro sono di Melissa, SQL Server di Slammer, Bluetooth e MMS dei worm mobili."
+      },
+      {
+        "id": "sic.l16.q7",
+        "domanda": "Che cosa aveva di particolare Stuxnet (2010)?",
+        "opzioni": [
+          "Si diffondeva solo via e-mail",
+          "Era un ransomware",
+          "Riduceva di proposito la velocità di diffusione e colpiva sistemi di controllo industriali",
+          "Infettava il 90% dei sistemi vulnerabili in 10 minuti"
+        ],
+        "corretta": 2,
+        "spiegazione": "Stuxnet rallentava per non essere scoperto. Il 90% in 10 minuti è SQL Slammer; il ransomware-worm è WannaCry."
+      },
+      {
+        "id": "sic.l16.q8",
+        "domanda": "Quale caratteristica dei worm moderni descrive lo sfruttamento di una vulnerabilità ancora sconosciuta?",
+        "opzioni": [
+          "Multi-exploit",
+          "Zero-day exploit",
+          "Metamorfismo",
+          "Multipiattaforma"
+        ],
+        "corretta": 1,
+        "spiegazione": "Zero-day: la vulnerabilità è scoperta solo dopo il rilascio del worm. Multi-exploit vuol dire molti modi di infettare."
+      },
+      {
+        "id": "sic.l16.q9",
+        "domanda": "Che cos'è il codice mobile secondo «Guidelines on Active Content and Mobile Code»?",
+        "opzioni": [
+          "Codice che gira solo sugli smartphone",
+          "Programmi eseguibili su macchine diverse con la stessa semantica, trasmessi da remoto ed eseguiti senza istruzioni esplicite dell'utente",
+          "Codice che cambia a ogni infezione",
+          "Un worm che usa il Bluetooth"
+        ],
+        "corretta": 1,
+        "spiegazione": "«Mobile» si riferisce al codice che si sposta tra sistemi, non ai telefoni. Il codice che cambia è polimorfo."
+      },
+      {
+        "id": "sic.l16.q10",
+        "domanda": "In che cosa un watering-hole attack differisce da un semplice drive-by-download?",
+        "opzioni": [
+          "Usa le pubblicità",
+          "Dirotta i clic dell'utente",
+          "È mirato: l'attaccante sceglie i siti studiando le abitudini delle vittime",
+          "Non sfrutta vulnerabilità del browser"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il meccanismo è lo stesso drive-by, ma su siti scelti per colpire un gruppo preciso. Le pubblicità sono il malvertising, i clic il clickjacking."
+      }
+    ]
+  }
+}

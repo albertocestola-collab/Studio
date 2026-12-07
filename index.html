@@ -221,8 +221,17 @@ h1,h2,h3,h4{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spaci
 
 /* adesso */
 .now{border-left:6px solid var(--accent)}
-.upd{border-left:6px solid var(--ok)}
-.upd .eyebrow{color:var(--ok)}
+/* formato 2: la riga «Aggiornate da Claude» in Adesso (si chiude con ✕) e la barra «Ricarica» nella lezione aperta */
+.nov{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;background:var(--ok-soft);border-left:6px solid var(--ok);border-radius:var(--r-s);padding:10px 8px 10px 14px;font-size:15px;line-height:1.45}
+.nov-t{min-width:0;overflow-wrap:anywhere}
+.nov-x{flex:none;min-width:36px;min-height:36px;border-radius:10px;color:var(--ok);font-weight:700}
+#upd-bar{position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:21;
+  display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--accent);
+  box-shadow:var(--shadow);border-radius:14px;padding:8px 8px 8px 14px;font-size:15px;max-width:640px;margin:0 auto}
+#upd-bar .btn{flex:none}
+body.has-updbar #segno-ctl{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+body.has-updbar .topic{padding-bottom:70px}
+@media (min-width:900px){#upd-bar{bottom:24px}body.has-updbar #segno-ctl{bottom:90px}}
 .now .what{font-family:var(--f-display);font-size:clamp(23px,6vw,30px);font-weight:800;line-height:1.15;margin:4px 0 6px;overflow-wrap:anywhere}
 .deadline{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;border-left:6px solid var(--warn)}
 .deadline .eyebrow{color:var(--warn)}
@@ -723,7 +732,7 @@ textarea.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;f
   .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .grid2>.more-btn{grid-column:1/-1}
   #v-adesso,#v-dati{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
-  #v-adesso>.page-h,#v-adesso>.note,#v-adesso>section:only-of-type,#v-adesso>.upd,#v-adesso>.full,#v-dati>.page-h,#v-dati>.note{grid-column:1/-1}
+  #v-adesso>.page-h,#v-adesso>.note,#v-adesso>section:only-of-type,#v-adesso>.nov,#v-adesso>.full,#v-dati>.page-h,#v-dati>.note{grid-column:1/-1}
   /* in Dati l'elenco dei pacchetti è lungo: va in fondo, largo quanto la pagina */
   #v-dati>.pk{grid-column:1/-1;order:1}
   #v-dati>.note{order:2}
@@ -775,8 +784,8 @@ const LS_TIP='st-tip-seen', LS_TAB='st-tab';
 const LEVELS={intuizione:'Intuizione',definizione:'Definizione',ragionamento:'Ragionamento',errori_comuni:'Errori comuni',riepilogo:'Riepilogo'};
 const LVL_ORDER=Object.keys(LEVELS);
 const EX_LEVELS={base:'Base',medio:'Medio',difficile:'Difficile'};
-const TIPI=['nuovo_esame','contenuti','piano_studio','guida_esami','simulazioni','aggiornamento_piano','ripasso'];
-const MAX_KB=250;/* sopra si avvisa soltanto; era 80 con i pacchetti incollati a mano, 120 fino alla v19: gli strumenti interattivi pesano */
+/* formato 2 (dal 2/12/2026): un file per lezione, per esame, per il piano, per la guida alle prove e per le simulazioni d'esame */
+const TIPI=['lezione','esame','piano','prove','simulazioni'];
 const MSH=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 const GSH=['dom','lun','mar','mer','gio','ven','sab'];
 const IC={
@@ -1038,7 +1047,7 @@ function termHTML(g){
 /* il riquadro di ripasso: mostra la cosa collegata senza lasciare la pagina; «Indietro» se ci arrivi da un altro collegamento */
 function refSheetHTML(id){
   const r=refFind(id),back=S.refStack.length>1?`<button class="back" data-act="ref-back">${IC.left}Indietro</button>`:'';
-  if(!r)return `${back}<h2>Non lo trovo</h2><p class="muted">Il collegamento porta a «${esc(id)}», che non è tra i contenuti che hai importato. Forse arriva con un pacchetto che non hai ancora scaricato: prova Dati → Aggiorna.</p><div class="foot"><button class="btn" data-act="close">Chiudi</button></div>`;
+  if(!r)return `${back}<h2>Non lo trovo</h2><p class="muted">Il collegamento porta a «${esc(id)}», che non è tra i contenuti che hai importato. Forse è una lezione che Claude non ha ancora pubblicato.</p><div class="foot"><button class="btn" data-act="close">Chiudi</button></div>`;
   let head='',body='',go='',extra='';
   if(r.k==='sez'){head=`<div class="eyebrow">Ripasso · ${esc(r.a.titolo)} · sezione ${r.i+1} di ${r.n}</div><h2>${esc(r.item.titolo)}</h2>`;body=md(r.item.testo);go='Vai alla sezione'}
   else if(r.k==='term'){const g=r.item;
@@ -1420,15 +1429,15 @@ const S={esami:new Map(),arg:new Map(),prog:new Map(),imp:{},
   draft:'',checked:null,exportAll:false,
   /* collegamenti (pila del riquadro di ripasso), mappe aperte, ricerca nel glossario, stato degli strumenti interattivi */
   refStack:[],maps:new Set(),glq:'',tool:{},play:null,
-  /* contenuti sul sito: elenco letto da contenuti/indice.json; remoteHash vale solo durante un «Aggiorna» */
-  remote:{list:[],ts:0,err:'',busy:false},remoteHash:null};
+  /* contenuti sul sito: l'esito dell'ultimo controllo di contenuti/indice.json (file sul sito, file saltati con il motivo);
+     pend: la versione nuova della lezione che stai leggendo, che aspetta «Ricarica» */
+  remote:{ts:0,err:'',busy:false,n:0,bad:[],net:0},pend:null};
 async function loadAll(){
   const [e,a,p,i]=await Promise.all(['esami','argomenti','progressi','impostazioni'].map(getAll));
   S.esami=new Map(e.map(x=>[x.id,x]));S.arg=new Map(a.map(x=>[x.id,x]));
   S.prog=new Map(p.map(x=>[x.id,x]));S.imp=Object.fromEntries(i.map(x=>[x.k,x.v]));
 }
 async function setImp(k,v){S.imp[k]=v;await put('impostazioni',{k,v})}
-const pacchetti=()=>obj(S.imp.pacchetti);
 const isRead=id=>S.prog.has('let:'+id);
 async function toggleRead(id){
   const key='let:'+id;
@@ -1529,20 +1538,22 @@ function cleanInput(t){
 function parsePackage(text){
   const t=cleanInput(text);
   if(!t)return {errs:['Non hai incollato niente.']};
-  if(t[0]!=='{')return {errs:['Non sembra un pacchetto di Claude: deve iniziare con una parentesi graffa «{».']};
+  if(t[0]!=='{')return {errs:['Non sembra un file di Claude: deve iniziare con una parentesi graffa «{».']};
   let data;
   try{data=JSON.parse(t)}catch(_){
     const e=locateJsonError(t);
     if(!e)return {errs:['Il JSON non è valido, ma non riesco a capire dove. Ricopialo da Claude.']};
     const r=jsonErrorText(t,e);return {errs:[r.msg],near:r.near};
   }
-  return validate(data,new Blob([t]).size);
+  return validate(data);
 }
 
-/* Controlla un pacchetto contro lo schema versione 1. Gli errori bloccano; gli avvisi no. */
-function validate(p,bytes){
+/* Controlla un file del formato 2 (progetto/formato-2.md). Gli errori bloccano; gli avvisi no.
+   L'esame di una lezione o di una simulazione deve esserci già, oppure arrivare insieme (S.batchExams). */
+const knownExam=id=>S.esami.has(id)||!!(S.batchExams&&S.batchExams.has(id));
+function validate(p){
   const errs=[],warns=[];const E=m=>errs.push(m),W=m=>warns.push(m);
-  if(!p||typeof p!=='object'||Array.isArray(p))return {errs:['Il pacchetto deve essere un oggetto JSON, tra parentesi graffe.']};
+  if(!p||typeof p!=='object'||Array.isArray(p))return {errs:['Il file deve essere un oggetto JSON, tra parentesi graffe.']};
   const isStr=v=>typeof v==='string'&&v.trim()!=='';
   const isNum=v=>typeof v==='number'&&isFinite(v);
   const need=(o,f,where,kind)=>{
@@ -1562,29 +1573,23 @@ function validate(p,bytes){
     if(seen.has(id))E(`L'ID ${esc(id)} compare due volte nel pacchetto.`);seen.add(id);
     if(prefix&&!id.startsWith(prefix+'.'))W(`L'ID ${esc(id)} non inizia con ${esc(prefix)}.: lo importo lo stesso.`);
     return true};
-  /* campi comuni */
-  if(p.schema_version===undefined)E('Manca il campo schema_version (deve valere 1).');
-  else if(p.schema_version!==1)E(p.schema_version>1?`Questo pacchetto è per la versione ${esc(p.schema_version)} dello schema, ma l'app conosce solo la 1: va aggiornata l'app.`:'Il campo schema_version deve valere 1.');
+  /* campi comuni: schema_version 2 e tipo; poi i campi del tipo, in cima al file */
+  if(p.schema_version===undefined)E('Manca il campo schema_version (deve valere 2).');
+  else if(p.schema_version===1||p.id_pacchetto!==undefined)return {errs:["È un pacchetto del formato vecchio: adesso l'app legge un file per lezione (formato 2). Chiedi a Claude il file nuovo."],warns};
+  else if(p.schema_version!==2)E(p.schema_version>2?`Questo file è per la versione ${esc(p.schema_version)} del formato, ma l'app conosce solo la 2: va aggiornata l'app.`:'Il campo schema_version deve valere 2.');
   if(!isStr(p.tipo))E('Manca il campo tipo.');
   else if(!TIPI.includes(p.tipo))E(`Il tipo «${esc(p.tipo)}» non esiste. I tipi possibili sono: ${TIPI.join(', ')}.`);
-  if(!isStr(p.id_pacchetto))E('Manca il campo id_pacchetto.');
-  else if(!ID_RE.test(p.id_pacchetto))E(`L'id_pacchetto «${esc(p.id_pacchetto)}» non va bene: usa solo lettere minuscole, cifre, punto, trattino e trattino basso.`);
-  if(!isDate(p.generato_il))E('Il campo generato_il deve essere una data scritta come AAAA-MM-GG.');
-  /* il piano di studio e la guida alle prove riguardano tutti gli esami insieme: lì esame_id non serve */
-  if((p.tipo==='piano_studio'||p.tipo==='guida_esami')&&(p.esame_id===undefined||p.esame_id==='')){}
-  else if(!isStr(p.esame_id))E('Manca il campo esame_id.');
-  else if(!ID_RE.test(p.esame_id))E(`L'esame_id «${esc(p.esame_id)}» non va bene: usa solo lettere minuscole, cifre, punto, trattino e trattino basso.`);
-  if(p.rimuovi!==undefined){if(!Array.isArray(p.rimuovi))E('Il campo rimuovi dovrebbe essere un elenco di ID.');
-    else p.rimuovi.forEach((x,i)=>{if(typeof x!=='string'||!ID_RE.test(x))E(`Nel campo rimuovi, l'elemento ${i+1} non è un ID valido.`)})}
   if(errs.length)return {errs,warns};
-  const eid=p.esame_id;
-
-  if(p.tipo==='aggiornamento_piano'||p.tipo==='ripasso')
-    return {errs:[`I pacchetti di tipo ${p.tipo} non si usano più: il piano arriva con un pacchetto piano_studio e l'app lo ricalcola da sola.`]};
+  /* l'esame: per un file esame è il suo id, per una lezione o delle simulazioni è esame_id */
+  const eid=p.tipo==='esame'?p.id:p.esame_id;
+  if(p.tipo!=='piano'&&p.tipo!=='prove'){const f=p.tipo==='esame'?'id':'esame_id';
+    if(!isStr(eid))E(`Manca il campo ${f}.`);
+    else if(!ID_RE.test(eid))E(`Il campo ${f} «${esc(eid)}» non va bene: usa solo lettere minuscole, cifre, punto, trattino e trattino basso.`)}
+  if(errs.length)return {errs,warns};
 
   /* piano di studio: binari (uno per esame), ognuno con le attività in ordine e i minuti stimati */
-  if(p.tipo==='piano_studio'&&need(p,'piano','Nel pacchetto','obj')){
-    const P=p.piano,w='Nel piano';
+  if(p.tipo==='piano'){
+    const P=p,w='Nel piano';
     if(need(P,'minuti_giorno',w,'num')&&!(P.minuti_giorno>=15&&P.minuti_giorno<=480))E('Nel piano minuti_giorno deve essere tra 15 e 480.');
     if(opt(P,'giorni_settimana',w,'arr')&&arr(P.giorni_settimana).some(g=>!Number.isInteger(g)||g<0||g>6))
       E('Nel piano giorni_settimana deve contenere numeri da 0 (domenica) a 6 (sabato).');
@@ -1618,9 +1623,9 @@ function validate(p,bytes){
     }
   }
 
-  /* guida alle prove (v27): come sono fatti gli esami, punteggio, date delle finali, regole. Le date di ogni esame stanno in nuovo_esame. */
-  if(p.tipo==='guida_esami'&&need(p,'guida','Nel pacchetto','obj')){
-    const G=p.guida,w='Nella guida alle prove';
+  /* guida alle prove (v27): come sono fatti gli esami, punteggio, date delle finali, regole. Le date di ogni esame stanno nel suo file esame. */
+  if(p.tipo==='prove'){
+    const G=p,w='Nella guida alle prove';
     if(opt(G,'aggiornata_il',w,'str')&&G.aggiornata_il!==undefined&&!isDate(G.aggiornata_il))E(`${w} aggiornata_il deve essere una data scritta come AAAA-MM-GG.`);
     opt(G,'fonti',w,'str');
     if(need(G,'strade',w,'arr'))G.strade.forEach((x,i)=>{const ws=`${w}, nella strada ${i+1},`;
@@ -1642,9 +1647,9 @@ function validate(p,bytes){
 
   /* simulazioni d'esame fisse (v32): test preparati da Claude, sempre le stesse domande nello stesso ordine */
   if(p.tipo==='simulazioni'){
-    if(!S.esami.has(eid))W(`L'esame ${esc(eid)} non c'è ancora nell'app: importo lo stesso le simulazioni.`);
+    if(!knownExam(eid))W(`L'esame ${esc(eid)} non c'è ancora nell'app: salvo lo stesso le simulazioni.`);
     let noLez=0;
-    if(need(p,'simulazioni','Nel pacchetto','arr')){
+    if(need(p,'simulazioni','Nel file','arr')){
       if(!p.simulazioni.length)E("L'elenco simulazioni è vuoto.");
       p.simulazioni.forEach((m,j)=>{
         if(!m||typeof m!=='object'){E(`La simulazione ${j+1} non è un oggetto.`);return}
@@ -1672,9 +1677,9 @@ function validate(p,bytes){
     if(noLez)W(`${pl(noLez,'domanda indica','domande indicano')} una lezione che non c'è ancora nell'app: «Apri l'argomento» comparirà quando la importerai.`);
   }
 
-  if(p.tipo==='nuovo_esame'){
-    if(need(p,'esame','Nel pacchetto','obj')){
-      const e=p.esame,w="Nell'esame";
+  if(p.tipo==='esame'){
+    {
+      const e=p,w="Nell'esame";
       need(e,'nome',w,'str');need(e,'cfu',w,'num');
       if(need(e,'data_esame',w,'str')&&!isDate(e.data_esame))E("Nell'esame il campo data_esame deve essere una data scritta come AAAA-MM-GG.");
       need(e,'ore_settimanali',w,'num');opt(e,'perche_mi_serve',w,'str');
@@ -1718,13 +1723,11 @@ function validate(p,bytes){
     }
   }
 
-  if(p.tipo==='contenuti'){
-    if(!S.esami.has(eid))E(`Prima importa il pacchetto dell'esame ${esc(eid)} (tipo nuovo_esame): questi contenuti appartengono a un esame che l'app non conosce ancora.`);
-    if(need(p,'argomenti','Nel pacchetto','arr')){
-      if(!p.argomenti.length&&!arr(p.simulazioni).length)E("L'elenco argomenti è vuoto.");
-      p.argomenti.forEach((a,i)=>{
-        if(!a||typeof a!=='object'){E(`L'argomento ${i+1} non è un oggetto.`);return}
-        const wa=isStr(a.id)?`Nell'argomento ${esc(a.id)}`:`Nell'argomento ${i+1}`;
+  if(p.tipo==='lezione'){
+    if(!knownExam(eid))E(`Prima serve il file dell'esame ${esc(eid)} (esame.json): questa lezione appartiene a un esame che l'app non conosce ancora.`);
+    {
+      [p].forEach((a,i)=>{
+        const wa=isStr(a.id)?`Nella lezione ${esc(a.id)}`:'Nella lezione';
         idOk(a.id,wa,eid);need(a,'titolo',wa,'str');opt(a,'fonte',wa,'str');strArr(a,'incerto',wa);opt(a,'prossimo_passo',wa,'str');
         const tid=isStr(a.id)?a.id:null;
         /* mappa, «Prima di iniziare ti servono» e glossario (facoltativi) */
@@ -1790,12 +1793,6 @@ function validate(p,bytes){
         }
       });
     }
-    if(opt(p,'simulazioni','Nel pacchetto','arr'))arr(p.simulazioni).forEach((m,j)=>{
-      if(!m||typeof m!=='object'){E(`La simulazione ${j+1} non è un oggetto.`);return}
-      const w=isStr(m.id)?`Nella simulazione ${esc(m.id)}`:`Nella simulazione ${j+1}`;
-      idOk(m.id,w,eid);need(m,'titolo',w,'str');need(m,'durata_min',w,'num');opt(m,'istruzioni',w,'str');
-      if(need(m,'esercizi',w,'arr'))strArr(m,'esercizi',w);
-    });
   }
   /* barre rovesciate singole che il JSON accetta ma che rompono le formule (\frac diventa un carattere invisibile) */
   walkStrings(p,(s,where)=>{
@@ -1808,7 +1805,7 @@ function validate(p,bytes){
   });
   /* strumenti interattivi (blocchi ```strumento) e collegamenti [[id]] */
   if(!errs.length){
-    const known=id=>seen.has(id)||!!refFind(id)||!!(S.batchIds&&S.batchIds.has(id));/* nell'import multiplo valgono anche gli id dei pacchetti che arrivano insieme */
+    const known=id=>seen.has(id)||!!(S.batchIds&&S.batchIds.has(id))||!!refFind(id);/* valgono anche gli id dei file che arrivano insieme */
     walkStrings(p,(s,where)=>{
       for(const m of String(s).replace(/\r\n?/g,'\n').matchAll(CODE_BLOCK))
         if(m[1].trim().toLowerCase()==='strumento'){const r=toolCheck(m[2]);if(r.err)E(`${where} uno strumento interattivo non va: ${esc(r.err)}.`)}
@@ -1816,17 +1813,16 @@ function validate(p,bytes){
       for(const m of stripCode(s).matchAll(XREF))
         if(!known(m[1]))W(`${where} c'è un collegamento a ${esc(m[1])}, che non trovo: lo mostro lo stesso, e funzionerà quando importerai quel contenuto.`);
     });
-    if(p.tipo==='contenuti')for(const a of arr(p.argomenti)){
+    if(p.tipo==='lezione')for(const a of [p]){
       for(const q of arr(a&&a.prerequisiti))if(q&&isStr(q.rif)&&ID_RE.test(q.rif)&&!known(q.rif))W(`In ${esc(a.id)} il prerequisito ${esc(q.rif)} non lo trovo: lo mostro lo stesso.`);
       for(const g of arr(a&&a.termini))if(g&&isStr(g.spiegato_in)&&ID_RE.test(g.spiegato_in)&&!known(g.spiegato_in))W(`Nel termine ${esc(g.id)} spiegato_in indica ${esc(g.spiegato_in)}, che non trovo.`);
     }
   }
-  if(bytes>MAX_KB*1024)W(`Il pacchetto è grande (${fmtBytes(bytes)}): lo importo, ma la prossima volta chiedi a Claude di dividerlo in parti più piccole.`);
   return {errs:dedupe(errs),warns:dedupe(warns),data:errs.length?null:p};
 }
 const dedupe=a=>[...new Set(a)];
 function walkStrings(o,fn,where){
-  where=where||'Nel pacchetto';
+  where=where||'Nel file';
   if(typeof o==='string'){fn(o,where);return}
   if(Array.isArray(o)){o.forEach(x=>walkStrings(x,fn,where));return}
   if(o&&typeof o==='object'){
@@ -1835,178 +1831,217 @@ function walkStrings(o,fn,where){
   }
 }
 
-/* ---------- fusione per ID e anteprima ---------- */
-function mergeById(oldA,newA){const out=arr(oldA).slice();for(const n of arr(newA)){const i=out.findIndex(o=>o.id===n.id);if(i>=0)out[i]=n;else out.push(n)}return out}
+/* ---------- formato 2: i file di Claude diventano i dati dell'app (dal 2/12/2026) ----------
+   Ogni file si salva INTERO: una lezione nuova sostituisce quella vecchia (niente unione per ID, niente «rimuovi»).
+   Il registro impostazioni.file ricorda, per ogni file, l'impronta e che cosa ha salvato. La chiave è il percorso sul sito
+   (per esempio «programmazione/prg.tipi.json») oppure «mano:<tipo>:<id>» per i file importati a mano (una voce per simulazione).
+   I file importati a mano non si cancellano mai quando qualcosa sparisce dal sito. I progressi (archivio progressi) non si toccano mai:
+   restano legati agli ID, e una sezione tolta perde solo il suo segno «letta». */
 function normTopic(a,eid){return {id:a.id,esame_id:eid,titolo:a.titolo,fonte:a.fonte||'',incerto:arr(a.incerto),prossimo_passo:a.prossimo_passo||'',
   mappa:a.mappa||'',prerequisiti:arr(a.prerequisiti),termini:arr(a.termini),
   sezioni:arr(a.sezioni),tecniche:arr(a.tecniche),esercizi:arr(a.esercizi),verifica:{spiegalo:arr(obj(a.verifica).spiegalo),quiz:arr(obj(a.verifica).quiz)}}}
-function mergeTopic(old,a,eid){
-  const n=normTopic(a,eid),v=obj(a.verifica);
-  return {...old,esame_id:eid,titolo:a.titolo,
-    fonte:'fonte' in a?n.fonte:old.fonte,incerto:'incerto' in a?n.incerto:arr(old.incerto),
-    prossimo_passo:'prossimo_passo' in a?n.prossimo_passo:old.prossimo_passo,
-    mappa:'mappa' in a?n.mappa:(old.mappa||''),prerequisiti:'prerequisiti' in a?n.prerequisiti:arr(old.prerequisiti),
-    termini:mergeById(old.termini,n.termini),
-    sezioni:mergeById(old.sezioni,n.sezioni),tecniche:mergeById(old.tecniche,n.tecniche),esercizi:mergeById(old.esercizi,n.esercizi),
-    verifica:{spiegalo:'spiegalo' in v?n.verifica.spiegalo:arr(obj(old.verifica).spiegalo),quiz:mergeById(obj(old.verifica).quiz,n.verifica.quiz)}};
-}
-function buildPlan(p){
-  const esami=new Map([...S.esami].map(([k,v])=>[k,clone(v)]));
-  const arg=new Map([...S.arg].map(([k,v])=>[k,clone(v)]));
-  const tE=new Set(),tA=new Set(),dE=new Set(),dA=new Set(),warns=[],lines=[];
-  /* le simulazioni fisse (v32) stanno in impostazioni.sim_fisse: {id simulazione: simulazione} */
-  const fixM={...obj(S.imp[FIX_K])};let fixCh=false;
-  /* 1. rimuovi */
-  let removed=0,missing=0;
-  for(const id of arr(p.rimuovi)){
-    let found=false;
-    if(fixM[id]){delete fixM[id];fixCh=true;found=true}
-    if(esami.has(id)){esami.delete(id);dE.add(id);tE.delete(id);found=true;
-      for(const [k,a] of arg)if(a.esame_id===id){arg.delete(k);dA.add(k);tA.delete(k)}}
-    if(arg.has(id)){arg.delete(id);dA.add(id);tA.delete(id);found=true}
-    for(const [k,e] of esami){
-      const n1=arr(e.programma).length,n2=arr(e.simulazioni).length;
-      e.programma=arr(e.programma).filter(x=>x.id!==id);e.simulazioni=arr(e.simulazioni).filter(x=>x.id!==id);
-      if(e.programma.length!==n1||e.simulazioni.length!==n2){tE.add(k);found=true}}
-    for(const [k,a] of arg){
-      let ch=false;
-      for(const f of ['sezioni','tecniche','esercizi','termini']){const n=arr(a[f]).length;a[f]=arr(a[f]).filter(x=>x.id!==id);if(a[f].length!==n)ch=true}
-      const v=obj(a.verifica),n=arr(v.quiz).length;a.verifica={spiegalo:arr(v.spiegalo),quiz:arr(v.quiz).filter(x=>x.id!==id)};
-      if(a.verifica.quiz.length!==n)ch=true;
-      if(ch){tA.add(k);found=true}}
-    if(found)removed++;else missing++;
-  }
-  /* una riga sola: di solito vuol dire che la versione vecchia non era mai stata importata, e va bene così */
-  if(missing)warns.push(removed?`${pl(missing,'parte vecchia','parti vecchie')} da togliere non ${missing===1?'c\'era':'c\'erano'}: va bene così.`
-    :'Non avevi la versione vecchia di questi argomenti: non c\'è niente da togliere, va bene così.');
-  /* 2. aggiungi o sostituisci */
-  if(p.tipo==='nuovo_esame'){
-    const n=p.esame,old=esami.get(p.esame_id);
-    esami.set(p.esame_id,{id:p.esame_id,nome:n.nome,cfu:n.cfu,data_esame:n.data_esame,ore_settimanali:n.ore_settimanali,
-      perche_mi_serve:n.perche_mi_serve||(old&&old.perche_mi_serve)||'',programma:mergeById(old&&old.programma,n.programma),simulazioni:arr(old&&old.simulazioni),
-      prove:n.prove!==undefined?arr(n.prove):arr(old&&old.prove),requisiti:n.requisiti!==undefined?arr(n.requisiti):arr(old&&old.requisiti),
-      capitoli:n.capitoli!==undefined?arr(n.capitoli):arr(old&&old.capitoli)});
-    tE.add(p.esame_id);
-    const mine=obj(scelte()[p.esame_id]),kept=[];
-    if('data_esame' in mine)kept.push('la data ('+esc(shortDate(mine.data_esame))+')');
-    if('ore_settimanali' in mine)kept.push('le ore ('+fmtH(mine.ore_settimanali)+' a settimana)');
-    if(kept.length)warns.push(`Per questo esame hai scelto tu ${listIt(kept)}: tengo le tue. Puoi cambiarle da Esami → Modifica.`);
-    lines.push(`${old?'Aggiorno':'Aggiungo'} l'esame <b>${esc(n.nome)}</b> (${esc(n.cfu)} CFU, esame il ${esc(shortDate(n.data_esame))}) con ${pl(n.programma.length,'argomento','argomenti')} nel programma.`);
-  }
-  if(p.tipo==='contenuti'){
-    const e=esami.get(p.esame_id);
-    let nNew=0,nUpd=0,cs=0,ct=0,ce=0,cq=0,cg=0;const titles=[];
-    for(const a of arr(p.argomenti)){
-      const old=arg.get(a.id);
-      arg.set(a.id,old?mergeTopic(old,a,p.esame_id):normTopic(a,p.esame_id));tA.add(a.id);
-      if(old)nUpd++;else{nNew++;titles.push(a.titolo)}
-      cs+=arr(a.sezioni).length;ct+=arr(a.tecniche).length;ce+=arr(a.esercizi).length;cq+=arr(obj(a.verifica).quiz).length;cg+=arr(a.termini).length;
-      if(e&&!arr(e.programma).some(x=>x.id===a.id)){
-        e.programma=arr(e.programma).concat([{id:a.id,titolo:a.titolo,capitolo:999,ordine:999}]);tE.add(e.id);
-        warns.push(`L'argomento ${esc(a.id)} non è nel programma dell'esame: lo aggiungo in fondo.`);
-      }
+const regS=()=>obj(S.imp.file);
+const isMano=k=>k.startsWith('mano:');
+const fileId=p=>p.tipo==='lezione'||p.tipo==='esame'?p.id:p.tipo==='simulazioni'?p.esame_id:p.tipo;
+const fileEid=p=>p.tipo==='esame'?p.id:(p.esame_id||'');
+const stripF=p=>{const o={...p};delete o.schema_version;delete o.tipo;return o};
+const recEsame=p=>({id:p.id,nome:p.nome,cfu:p.cfu,data_esame:p.data_esame,ore_settimanali:p.ore_settimanali,perche_mi_serve:p.perche_mi_serve||'',
+  programma:arr(p.programma),prove:arr(p.prove),requisiti:arr(p.requisiti),capitoli:arr(p.capitoli)});
+const recSim=(m,eid)=>({id:m.id,esame_id:eid,titolo:m.titolo,prova:m.prova||'',nota:m.nota||'',minuti:m.minuti,soglia:Number.isInteger(m.soglia)?m.soglia:null,
+  domande:m.domande.map(q=>({id:q.id,lezione:q.lezione||'',domanda:q.domanda,opzioni:q.opzioni.map(String),corretta:q.corretta,spiegazione:q.spiegazione||'',fonte:q.fonte||''}))});
+
+/* Salva in UNA transazione i file già controllati e toglie quelli spariti dal sito.
+   puts: [{key, h, p}] con key = percorso sul sito, oppure null per un file importato a mano; h = impronta dell'indice.
+   gone: chiavi del registro (solo del sito) i cui file non sono più nell'indice.
+   provided: «tipo:id» di tutto quello che l'indice offre ancora (anche se lo scaricamento è fallito): quello non si cancella.
+   opt.novita: prepara la riga «Aggiornate da Claude» (solo per l'aggiornamento dal sito); opt.extra: altre impostazioni da salvare insieme. */
+async function saveFiles(puts,gone,provided,opt){
+  opt=opt||{};
+  const reg={...regS()},now=Date.now(),voci=[];
+  const esami=new Map(S.esami),arg=new Map(S.arg),fix={...obj(S.imp[FIX_K])};
+  const putE=new Map(),putA=new Map(),delE=new Set(),delA=new Set();
+  let fixCh=false,piano=null,guida=null,pianoDel=false,guidaDel=false;
+  let mx=Object.values(fix).reduce((t,x)=>Math.max(t,+obj(x).ord||0),0);
+  const mano=k=>!!reg['mano:'+k];
+  for(const f of puts){
+    const p=f.p,t=p.tipo,site=!!f.key,id=fileId(p);
+    const ent={tipo:t,id,esame_id:fileEid(p),hash:site?f.h:'',ts:now};
+    if(t==='lezione'){const r=normTopic(p,p.esame_id),old=arg.get(r.id);arg.set(r.id,r);putA.set(r.id,r);delA.delete(r.id);
+      voci.push({k:'lezione',id:r.id,esame_id:r.esame_id,titolo:r.titolo,nuova:!old})}
+    else if(t==='esame'){const r=recEsame(p),old=esami.get(r.id);esami.set(r.id,r);putE.set(r.id,r);delE.delete(r.id);
+      voci.push({k:'esame',id:r.id,esame_id:r.id,titolo:r.nome,nuova:!old})}
+    else if(t==='piano'){piano=stripF(p);pianoDel=false;voci.push({k:'piano'})}
+    else if(t==='prove'){guida=stripF(p);guidaDel=false;voci.push({k:'prove'})}
+    else if(t==='simulazioni'){
+      const ids=[];
+      for(const m of arr(p.simulazioni)){const old=obj(fix[m.id]);fix[m.id]={...recSim(m,p.esame_id),ord:old.ord||++mx};ids.push(m.id)}
+      /* le simulazioni che questo file del sito portava e adesso non porta più: via, tranne quelle importate a mano */
+      if(site)for(const x of arr(obj(reg[f.key]).ids))if(!ids.includes(x)&&!mano('simulazioni:'+x))delete fix[x];
+      ent.ids=ids;fixCh=true;voci.push({k:'simulazioni',esame_id:p.esame_id,n:ids.length});
     }
-    const sims=arr(p.simulazioni);
-    if(e&&sims.length){
-      e.simulazioni=mergeById(e.simulazioni,sims);tE.add(e.id);
-      const known=new Set();for(const a of arg.values())if(a.esame_id===e.id)arr(a.esercizi).forEach(x=>known.add(x.id));
-      for(const m of sims)for(const x of arr(m.esercizi))if(!known.has(x))warns.push(`La simulazione ${esc(m.id)} usa l'esercizio ${esc(x)}, che non trovo: quando lo importerai comparirà.`);
+    if(site){
+      reg[f.key]=ent;
+      /* dal sito arriva la stessa cosa che avevi importato a mano: da adesso la segue il sito */
+      if(t==='simulazioni')ent.ids.forEach(x=>delete reg['mano:simulazioni:'+x]);else delete reg['mano:'+t+':'+id];
+    }else if(t==='simulazioni')ent.ids.forEach(x=>{reg['mano:simulazioni:'+x]={tipo:t,id:x,esame_id:ent.esame_id,hash:'',ts:now}});
+    else reg['mano:'+t+':'+id]=ent;
+  }
+  for(const k of gone){
+    const x=obj(reg[k]);delete reg[k];
+    if(x.tipo==='simulazioni'){
+      const still=id=>Object.entries(reg).some(([kk,y])=>!isMano(kk)&&y.tipo==='simulazioni'&&arr(y.ids).includes(id));
+      for(const id of arr(x.ids))if(fix[id]&&!mano('simulazioni:'+id)&&!still(id)){delete fix[id];fixCh=true}
+      continue;
     }
-    const parts=[];
-    if(nNew)parts.push(pl(nNew,'argomento','argomenti')+' ('+titles.slice(0,3).map(esc).join(', ')+(titles.length>3?'…':'')+')');
-    if(cs)parts.push(pl(cs,'sezione','sezioni'));if(ct)parts.push(pl(ct,'tecnica','tecniche'));
-    if(ce)parts.push(pl(ce,'esercizio','esercizi'));if(cq)parts.push(pl(cq,'quiz','quiz'));
-    if(cg)parts.push(pl(cg,'termine del glossario','termini del glossario'));
-    if(sims.length)parts.push(pl(sims.length,'simulazione','simulazioni'));
-    if(parts.length)lines.push((nNew?'Aggiungo ':'Aggiungo o sostituisco ')+listIt(parts)+'.');
-    if(nUpd)lines.push(`Aggiorno ${pl(nUpd,'argomento già presente','argomenti già presenti')}: le parti con lo stesso ID vengono sostituite, le altre restano.`);
+    if(provided.has(x.tipo+':'+x.id)||mano(x.tipo+':'+x.id))continue;
+    if(x.tipo==='lezione'&&arg.has(x.id)){const a=arg.get(x.id);arg.delete(x.id);putA.delete(x.id);delA.add(x.id);
+      voci.push({k:'lezione',id:x.id,esame_id:a.esame_id,titolo:a.titolo,tolta:true})}
+    else if(x.tipo==='esame'&&esami.has(x.id)){esami.delete(x.id);putE.delete(x.id);delE.add(x.id)}
+    else if(x.tipo==='piano'){piano=null;pianoDel=true}
+    else if(x.tipo==='prove'){guida=null;guidaDel=true}
   }
-  let piano=null;
-  if(p.tipo==='piano_studio'){
-    const P=p.piano,bs=arr(P.binari);
-    const names=bs.map(b=>{const e=esami.get(b.esame_id);return '<b>'+esc(e?e.nome:b.esame_id)+'</b>'});
-    const na=bs.reduce((s,b)=>s+arr(b.attivita).length,0),min=bs.reduce((s,b)=>s+arr(b.attivita).reduce((x,a)=>x+(+a.minuti||0),0),0);
-    lines.push(`${S.imp.piano_studio?'Sostituisco':'Aggiungo'} il piano di studio: ${listIt(names)}, ${pl(na,'attività','attività')} (circa ${fmtH(min/60)} ore), ${esc(P.minuti_giorno)} minuti al giorno. Quello che hai già fatto resta.`);
-    piano={...P,id_pacchetto:p.id_pacchetto,generato_il:p.generato_il};
-  }
-  let guida=null;
-  if(p.tipo==='guida_esami'){
-    const G=p.guida;
-    lines.push(`${S.imp.guida_esami?'Aggiorno':'Aggiungo'} la guida alle prove: ${pl(arr(G.strade).length,'modo','modi')} di fare l'esame, ${pl(arr(G.regole).length,'gruppo','gruppi')} di regole e ${pl(arr(G.sessioni_finali).length,'periodo','periodi')} di prove finali. La trovi nella pagina <b>Prove</b>.`);
-    guida={...G,id_pacchetto:p.id_pacchetto,generato_il:p.generato_il};
-  }
-  if(p.tipo==='simulazioni'){
-    /* una simulazione con lo stesso id si sostituisce intera (niente unione per domanda); tiene il suo posto nell'elenco */
-    let mx=Object.values(fixM).reduce((t,x)=>Math.max(t,+obj(x).ord||0),0),nNew=0,nUpd=0;
-    for(const m of arr(p.simulazioni)){const old=obj(fixM[m.id]);if(old.id)nUpd++;else nNew++;
-      fixM[m.id]={id:m.id,esame_id:p.esame_id,titolo:m.titolo,prova:m.prova||'',nota:m.nota||'',minuti:m.minuti,soglia:Number.isInteger(m.soglia)?m.soglia:null,
-        domande:m.domande.map(q=>({id:q.id,lezione:q.lezione||'',domanda:q.domanda,opzioni:q.opzioni.map(String),corretta:q.corretta,spiegazione:q.spiegazione||'',fonte:q.fonte||''})),
-        ord:old.ord||++mx,id_pacchetto:p.id_pacchetto}}
-    fixCh=true;
-    const e=esami.get(p.esame_id),nq=arr(p.simulazioni).reduce((t,m)=>t+arr(m.domande).length,0);
-    lines.push(`${nNew?'Aggiungo '+pl(nNew,'simulazione d\'esame','simulazioni d\'esame'):''}${nNew&&nUpd?' e ':''}${nUpd?(nNew?'sostituisco ':'Sostituisco ')+pl(nUpd,'simulazione già presente','simulazioni già presenti'):''}${e?' di <b>'+esc(e.nome)+'</b>':''} (${pl(nq,'domanda','domande')} in tutto). Le trovi nella pagina <b>Prove</b>.`);
-    if(nUpd)lines.push('I risultati delle volte passate restano.');
-  }
-  if(removed)lines.push(`Tolgo ${pl(removed,'elemento','elementi')} indicati da Claude.`);
-  const prev=pacchetti()[p.id_pacchetto];
-  return {p,lines,warns,prev,piano,guida,fix:fixCh?fixM:null,
-    putE:[...tE].map(k=>esami.get(k)).filter(Boolean),putA:[...tA].map(k=>arg.get(k)).filter(Boolean),delE:[...dE],delA:[...dA],esami,arg};
-}
-async function applyPlan(plan){
-  /* se arriva dal sito, si salva anche l'impronta: così l'app sa che questa versione c'è già */
-  const h=S.remoteHash&&S.remoteHash[plan.p.id_pacchetto];
-  const pk={...pacchetti(),[plan.p.id_pacchetto]:{tipo:plan.p.tipo,esame_id:plan.p.esame_id,generato_il:plan.p.generato_il,importato_il:todayKey(),...(h?{hash:h}:{})}};
+  const extra={...obj(opt.extra)};
+  if(opt.novita&&voci.length)extra.ultime_novita=novitaMerge(voci);
+  if(opt.novita&&voci.length&&S.imp.passaggio){extra.ultime_novita={ts:now,voci:[],passaggio:true};extra.passaggio=null}
   await tx(['esami','argomenti','impostazioni'],t=>{
-    const se=t.objectStore('esami'),sa=t.objectStore('argomenti');
-    plan.delE.forEach(k=>se.delete(k));plan.delA.forEach(k=>sa.delete(k));
-    plan.putE.forEach(v=>se.put(v));plan.putA.forEach(v=>sa.put(v));
-    t.objectStore('impostazioni').put({k:'pacchetti',v:pk});
-    if(plan.piano)t.objectStore('impostazioni').put({k:'piano_studio',v:plan.piano});
-    if(plan.guida)t.objectStore('impostazioni').put({k:'guida_esami',v:plan.guida});
-    if(plan.fix)t.objectStore('impostazioni').put({k:FIX_K,v:plan.fix});
+    const se=t.objectStore('esami'),sa=t.objectStore('argomenti'),si=t.objectStore('impostazioni');
+    delE.forEach(k=>se.delete(k));delA.forEach(k=>sa.delete(k));putE.forEach(v=>se.put(v));putA.forEach(v=>sa.put(v));
+    si.put({k:'file',v:reg});
+    if(piano)si.put({k:'piano_studio',v:piano});else if(pianoDel)si.delete('piano_studio');
+    if(guida)si.put({k:'guida_esami',v:guida});else if(guidaDel)si.delete('guida_esami');
+    if(fixCh)si.put({k:FIX_K,v:fix});
+    for(const k in extra)si.put({k,v:extra[k]});
   });
-  S.esami=plan.esami;S.arg=plan.arg;S.imp.pacchetti=pk;mdCache.clear();
-  if(plan.piano)S.imp.piano_studio=plan.piano;
-  if(plan.guida)S.imp.guida_esami=plan.guida;
-  if(plan.fix)S.imp[FIX_K]=plan.fix;
+  S.imp.file=reg;Object.assign(S.imp,extra);
+  if(piano)S.imp.piano_studio=piano;else if(pianoDel)delete S.imp.piano_studio;
+  if(guida)S.imp.guida_esami=guida;else if(guidaDel)delete S.imp.guida_esami;
+  if(fixCh)S.imp[FIX_K]=fix;
+  /* la lezione che stai leggendo non cambia sotto gli occhi: la versione nuova aspetta «Ricarica», o che tu esca dalla lezione */
+  const open=S.tab==='esami'&&S.route.arg;
+  if(open&&(putA.has(open)||delA.has(open))&&S.arg.has(open)){S.pend={id:open,rec:putA.get(open)||null};arg.set(open,S.arg.get(open))}
+  S.esami=esami;S.arg=arg;mdCache.clear();
+  return voci;
+}
+function applyPend(){const p=S.pend;if(!p)return;S.pend=null;if(p.rec)S.arg.set(p.id,p.rec);else S.arg.delete(p.id);mdCache.clear()}
+
+/* Controlla un gruppo di file (dal sito o scelti a mano): prima gli esami, così le lezioni che arrivano con il loro esame vanno bene.
+   files: [{name, text, v (la riga dell'indice, solo dal sito)}]. Restituisce i file buoni (con p) e quelli da saltare (con il motivo). */
+function checkFiles(files){
+  const pre=files.map(f=>{let d=null;try{d=JSON.parse(cleanInput(f.text))}catch(_){}return {...f,d:obj(d)}});
+  pre.sort((a,b)=>(a.d.tipo==='esame'?0:1)-(b.d.tipo==='esame'?0:1)||String(a.name).localeCompare(String(b.name),'it',{numeric:true}));
+  S.batchIds=new Set();S.batchExams=new Set();
+  const addIds=o=>{if(Array.isArray(o))o.forEach(addIds);else if(o&&typeof o==='object'){if(typeof o.id==='string')S.batchIds.add(o.id);Object.values(o).forEach(addIds)}};
+  const puts=[],bad=[];
+  try{
+    pre.forEach(f=>{if(f.d.tipo==='lezione')addIds(f.d)});
+    for(const f of pre){
+      const res=parsePackage(f.text);
+      let errs=res.errs||[];
+      if(!errs.length&&f.v&&(res.data.tipo!==f.v.tipo||fileId(res.data)!==f.v.id))
+        errs=[`Il file non corrisponde all'elenco del sito: l'elenco dice ${esc(f.v.tipo)} ${esc(f.v.id)}, il file è ${esc(res.data.tipo)} ${esc(fileId(res.data))}.`];
+      if(errs.length){bad.push({percorso:f.name,motivo:errs[0],errs,near:res.near});continue}
+      if(res.data.tipo==='esame')S.batchExams.add(res.data.id);
+      puts.push({...f,p:res.data,warns:res.warns||[]});
+    }
+  }finally{S.batchIds=null;S.batchExams=null}
+  return {puts,bad};
 }
 
-/* ---------- contenuti dal sito ----------
-   Claude mette i pacchetti nella cartella contenuti/ del sito dell'app, con un elenco (indice.json)
-   che per ogni pacchetto ha un'impronta. L'app confronta le impronte con quelle salvate all'import
-   e propone «Aggiorna». Legge solo file del suo stesso sito: niente account, password o chiavi.
-   I progressi non escono mai dal dispositivo. */
+/* ---------- aggiornamento dal sito ----------
+   All'apertura, quando torni sull'app (al massimo ogni 15 minuti) e quando torna internet:
+   1. legge contenuti/indice.json; se non è valido o è vuoto non fa niente (mai cancellare tutto per un elenco rotto);
+   2. confronta ogni impronta con il registro; 3. scarica i file nuovi o cambiati e li controlla: un file sbagliato si salta,
+   resta la versione vecchia e finisce nell'elenco di Dati; 4. salva tutto in una transazione (saveFiles) e prepara la riga «Aggiornate».
+   Legge solo file del suo stesso sito: niente account, password o chiavi. I progressi non escono mai dal dispositivo. */
 const REMOTE='contenuti/';
-const SAFE_FILE=/^[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)*\.json$/, SAFE_HASH=/^[0-9a-f]{8,64}$/;
-async function checkRemote(){
-  if(S.remote.busy)return;S.remote.busy=true;
+const SAFE_FILE=/^([a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9._-]*\.json$/, SAFE_HASH=/^[0-9a-f]{8,64}$/;
+function readIndex(ix){
+  ix=obj(ix);
+  if(ix.schema_version!==2||!Array.isArray(ix.file)||!ix.file.length)return null;
+  const ok=[],bad=[],seen=new Set();
+  for(const v of ix.file){
+    const good=v&&typeof v==='object'&&SAFE_FILE.test(String(v.percorso))&&SAFE_HASH.test(String(v.hash))&&TIPI.includes(v.tipo)&&typeof v.id==='string'&&ID_RE.test(v.id);
+    if(good&&seen.has(v.percorso))continue;
+    if(good){seen.add(v.percorso);ok.push(v)}else bad.push(v);
+  }
+  return ok.length?{ok,bad}:null;
+}
+async function syncRemote(){
+  if(S.remote.busy)return null;S.remote={...S.remote,busy:true};
+  let voci=null;
   try{
     const r=await fetch(REMOTE+'indice.json',{cache:'no-cache'});
     if(!r.ok)throw new Error('HTTP '+r.status);
-    const ix=obj(await r.json());
-    const list=arr(ix.pacchetti).filter(v=>v&&SAFE_FILE.test(String(v.file))&&SAFE_HASH.test(String(v.hash))&&typeof v.id_pacchetto==='string'&&v.id_pacchetto);
-    S.remote={list,ts:Date.now(),err:'',busy:false};
+    let raw=null;try{raw=await r.json()}catch(_){}
+    const ix=readIndex(raw);
+    if(!ix){S.remote={...S.remote,ts:Date.now(),err:'indice',busy:false};return null}
+    const reg=regS(),inIx=new Set(ix.ok.map(v=>v.percorso)),provided=new Set(ix.ok.map(v=>v.tipo+':'+v.id));
+    const todo=ix.ok.filter(v=>!reg[v.percorso]||reg[v.percorso].hash!==v.hash);
+    /* se nell'elenco c'è una riga rotta, per prudenza questa volta non si cancella niente */
+    const gone=ix.bad.length?[]:Object.keys(reg).filter(k=>!isMano(k)&&!inIx.has(k));
+    const bad=ix.bad.map(v=>({percorso:String(obj(v).percorso||'?'),motivo:"La riga dell'elenco (indice.json) non è scritta bene."}));
+    const got=await Promise.all(todo.map(async v=>{
+      try{const rr=await fetch(REMOTE+v.percorso,{cache:'no-cache'});if(!rr.ok)throw new Error('HTTP '+rr.status);return {name:v.percorso,v,text:await rr.text()}}
+      catch(e){return {name:v.percorso,v,net:true}}}));
+    const net=got.filter(g=>g.net).length;
+    const ck=checkFiles(got.filter(g=>!g.net));
+    bad.push(...ck.bad);
+    if(ck.puts.length||gone.length){
+      try{voci=await saveFiles(ck.puts.map(f=>({key:f.v.percorso,h:f.v.hash,p:f.p})),gone,provided,{novita:true})}
+      catch(e){S.remote={...S.remote,ts:Date.now(),err:'salva',busy:false};return null}
+    }
+    S.remote={ts:Date.now(),err:net?(navigator.onLine===false?'offline':'rete'):'',busy:false,n:ix.ok.length,bad,net};
   }catch(e){S.remote={...S.remote,ts:Date.now(),err:navigator.onLine===false?'offline':'errore',busy:false}}
+  return voci;
 }
-/* i pacchetti del sito non ancora importati, o importati in una versione diversa */
-function remotePending(){const pk=pacchetti();return arr(S.remote.list).filter(v=>!pk[v.id_pacchetto]||pk[v.id_pacchetto].hash!==v.hash)}
 function remoteStatus(){
-  const n=remotePending().length,r=S.remote;
+  const r=S.remote;
   if(!r.ts)return 'Controllo se ci sono novità…';
-  if(r.err==='offline')return 'Sei senza internet: controllo quando torni in rete.';
-  if(r.err)return 'Non riesco a leggere l\'elenco dei contenuti. Riprova tra poco.';
   const ora=new Date(r.ts),hh=pad(ora.getHours())+':'+pad(ora.getMinutes());
-  return n?`${pl(n,'pacchetto nuovo o corretto','pacchetti nuovi o corretti')} da Claude.`:`Tutto aggiornato: hai tutti i ${r.list.length} pacchetti. Controllato alle ${hh}.`;
+  if(r.err==='offline')return `Sei senza internet: controllo quando torni in rete. Ultimo tentativo alle ${hh}.`;
+  if(r.err==='indice')return `L'elenco dei contenuti sul sito non si legge bene: non ho cambiato niente. Controllato alle ${hh}.`;
+  if(r.err==='salva')return `Non sono riuscito a salvare le novità: riprovo alla prossima apertura. Controllato alle ${hh}.`;
+  if(r.err==='errore')return `Non riesco a leggere l'elenco dei contenuti: riprovo tra poco. Ultimo tentativo alle ${hh}.`;
+  const nb=arr(r.bad).length+(r.net||0);
+  return `Ultimo controllo alle ${hh}: sul sito ci sono ${pl(r.n||0,'file','file')}`+(nb?`, ${nb===1?'uno non è aggiornato':nb+' non sono aggiornati'} (il motivo è qui sotto).`:', tutti aggiornati.');
 }
-function updCard(){
-  const todo=remotePending();if(!todo.length)return '';
-  const names=[...new Set(todo.map(v=>{const e=S.esami.get(v.esame_id);return e?e.nome:''}).filter(Boolean))];
-  return `<section class="card upd stack-s"><div class="eyebrow">Novità da Claude</div>
-    <div><b>${pl(todo.length,'pacchetto nuovo','pacchetti nuovi')}</b>${names.length?' per '+esc(listIt(names)):''}. Li scarico e ti mostro cosa cambia prima di importarli.</div>
-    <button class="btn primary big" data-act="remote-update">Aggiorna</button></section>`;
+/* dopo un controllo ridisegna la pagina solo se è cambiato qualcosa (o se sei in Dati), e mai mentre scrivi in una casella */
+async function checkAndShow(){
+  const voci=await syncRemote();
+  const el=document.activeElement,typing=el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+  if(typing)return voci;
+  /* senza esami Adesso ed Esami dicono «Sto scaricando…»: vanno ridisegnate anche se il controllo non è riuscito */
+  if((voci&&voci.length)||S.tab==='dati'||!S.esami.size)render();
+  return voci;
 }
-/* dopo un controllo ridisegna solo le pagine che mostrano le novità */
-async function checkAndShow(){await checkRemote();if(S.tab==='adesso'||S.tab==='dati'||(S.tab==='prove'&&!guidaS())||(S.tab==='esami'&&!S.esami.size))render()}
+
+/* ---------- la riga «Aggiornate da Claude» in Adesso ----------
+   impostazioni.ultime_novita = {ts, voci:[…], passaggio}: le voci si sommano finché non chiudi la riga. */
+function novitaMerge(voci){
+  const old=obj(S.imp.ultime_novita),m=new Map();
+  for(const x of arr(old.voci).concat(voci))m.set(x.k+':'+(x.id||x.esame_id||''),x);
+  return {ts:Date.now(),voci:[...m.values()],passaggio:!!old.passaggio};
+}
+function novitaText(n){
+  if(n.passaggio)return 'Ho riscaricato tutti i contenuti nel formato nuovo: i tuoi progressi ci sono tutti.';
+  const byE=new Map(),altro=[];
+  for(const x of arr(n.voci)){
+    if(x.k==='lezione'){const g=byE.get(x.esame_id)||{agg:[],tolte:[]};(x.tolta?g.tolte:g.agg).push(x.titolo||x.id);byE.set(x.esame_id,g)}
+    else if(x.k==='esame')altro.push(`date e programma di ${examName(x.esame_id)}`);
+    else if(x.k==='piano')altro.push('il piano di studio');
+    else if(x.k==='prove')altro.push('la guida alle prove');
+    else if(x.k==='simulazioni')altro.push(`le simulazioni d'esame di ${examName(x.esame_id)}`);
+  }
+  /* fino a 4 lezioni i titoli, di più solo quante sono (per esempio al primo scaricamento) */
+  const few=a=>a.length>4?pl(a.length,'lezione','lezioni'):a.join(', ');
+  const parts=[...byE].map(([eid,g])=>`<b>${esc(examName(eid))}</b> · ${esc(few(g.agg))}${g.tolte.length?`${g.agg.length?'; ':''}tolte: ${esc(few(g.tolte))}`:''}`);
+  if(altro.length)parts.push(esc(listIt([...new Set(altro)])));
+  return parts.join(' — ');
+}
+function novCard(){
+  const n=S.imp.ultime_novita;if(!n||(!arr(n.voci).length&&!n.passaggio))return '';
+  return `<section class="nov" role="status"><span class="nov-t">${n.passaggio?'':'<b>Aggiornate da Claude:</b> '}${novitaText(n)}</span><button class="nov-x" data-act="nov-close" aria-label="Chiudi la riga delle novità">✕</button></section>`;
+}
 
 /* ---------- export dei progressi ---------- */
 function buildExport(all){
@@ -2017,7 +2052,8 @@ function buildExport(all){
   /* le scelte su date, ore, ordine e pausa vanno sempre: sono poche righe e Claude ne ha bisogno per il piano */
   const act=activeExams();
   const esami=examsSorted().map(e=>({id:e.id,data_esame:e.data_esame,ore_settimanali:+e.ore_settimanali,priorita:e.pausa?null:act.findIndex(x=>x.id===e.id)+1,pausa:!!e.pausa}));
-  const o={progressi:1,dal,al,pacchetti:Object.keys(pacchetti()),esami,
+  /* a_mano: i file importati a mano («tipo:id»); quelli del sito sono tutti quelli di contenuti/indice.json */
+  const o={progressi:1,dal,al,a_mano:Object.keys(regS()).filter(isMano).map(k=>k.slice(5)),esami,
     sessioni:[],esercizi:recs.filter(r=>r.tipo==='esercizio').map(r=>[r.rif,r.esito,r.data,'']),
     quiz:recs.filter(r=>r.tipo==='quiz').map(r=>[r.rif,r.esito==='giusta'?1:0,r.data]),
     letture:recs.filter(r=>r.tipo==='lettura').map(r=>[r.rif,r.data]),
@@ -2197,11 +2233,10 @@ function renderProve(){
     ${G?proveHow(G):''}
     ${list.length?`<section class="card stack-s"><div class="eyebrow">Il tuo calendario</div><div class="tl">${tl}</div>
       <p class="pv-p muted">Sono le date della sede di Roma, per gli esami in corso. Per cambiarle, chiedilo a Claude.</p></section>`
-      :`<section class="card"><p style="margin:0">Non ci sono ancora prove con una data: arrivano con il pacchetto dell'esame.</p></section>`}
+      :`<section class="card"><p style="margin:0">Non ci sono ancora prove con una data: arrivano con il file dell'esame.</p></section>`}
     ${dv.length?`<section class="card pv-dv stack-s"><div class="eyebrow">Ancora da verificare</div><ul class="pv-ul">${dv.map(x=>`<li>${mdInline(x)}</li>`).join('')}</ul></section>`:''}
     ${G?proveCalc(G)+proveSessions(G,list)+proveRules(G)+proveOther(G)
-      :`<section class="card stack-s"><div class="eyebrow">Regole d'esame</div><p style="margin:0">Come sono fatte le prove, il punteggio e le regole arrivano con il pacchetto «guida alle prove» di Claude.</p>
-        ${remotePending().length?'<button class="btn primary" data-act="remote-update" style="align-self:flex-start">Aggiorna</button>':''}</section>`}
+      :`<section class="card stack-s"><div class="eyebrow">Regole d'esame</div><p style="margin:0">Come sono fatte le prove, il punteggio e le regole arrivano da sole con la «guida alle prove» di Claude.</p></section>`}
     ${G&&(G.aggiornata_il||G.fonti)?`<p class="note">${G.aggiornata_il&&isDate(G.aggiornata_il)?'Aggiornato il '+esc(shortDate(G.aggiornata_il))+'. ':''}${esc(G.fonti||'')}</p>`:''}`;
 }
 
@@ -2630,13 +2665,14 @@ function renderPlanPage(v){
 function renderAdesso(){
   const v=$('#v-adesso');
   if(S.planPage){renderPlanPage(v);return}
-  const upd=updCard();
+  const upd=novCard();
   if(!S.esami.size){
-    v.innerHTML=`<h1 class="page-h">Adesso</h1>`+(upd||`
+    const wait=S.remote.busy||!S.remote.ts;
+    v.innerHTML=`<h1 class="page-h">Adesso</h1>`+upd+`
     <section class="card now stack-s"><div class="eyebrow">Si comincia</div>
-      <div class="what">Importa il primo pacchetto</div>
-      <p class="muted" style="margin:0">Incolla il JSON che ti ha preparato Claude: prima l'esame, poi i contenuti.</p>
-      <button class="btn primary big" data-act="import">Importa</button></section>`);
+      <div class="what">${wait?'Sto scaricando i contenuti…':'Ancora nessun contenuto'}</div>
+      <p class="muted" style="margin:0">I contenuti di Claude arrivano da soli dal sito dell'app${!wait&&S.remote.err?": adesso non riesco a leggerli, riprovo quando torni sull'app":''}. Se Claude ti ha dato un file a parte, lo importi da Dati.</p>
+      ${wait?'':'<button class="btn big" data-act="remote-check">Controlla adesso</button>'}</section>`;
     return;
   }
   const st=planState();
@@ -2663,15 +2699,14 @@ function renderAdesso(){
       <button class="btn primary big" data-act="open-topic" data-id="${esc(a.id)}">Apri</button></section>`;
   }else{
     h+=`<section class="card now stack-s"><div class="eyebrow">Contenuti</div>
-      <div class="what">Importa il primo capitolo</div>
-      <p class="muted" style="margin:0">L'esame c'è: chiedi a Claude i contenuti del primo argomento.</p>
-      <button class="btn primary big" data-act="import">Importa</button></section>`;
+      <div class="what">Le lezioni non ci sono ancora</div>
+      <p class="muted" style="margin:0">L'esame c'è: le lezioni arrivano da sole quando Claude le pubblica.</p></section>`;
   }
   const act=activeExams();
   h+=`<section class="card"><div class="eyebrow" style="margin-bottom:8px">Esami in corso · ${fmtH(weeklyHours())} h a settimana</div>${act.length?act.slice(0,5).map(e=>
     `<div class="examrow"><b>${esc(e.nome)}</b><span class="muted small num">${esc(shortDate(e.data_esame))} · ${untilText(e.data_esame)}</span></div>`).join('')
     :'<div class="muted">Tutti gli esami sono in pausa.</div>'}</section>
-    <p class="note">Il piano del giorno arriva con il pacchetto del piano di Claude: quando compare «Novità da Claude», tocca Aggiorna.</p>`;
+    <p class="note">Il piano del giorno arriva da solo, quando Claude pubblica il piano di studio.</p>`;
   v.innerHTML=h;
 }
 
@@ -2698,7 +2733,7 @@ function renderEsami(){
     <div class="stack-s${S.sorting?'':' grid2'}">${act.map(row).join('')}</div>
     ${paused.length?`<div class="eyebrow" style="margin-top:8px">In pausa</div><div class="stack-s grid2">${paused.map(e=>
       `<button class="row" data-act="open-exam" data-id="${esc(e.id)}"><span class="n">–</span><span class="txt">${info(e)}</span>${IC.right}</button>`).join('')}</div>`:''}`
-    :`<div class="empty">Nessun esame ancora.<br>${remotePending().length?'<button class="btn primary" style="margin-top:10px" data-act="remote-update">Scarica i contenuti</button>':'<button class="btn primary" style="margin-top:10px" data-act="import">Importa</button>'}</div>`);
+    :`<div class="empty">Nessun esame ancora.<br>I contenuti arrivano da soli dal sito di Claude.<br><button class="btn" style="margin-top:10px" data-act="remote-check"${S.remote.busy?' disabled':''}>Controlla adesso</button></div>`);
 }
 function renderExam(v,e){
   e=effExam(e);
@@ -2962,7 +2997,10 @@ function renderTopic(v,a){
   }
   /* l'indice viene ridisegnato: resta dove l'avevi fatto scorrere */
   const old=v.querySelector('.toc'),keep=old?old.scrollTop:0;
-  v.innerHTML=`<div class="topic"><div class="stack">${h}</div>${toc}</div>`;
+  /* aggiornata da Claude mentre la leggi: la barra sta in basso, fissa, così la pagina non si sposta */
+  const pend=S.pend&&S.pend.id===a.id?S.pend:null;
+  v.innerHTML=`<div class="topic"><div class="stack">${h}</div>${toc}</div>`+(pend?`<div id="upd-bar" role="status"><span>${pend.rec?'<b>Questa lezione è stata aggiornata</b> da Claude.':"<b>Claude ha tolto questa lezione</b> dall'app."}</span><button class="btn primary" data-act="upd-reload">${pend.rec?'Ricarica':"Torna all'esame"}</button></div>`:'');
+  if(pend)document.body.classList.add('has-updbar');
   const nt=v.querySelector('.toc');if(nt)nt.scrollTop=keep;
 }
 
@@ -2991,19 +3029,26 @@ function renderVittorie(){
 }
 
 function renderDati(){
-  const v=$('#v-dati'),pk=Object.entries(pacchetti()).sort((a,b)=>String(b[1].importato_il).localeCompare(String(a[1].importato_il)));
+  const v=$('#v-dati'),reg=regS(),bad=arr(S.remote.bad);
+  const mano=Object.entries(reg).filter(([k])=>isMano(k)).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0));
+  const sito=Object.keys(reg).length-mano.length;
   const last=S.imp.ultimo_export,pending=buildExport(false).count;
+  const TN={lezione:'lezione',esame:'esame',piano:'piano di studio',prove:'guida alle prove',simulazioni:"simulazione d'esame"};
+  const nome=x=>x.tipo==='lezione'?(obj(S.arg.get(x.id)).titolo||x.id):x.tipo==='esame'?examName(x.id):x.tipo==='simulazioni'?(obj(fixGet(x.id)).titolo||x.id):TN[x.tipo]||x.tipo;
   v.innerHTML=`<h1 class="page-h">Dati</h1>
   <section class="card stack-s"><div class="eyebrow">Da Claude all'app</div>
-    <div class="muted small">${esc(remoteStatus())}</div>
-    ${remotePending().length?`<button class="btn primary big" data-act="remote-update">Aggiorna (${remotePending().length})</button>`
-      :`<button class="btn big" data-act="remote-check"${S.remote.busy?' disabled':''}>Controlla se ci sono novità</button>`}
-    <button class="btn ghost small" data-act="import">Importa a mano (file o testo)</button></section>
+    <p style="margin:0">I contenuti arrivano da soli: quando Claude corregge o aggiunge una lezione, l'app la scarica e sostituisce quella vecchia. I tuoi progressi restano.</p>
+    <div class="muted small">${esc(remoteStatus())} Nell'app: ${pl(sito,'file dal sito','file dal sito')}${mano.length?` e ${pl(mano.length,'importato a mano','importati a mano')}`:''}.</div>
+    ${bad.length?`<div class="msg err"><div class="eyebrow">Non li ho potuti leggere: tengo la versione di prima</div><ul>${bad.slice(0,8).map(x=>`<li><b>${esc(x.percorso)}</b><br><span class="small">${x.motivo}</span></li>`).join('')}${bad.length>8?`<li>…e altri ${bad.length-8}.</li>`:''}</ul></div>
+    <button class="btn" data-act="copy-bad">Copia gli errori per Claude</button>`:''}
+    <button class="btn big" data-act="remote-check"${S.remote.busy?' disabled':''}>Controlla adesso</button></section>
+  <section class="card stack-s"><div class="eyebrow">Importa un file</div>
+    <div class="muted small">Per i file che Claude ti dà a parte, per esempio le simulazioni con le domande del docente, che non vanno sul sito pubblico. Quello che importi qui resta anche se sul sito non c'è.</div>
+    <button class="btn" data-act="import">Importa un file</button>
+    ${mano.length?`<div class="stack-s">${limited('mano',mano,([k,x])=>`<div class="examrow"><span style="min-width:0;overflow-wrap:anywhere"><b>${esc(nome(x))}</b><br><span class="muted small">${esc(TN[x.tipo]||x.tipo)} · importato a mano</span></span><span class="muted small num">${x.ts?esc(shortDate(keyOf(new Date(x.ts)))):''}</span></div>`)}</div>`:''}</section>
   <section class="card stack-s"><div class="eyebrow">Dall'app a Claude</div>
     <div class="muted small">${last?`Ultimo export il ${esc(shortDate(last.data))}. `:''}${pending?pl(pending,'novità','novità')+' da mandare.':'Nessuna novità dall\'ultimo export.'}</div>
     <button class="btn big${pending?' primary':''}" data-act="export">Esporta i progressi</button></section>
-  <section class="card pk"><div class="eyebrow" style="margin-bottom:8px">Pacchetti importati</div>
-    ${pk.length?`<div class="stack-s">${limited('pk',pk,([id,x])=>`<div class="examrow"><span style="min-width:0;overflow-wrap:anywhere"><b>${esc(id)}</b><br><span class="muted small">${esc(x.tipo)}</span></span><span class="muted small num">${esc(shortDate(x.importato_il))}</span></div>`)}</div>`:'<div class="muted">Ancora nessuno.</div>'}</section>
   <section class="card stack-s"><div class="eyebrow">Spazio usato</div><div id="storage" class="muted">Calcolo…</div></section>
   ${isStandalone()||!matchMedia('(pointer:fine)').matches?'':`<section class="card stack-s"><div class="eyebrow">Installala sul PC</div>
     <div class="muted small">In Chrome o Edge clicca l'icona di installazione a destra nella barra dell'indirizzo (un monitor con una freccia). L'app si apre in una finestra sua e funziona anche senza internet.</div></section>`}
@@ -3019,6 +3064,9 @@ async function fillStorage(){
 }
 
 function render(){
+  /* sei uscito dalla lezione che era stata aggiornata mentre la leggevi: adesso prende la versione nuova */
+  if(S.pend&&!(S.tab==='esami'&&S.route.arg===S.pend.id))applyPend();
+  document.body.classList.remove('has-updbar');
   for(const t of TABS){$('#v-'+t).hidden=t!==S.tab;document.querySelector(`.nav [data-tab="${t}"]`).setAttribute('aria-selected',String(t===S.tab))}
   ({adesso:renderAdesso,esami:renderEsami,prove:renderProve,vittorie:renderVittorie,dati:renderDati})[S.tab]();
   segApply();
@@ -3027,33 +3075,40 @@ function go(tab){S.tab=tab;lsSet(LS_TAB,tab);render();window.scrollTo(0,0)}
 
 /* ---------- pannelli ---------- */
 function openSheet(html){$('#sheet').innerHTML=html;$('#backdrop').hidden=false;$('#sheet').scrollTop=0}
-function closeSheet(){$('#backdrop').hidden=true;$('#sheet').innerHTML='';S.checked=null;S.remoteHash=null;S.refStack=[]}
+function closeSheet(){$('#backdrop').hidden=true;$('#sheet').innerHTML='';S.checked=null;S.refStack=[]}
+/* import a mano (Dati): uno o più file, o il testo incollato. Stessi tipi del sito; si vede un'anteprima prima di salvare.
+   Nel registro con la chiave mano:<tipo>:<id>: l'aggiornamento dal sito non li cancella mai. */
 function importSheet(){
-  S.remoteHash=null;/* import a mano: niente impronta, la versione la conosce solo il sito */
-  openSheet(`<h2>Importa</h2><div class="stack-s">
-    <textarea id="imp-ta" class="code" placeholder="Incolla qui il JSON che ti ha dato Claude" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(S.draft)}</textarea>
-    <button class="btn" data-act="pick-file">Oppure scegli uno o più file</button>
-    <div class="foot"><button class="btn ghost" data-act="close">Annulla</button><button class="btn primary" data-act="check">Controlla</button></div></div>`);
+  openSheet(`<h2>Importa un file</h2><div class="stack-s">
+    <button class="btn primary" data-act="pick-file">Scegli uno o più file</button>
+    <textarea id="imp-ta" class="code" placeholder="Oppure incolla qui il JSON che ti ha dato Claude" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(S.draft)}</textarea>
+    <div class="foot"><button class="btn ghost" data-act="close">Annulla</button><button class="btn" data-act="check">Controlla il testo</button></div></div>`);
 }
-function previewSheet(res){
-  if(res.errs&&res.errs.length){
-    const n=res.errs.length;
-    openSheet(`<h2>C'è qualcosa da sistemare</h2><div class="stack-s">
-      <div class="msg err"><div class="eyebrow">${n===1?'Un problema':n+' problemi'}</div><ul>${res.errs.slice(0,5).map(x=>`<li>${x}</li>`).join('')}${n>5?`<li>…e altri ${n-5}.</li>`:''}</ul>
-      ${res.near?`<pre>${esc(res.near)}</pre>`:''}</div>
-      <p class="note">Puoi copiare questo messaggio e mandarlo a Claude: ti darà il pacchetto corretto.</p>
-      <div class="foot"><button class="btn" data-act="copy-err">Copia l'errore</button><button class="btn primary" data-act="import">Torna indietro</button></div></div>`);
-    S.checked={errText:res.errs.map(x=>x.replace(/<[^>]+>/g,'')).join('\n')};
-    return;
-  }
-  const plan=buildPlan(res.data);
-  const warns=res.warns.concat(plan.warns);
-  S.checked={plan};
-  openSheet(`<h2>Anteprima</h2><div class="stack-s">
-    <div class="msg okk"><div class="eyebrow">${esc(res.data.id_pacchetto)}</div><ul>${plan.lines.map(x=>`<li>${x}</li>`).join('')||'<li>Niente da cambiare.</li>'}</ul></div>
-    ${plan.prev?`<div class="msg wrn"><div class="eyebrow">Già importato</div>Questo pacchetto l'hai già importato il ${esc(shortDate(plan.prev.importato_il))}. Se vai avanti lo sovrascrivo. I tuoi progressi restano.</div>`:''}
+/* che cosa farà un file: una riga per l'anteprima */
+function describe(p){
+  const t=p.tipo,repl=(has,one,f)=>has?`sostituisce ${one} che hai`:f;
+  if(t==='lezione')return `Lezione <b>${esc(p.titolo)}</b> di ${esc(examName(p.esame_id))}: ${repl(S.arg.has(p.id),'quella','nuova')} (${pl(arr(p.sezioni).length,'sezione','sezioni')}, ${pl(arr(p.esercizi).length,'esercizio','esercizi')}, ${pl(arr(obj(p.verifica).quiz).length,'domanda','domande')} di quiz).`;
+  if(t==='esame'){const mine=obj(scelte()[p.id]),kept=[];
+    if('data_esame' in mine)kept.push('la data ('+esc(shortDate(mine.data_esame))+')');
+    if('ore_settimanali' in mine)kept.push('le ore ('+fmtH(mine.ore_settimanali)+' a settimana)');
+    return `Esame <b>${esc(p.nome)}</b> (${esc(p.cfu)} CFU): ${repl(S.esami.has(p.id),'quello','nuovo')}, ${pl(arr(p.programma).length,'argomento','argomenti')} nel programma.${kept.length?` Hai scelto tu ${listIt(kept)}: tengo le tue.`:''}`}
+  if(t==='piano')return `Piano di studio: ${repl(!!S.imp.piano_studio,'quello','nuovo')}, ${pl(arr(p.binari).length,'esame','esami')}, ${esc(p.minuti_giorno)} minuti al giorno. Quello che hai già fatto resta.`;
+  if(t==='prove')return `Guida alle prove: ${repl(!!S.imp.guida_esami,'quella','nuova')}. La trovi nella pagina <b>Prove</b>.`;
+  if(t==='simulazioni'){const ms=arr(p.simulazioni),nu=ms.filter(m=>fixGet(m.id)).length,nq=ms.reduce((s,m)=>s+arr(m.domande).length,0);
+    return `${pl(ms.length,"simulazione d'esame","simulazioni d'esame")} di <b>${esc(examName(p.esame_id))}</b> (${pl(nq,'domanda','domande')} in tutto)${nu?`: ${nu===ms.length?'sostituiscono':'una parte sostituisce'} quelle con lo stesso nome`:''}. I risultati delle volte passate restano.`}
+  return '';
+}
+function manualSheet(files){
+  const {puts,bad}=checkFiles(files),warns=dedupe([].concat(...puts.map(f=>f.warns)));
+  S.checked={puts,errText:bad.map(x=>x.percorso+': '+x.errs.join(' ')).join('\n').replace(/<[^>]+>/g,'')};
+  openSheet(`<h2>Anteprima${files.length>1?' · '+pl(files.length,'file','file'):''}</h2><div class="stack-s">
+    ${puts.length?`<div class="msg okk batch"><div class="eyebrow">Pronti da importare: ${puts.length}</div><ul>${puts.map(f=>
+      `<li><span class="ico">✓</span><span>${describe(f.p)}</span></li>`).join('')}</ul></div>`:''}
+    ${bad.length?`<div class="msg err batch"><div class="eyebrow">${puts.length?'Non si importano':"C'è qualcosa da sistemare"}: ${bad.length}</div><ul>${bad.map(x=>
+      `<li><span class="ico">✗</span><span><b>${esc(x.percorso)}</b><br><span class="small">${x.errs.slice(0,3).join(' ')}${x.errs.length>3?` …e altri ${x.errs.length-3}.`:''}</span>${x.near?`<pre>${esc(x.near)}</pre>`:''}</span></li>`).join('')}</ul></div>`:''}
     ${warns.length?`<div class="msg wrn"><div class="eyebrow">Da sapere</div><ul>${warns.slice(0,5).map(x=>`<li>${x}</li>`).join('')}${warns.length>5?`<li>…e altri ${warns.length-5}.</li>`:''}</ul></div>`:''}
-    <div class="foot"><button class="btn ghost" data-act="import">Indietro</button><button class="btn primary" data-act="apply">${plan.prev?'Sovrascrivi':'Importa'}</button></div></div>`);
+    <p class="note">${puts.length?'Ogni file sostituisce per intero quello che hai con lo stesso nome. I tuoi progressi restano.':'Puoi copiare gli errori e mandarli a Claude: ti darà il file corretto.'}</p>
+    <div class="foot"><button class="btn ghost" data-act="import">Indietro</button>${bad.length?'<button class="btn" data-act="copy-err">Copia gli errori</button>':''}${puts.length?`<button class="btn primary" data-act="apply-mano">Importa${puts.length>1?' '+puts.length+' file':''}</button>`:''}</div></div>`);
 }
 function editExamSheet(id){
   const base=S.esami.get(id);if(!base)return;
@@ -3064,40 +3119,8 @@ function editExamSheet(id){
     <label class="lbl">Ore di studio a settimana<input class="field" type="text" id="ed-ore" inputmode="decimal" autocomplete="off" value="${esc(fmtH(e.ore_settimanali))}"></label>
     <label class="check"><input type="checkbox" id="ed-pausa"${e.pausa?' checked':''}><span><b>In pausa</b><br><span class="muted small">Resta nell'app con i tuoi progressi, ma non conta nelle ore e non compare in Adesso.</span></span></label>
     ${changed?`<p class="note">Claude aveva messo: esame il ${esc(shortDate(base.data_esame))}, ${fmtH(base.ore_settimanali)} h a settimana. <button class="btn small ghost" data-act="reset-exam" data-id="${esc(id)}">Rimetti questi</button></p>`:''}
-    <p class="note">Le tue scelte restano anche se importi un nuovo pacchetto dell'esame, e vanno a Claude con l'export dei progressi.</p>
+    <p class="note">Le tue scelte restano anche quando Claude aggiorna l'esame, e vanno a Claude con l'export dei progressi.</p>
     <div class="foot"><button class="btn ghost" data-act="close">Annulla</button><button class="btn primary" data-act="save-exam" data-id="${esc(id)}">Salva</button></div></div>`);
-}
-/* Più file insieme: prima gli esami, poi gli altri in ordine di nome (1di4, 2di4…).
-   Ognuno si controlla come se i precedenti fossero già importati, così un esame e i suoi contenuti possono arrivare insieme. */
-function batchCheck(files){
-  const pre=files.map(f=>{let d=null;try{d=JSON.parse(cleanInput(f.text))}catch(_){}return {...f,d:obj(d)}});
-  const rk=f=>f.d.tipo==='nuovo_esame'?0:1,nm=f=>String(f.d.id_pacchetto||f.name);
-  pre.sort((a,b)=>rk(a)-rk(b)||nm(a).localeCompare(nm(b),'it',{numeric:true}));
-  const keepE=S.esami,keepA=S.arg,out=[];
-  /* tutti gli id dei pacchetti del gruppo: un collegamento a un argomento che arriva più avanti nello stesso «Aggiorna» non è un problema */
-  S.batchIds=new Set();const addIds=o=>{if(Array.isArray(o))o.forEach(addIds);else if(o&&typeof o==="object"){if(typeof o.id==="string")S.batchIds.add(o.id);Object.values(o).forEach(addIds)}};pre.forEach(f=>addIds(f.d.argomenti));
-  try{
-    for(const f of pre){
-      const res=parsePackage(f.text);
-      if(res.errs&&res.errs.length){out.push({name:f.name,errs:res.errs});continue}
-      const plan=buildPlan(res.data);
-      out.push({name:f.name,data:res.data,lines:plan.lines,warns:res.warns.concat(plan.warns),prev:plan.prev});
-      S.esami=plan.esami;S.arg=plan.arg;
-    }
-  }finally{S.esami=keepE;S.arg=keepA;S.batchIds=null}
-  return out;
-}
-function batchSheet(items,remote){
-  const ok=items.filter(x=>x.data),bad=items.filter(x=>!x.data),warns=dedupe([].concat(...ok.map(x=>x.warns)));
-  S.checked={batch:ok.map(x=>x.data),errText:bad.map(x=>x.name+': '+x.errs.join(' ')).join('\n').replace(/<[^>]+>/g,'')};
-  openSheet(`<h2>${remote?'Novità da Claude':'Anteprima'} · ${pl(items.length,'pacchetto','pacchetti')}</h2><div class="stack-s">
-    ${ok.length?`<div class="msg okk batch"><div class="eyebrow">Pronti da importare: ${ok.length}</div><ul>${ok.map(x=>
-      `<li><span class="ico">✓</span><span><b>${esc(x.data.id_pacchetto)}</b>${x.prev?` <span class="chip warn">${remote?'c\'era già: lo aggiorno':'già importato: lo sovrascrivo'}</span>`:''}<br><span class="small">${x.lines.join(' ')}</span></span></li>`).join('')}</ul></div>`:''}
-    ${bad.length?`<div class="msg err batch"><div class="eyebrow">Non si importano: ${bad.length}</div><ul>${bad.map(x=>
-      `<li><span class="ico">✗</span><span><b>${esc(x.name)}</b><br><span class="small">${x.errs[0]}</span></span></li>`).join('')}</ul></div>`:''}
-    ${warns.length?`<div class="msg wrn"><div class="eyebrow">Da sapere</div><ul>${warns.slice(0,5).map(x=>`<li>${x}</li>`).join('')}${warns.length>5?`<li>…e altri ${warns.length-5}.</li>`:''}</ul></div>`:''}
-    ${ok.length?'<p class="note">I tuoi progressi restano.</p>':''}
-    <div class="foot"><button class="btn ghost" data-act="${remote?'close':'import'}">${remote?'Non ora':'Indietro'}</button>${bad.length?'<button class="btn" data-act="copy-err">Copia gli errori</button>':''}${ok.length?`<button class="btn primary" data-act="apply-batch">Importa ${ok.length}</button>`:''}</div></div>`);
 }
 function exportSheet(){
   const ex=buildExport(S.exportAll);
@@ -3114,44 +3137,28 @@ function exportSheet(){
 const ACT={
   more:b=>{S.more.add(b.dataset.k);render()},
   import:()=>{const ta=$('#imp-ta');if(ta)S.draft=ta.value;importSheet()},
-  'remote-check':async b=>{b.disabled=true;await checkRemote();render();
-    const n=remotePending().length;toast(S.remote.err?'Non riesco a controllare adesso':n?pl(n,'novità','novità')+' da scaricare':'Tutto aggiornato')},
-  'remote-update':async b=>{
-    const todo=remotePending();if(!todo.length){toast('Tutto aggiornato');return}
-    const label=b.textContent;b.disabled=true;b.textContent='Scarico…';
-    let files;
-    try{files=await Promise.all(todo.map(async v=>{const r=await fetch(REMOTE+v.file,{cache:'no-cache'});
-      if(!r.ok)throw new Error(v.file);return {name:v.file,text:await r.text()}}))}
-    catch(e){b.disabled=false;b.textContent=label;toast('Non riesco a scaricare: controlla la connessione e riprova');return}
-    b.disabled=false;b.textContent=label;
-    batchSheet(batchCheck(files),true);
-    S.remoteHash=Object.fromEntries(todo.map(v=>[v.id_pacchetto,v.hash]));/* dopo openSheet: serve ad apply-batch */
-  },
+  'remote-check':async b=>{
+    if(S.remote.busy){toast('Sto già controllando…');return}
+    b.disabled=true;const voci=await syncRemote();render();
+    toast(S.remote.err&&S.remote.err!=='rete'?'Non riesco a controllare adesso':voci&&voci.length?'Contenuti aggiornati':'Tutto aggiornato')},
+  'copy-bad':async()=>{const bad=arr(S.remote.bad);if(bad.length&&await copyText("Questi file del sito l'app non li legge:\n"+bad.map(x=>x.percorso+': '+String(x.motivo).replace(/<[^>]+>/g,'')).join('\n')))toast('Copiato')},
+  'nov-close':async()=>{await setImp('ultime_novita',null);render()},
+  /* la lezione che stai leggendo è stata aggiornata (o tolta): «Ricarica» mostra la versione nuova */
+  'upd-reload':()=>{applyPend();S.open=null;render()},
   close:()=>closeSheet(),
   'pick-file':()=>{const ta=$('#imp-ta');if(ta)S.draft=ta.value;$('#file-in').value='';$('#file-in').click()},
-  check:()=>{const ta=$('#imp-ta');S.draft=ta?ta.value:S.draft;previewSheet(parsePackage(S.draft))},
-  'copy-err':async()=>{if(S.checked&&S.checked.errText&&await copyText('Il pacchetto non si importa:\n'+S.checked.errText))toast('Copiato')},
-  apply:async b=>{
-    const plan=S.checked&&S.checked.plan;if(!plan)return;b.disabled=true;
-    try{await applyPlan(plan)}catch(e){toast('Non sono riuscito a salvare: '+(e&&e.message||e));b.disabled=false;return}
-    S.draft='';closeSheet();toast('Importato');
-    if(plan.piano){S.planPage=true;go('adesso');return}
-    if(plan.guida){go('prove');return}
-    if(plan.p.tipo==='simulazioni'){S.sim=null;go('prove');return}
-    S.route={esame:plan.p.esame_id,arg:null};S.open=null;
-    if(!S.esami.has(plan.p.esame_id))S.route={esame:null,arg:null};
-    go('esami');
-  },
-  'apply-batch':async b=>{
-    const list=S.checked&&S.checked.batch;if(!list)return;b.disabled=true;
-    let n=0,last=null;
-    try{for(const d of list){await applyPlan(buildPlan(d));n++;last=d.esame_id}}
-    catch(e){closeSheet();toast(`Mi sono fermato dopo ${pl(n,'pacchetto','pacchetti')}: ${e&&e.message||e}`);render();return}
-    S.draft='';closeSheet();toast(`Importati ${pl(n,'pacchetto','pacchetti')}`);
-    if(list.some(d=>d.tipo==='piano_studio')){S.planPage=true;go('adesso');return}
-    if(list.some(d=>d.tipo==='guida_esami'||d.tipo==='simulazioni')){S.sim=null;go('prove');return}
-    S.route={esame:S.esami.has(last)?last:null,arg:null};S.open=null;
-    go('esami');
+  check:()=>{const ta=$('#imp-ta');S.draft=ta?ta.value:S.draft;manualSheet([{name:'Testo incollato',text:S.draft}])},
+  'copy-err':async()=>{if(S.checked&&S.checked.errText&&await copyText('Il file non si importa:\n'+S.checked.errText))toast('Copiato')},
+  'apply-mano':async b=>{
+    const puts=S.checked&&S.checked.puts;if(!puts||!puts.length)return;b.disabled=true;
+    try{await saveFiles(puts.map(f=>({key:null,h:'',p:f.p})),[],new Set(),{})}
+    catch(e){toast('Non sono riuscito a salvare: '+(e&&e.message||e));b.disabled=false;return}
+    S.draft='';closeSheet();toast(puts.length===1?'Importato':`Importati ${puts.length} file`);
+    const ps=puts.map(f=>f.p);
+    if(ps.some(p=>p.tipo==='piano')){S.planPage=true;go('adesso');return}
+    if(ps.some(p=>p.tipo==='prove'||p.tipo==='simulazioni')){S.sim=null;go('prove');return}
+    const eid=fileEid(ps[ps.length-1]);
+    S.route={esame:S.esami.has(eid)?eid:null,arg:null};S.open=null;go('esami');
   },
   export:()=>{S.exportAll=false;exportSheet()},
   'exp-mode':b=>{S.exportAll=b.dataset.all==='1';exportSheet()},
@@ -3319,13 +3326,9 @@ document.addEventListener('keydown',e=>{if(S.tab!=='prove'||!simRun()||!S.sim||!
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const b=document.querySelector(`.sim-grid [data-i="${S.sim.i+(e.key==='ArrowRight'?1:-1)}"]`);if(b){e.preventDefault();b.click()}}});
 $('#file-in').addEventListener('change',async e=>{
   const fs=[...(e.target.files||[])];if(!fs.length)return;
-  if(fs.length===1){
-    try{S.draft=await fs[0].text()}catch(_){toast('Non riesco a leggere il file');return}
-    previewSheet(parsePackage(S.draft));return;
-  }
   let files;
   try{files=await Promise.all(fs.map(async f=>({name:f.name,text:await f.text()})))}catch(_){toast('Non riesco a leggere i file');return}
-  batchSheet(batchCheck(files));
+  manualSheet(files);
 });
 
 function renderBanner(){
@@ -3337,10 +3340,30 @@ function renderBanner(){
   }else b.hidden=true;
 }
 
+/* ---------- passaggio dalla versione con i pacchetti (una volta sola, su ogni dispositivo) ----------
+   Restano: progressi, scelte sugli esami, spunte, simulazioni fatte e in corso, export, e TUTTE le simulazioni fisse
+   (segnate come importate a mano: così quelle private non si perdono; quelle del sito le sostituisce il file con lo stesso id).
+   Si svuotano esami, argomenti e il registro vecchio dei pacchetti: l'aggiornamento riscarica tutto, intero.
+   Piano e guida alle prove restano finché il sito non porta i loro file (così Adesso non resta vuoto senza internet).
+   Segno: impostazioni.formato = 2. La riga «Ho riscaricato tutti i contenuti…» compare dopo il primo scaricamento riuscito. */
+async function migrate(){
+  if(S.imp.formato===2)return;
+  const had=S.esami.size>0||S.arg.size>0||Object.keys(obj(S.imp.pacchetti)).length>0;
+  const fix=obj(S.imp[FIX_K]),now=Date.now(),reg={};
+  for(const id of Object.keys(fix))reg['mano:simulazioni:'+id]={tipo:'simulazioni',id,esame_id:String(obj(fix[id]).esame_id||''),hash:'',ts:now};
+  await tx(['esami','argomenti','impostazioni'],t=>{
+    t.objectStore('esami').clear();t.objectStore('argomenti').clear();
+    const si=t.objectStore('impostazioni');
+    si.delete('pacchetti');si.put({k:'file',v:reg});si.put({k:'formato',v:2});
+    if(had)si.put({k:'passaggio',v:now});
+  });
+  S.esami=new Map();S.arg=new Map();delete S.imp.pacchetti;S.imp.file=reg;S.imp.formato=2;if(had)S.imp.passaggio=now;
+}
+
 /* ---------- avvio ---------- */
 async function start(){
   renderBanner();
-  try{db=await openDB();await loadAll()}
+  try{db=await openDB();await loadAll();await migrate()}
   catch(e){$('#v-adesso').innerHTML='<div class="card"><h2>Non riesco a salvare i dati</h2><p class="muted">Questo browser non mi lascia usare la memoria (succede nelle finestre private). Apri l\'app normalmente.</p></div>';return}
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   const t=lsGet(LS_TAB);if(TABS.includes(t))S.tab=t;

@@ -1,0 +1,933 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.ev",
+  "titolo": "Programmazione e gestione degli eventi",
+  "fonte": "Dispensa prof. M. Bellone, modulo 5, lezioni 7 (m5-07) «Programmazione orientata agli eventi», paragrafi 1-4, e 8 (m5-08) «Gestione degli eventi in C++», paragrafi 1-3",
+  "incerto": [
+    "m5-08, par. 2: «alla linea 3 è implementata la funzione OnEventFn come un void pointer void(*)». Corretto nel testo: `OnEventFn` è un **alias di tipo** (`using`) per «puntatore a funzione che restituisce void»; non è una funzione e non è un `void*`.",
+    "m5-08, par. 2: per l'EventBus la dispensa dice che si registra l'handler «tramite una lambda», ma il codice registra `&print_handler`. Nella sezione 19 c'è anche una lambda vera, con cattura.",
+    "m5-08, primo esempio: manca `#include <string_view>` (qui compila lo stesso perché `<iostream>` la include, ma non è garantito): aggiunto.",
+    "m5-08, par. 3: il codice della stazione meteo è incompleto (manca `class Subject;` prima di `Observer`, mancano costruttore e `setName` in `Display`). Completato qui; anche le stampe sono accorciate (la dispensa stampa «Display: Temperature = …°C»).",
+    "Debounce e throttling: la dispensa li nomina senza definirli. Le definizioni e la linea del tempo della sezione 16 sono una semplificazione didattica (approfondimento).",
+    "Capture e bubbling: la dispensa dice solo che l'evento risale al contenitore o è catturato prima del bersaglio. L'ordine «prima capture dall'alto, poi bubbling dal basso» della sezione 14 è il modello più comune (per esempio nei browser), non è nella dispensa.",
+    "Nel diagramma Observer della dispensa la sequenza mostra `notify()` e `update(newState)`; nel codice C++ della lezione 8 i nomi sono `notifyObservers()` e `update(temperature, humidity, pressure)`: stesso schema, nomi diversi."
+  ],
+  "prossimo_passo": "Leggi le sezioni 1-8 (evento, polling, interrupt, event loop) con i due strumenti a passi; poi prova gli esercizi e03 ed e04.",
+  "mappa": "**Dove siamo:** modulo 5, due lezioni (7 e 8). Un **paradigma** ([[prg.ling.s5]]) diverso da quello procedurale: il flusso lo decidono gli **eventi**.\n\n```text\n programmazione orientata agli eventi\n ├─ l'evento       tipo, sorgente, payload, metadati\n ├─ rilevarlo      polling │ interrupt (+ deferred work)\n ├─ il cuore       event loop: attende, estrae, dispatch\n ├─ reagire        handler: callback, observer, signal/slot\n ├─ inoltrare      dispatching: tabella, polimorfismo,\n │                 bubbling/capture, priorità, thread\n ├─ progettare     principi e buone pratiche\n └─ in C++         puntatore a funzione, std::function,\n                   librerie (Qt, Boost), pattern Observer\n\n si collega a: interrupt e DMA (cap. 1), thread e race\n condition, code FIFO, polimorfismo, std::function (template)\n```\n**Accezioni da tenere distinte:** *segnale* (hardware, come un interrupt; del sistema operativo, come `SIGINT`; di Qt, nel signal/slot); *handler* (gestore di un evento; «handler di segnali» del sistema operativo; il `catch` delle eccezioni, prossimo argomento).",
+  "prerequisiti": [
+    {
+      "rif": "prg.arch.v2.s17",
+      "perche": "Polling e interrupt dal lato dell'hardware: qui li ritrovi dal lato del software."
+    },
+    {
+      "rif": "prg.so.v2.s19",
+      "perche": "Polling, interruzioni e DMA gestiti dal sistema operativo."
+    },
+    {
+      "rif": "prg.proc.v2.s3",
+      "perche": "Che cos'è un thread: l'event loop gira in un thread, i lavori lunghi in altri."
+    },
+    {
+      "rif": "prg.pila",
+      "perche": "La coda FIFO: gli eventi aspettano in una coda."
+    },
+    {
+      "rif": "prg.poli",
+      "perche": "Metodi virtuali: il dispatch dinamico e il pattern Observer li usano."
+    },
+    {
+      "rif": "prg.thr",
+      "perche": "Race condition, mutex: la concorrenza nei sistemi a eventi."
+    },
+    {
+      "rif": "prg.tmpl",
+      "perche": "`std::function` è un template della STL."
+    },
+    {
+      "rif": "prg.uml.s8",
+      "perche": "Diagrammi di sequenza e di classe: la dispensa descrive i pattern con UML."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.ev.g.evento",
+      "termine": "evento",
+      "inglese": "event",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "in questa lezione: notifica strutturata (tipo, sorgente, payload, metadati)",
+        "in UML: un fatto che fa scattare una transizione (non trattato qui)"
+      ],
+      "docente": "Notifica strutturata che segnala il verificarsi di una condizione di interesse all'interno di un sistema software o hardware.",
+      "spiegato_in": "prg.ev.s2"
+    },
+    {
+      "id": "prg.ev.g.event-driven",
+      "termine": "programmazione orientata agli eventi",
+      "inglese": "event-driven programming",
+      "tipo": "ufficiale",
+      "docente": "Paradigma in cui il flusso di esecuzione è determinato da eventi esterni o interni (input, rete, segnali hardware, timer); il programma reagisce quando si verificano.",
+      "spiegato_in": "prg.ev.s2"
+    },
+    {
+      "id": "prg.ev.g.event-loop",
+      "termine": "event loop",
+      "tipo": "ufficiale",
+      "docente": "Il cuore di un'applicazione a eventi: attende un evento, lo estrae dalla coda, lo distribuisce al gestore e aggiorna lo stato, per tutta la durata del programma.",
+      "spiegato_in": "prg.ev.s8"
+    },
+    {
+      "id": "prg.ev.g.handler",
+      "termine": "handler (gestore)",
+      "inglese": "handler",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "gestore di un evento (questa lezione)",
+        "handler di segnali del sistema operativo",
+        "il blocco catch che gestisce un'eccezione"
+      ],
+      "docente": "Funzione o oggetto progettato per reagire a uno o più tipi di eventi; va registrato per un tipo di evento.",
+      "spiegato_in": "prg.ev.s9"
+    },
+    {
+      "id": "prg.ev.g.polling",
+      "termine": "polling",
+      "tipo": "ufficiale",
+      "docente": "Il software interroga periodicamente una sorgente per verificare se si è verificata una condizione di interesse.",
+      "spiegato_in": "prg.ev.s6"
+    },
+    {
+      "id": "prg.ev.g.deferred-work",
+      "termine": "deferred work (lavoro differito)",
+      "tipo": "ufficiale",
+      "docente": "Schema misto: l'interrupt cattura l'evento e lo mette in coda; un thread in user space lo elabora dopo, nell'event loop.",
+      "spiegato_in": "prg.ev.s7"
+    },
+    {
+      "id": "prg.ev.g.callback",
+      "termine": "callback",
+      "tipo": "ufficiale",
+      "docente": "Funzione invocata automaticamente quando si verifica l'evento; la firma è definita dall'API.",
+      "spiegato_in": "prg.ev.s10"
+    },
+    {
+      "id": "prg.ev.g.observer",
+      "termine": "pattern Observer",
+      "tipo": "ufficiale",
+      "docente": "Oggetti (listener o observer) che si sottoscrivono a uno stream di eventi e reagiscono con metodi dedicati; un soggetto notifica tutti gli osservatori registrati (relazione 1:N).",
+      "spiegato_in": "prg.ev.s11"
+    },
+    {
+      "id": "prg.ev.g.signal-slot",
+      "termine": "signal/slot",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "signal di Qt/Boost (questa lezione)",
+        "segnale del sistema operativo (SIGINT)",
+        "segnale hardware (interrupt, GPIO)"
+      ],
+      "docente": "Il signal è emesso dalla sorgente e uno o più slot reagiscono in modo indipendente; tipico di Qt, implementato anche da Boost.Signals2.",
+      "spiegato_in": "prg.ev.s12"
+    },
+    {
+      "id": "prg.ev.g.dispatching",
+      "termine": "dispatching",
+      "tipo": "ufficiale",
+      "docente": "Processo con cui un evento viene associato e inoltrato al gestore corretto.",
+      "spiegato_in": "prg.ev.s13"
+    },
+    {
+      "id": "prg.ev.g.idempotenza",
+      "termine": "idempotenza",
+      "tipo": "ufficiale",
+      "docente": "Un handler idempotente produce lo stesso risultato anche se invocato più volte: utile per gestire retry e duplicati.",
+      "spiegato_in": "prg.ev.s16"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.ev.s1",
+      "livello": "intuizione",
+      "titolo": "Dal flusso procedurale al flusso degli eventi",
+      "testo": "Nella programmazione **procedurale** ([[prg.ling.s11]]) il flusso è una sequenza di istruzioni e chiamate di funzione: il programmatore controlla **esplicitamente ogni passo**. Funziona bene con problemi ben strutturati e lineari.\n\nCon le **applicazioni interattive** (interfacce grafiche, videogiochi, sistemi embedded, applicazioni di rete) arrivano stimoli che **non seguono un ordine predefinito**: input dell'utente, segnali hardware, pacchetti di rete. Il programma deve **reagire** senza bloccarsi in attesa di uno specifico.\n\nLo stesso piccolo programma, nei due stili:\n\n**Procedurale**: il programmatore decide l'ordine.\n\n```text\nleggi nome\nleggi età\nsalva(nome, età)\nfine\n```\n\nSe l'utente clicca «Salva» prima di aver scritto l'età? Il programma è fermo su «leggi età».\n\n**Event-driven**: l'ordine lo decidono gli eventi.\n\n```text\nregistra: CLICK → salva()\n          TASTO → scrivi()\n          QUIT  → esci()\nripeti:\n  aspetta un evento\n  estrailo dalla coda\n  chiama il suo handler\n```\n\nNel paradigma **event-driven** il controllo del flusso non è più lineare: è **delegato a un event loop** che intercetta gli eventi e attiva le funzioni di gestione registrate, gli **handler** o **callback**. Il risultato sono sistemi più **reattivi**, **scalabili** e adatti ai contesti **asincroni** (dove le cose accadono in momenti non prevedibili)."
+    },
+    {
+      "id": "prg.ev.s2",
+      "livello": "definizione",
+      "titolo": "Che cos'è un evento",
+      "testo": "**Definizione del docente.** Un **evento** è una **notifica strutturata** che segnala il verificarsi di una **condizione di interesse** all'interno di un sistema software o hardware.\n\nUn evento non è semplicemente un segnale: è un'**unità informativa** che permette al programma di reagire in modo deterministico o asincrono.\n\nLa **programmazione orientata agli eventi** (*event-driven programming*) è il paradigma in cui il flusso di esecuzione è **determinato da eventi** esterni o interni: input dell'utente, messaggi di rete, segnali hardware, timer. Il programma non segue una sequenza lineare: **reagisce** agli eventi quando si verificano.\n\nDove si usa, secondo la dispensa:\n\n- **interfacce grafiche** (GUI): click del mouse, tastiera, ridimensionamento delle finestre;\n- **videogiochi**: input del giocatore, collisioni, stato del mondo in tempo reale;\n- **sistemi embedded e IoT** (*Internet of Things*, oggetti collegati in rete): sensori, interruzioni hardware;\n- **reti e sistemi distribuiti**: pacchetti ricevuti, connessioni aperte o chiuse, notifiche di stato;\n- **applicazioni asincrone** (server web, sistemi reattivi): scalabilità e reattività senza bloccare le richieste."
+    },
+    {
+      "id": "prg.ev.s3",
+      "livello": "definizione",
+      "titolo": "Le quattro parti di un evento",
+      "testo": "Un evento è composto tipicamente da quattro parti:\n\n1. **Tipo** (*event type*): la natura dell'evento, per esempio `MouseClick`, `KeyDown`, `Timeout`, `SIGINT`, `MessageReceived`. Spesso è un **enumerativo** (`enum`) o una **stringa costante**.\n2. **Sorgente** (*event source*): l'oggetto o componente che l'ha generato: un widget grafico (un elemento dell'interfaccia, come un pulsante), un socket di rete, un thread, un dispositivo hardware.\n3. **Payload/Dati**: le informazioni per gestirlo: coordinate del click, codice del tasto, durata di un timer, identificatori di sessione, timestamp.\n4. **Metadati**: attributi che influenzano la gestione: priorità, categoria, flag di propagazione (*bubbling*), policy di consumo.\n\nUn esempio, scomposto: l'utente preme il tasto **A** nel campo «Nome» di un modulo.\n\n| parte | nell'esempio | la domanda |\n| --- | --- | --- |\n| **tipo** | `KeyDown` | che cosa è successo? |\n| **sorgente** | il campo di testo «Nome» | chi l'ha generato? |\n| **payload** | codice del tasto = A, timestamp 09:15:30 | quali dati servono? |\n| **metadati** | priorità normale, propaga = no | come va gestito? |\n\nIn C++ un evento è di solito una `struct` con questi campi: lo vedrai nel programma della sezione 8 (`Tipo tipo; std::string dato;`)."
+    },
+    {
+      "id": "prg.ev.s4",
+      "livello": "definizione",
+      "titolo": "Le proprietà degli eventi",
+      "testo": "Cinque proprietà fondamentali, secondo la dispensa:\n\n1. **Asincroni**: possono verificarsi in momenti **non prevedibili**, indipendentemente dal flusso principale. Per questo sono adatti a input esterni, segnali di sistema, notifiche hardware, senza bloccare l'applicazione o il sistema operativo.\n2. **Disaccoppiamento** tra chi genera e chi gestisce: chi emette l'evento non conosce i dettagli del gestore, né quanti *listener* (ascoltatori) sono registrati. È tipico del pattern **publisher/subscriber** (chi pubblica, chi si iscrive) e favorisce **modularità e riuso**.\n3. **Propagazione** lungo una gerarchia di componenti: nelle GUI un evento di un widget **figlio** può **risalire al contenitore** ed essere gestito più in alto.\n4. **Ordinamento e priorità**: gli eventi entrano in una **coda** che decide l'ordine di elaborazione ([[prg.pila]]); alcune piattaforme assegnano **priorità** per la reattività nelle situazioni critiche.\n5. **Atomici**: ogni evento è un'**unità logica indivisibile**: va trattato come un'entità coerente, senza modifiche parziali o inconsistenze durante l'elaborazione.\n\nAttenzione a «asincrono»: vuol dire che **arriva** quando vuole. La **gestione** può essere sincrona (l'handler parte subito, nello stesso flusso) o asincrona: lo vedrai nella sezione 17."
+    },
+    {
+      "id": "prg.ev.s5",
+      "livello": "definizione",
+      "titolo": "Da dove arrivano: hardware e categorie",
+      "testo": "Molti eventi nascono da **meccanismi hardware** con segnali asincroni:\n\n- **timer hardware**: generano **interrupt** periodici o *one-shot* (una volta sola) per le scadenze temporali;\n- **stopwatch**: contatori ad alta precisione che **misurano intervalli**; usati per eventi di timeout o per il *profiling* (misurare quanto dura il codice);\n- **controller I/O**: segnalano il **completamento** di operazioni (DMA, trasferimenti di rete; DMA in [[prg.so.v2.s19]]).\n\nSono fondamentali nei sistemi **real-time** ed embedded, dove latenza e precisione temporale sono critiche. Spesso l'evento arriva come **interrupt**, che poi viene trasformato in una **struttura software** (messo in coda, *enqueue*) per essere gestito in **user space** (la zona di memoria dei programmi utente, non del sistema operativo).\n\n### Le cinque categorie del docente\n1. **input utente**: click, tasti, gesture, tocchi, scroll;\n2. **timer**: scadenze, *heartbeat* (segnale periodico «sono vivo»), scheduling periodico, timeout;\n3. **messaggi di sistema**: notifiche dal sistema operativo o da altri processi: IPC ([[prg.proc.v2.s4]]), segnali di rete, gestione delle finestre;\n4. **segnali** (lato hardware): interrupt, GPIO (piedini di ingresso/uscita di un microcontrollore), fine di un DMA, sensori;\n5. **eventi applicativi**: cambiamenti nello stato del dominio, come l'aggiornamento di un inventario o la conclusione di una transazione.\n\n### Prova tu: dieci eventi, cinque categorie\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.ev.x40\",\"titolo\":\"Dieci eventi, cinque categorie\",\"come_si_usa\":\"Leggi l'evento e tocca la sua categoria, secondo il docente.\",\"categorie\":[\"input utente\",\"timer\",\"messaggi di sistema\",\"segnali (hardware)\",\"eventi applicativi\"],\"cosa_osservare\":\"1. Conta **chi o che cosa** genera l'evento: l'utente, l'orologio, il sistema operativo, l'hardware, la logica dell'applicazione.\\n2. Una finestra o un tasto nella storia non bastano: la richiesta di ridisegnare viene dal sistema operativo, la porta che si apre è stato del gioco.\\n3. Il backup di mezzanotte è applicazione, ma l'evento che lo fa partire è un timer.\",\"elementi\":[{\"testo\":\"L'utente trascina un file sulla finestra del programma.\",\"in\":\"input utente\",\"perche\":\"Un gesto dell'utente sull'interfaccia: input utente.\"},{\"testo\":\"Scade il timeout di 30 secondi per la risposta del server.\",\"in\":\"timer\",\"perche\":\"È una scadenza temporale: la categoria dei timer.\"},{\"testo\":\"Un sensore di temperatura collegato a un piedino GPIO cambia livello.\",\"in\":\"segnali (hardware)\",\"perche\":\"GPIO e sensori sono segnali dal lato dell'hardware.\"},{\"testo\":\"Il saldo di un conto scende sotto zero.\",\"in\":\"eventi applicativi\",\"perche\":\"Un cambiamento nello stato del dominio (il conto), deciso dalla logica dell'applicazione.\"},{\"testo\":\"Un altro processo scrive un messaggio nella pipe che il programma ascolta.\",\"in\":\"messaggi di sistema\",\"perche\":\"Comunicazione tra processi (IPC), consegnata dal sistema operativo: messaggi di sistema.\"},{\"testo\":\"L'utente scorre la pagina con due dita sul touchpad.\",\"in\":\"input utente\",\"perche\":\"Lo scroll è input dell'utente, come click e tasti.\"},{\"testo\":\"Un accelerometro genera un interrupt quando il dispositivo cade.\",\"in\":\"segnali (hardware)\",\"perche\":\"Un interrupt da un sensore: segnale lato hardware.\"},{\"testo\":\"Il sistema operativo chiede al programma di ridisegnare la finestra, perché un'altra finestra che la copriva è stata spostata.\",\"in\":\"messaggi di sistema\",\"perche\":\"C'è di mezzo una finestra, ma la notifica la manda il **sistema operativo** (gestione delle finestre): messaggi di sistema.\",\"indizio\":\"Chi ti manda questa notifica: l'utente con il mouse sulla tua finestra, o il sistema operativo?\"},{\"testo\":\"Ogni giorno a mezzanotte parte il backup dei dati.\",\"in\":\"timer\",\"perche\":\"Il backup è logica dell'applicazione, ma l'evento che lo fa partire è l'**orologio**: scheduling periodico, un timer.\",\"indizio\":\"Che cosa fa partire l'evento: un fatto del dominio o l'ora che scatta?\"},{\"testo\":\"Un giocatore raccoglie l'ultima chiave e la porta del livello si apre.\",\"in\":\"eventi applicativi\",\"perche\":\"Il tasto premuto è input utente, ma l'evento «porta aperta» è un **cambiamento nello stato del gioco**: evento applicativo.\",\"indizio\":\"L'evento è il tasto premuto o il cambiamento nello stato del gioco?\"}]}\n```"
+    },
+    {
+      "id": "prg.ev.s6",
+      "livello": "ragionamento",
+      "titolo": "Polling: il ciclo di interrogazione",
+      "testo": "Due approcci per **rilevare** gli eventi: polling e interrupt. Li hai visti dal lato dell'hardware ([[prg.arch.v2.s17]]); qui li guardiamo dal lato del programma.\n\nNel **polling** il software **interroga periodicamente** la sorgente per sapere se si è verificata una condizione di interesse. Il diagramma della dispensa (un activity diagram scritto in PlantUML, [[prg.uml.s11]]):\n\n```text\n Codice 1 del docente (activity diagram), ridisegnato\n\n  (start)\n     ▼\n  Inizializza risorse (device, socket, timer SW)\n     ▼\n  ┌─► Leggi stato/sorgente (poll)\n  │      ▼\n  │   ◊ Evento disponibile?\n  │   sì: Estrai dati evento → Elabora evento (handler)\n  │   no: Nessun evento\n  │      ▼\n  │   Sleep/attesa (debounce, rate limiting)\n  │      ▼\n  └── ◊ Applicazione in esecuzione? sì\n         no ▼\n       (stop)\n```\n**Vantaggi:** semplice da implementare e testare; si **controlla il ritmo** delle interrogazioni, con tecniche come il *debounce* o il *rate limiting* (limitare quante volte al secondo si interroga).\n\n**Svantaggi:**\n1. **spreco di risorse**, soprattutto CPU: si interroga anche quando non c'è niente;\n2. **latenza** che dipende dal **periodo** di interrogazione: un evento arrivato subito dopo un controllo aspetta il controllo successivo;\n3. rischio di **busy-wait** (attesa attiva: un ciclo che interroga senza sosta e tiene la CPU occupata), che peggiora quando gli eventi da controllare aumentano.\n\nPer questo il polling si usa soprattutto in **prototipi**, **simulazioni**, ambienti **senza supporto agli interrupt** o con letture **lente e poco frequenti**."
+    },
+    {
+      "id": "prg.ev.s7",
+      "livello": "ragionamento",
+      "titolo": "Interrupt e deferred work",
+      "testo": "Con gli **interrupt** è la **sorgente** (l'hardware o il sistema operativo) a **notificare immediatamente** l'evento. Il diagramma della dispensa, con le due «corsie»:\n\n```text\n HARDWARE/OS (ISR)                USER SPACE (event loop)\n\n evento hardware/OS               inizializza coda e handler\n   ▼                              ┌► event loop: thread SOSPESO,\n genera interrupt                 │  non consuma CPU\n   ▼                              │    ▼  (si sblocca: c'è un evento)\n ISR: operazioni minime           │  dequeue evento\n (timestamp, lettura registri)    │    ▼\n   ▼                              │  ◊ valido? sì → dispatch →\n enqueue nella coda condivisa ────┼─►    handler → elabora\n                                  │       no → scarta/log errore\n                                  └─ ◊ applicazione in esecuzione?\n```\n**Vantaggi:** latenza **molto bassa** e maggiore **efficienza energetica**: il processore non interroga continuamente.\n\n**Svantaggi:** gestione più complessa: bisogna scrivere le **ISR** (*interrupt service routine*); ci sono problemi di **concorrenza** e di **mascheramento** (disattivare temporaneamente alcuni interrupt); ci sono **vincoli** su che cosa si può fare dentro la ISR (deve essere breve).\n\nSono la scelta ideale quando serve **reattività**: I/O, sensori, comunicazioni di rete, sistemi real-time.\n\n### Il modello misto: deferred work\nNella pratica si combinano: l'**interrupt cattura** l'evento e lo **mette in coda**; un **thread in user space** lo elabora dopo, dentro un event loop. È il **deferred work** (lavoro differito): reattività dell'interrupt, ma la logica applicativa resta semplice e sicura, fuori dalla ISR.\n\n### Guardalo succedere\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.ev.x2\",\"titolo\":\"Gli stessi due eventi: polling e interrupt\",\"colonne\":[\"Polling (ogni 4 ms)\",\"Interrupt\"],\"come_si_usa\":\"Premi **Passo successivo**: si avanza tra gli istanti importanti (in ms). Due eventi arrivano a t = 3 e t = 9; il polling interroga a t = 0, 4, 8, 12. Nei passi chiave scegli prima che cosa succederà.\",\"cosa_osservare\":\"1. Il polling vede il primo evento con 1 ms di ritardo e il secondo con 3: la **latenza dipende dal periodo** e da dove cade l'evento.\\n2. Due interrogazioni su quattro sono **a vuoto**: CPU sprecata.\\n3. Con l'interrupt la latenza è (idealmente) zero e, senza eventi, la CPU non lavora.\",\"passi\":[{\"note\":[\"t = 0: interroga la sorgente: **niente**. Interrogazione a vuoto.\",\"t = 0: nessun evento: il thread dell'event loop è **sospeso**, non consuma CPU.\"],\"colonne\":[[{\"titolo\":\"polling, periodo 4 ms\",\"intestazione\":[\"t (ms)\",\"esito\",\"latenza\"],\"righe\":[[\"0\",\"a vuoto\",\"–\"]],\"toni\":{\"a vuoto\":\"rosso\",\"trovato\":\"verde\",\"gestito subito\":\"verde\",\"sospeso\":\"grigio\",\"arriva: non lo vede\":\"giallo\"},\"celle\":[[0,1],[0,2]]}],[{\"titolo\":\"interrupt\",\"intestazione\":[\"t (ms)\",\"esito\",\"latenza\"],\"righe\":[[\"0\",\"sospeso\",\"–\"]],\"toni\":{\"a vuoto\":\"rosso\",\"trovato\":\"verde\",\"gestito subito\":\"verde\",\"sospeso\":\"grigio\",\"arriva: non lo vede\":\"giallo\"},\"celle\":[[0,1],[0,2]]}]]},{\"note\":[\"t = 3: arriva un evento, ma il polling **non lo sa**: la CPU è tra due interrogazioni.\",\"t = 3: la sorgente genera un **interrupt**; la ISR mette l'evento in coda, l'event loop si sveglia e lo gestisce subito.\"],\"colonne\":[[{\"titolo\":\"polling, periodo 4 ms\",\"intestazione\":[\"t (ms)\",\"esito\",\"latenza\"],\"righe\":[[\"0\",\"a vuoto\",\"–\"],[\"3\",\"arriva: non lo vede\",\"–\"]],\"toni\":{\"a vuoto\":\"rosso\",\"trovato\":\"verde\",\"gestito subito\":\"verde\",\"sospeso\":\"grigio\",\"arriva: non lo vede\":\"giallo\"},\"celle\":[[1,1],[1,2]]}],[{\"titolo\":\"interrupt\",\"intestazione\":[\"t (ms)\",\"esito\",\"latenza\"],\"righe\":[[\"0\",\"sospeso\",\"–\"],[\"3\",\"gestito subito\",\"0 ms\"]],\"toni\":{\"a vuoto\":\"rosso\",\"trovato\":\"verde\",\"gestito subito\":\"verde\",\"sospeso\":\"grigio\",\"arriva: non lo vede\":\"giallo\"},\"celle\":[[1,1],[1,2]]}]]},{\"note\":[\"t = 4: interroga e **trova** l'evento arrivato a t = 3: latenza **1 ms**.\",\"t = 4: nessun evento nuovo: sospeso.\"],\"colonne\":[[{\"titolo\":\"polling, periodo 4 ms\",\"intestazione\":[\"t (ms)\",\"esito\",\"latenza\"],\"righe\":[[\"0\",\"a vuoto\",\"–\"],[\"3\",\"arriva: non lo vede\",\"–\"],[\"4\",\"trovato\",\"1 ms\"]],\"toni\":{\"a vuoto\":\"rosso\",\"trovato\":\"verde\",\"gestito subito\":\"verde\",\"sospeso\":\"grigio\",\"arriva: non lo vede\":\"giallo\"},\"celle\":[[2,1],[2,2]]}],[{\"titolo\":\"interrupt\",\"intestazione\":[\"t (ms)\",\"esito\",\"latenza\"],\"righe\":[[\"0\",\"sospeso\",\"–\"],[\"3\",\"gestito subito\",\"0 ms\"],[\"4\",\"sospeso\",\"–\"]],\"toni\":{\"a vuoto\":\"rosso\",\"trovato\":\"verde\",\"gestito subito\":\"verde\",\"sospeso\":\"grigio\",\"arriva: non lo vede\":\"giallo\"},\"celle\":[[2,1],[2,2]]}]],\"prevedi\":{\"domanda\":\"t = 4: il polling interroga la sorgente. Che cosa trova?\",\"opzioni\":[{\"testo\":\"L'evento arrivato a t = 3: latenza 1 ms\",\"giusta\":true,\"perche\":\"L'evento resta lì finché qualcuno lo legge: il polling lo vede al primo controllo dopo il suo arrivo.\"},{\"testo\":\"Niente: l'evento era a t = 3, non a t = 4\",\"giusta\":false,\"perche\":\"Un evento non sparisce se nessuno lo guarda in quell'istante: aspetta la prossima interrogazione.\"},{\"testo\":\"L'evento, con latenza 0\",\"giusta\":false,\"perche\":\"Tra due interrogazioni il polling non sa niente: quanto tempo è passato dall'arrivo al controllo?\"}]}},{\"note\":[\"t = 8: interroga: **niente** (l'evento di t = 3 è già stato estratto). Interrogazione a vuoto.\",\"t = 8: sospeso, CPU libera.\"],\"colonne\":[[{\"titolo\":\"polling, periodo 4 ms\",\"intestazione\":[\"t (ms)\",\"esito\",\"latenza\"],\"righe\":[[\"0\",\"a vuoto\",\"–\"],[\"3\",\"arriva: non lo vede\",\"–\"],[\"4\",\"trovato\",\"1 ms\"],[\"8\",\"a vuoto\",\"–\"]],\"toni\":{\"a vuoto\":\"rosso\",\"trovato\":\"verde\",\"gestito subito\":\"verde\",\"sospeso\":\"grigio\",\"arriva: non lo vede\":\"giallo\"},\"celle\":[[3,1],[3,2]]}],[{\"titolo\":\"interrupt\",\"intestazione\":[\"t (ms)\",\"esito\",\"latenza\"],\"righe\":[[\"0\",\"sospeso\",\"–\"],[\"3\",\"gestito subito\",\"0 ms\"],[\"4\",\"sospeso\",\"–\"],[\"8\",\"sospeso\",\"–\"]],\"toni\":{\"a vuoto\":\"rosso\",\"trovato\":\"verde\",\"gestito subito\":\"verde\",\"sospeso\":\"grigio\",\"arriva: non lo vede\":\"giallo\"},\"celle\":[[3,1],[3,2]]}]],\"prevedi\":{\"domanda\":\"t = 8: nuova interrogazione. Che cosa trova?\",\"opzioni\":[{\"testo\":\"Niente: interrogazione a vuoto\",\"giusta\":true,\"perche\":\"L'evento di t = 3 è già stato estratto a t = 4 e il prossimo arriva a t = 9. La CPU ha lavorato per niente.\"},{\"testo\":\"L'evento di t = 9, in anticipo\",\"giusta\":false,\"perche\":\"A t = 8 quell'evento non è ancora successo.\"},{\"testo\":\"Di nuovo l'evento di t = 3\",\"giusta\":false,\"perche\":\"È già stato estratto e gestito a t = 4.\"}]}},{\"note\":[\"t = 9: arriva un evento, ma il polling non lo sa.\",\"t = 9: interrupt, ISR, coda, gestione: latenza (idealmente) **0**.\"],\"colonne\":[[{\"titolo\":\"polling, periodo 4 ms\",\"intestazione\":[\"t (ms)\",\"esito\",\"latenza\"],\"righe\":[[\"0\",\"a vuoto\",\"–\"],[\"3\",\"arriva: non lo vede\",\"–\"],[\"4\",\"trovato\",\"1 ms\"],[\"8\",\"a vuoto\",\"–\"],[\"9\",\"arriva: non lo vede\",\"–\"]],\"toni\":{\"a vuoto\":\"rosso\",\"trovato\":\"verde\",\"gestito subito\":\"verde\",\"sospeso\":\"grigio\",\"arriva: non lo vede\":\"giallo\"},\"celle\":[[4,1],[4,2]]}],[{\"titolo\":\"interrupt\",\"intestazione\":[\"t (ms)\",\"esito\",\"latenza\"],\"righe\":[[\"0\",\"sospeso\",\"–\"],[\"3\",\"gestito subito\",\"0 ms\"],[\"4\",\"sospeso\",\"–\"],[\"8\",\"sospeso\",\"–\"],[\"9\",\"gestito subito\",\"0 ms\"]],\"toni\":{\"a vuoto\":\"rosso\",\"trovato\":\"verde\",\"gestito subito\":\"verde\",\"sospeso\":\"grigio\",\"arriva: non lo vede\":\"giallo\"},\"celle\":[[4,1],[4,2]]}]]},{\"note\":[\"t = 12: interroga e trova l'evento di t = 9: latenza **3 ms**. Stesso periodo, latenza diversa.\",\"t = 12: sospeso. Totale: due eventi, nessun controllo a vuoto, nessuna attesa.\"],\"colonne\":[[{\"titolo\":\"polling, periodo 4 ms\",\"intestazione\":[\"t (ms)\",\"esito\",\"latenza\"],\"righe\":[[\"0\",\"a vuoto\",\"–\"],[\"3\",\"arriva: non lo vede\",\"–\"],[\"4\",\"trovato\",\"1 ms\"],[\"8\",\"a vuoto\",\"–\"],[\"9\",\"arriva: non lo vede\",\"–\"],[\"12\",\"trovato\",\"3 ms\"]],\"toni\":{\"a vuoto\":\"rosso\",\"trovato\":\"verde\",\"gestito subito\":\"verde\",\"sospeso\":\"grigio\",\"arriva: non lo vede\":\"giallo\"},\"celle\":[[5,1],[5,2]]}],[{\"titolo\":\"interrupt\",\"intestazione\":[\"t (ms)\",\"esito\",\"latenza\"],\"righe\":[[\"0\",\"sospeso\",\"–\"],[\"3\",\"gestito subito\",\"0 ms\"],[\"4\",\"sospeso\",\"–\"],[\"8\",\"sospeso\",\"–\"],[\"9\",\"gestito subito\",\"0 ms\"],[\"12\",\"sospeso\",\"–\"]],\"toni\":{\"a vuoto\":\"rosso\",\"trovato\":\"verde\",\"gestito subito\":\"verde\",\"sospeso\":\"grigio\",\"arriva: non lo vede\":\"giallo\"},\"celle\":[[5,1],[5,2]]}]],\"prevedi\":{\"domanda\":\"t = 12: il polling trova l'evento arrivato a t = 9. Quanto vale la latenza?\",\"opzioni\":[{\"testo\":\"3 ms\",\"giusta\":true,\"perche\":\"12 − 9 = 3. Con lo stesso periodo il primo evento aveva aspettato 1 ms: dipende da dove cade l'evento nel periodo.\"},{\"testo\":\"1 ms, come il primo evento\",\"giusta\":false,\"perche\":\"La latenza non è fissa: si misura dall'arrivo dell'evento al controllo che lo trova.\"},{\"testo\":\"4 ms, il periodo\",\"giusta\":false,\"perche\":\"Il periodo è la latenza **massima**, quando l'evento arriva subito dopo un controllo. Qui quando è arrivato?\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.ev.s8",
+      "livello": "definizione",
+      "titolo": "L'event loop",
+      "testo": "L'**event loop** è il **cuore** di un'applicazione a eventi. Il suo ciclo: **attende** un evento, lo **estrae** dalla coda, lo **distribuisce** al gestore appropriato e **aggiorna lo stato**, per tutta la durata del programma. Perché è utile, secondo la dispensa:\n\n1. **niente sprechi di CPU**: non interroga di continuo, resta **bloccato** in attesa;\n2. **serializza** l'accesso a risorse non *thread-safe* (che non sopportano più thread insieme), come lo stato di una GUI: un evento alla volta, quindi niente condizioni di competizione;\n3. coordina timer, I/O non bloccante e messaggi interni: è il **punto centrale** della gestione asincrona.\n\nLo pseudocodice minimo della dispensa:\n\n```cpp\nCodaDiEventi coda;\nbool running = true;\n\nwhile (running) {\n    Event ev = coda.wait_and_pop();  // attesa bloccante\n    dispatch(ev);                    // inoltro agli handler\n    if (ev.type == QUIT)             // esce all'evento QUIT\n        running = false;\n}\n```\n`wait_and_pop` **sospende** il thread finché la coda è vuota. Un programma vero, con una semplificazione: gli eventi sono già in coda (nessuno ne aggiunge altri), quindi al posto dell'attesa basta fermarsi quando la coda è vuota.\n\n```cpp\n#include <functional>\n#include <iostream>\n#include <map>\n#include <queue>\n#include <string>\n\nenum class Tipo { Click, Tasto, Quit };\n\nstruct Evento {\n    Tipo tipo;          // il tipo\n    std::string dato;   // il payload\n};\n\nint main() {\n    std::queue<Evento> coda;\n    std::map<Tipo, std::function<void(const Evento&)>> handler;\n    handler[Tipo::Click] = [](const Evento& e) {\n        std::cout << \"click su \" << e.dato << '\\n'; };\n    handler[Tipo::Tasto] = [](const Evento& e) {\n        std::cout << \"tasto \" << e.dato << '\\n'; };\n\n    // eventi gia' arrivati, al posto di mouse e tastiera\n    coda.push({Tipo::Tasto, \"a\"});\n    coda.push({Tipo::Click, \"Salva\"});\n    coda.push({Tipo::Quit, \"\"});\n    coda.push({Tipo::Click, \"Esci\"});\n\n    bool running = true;\n    while (running && !coda.empty()) {\n        Evento ev = coda.front();          // estrae\n        coda.pop();\n        auto it = handler.find(ev.tipo);   // dispatch\n        if (it != handler.end()) it->second(ev);\n        if (ev.tipo == Tipo::Quit) running = false;\n    }\n    std::cout << \"eventi rimasti: \" << coda.size() << '\\n';\n}\n```\n1. righe 7-12: il **tipo** dell'evento è un `enum class`, il **payload** una stringa;\n2. righe 15-20: la coda (`std::queue`, FIFO) e una tabella `map` dal tipo all'handler (una **lambda**, funzione senza nome); `Quit` non ha handler;\n3. righe 22-26: quattro eventi già in coda;\n4. righe 28-35: il ciclo: estrae, cerca l'handler (**dispatch**), aggiorna `running`.\n\nPrima di guardare l'uscita, segui il ciclo giro per giro:\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.ev.x3\",\"titolo\":\"L'event loop, un giro alla volta\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo è un giro del `while` del programma qui sopra. Nei passi chiave scegli prima che cosa succederà.\",\"cosa_osservare\":\"1. La coda è **FIFO**: esce sempre il primo arrivato.\\n2. Estrarre, fare il dispatch, aggiornare lo stato: sempre gli stessi tre passi.\\n3. `Quit` non ha handler ma cambia lo stato: il ciclo si ferma e un evento resta in coda.\",\"passi\":[{\"nota\":\"La coda contiene 4 eventi, nell'ordine di arrivo. `running` è `true`.\",\"pannelli\":[{\"titolo\":\"coda (il primo esce per primo)\",\"intestazione\":[\"posizione\",\"tipo\",\"dato\"],\"righe\":[[\"1\",\"`Tipo::Tasto`\",\"\\\"a\\\"\"],[\"2\",\"`Tipo::Click`\",\"\\\"Salva\\\"\"],[\"3\",\"`Tipo::Quit`\",\"\\\"\\\"\"],[\"4\",\"`Tipo::Click`\",\"\\\"Esci\\\"\"]]},{\"titolo\":\"dopo questo giro\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"evento estratto\",\"–\"],[\"handler trovato?\",\"–\"],[\"running\",\"true\"]],\"toni\":{\"true\":\"verde\",\"false\":\"rosso\",\"sì\":\"verde\",\"no\":\"grigio\"}},{\"titolo\":\"uscita\",\"righe\":[\"(vuota)\"]}]},{\"nota\":\"Estrae il primo evento (Tasto). `handler.find` trova il suo handler: **dispatch**, stampa.\",\"pannelli\":[{\"titolo\":\"coda (il primo esce per primo)\",\"intestazione\":[\"posizione\",\"tipo\",\"dato\"],\"righe\":[[\"1\",\"`Tipo::Click`\",\"\\\"Salva\\\"\"],[\"2\",\"`Tipo::Quit`\",\"\\\"\\\"\"],[\"3\",\"`Tipo::Click`\",\"\\\"Esci\\\"\"]]},{\"titolo\":\"dopo questo giro\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"evento estratto\",\"Tasto «a»\"],[\"handler trovato?\",\"sì\"],[\"running\",\"true\"]],\"toni\":{\"true\":\"verde\",\"false\":\"rosso\",\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[0,1],[1,1]]},{\"titolo\":\"uscita\",\"righe\":[\"tasto a\"]}],\"prevedi\":{\"domanda\":\"Primo giro: `front()` e `pop()`. Quale evento esce?\",\"opzioni\":[{\"testo\":\"Tasto «a», il primo arrivato\",\"giusta\":true,\"perche\":\"`std::queue` è una coda FIFO: chi entra per primo esce per primo.\"},{\"testo\":\"Click «Esci», l'ultimo messo in coda\",\"giusta\":false,\"perche\":\"Questo succederebbe con una pila (LIFO). Che struttura è `std::queue`?\"},{\"testo\":\"Quit: il ciclo guarda prima se deve fermarsi\",\"giusta\":false,\"perche\":\"Il ciclo estrae sempre dal davanti, senza cercare: il tipo si guarda solo dopo l'estrazione.\"}]}},{\"nota\":\"Estrae il primo evento (Click). `handler.find` trova il suo handler: **dispatch**, stampa.\",\"pannelli\":[{\"titolo\":\"coda (il primo esce per primo)\",\"intestazione\":[\"posizione\",\"tipo\",\"dato\"],\"righe\":[[\"1\",\"`Tipo::Quit`\",\"\\\"\\\"\"],[\"2\",\"`Tipo::Click`\",\"\\\"Esci\\\"\"]]},{\"titolo\":\"dopo questo giro\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"evento estratto\",\"Click «Salva»\"],[\"handler trovato?\",\"sì\"],[\"running\",\"true\"]],\"toni\":{\"true\":\"verde\",\"false\":\"rosso\",\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[0,1]]},{\"titolo\":\"uscita\",\"righe\":[\"tasto a\",\"click su Salva\"]}]},{\"nota\":\"Estrae il primo evento (Quit). Nessun handler per Quit: niente stampa. Poi `running = false`.\",\"pannelli\":[{\"titolo\":\"coda (il primo esce per primo)\",\"intestazione\":[\"posizione\",\"tipo\",\"dato\"],\"righe\":[[\"1\",\"`Tipo::Click`\",\"\\\"Esci\\\"\"]]},{\"titolo\":\"dopo questo giro\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"evento estratto\",\"Quit\"],[\"handler trovato?\",\"no\"],[\"running\",\"false\"]],\"toni\":{\"true\":\"verde\",\"false\":\"rosso\",\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[0,1],[1,1],[2,1]]},{\"titolo\":\"uscita\",\"righe\":[\"tasto a\",\"click su Salva\"]}],\"prevedi\":{\"domanda\":\"Terzo giro: esce `Quit`, che nella tabella `handler` non c'è. Che cosa succede?\",\"opzioni\":[{\"testo\":\"Nessuna stampa; poi `running` diventa false\",\"giusta\":true,\"perche\":\"`find` restituisce `end()`, quindi l'`if` salta la chiamata; il controllo dopo il dispatch mette `running` a false.\"},{\"testo\":\"Errore: manca l'handler\",\"giusta\":false,\"perche\":\"Il codice controlla `it != handler.end()` proprio per questo: senza handler non chiama niente.\"},{\"testo\":\"Stampa «click su » con il dato vuoto\",\"giusta\":false,\"perche\":\"Il dispatch cerca l'handler del **tipo** dell'evento: Quit, non Click.\"}]}},{\"nota\":\"Il ciclo finisce: `running` è falso. Il click su «Esci» **resta in coda**: non verrà mai gestito.\",\"pannelli\":[{\"titolo\":\"coda (il primo esce per primo)\",\"intestazione\":[\"posizione\",\"tipo\",\"dato\"],\"righe\":[[\"1\",\"`Tipo::Click`\",\"\\\"Esci\\\"\"]]},{\"titolo\":\"dopo questo giro\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"evento estratto\",\"–\"],[\"handler trovato?\",\"–\"],[\"running\",\"false\"]],\"toni\":{\"true\":\"verde\",\"false\":\"rosso\",\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[0,1],[1,1]]},{\"titolo\":\"uscita\",\"righe\":[\"tasto a\",\"click su Salva\",\"eventi rimasti: 1\"]}],\"prevedi\":{\"domanda\":\"`running` è false, ma in coda c'è ancora il Click «Esci». Che cosa succede?\",\"opzioni\":[{\"testo\":\"Il ciclo finisce: il click resta in coda, «eventi rimasti: 1»\",\"giusta\":true,\"perche\":\"La condizione è `running && !coda.empty()`: con `running` falso non si fa un altro giro.\"},{\"testo\":\"Ancora un giro: stampa «click su Esci», poi «eventi rimasti: 0»\",\"giusta\":false,\"perche\":\"Rileggi la condizione del `while`: basta che una delle due parti sia falsa.\"},{\"testo\":\"Il ciclo finisce e svuota la coda: «eventi rimasti: 0»\",\"giusta\":false,\"perche\":\"Nessuna istruzione svuota la coda: il click resta lì, mai gestito.\"}]}}]}\n```\n\nL'uscita:\n\n```text\ntasto a\nclick su Salva\neventi rimasti: 1\n```"
+    },
+    {
+      "id": "prg.ev.s9",
+      "livello": "definizione",
+      "titolo": "Handler: registrazione, contratto, errori",
+      "testo": "Un **handler** (gestore) è una **funzione o un oggetto** progettato per reagire a uno o più **tipi** di eventi: esegue la logica associata quando l'evento viene rilevato.\n\n- **Registrazione**: associare un tipo di evento al suo handler, perché il **dispatcher** (il componente che riconosce l'evento in ingresso e lo inoltra) sappia quale funzione chiamare. Nel programma della sezione 8 è `handler[Tipo::Click] = ...`.\n- **Contratto**: ogni handler rispetta la **firma** della funzione e le **politiche di esecuzione**: il tipo di evento gestito, i dati passati come argomento, le modalità (esecuzione **sincrona** o **asincrona**, **idempotenza**: si può invocare più volte senza effetti collaterali indesiderati).\n- **Gestione degli errori**: gli handler **non devono bloccare** il ciclo principale. Le operazioni lunghe o complesse si delegano a **thread separati** ([[prg.thr]]) o a meccanismi asincroni.\n\n```text\n eventi in ingresso ──► dispatcher ──► gestore 1\n                                   ├─► gestore 2\n                                   └─► gestore n\n```\nIn C++ moderno un handler è spesso un **`std::function`** ([[prg.tmpl]]), una **funzione libera**, un **metodo di classe** o una **lambda catturante** (una lambda che si porta dietro variabili del punto in cui è scritta, per esempio `[&conta]`)."
+    },
+    {
+      "id": "prg.ev.s10",
+      "livello": "definizione",
+      "titolo": "Tre modelli: callback, observer, signal/slot",
+      "testo": "Non basta che un gestore esista: serve un meccanismo che lo **colleghi** all'evento e lo **attivi** al momento giusto. La dispensa ne presenta tre, dal più semplice al più sofisticato.\n\n1. **Callback**: funzioni **invocate automaticamente** quando si verifica l'evento. La **firma** è definita dall'API (l'interfaccia della libreria) e dice quali parametri arrivano. Semplici e dirette, ma possono introdurre **accoppiamento** se non gestite con attenzione.\n2. **Listener o observer**: **oggetti** che si **sottoscrivono** a uno stream di eventi e reagiscono con metodi dedicati. È il pattern **Observer**: disaccoppia sorgente e gestore e permette di **registrare dinamicamente più listener** per lo stesso evento.\n3. **Signal/slot**: il **signal** è emesso dalla sorgente e uno o più **slot** reagiscono **in modo indipendente**. Forte disaccoppiamento e grande flessibilità: più reazioni a un evento, senza vincoli sul tipo o sulla struttura degli oggetti.\n\nAffiancati:\n\n| aspetto | callback | listener/observer | signal/slot |\n| --- | --- | --- | --- |\n| **che cosa è** | una **funzione** chiamata all'evento | un **oggetto** iscritto a uno stream di eventi | un **segnale** emesso, uno o più slot connessi |\n| **quanti** | di solito uno | molti, dinamici | molti, dinamici |\n| **accoppiamento** | può essere alto | basso (Observer) | molto basso |\n| **esempi** | puntatore a funzione, lambda | `Subject.attach(o)` | Qt, Boost.Signals2 |\n\nSi passa da una semplice callback a sistemi **modulari**, adatti ad applicazioni scalabili e ad architetture **componibili**."
+    },
+    {
+      "id": "prg.ev.s11",
+      "livello": "ragionamento",
+      "titolo": "Il pattern Observer in UML",
+      "testo": "La dispensa descrive l'Observer con un diagramma di **classe** e uno di **sequenza** ([[prg.uml.s8]]), ridisegnati qui:\n\n```text\n diagramma di classe              diagramma di sequenza\n Subject                          Client  Subject  Obs1  Obs2\n - observers: List<Observer>        │attach(O1)►│     │     │\n + attach(o) + detach(o)            │attach(O2)►│     │     │\n + notify() + setState(s)           │setState()►│     │     │\n + getState()                       │           │notify()   │\n   ◊ 1 «maintains» *                │           │update►│   │\n «interface» Observer               │           │update─────►│\n + update(state)\n   ▲ (realizza)\n ConcreteObserver: - id, + update(state)\n```\n**Diagramma di classe:**\n1. `Subject` (il soggetto) tiene una **lista di osservatori** (`observers`, privata: il segno `-`) e i metodi pubblici (`+`) `attach`, `detach`, `notify`, `setState`, `getState`;\n2. il rombo vuoto `◊` con «maintains», `1` e `*`: **aggregazione**, un soggetto mantiene **molti** osservatori (relazione 1:N);\n3. `Observer` è un'**interfaccia** con il solo `update(state)`; `ConcreteObserver` la **realizza** (freccia tratteggiata con triangolo vuoto).\n\n**Diagramma di sequenza:** il `Client` chiama `attach(O1)` e `attach(O2)`, poi `setState(newState)`. Il `Subject` chiama **su sé stesso** `notify()`, che invia `update(newState)` a **ciascun** osservatore, nell'ordine di registrazione.\n\nIl soggetto non sa **chi** sono gli osservatori, sa solo che hanno `update`: è il **disaccoppiamento**. Lo implementerai in C++ nella sezione 21."
+    },
+    {
+      "id": "prg.ev.s12",
+      "livello": "definizione",
+      "titolo": "Signal/slot: Qt e Boost.Signals2",
+      "testo": "Un'implementazione rilevante del modello signal/slot in C++ è **Boost.Signals2**. Estende il concetto di **Qt** con caratteristiche moderne: **sicurezza rispetto ai thread** e **gestione automatica della vita** degli oggetti.\n\n- Un **signal** è un oggetto che rappresenta un evento e si **connette** a uno o più **slot**: funzioni o *functor* (oggetti che si chiamano come funzioni) che reagiscono.\n- Quando il segnale viene **emesso**, tutti gli slot registrati sono invocati **in sequenza**.\n- **Disconnessione automatica** quando gli oggetti osservati vengono distrutti: niente *dangling pointer* (puntatori a oggetti che non esistono più, [[prg.punt]]).\n- **Politiche di combinazione** dei risultati degli slot: raccogliere tutti i valori di ritorno, fermarsi al primo valido.\n\nI diagrammi della dispensa, ridisegnati (classe a sinistra, sequenza a destra):\n\n```text\n Emitter                    Client: connect(A::slotHandleData)\n + sigDataReady: Signal     Client: connect(B::slotHandleData)\n + produce()                Client: produce()\n   ◊ 1 «owns» 1               Emitter → Signal: emit(data)\n Signal<Tsig>                   Signal → ReceiverA: slotHandleData(data)\n - connections: List<Slot>      Signal → ReceiverB: slotHandleData(data)\n + connect + disconnect + emit\n   ◊ 1 «manages» *\n Slot: + invoke(args)  ◄── ReceiverA, ReceiverB\n```\n1. `Emitter` **possiede** (`owns`, 1 a 1) un `Signal`, `sigDataReady`;\n2. `Signal<Tsig>` (un template: `Tsig` è la firma) **gestisce** molte connessioni a `Slot`;\n3. nella sequenza: il `Client` connette due slot, poi chiama `produce()`; l'`Emitter` fa `emit(data)` e il `Signal` chiama `slotHandleData(data)` su `ReceiverA` e poi su `ReceiverB`."
+    },
+    {
+      "id": "prg.ev.s13",
+      "livello": "definizione",
+      "titolo": "Dispatching: tabella e dispatch dinamico",
+      "testo": "Il **dispatching** è il processo con cui un evento viene **associato e inoltrato al gestore corretto**: stabilisce quale funzione o oggetto si occupa dell'evento, perché la reazione sia appropriata e il flusso resti coerente.\n\n### La tabella di dispatch\nUna struttura dati, come una **hash map** o un **vettore indicizzato**, che mappa ogni **tipo** di evento al suo **handler**. Semplice ed efficiente quando l'insieme degli eventi è **noto e stabile**. Il Codice 3 della dispensa: `\"CLICK\" → handleClick`, `\"KEY_PRESS\" → handleKeyPress`, `\"RESIZE\" → handleResize`, `\"MOUSE_ENTER\" → handleMouseEnter`. In C++:\n\n```cpp\n#include <functional>\n#include <iostream>\n#include <string>\n#include <unordered_map>\n#include <vector>\n\nvoid handleClick()    { std::cout << \"gestisco il click\\n\"; }\nvoid handleKeyPress() { std::cout << \"gestisco il tasto\\n\"; }\nvoid handleResize()   { std::cout << \"ridisegno la finestra\\n\"; }\n\nint main() {\n    std::unordered_map<std::string, std::function<void()>> tabella = {\n        {\"CLICK\", handleClick},\n        {\"KEY_PRESS\", handleKeyPress},\n        {\"RESIZE\", handleResize},\n    };\n    std::vector<std::string> arrivati =\n        {\"CLICK\", \"SCROLL\", \"RESIZE\", \"CLICK\"};\n    for (const auto& tipo : arrivati) {\n        auto it = tabella.find(tipo);          // ricerca nella tabella\n        if (it != tabella.end()) it->second();\n        else std::cout << \"nessun handler per \" << tipo << '\\n';\n    }\n}\n```\n1. righe 7-9: tre handler, funzioni libere;\n2. righe 12-16: la tabella: `unordered_map` (la mappa basata su hash della STL) da stringa a `std::function<void()>`;\n3. righe 19-23: per ogni evento arrivato, `find` cerca il tipo; se c'è, chiama l'handler; se no, lo segnala.\n\n```text\ngestisco il click\nnessun handler per SCROLL\nridisegno la finestra\ngestisco il click\n```\n### Il dispatch dinamico\nOgni evento è un **oggetto** con una funzione **virtuale**, per esempio `virtual void handle(const Event&)`: la scelta del codice da eseguire la fa il **polimorfismo** ([[prg.poli]]). Così la logica di gestione si **delega alle classi derivate** e il sistema è **estensibile**: un evento nuovo è una classe nuova, senza toccare la tabella."
+    },
+    {
+      "id": "prg.ev.s14",
+      "livello": "definizione",
+      "titolo": "Propagazione, consumo, priorità, thread",
+      "testo": "### Bubbling e capture\nNelle interfacce grafiche il **bubbling** o il **capture** regolano la **propagazione** lungo una gerarchia di componenti: un evento di un widget figlio può **risalire al contenitore** (bubbling), oppure essere **catturato prima** di raggiungere il bersaglio finale (capture), secondo le politiche di propagazione. Un modello comune (semplificazione, non nella dispensa):\n\nGerarchia: Finestra ⊃ Pannello ⊃ Bottone; click sul **Bottone**. L'ordine in cui i componenti ricevono l'evento:\n\n| componente | capture (dall'alto) | bubbling (dal basso) |\n| --- | --- | --- |\n| **Finestra** | **1** ▼ | **3** ▲ (se nessuno consuma) |\n| **Pannello** | **2** ▼ | **2** ▲ |\n| **Bottone** | bersaglio | **1** (bersaglio) |\n\n«Consumare» = fermare la propagazione: chi sta dopo non riceve.\n\n### Priorità e consumo\nIl dispatching può dipendere da **priorità** e politiche di **consumo**: alcuni handler possono **«consumare»** l'evento, impedendone la propagazione ad altri gestori. Serve a evitare duplicazioni o conflitti.\n\n### Threaded dispatch\nNei sistemi complessi ci sono **code separate per ogni thread** e meccanismi di **marshalling** verso il thread principale, per esempio quello della **UI** (l'interfaccia). *Marshalling* qui vuol dire «impacchettare la richiesta e consegnarla a un altro thread». Così le operazioni sensibili (come ridisegnare una finestra) avvengono nel **contesto corretto**, e lo stato resta sicuro e consistente.\n\nIl dispatching non è banale: la scelta dipende dal tipo di applicazione, dalla gerarchia degli eventi e dai requisiti di **performance** e **concorrenza**."
+    },
+    {
+      "id": "prg.ev.s15",
+      "livello": "definizione",
+      "titolo": "Progettare un sistema event-driven",
+      "testo": "Serve un approccio metodico su architettura, modularità e performance. Quattro principi della dispensa:\n\n1. **Separazione tra logica di business e gestione degli eventi.** La logica applicativa («che cosa fa il programma») non si mescola con il codice che cattura e distribuisce gli eventi. Il ciclo di ascolto e dispatching sta in **componenti dedicati**; le regole di business in **moduli indipendenti**.\n2. **Modularità e disaccoppiamento.** Produttori e consumatori di eventi non conoscono i dettagli reciproci. Si ottiene con **Observer**, **Publisher/Subscriber** o **Signal/Slot**: si aggiungono o tolgono gestori **senza modificare la sorgente**. Più riuso, meno **regressioni** (errori nuovi in cose che prima funzionavano).\n3. **Concorrenza e sincronizzazione.** Con più thread, l'accesso alle risorse condivise dev'essere sicuro: niente **race condition** né **deadlock** ([[prg.thr]]). Tecniche: **code thread-safe**, **lock granulari** (bloccare pezzi piccoli invece di tutto), **actor model** (ogni componente ha il suo stato e comunica solo con messaggi).\n4. **Scalabilità e reattività.** Reggere **picchi** di eventi senza degradare: **code efficienti**, **back-pressure** (rallentare chi produce quando chi consuma non sta dietro), **load balancing** (distribuire il carico); latenza minima anche sotto carico.\n\nIn sintesi: separazione delle responsabilità, disaccoppiamento, concorrenza sicura, attenzione alla scalabilità."
+    },
+    {
+      "id": "prg.ev.s16",
+      "livello": "definizione",
+      "titolo": "Le buone pratiche",
+      "testo": "Sei buone pratiche per handler e ciclo di gestione:\n\n1. **Handler brevi e non bloccanti.** Un gestore lento compromette la reattività: i lavori pesanti vanno a **thread separati**, a un **pool di thread** o a una **job queue** (coda di lavori), e il loop principale resta libero.\n2. **Debounce o throttling** per gli eventi **ad alta frequenza** (movimento del mouse, scroll): riducono le invocazioni effettive, evitano sovraccarichi.\n3. **Immutabilità del payload**, quando possibile: dati che non cambiano riducono il rischio di **condizioni di gara** e semplificano la concorrenza.\n4. **Handler idempotenti**: lo stesso risultato anche se invocati più volte; preziosi per **retry** (ripetere un tentativo) e **duplicati**.\n5. **Log e tracciamento**: registrare tipo di evento, **timestamp** e **sorgente** per diagnosticare problemi e capire il comportamento.\n6. **Testabilità**: isolare loop e handler, usando **code fittizie** per **simulare** sequenze di eventi: test **deterministici**, senza input reali (è quello che fa il programma della sezione 8).\n\n### Debounce e throttling sulla linea del tempo\n(Approfondimento: la dispensa li nomina senza definirli.) **Throttling**: l'handler parte **al massimo una volta ogni T**: al primo evento parte, poi ignora quelli che arrivano prima che sia passato T dall'ultima esecuzione. **Debounce**: l'handler parte **una volta sola, a raffica finita**: aspetta T di silenzio dopo l'ultimo evento, e ogni evento nuovo fa ripartire l'attesa. Con T = 100 ms:\n\n```text\n eventi (ms):  0   30   60   90              300\n               │   │    │    │                │\n throttling    ▲ parte          (ignorati: <100 ms)  ▲ parte\n 100 ms        0                                     300\n debounce      aspetta 100 ms di silenzio\n 100 ms        ............. ▲ parte a 190 ......... ▲ parte a 400\n```"
+    },
+    {
+      "id": "prg.ev.s17",
+      "livello": "ragionamento",
+      "titolo": "In C++: la callback con un puntatore a funzione",
+      "testo": "In C++ **non esiste un sistema nativo** per gli eventi nello standard. Il linguaggio e la libreria standard però offrono le primitive: funzioni callback, `std::function`, lambda, strutture dati per code e sincronizzazione. Librerie come Qt e Boost.Signals2 aggiungono signal/slot, *event bus* (un canale comune su cui si pubblicano eventi) e modelli asincroni.\n\nIl modo più semplice è la **callback**, in due forme:\n- **puntatore a funzione**: leggero, senza allocazioni; **firma fissa**;\n- **`std::function`**: tipo *type-erased* (nasconde il tipo vero di ciò che contiene), più flessibile, con un piccolo costo.\n\nIl primo esempio della dispensa (con l'`#include <string_view>` che mancava):\n\n```cpp\n#include <iostream>\n#include <string_view>\n\nusing OnEventFn = void(*)(int code, std::string_view payload);\n\nstruct Source {\n    OnEventFn on_event = nullptr;\n\n    void emit(int code, std::string_view payload) const {\n        if (on_event) on_event(code, payload);\n    }\n};\n\nvoid print_handler(int code, std::string_view p) {\n    std::cout << \"code=\" << code << \" payload=\" << p << '\\n';\n}\n\nint main() {\n    Source s;\n    s.on_event = &print_handler;   // registrazione callback\n    s.emit(42, \"hello\");\n}\n```\n1. riga 4: **correzione alla dispensa**. `OnEventFn` non è una funzione né un `void*`: è un **alias di tipo** (`using`) per «puntatore a una funzione che riceve `(int, std::string_view)` e restituisce `void`» ([[prg.punt]]). `std::string_view` è una «vista» su dei caratteri, senza copiarli;\n2. righe 6-12: la **sorgente** ha un membro `on_event`, **nullo** all'inizio; `emit` chiama la callback **solo se c'è**;\n3. righe 14-16: l'handler stampa codice e payload;\n4. riga 20: **registrazione**: `on_event` riceve l'indirizzo di `print_handler`;\n5. riga 21: `emit` lancia l'evento chiamando la funzione puntata.\n\n```text\n dopo la riga 20 (indirizzi inventati)\n s (Source)                         codice del programma\n ┌──────────────────────────┐       ┌───────────────────────┐\n │ on_event │ 0x4010 ───────┼──────►│ 0x4010: print_handler │\n └──────────────────────────┘       └───────────────────────┘\n s.emit(42, \"hello\"): on_event non è nullptr → salta a 0x4010\n```\n\n```text\ncode=42 payload=hello\n```\n**Nota del docente.** Non c'è una vera «attesa»: la callback è invocata in modo **sincrono** da `emit()`. La CPU non fa polling né busy-wait: lavora solo per eseguire `emit()` e `print_handler`, poi il programma termina. Per **attendere** eventi senza sprecare CPU servirebbe un meccanismo di **blocking wait** (del sistema operativo o di una libreria)."
+    },
+    {
+      "id": "prg.ev.s18",
+      "livello": "definizione",
+      "titolo": "I limiti del puntatore a funzione",
+      "testo": "Il metodo è semplicissimo, ma la dispensa elenca sette limiti:\n\n1. **Firma rigida e non estendibile**: `void(*)(int, std::string_view)` è fissata nel tipo; cambiare parametri o ritorno impone modifiche **all'API e a tutti i punti di chiamata**.\n2. **Nessun supporto nativo a metodi di istanza o functor**: un puntatore a funzione indica una funzione **libera**. Per un metodo servono *wrapper* (`std::bind`, *thunk* statici: piccole funzioni ponte), con più complessità e rischi di **lifetime** (l'oggetto può non esistere più quando si chiama).\n3. **Nessuna cattura di stato**: per dare dati all'handler servono globali, variabili statiche o strutture ausiliarie: **accoppiamento accidentale**.\n4. **Ciclo di vita fragile**: il puntatore non esprime **ownership** (chi possiede l'oggetto, [[prg.smart]]) né lo segue: rischio di **dangling pointer** se sorgente e handler vivono per tempi diversi.\n5. **Scarsa composizione**: più handler insieme, priorità, decorazioni (logging, timing) richiedono codice ad hoc e *boilerplate* (codice ripetitivo).\n6. **Interoperabilità limitata con l'asincronia**: thread pool, job queue, *future/promise* (oggetti che rappresentano un risultato che arriverà) richiedono altra «colla».\n7. **Testabilità ridotta**: difficile sostituire l'handler con un **doppio** di test (*mock/stub*, finti oggetti che registrano le chiamate) o contare le invocazioni.\n\nIl passo naturale: **`std::function`**, che incapsula funzioni libere, metodi, functor e **lambda con catture**."
+    },
+    {
+      "id": "prg.ev.s19",
+      "livello": "ragionamento",
+      "titolo": "Un EventBus con std::function",
+      "testo": "Il secondo esempio della dispensa: un **Event Bus** con `std::function` e `std::vector`.\n\n```cpp\n#include <functional>\n#include <iostream>\n#include <string_view>\n#include <vector>\n\nusing Handler = std::function<void(int, std::string_view)>;\n\nstruct EventBus {\n    std::vector<Handler> handlers;\n\n    void on(Handler h) { handlers.push_back(std::move(h)); }\n\n    void emit(int code, std::string_view payload) {\n        for (auto& h : handlers)\n            h(code, payload);\n    }\n};\n\nvoid print_handler(int code, std::string_view p) {\n    std::cout << \"code= \" << code << \" payload= \" << p << '\\n';\n}\n\nint main() {\n    EventBus bus;\n    bus.on ( &print_handler);\n    bus.emit(1, \"tick\");\n}\n```\n1. riga 6: `Handler` è un `std::function` con firma `void(int, std::string_view)`: ci sta **qualsiasi cosa chiamabile** con quella firma;\n2. riga 9: la **lista** degli handler;\n3. riga 11: `on()` **registra** (aggiunge in fondo; `std::move` sposta l'oggetto invece di copiarlo);\n4. righe 13-16: `emit()` chiama **tutti** gli handler, nell'ordine di registrazione;\n5. righe 24-26: registrazione e un evento con codice 1 e payload «tick».\n\n```text\ncode= 1 payload= tick\n```\nLa dispensa parla di una **lambda** ma registra `&print_handler`. Ecco una lambda vera, che **cattura** una variabile e conta gli eventi (stessa struttura, `main` diverso):\n\n```cpp\nint conta = 0;\nbus.on(&print_handler);\nbus.on([&conta](int, std::string_view) { ++conta; });\nbus.emit(1, \"tick\");\nbus.emit(2, \"tock\");\n```\n```text\ncode= 1 payload= tick\ncode= 2 payload= tock\neventi contati: 2\n```\n**Nota del docente.** Anche qui tutto è **sincrono**: `emit()` scorre gli handler e li invoca subito. Il costo di `emit()` è **O(N)** nel numero di handler; `on()` costa un'allocazione/copia nel `vector` più l'overhead di `std::function`. Essendo tutto in un thread, un handler lento **blocca** l'intero `emit()`. Per attese efficienti servirebbe una coda con sincronizzazione (`condition_variable`, `epoll/select`)."
+    },
+    {
+      "id": "prg.ev.s20",
+      "livello": "definizione",
+      "titolo": "I limiti dell'EventBus e il signal/slot",
+      "testo": "La lista di `std::function` resta semplice, ma la dispensa ne elenca otto limiti pratici:\n\n1. **Accoppiamento e ciclo di vita**: nessun modo sicuro di staccare un handler quando l'oggetto destinatario viene distrutto: *dangling callbacks*.\n2. **Niente disconnessione né RAII**: `on()` non restituisce un *token/connection* per scollegare **un** handler; manca la disconnessione automatica a fine scope.\n3. **Thread-safety**: la struttura non è thread-safe; niente registrazione/emissione concorrente, niente *queued connections* (consegna a un altro thread).\n4. **Ordine e priorità**: l'ordine è quello d'inserimento; niente priorità né politiche come *stop-on-first-true* o *accumulator*.\n5. **Back-pressure**: nessun controllo su tempi e costi: un handler lento blocca tutti gli altri.\n6. **Gestione errori**: un'eccezione lanciata da un handler **interrompe** l'emissione; manca una strategia centrale (isolamento, logging, retry).\n7. **Tipizzazione**: una sola firma; mancano *traits* per collegare segnali con firme diverse.\n8. **Prestazioni**: type erasure e possibili allocazioni; iterazione **O(N)** senza filtri.\n\nIl **signal/slot** risponde così: **connessioni esplicite** (ogni `connect` restituisce un oggetto `connection` o `scoped_connection` con `disconnect()`, e la disconnessione è **automatica via RAII**), **auto-disconnessione sicura** con il *weak tracking* del ricevente (se il destinatario muore, lo slot si scollega da solo), sistemi **thread-safe** con mutex interni.\n\n### Le librerie (par. 2.1)\n- **Qt**: framework diffuso per GUI e applicazioni *cross-platform*; signal/slot con connessione dinamica; ideale per desktop ed embedded, ma è una **dipendenza significativa** e richiede il meta-compilatore **MOC**.\n- **Boost.Signals2**: ciclo di vita automatico, thread safety, **combinatori** per aggregare i risultati; **header-only** (solo file header), nessuno strumento esterno.\n- **sigslot**, **Nano-signal-slot**, **FastSignals**: leggere, puntano a semplicità e prestazioni."
+    },
+    {
+      "id": "prg.ev.s21",
+      "livello": "ragionamento",
+      "titolo": "Observer in C++: la stazione meteo",
+      "testo": "L'esempio finale della lezione 8: una **stazione meteorologica** (il soggetto) misura temperatura, umidità e pressione e notifica dei **display** (gli osservatori). Rispetto all'esempio originale da cui parte il docente, qui gli osservatori si **tolgono da soli** quando escono di scopo, e ognuno ha un nome. Il codice della dispensa è incompleto; questa versione compila (stampe accorciate):\n\n```cpp\n#include <algorithm>\n#include <iostream>\n#include <string>\n#include <vector>\n\nclass Subject;                    // dichiarazione anticipata\n\nclass Observer {\nprotected:\n    Subject* subject = nullptr;\npublic:\n    Observer(Subject* s) : subject(s) {}\n    virtual ~Observer();\n    virtual void update(float temperature, float humidity,\n                        float pressure) = 0;\n};\n\nclass Subject {\npublic:\n    virtual void registerObserver(Observer* observer) = 0;\n    virtual void removeObserver(Observer* observer) = 0;\n    virtual void notifyObservers() = 0;\n    virtual ~Subject() {}\n};\n\n// implementazione del distruttore, dopo la classe Subject\nObserver::~Observer() {\n    if (subject) {\n        subject->removeObserver(this);\n    }\n}\n\nclass WeatherStation : public Subject {\nprivate:\n    std::vector<Observer*> observers;\n    float temperature = 0, humidity = 0, pressure = 0;\npublic:\n    void registerObserver(Observer* observer) override {\n        observers.push_back(observer);\n    }\n    void removeObserver(Observer* observer) override {\n        observers.erase(std::remove(observers.begin(),\n                        observers.end(), observer), observers.end());\n    }\n    void notifyObservers() override {\n        for (Observer* observer : observers) {\n            observer->update(temperature, humidity, pressure);\n        }\n        std::cout << \"-- notificati: \" << observers.size() << '\\n';\n    }\n    void setMeasurements(float temp, float hum, float pres) {\n        temperature = temp;\n        humidity = hum;\n        pressure = pres;\n        notifyObservers();          // invia la notifica\n    }\n};\n\nclass Display : public Observer {\n    std::string name;\npublic:\n    Display(Subject* s) : Observer(s) {}\n    void setName(const std::string& n) { name = n; }\n    void update(float temperature, float humidity,\n                float pressure) override {\n        std::cout << name << \": T = \" << temperature\n                  << \", H = \" << humidity << \"%, P = \"\n                  << pressure << \" hPa\\n\";\n    }\n};\n\nint main() {\n    WeatherStation station;\n\n    Display display1(&station);\n    display1.setName(\"D1\");\n    {\n        Display display2(&station);\n        display2.setName(\"D2\");\n        {\n            Display display3(&station);\n            display3.setName(\"D3\");\n\n            station.registerObserver(&display1);\n            station.registerObserver(&display2);\n            station.registerObserver(&display3);\n\n            // Primo update\n            station.setMeasurements(24.5, 65.0, 1013.9);\n        }\n        // Secondo update\n        station.setMeasurements(25.5, 60.0, 1013.2);\n    }\n    // Terzo update\n    station.setMeasurements(24.8, 58.0, 1014.5);\n    return 0;\n}\n```\n1. riga 6: **dichiarazione anticipata**: `Observer` usa `Subject*` prima che `Subject` sia definita;\n2. righe 8-16: `Observer` astratta: ricorda il suo soggetto, ha `update` virtuale pura e un distruttore **virtuale**;\n3. righe 18-24: `Subject` astratta: registra, rimuove, notifica;\n4. righe 27-31: il **distruttore** di `Observer` chiama `removeObserver(this)`: va scritto **dopo** `Subject`, perché usa i suoi metodi;\n5. righe 33-57: `WeatherStation` tiene un `vector<Observer*>`; `removeObserver` usa `std::remove` + `erase` (toglie **tutte** le copie del puntatore); `setMeasurements` aggiorna e chiama `notifyObservers`, che chiama `update` su ognuno;\n6. righe 59-70: `Display` concreto;\n7. `main` (dalla dispensa): tre display in tre scope annidati, tre update.\n\nPrima di guardare l'uscita, segui il `main` passo passo:\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.ev.x4\",\"titolo\":\"La stazione meteo, scope dopo scope\",\"come_si_usa\":\"Premi **Passo successivo**: segui il `main` della dispensa. A sinistra quali display sono vivi e registrati, a destra l'uscita del passo. Nei passi chiave scegli prima che cosa succederà.\",\"cosa_osservare\":\"1. Creare un Display non basta: serve `registerObserver`.\\n2. A ogni `setMeasurements` parte **un `update` per osservatore registrato**.\\n3. Quando un Display esce di scope, il suo distruttore lo **toglie dal vettore**: niente puntatori a oggetti morti.\",\"passi\":[{\"nota\":\"`WeatherStation station;` la stazione esiste, i display non ancora. Il vettore `observers` è vuoto.\",\"pannelli\":[{\"titolo\":\"i display\",\"intestazione\":[\"display\",\"vivo?\",\"in station.observers?\"],\"righe\":[[\"D1\",\"non ancora\",\"no\"],[\"D2\",\"non ancora\",\"no\"],[\"D3\",\"non ancora\",\"no\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"}},{\"titolo\":\"uscita di questo passo\",\"righe\":[\"(nessuna)\"]}]},{\"nota\":\"`Display display1(&station);` D1 conosce la stazione (il puntatore `subject`), ma la stazione **non conosce** D1: il vettore è ancora vuoto.\",\"pannelli\":[{\"titolo\":\"i display\",\"intestazione\":[\"display\",\"vivo?\",\"in station.observers?\"],\"righe\":[[\"D1\",\"sì\",\"no\"],[\"D2\",\"non ancora\",\"no\"],[\"D3\",\"non ancora\",\"no\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[0,1]]},{\"titolo\":\"uscita di questo passo\",\"righe\":[\"(nessuna)\"]}],\"prevedi\":{\"domanda\":\"`Display display1(&station);` D1 riceve l'indirizzo della stazione. È già nel vettore `observers`?\",\"opzioni\":[{\"testo\":\"No: il costruttore salva solo il puntatore `subject`\",\"giusta\":true,\"perche\":\"Per entrare nel vettore serve `registerObserver`. Creare un osservatore non basta.\"},{\"testo\":\"Sì: il costruttore di Observer lo registra\",\"giusta\":false,\"perche\":\"Guarda il costruttore: `Observer(Subject* s) : subject(s) {}`. Tocca il vettore della stazione?\"},{\"testo\":\"Sì, dopo `setName`\",\"giusta\":false,\"perche\":\"`setName` cambia solo il nome che il display stampa.\"}]}},{\"nota\":\"Si entra nel primo blocco: nasce D2.\",\"pannelli\":[{\"titolo\":\"i display\",\"intestazione\":[\"display\",\"vivo?\",\"in station.observers?\"],\"righe\":[[\"D1\",\"sì\",\"no\"],[\"D2\",\"sì\",\"no\"],[\"D3\",\"non ancora\",\"no\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[1,1]]},{\"titolo\":\"uscita di questo passo\",\"righe\":[\"(nessuna)\"]}]},{\"nota\":\"Si entra nel secondo blocco: nasce D3.\",\"pannelli\":[{\"titolo\":\"i display\",\"intestazione\":[\"display\",\"vivo?\",\"in station.observers?\"],\"righe\":[[\"D1\",\"sì\",\"no\"],[\"D2\",\"sì\",\"no\"],[\"D3\",\"sì\",\"no\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[2,1]]},{\"titolo\":\"uscita di questo passo\",\"righe\":[\"(nessuna)\"]}]},{\"nota\":\"Tre `registerObserver`: ora la stazione ha **tre puntatori** nel suo `vector`. È la relazione 1:N.\",\"pannelli\":[{\"titolo\":\"i display\",\"intestazione\":[\"display\",\"vivo?\",\"in station.observers?\"],\"righe\":[[\"D1\",\"sì\",\"sì\"],[\"D2\",\"sì\",\"sì\"],[\"D3\",\"sì\",\"sì\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[0,2],[1,2],[2,2]]},{\"titolo\":\"uscita di questo passo\",\"righe\":[\"(nessuna)\"]}]},{\"nota\":\"**Primo update**: `setMeasurements` salva i dati e chiama `notifyObservers`, che chiama `update` su **ogni** osservatore registrato.\",\"pannelli\":[{\"titolo\":\"i display\",\"intestazione\":[\"display\",\"vivo?\",\"in station.observers?\"],\"righe\":[[\"D1\",\"sì\",\"sì\"],[\"D2\",\"sì\",\"sì\"],[\"D3\",\"sì\",\"sì\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"}},{\"titolo\":\"uscita di questo passo\",\"righe\":[\"D1: T = 24.5, H = 65%, P = 1013.9 hPa\",\"D2: T = 24.5, H = 65%, P = 1013.9 hPa\",\"D3: T = 24.5, H = 65%, P = 1013.9 hPa\",\"-- notificati: 3\"]}]},{\"nota\":\"Fine del blocco interno: D3 esce di scope. Il **distruttore di Observer** chiama `subject->removeObserver(this)`: D3 sparisce dal vettore.\",\"pannelli\":[{\"titolo\":\"i display\",\"intestazione\":[\"display\",\"vivo?\",\"in station.observers?\"],\"righe\":[[\"D1\",\"sì\",\"sì\"],[\"D2\",\"sì\",\"sì\"],[\"D3\",\"no\",\"no\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[2,1],[2,2]]},{\"titolo\":\"uscita di questo passo\",\"righe\":[\"(nessuna)\"]}],\"prevedi\":{\"domanda\":\"Fine del blocco interno: D3 esce di scope. Che cosa succede a `station.observers`?\",\"opzioni\":[{\"testo\":\"D3 sparisce dal vettore\",\"giusta\":true,\"perche\":\"Il distruttore di `Observer` chiama `subject->removeObserver(this)`: l'osservatore si toglie da solo.\"},{\"testo\":\"Resta il puntatore a D3: la stazione non sa che è morto\",\"giusta\":false,\"perche\":\"Sarebbe così senza il distruttore scritto alle righe 27-31. Che cosa fa quel distruttore?\"},{\"testo\":\"Si svuota: alla fine di un blocco muoiono tutti i display\",\"giusta\":false,\"perche\":\"Muore solo ciò che è dichiarato in quel blocco: D1 e D2 stanno fuori.\"}]}},{\"nota\":\"**Secondo update**: notificati solo D1 e D2.\",\"pannelli\":[{\"titolo\":\"i display\",\"intestazione\":[\"display\",\"vivo?\",\"in station.observers?\"],\"righe\":[[\"D1\",\"sì\",\"sì\"],[\"D2\",\"sì\",\"sì\"],[\"D3\",\"no\",\"no\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"}},{\"titolo\":\"uscita di questo passo\",\"righe\":[\"D1: T = 25.5, H = 60%, P = 1013.2 hPa\",\"D2: T = 25.5, H = 60%, P = 1013.2 hPa\",\"-- notificati: 2\"]}],\"prevedi\":{\"domanda\":\"**Secondo update**. Quante righe «D…» stampa?\",\"opzioni\":[{\"testo\":\"2: D1 e D2\",\"giusta\":true,\"perche\":\"`notifyObservers` scorre il vettore, che ora ha due puntatori.\"},{\"testo\":\"3: anche D3, che era stato registrato\",\"giusta\":false,\"perche\":\"Era registrato, ma uscendo di scope si è tolto. Che cosa c'è ora nel vettore?\"},{\"testo\":\"1: solo D1, il primo registrato\",\"giusta\":false,\"perche\":\"D2 è ancora vivo e registrato: il suo blocco non è ancora finito.\"}]}},{\"nota\":\"Fine del primo blocco: D2 si toglie da solo.\",\"pannelli\":[{\"titolo\":\"i display\",\"intestazione\":[\"display\",\"vivo?\",\"in station.observers?\"],\"righe\":[[\"D1\",\"sì\",\"sì\"],[\"D2\",\"no\",\"no\"],[\"D3\",\"no\",\"no\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[1,1],[1,2]]},{\"titolo\":\"uscita di questo passo\",\"righe\":[\"(nessuna)\"]}]},{\"nota\":\"**Terzo update**: resta solo D1.\",\"pannelli\":[{\"titolo\":\"i display\",\"intestazione\":[\"display\",\"vivo?\",\"in station.observers?\"],\"righe\":[[\"D1\",\"sì\",\"sì\"],[\"D2\",\"no\",\"no\"],[\"D3\",\"no\",\"no\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"}},{\"titolo\":\"uscita di questo passo\",\"righe\":[\"D1: T = 24.8, H = 58%, P = 1014.5 hPa\",\"-- notificati: 1\"]}]},{\"nota\":\"Fine di `main`: D1 si toglie, poi muore la stazione (costruita per prima, distrutta per ultima).\",\"pannelli\":[{\"titolo\":\"i display\",\"intestazione\":[\"display\",\"vivo?\",\"in station.observers?\"],\"righe\":[[\"D1\",\"no\",\"no\"],[\"D2\",\"no\",\"no\"],[\"D3\",\"no\",\"no\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[0,1],[0,2]]},{\"titolo\":\"uscita di questo passo\",\"righe\":[\"(nessuna)\"]}]}]}\n```\n\nL'uscita:\n\n```text\nD1: T = 24.5, H = 65%, P = 1013.9 hPa\nD2: T = 24.5, H = 65%, P = 1013.9 hPa\nD3: T = 24.5, H = 65%, P = 1013.9 hPa\n-- notificati: 3\nD1: T = 25.5, H = 60%, P = 1013.2 hPa\nD2: T = 25.5, H = 60%, P = 1013.2 hPa\n-- notificati: 2\nD1: T = 24.8, H = 58%, P = 1014.5 hPa\n-- notificati: 1\n```\nOgni volta che un osservatore esce di scopo, il vettore si **riduce** e c'è una chiamata a `update` in meno."
+    },
+    {
+      "id": "prg.ev.s22",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Confondere «asincrono» con «gestito in un altro thread»**: l'evento arriva quando vuole, ma la callback dei due esempi C++ è **sincrona**.\n- **Credere che il polling abbia latenza zero**: dipende dal periodo; e le interrogazioni a vuoto sprecano CPU.\n- **Mettere lavoro pesante nella ISR o nell'handler**: blocca il loop; va delegato (deferred work, thread, job queue).\n- **Dimenticare la registrazione**: un handler o un display che esiste ma non è registrato non riceve niente.\n- **Pensare che `OnEventFn` sia una funzione o un `void*`**: è un alias per un puntatore a funzione.\n- **Registrare due volte lo stesso handler**: riceve l'evento due volte.\n- **Lasciare in una lista il puntatore a un oggetto distrutto**: *dangling callback*; per questo il distruttore di `Observer` si toglie, e il signal/slot disconnette da solo.\n- **Scambiare debounce e throttling**: il throttling lascia passare un evento ogni T; il debounce aspetta la fine della raffica."
+    },
+    {
+      "id": "prg.ev.s23",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Evento = notifica strutturata: **tipo, sorgente, payload, metadati**; asincrono, disaccoppiato, propagabile, ordinato, atomico.\n- Rilevarlo: **polling** (semplice, spreca CPU, latenza dal periodo) o **interrupt** (reattivo, complesso); misto = **deferred work**.\n- **Event loop**: attende, estrae dalla coda, fa il **dispatch**, aggiorna lo stato; handler brevi, idempotenti, non bloccanti.\n- Modelli: **callback**, **observer**, **signal/slot**; dispatch con tabella, polimorfismo, bubbling/capture, priorità, thread.\n- C++: puntatore a funzione → `std::function` (EventBus) → signal/slot (Qt, Boost.Signals2); Observer con `register/remove/notify`."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.ev.t1",
+      "nome": "Calcolare latenza e interrogazioni a vuoto del polling",
+      "quando": "Quando ti danno il periodo di polling e gli istanti degli eventi.",
+      "esempio": {
+        "testo": "Periodo 4 ms (controlli a 0, 4, 8, 12), eventi a t = 3 e t = 9.",
+        "passi": [
+          "Elenca i controlli: 0, 4, 8, 12.",
+          "Ogni evento è visto al **primo controllo che viene dopo** (o nello stesso istante): 3 → 4, 9 → 12.",
+          "Latenza = istante del controllo − istante dell'evento: 1 e 3.",
+          "Interrogazioni a vuoto: i controlli che non trovano niente di nuovo: 0 e 8, cioè 2."
+        ]
+      }
+    },
+    {
+      "id": "prg.ev.t2",
+      "nome": "Seguire un event loop",
+      "quando": "Quando devi dire che cosa stampa un ciclo che estrae eventi da una coda.",
+      "esempio": {
+        "testo": "Coda: Tasto a, Click Salva, Quit, Click Esci.",
+        "passi": [
+          "La coda è FIFO: estrai sempre il primo.",
+          "Per ogni evento: c'è un handler per il suo tipo? Se sì, applicalo; se no, niente.",
+          "Dopo il dispatch aggiorna lo stato: `Quit` mette `running = false`.",
+          "Quando il ciclo finisce, gli eventi rimasti non vengono gestiti."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.ev.e01",
+      "livello": "base",
+      "testo": "Un utente clicca sul pulsante «Salva» alle 10:42; l'evento porta le coordinate (120, 45) e ha priorità alta. A quale parte dell'evento appartiene ciascun dato?",
+      "suggerimento": "Le quattro parti: tipo, sorgente, payload, metadati.",
+      "passi": [
+        "Il pulsante «Salva» ha generato l'evento: **sorgente**.",
+        "(120, 45) sono dati per gestirlo: **payload**.",
+        "La priorità influenza la gestione: **metadati**."
+      ],
+      "soluzione": "pulsante «Salva» → sorgente; (120, 45) → payload; priorità alta → metadati. (Il click è il tipo.)",
+      "dopo_sezione": "prg.ev.s3",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "pulsante «Salva»",
+            "tipo": "scelta",
+            "opzioni": [
+              "tipo",
+              "sorgente",
+              "payload",
+              "metadati"
+            ],
+            "accettate": [
+              "sorgente"
+            ],
+            "errori": {
+              "tipo": "Il tipo è la natura dell'evento (MouseClick); il pulsante è chi l'ha generato."
+            }
+          },
+          {
+            "etichetta": "coordinate (120, 45)",
+            "tipo": "scelta",
+            "opzioni": [
+              "tipo",
+              "sorgente",
+              "payload",
+              "metadati"
+            ],
+            "accettate": [
+              "payload"
+            ],
+            "errori": {
+              "metadati": "I metadati dicono come gestire l'evento; le coordinate sono i dati dell'evento stesso."
+            }
+          },
+          {
+            "etichetta": "priorità alta",
+            "tipo": "scelta",
+            "opzioni": [
+              "tipo",
+              "sorgente",
+              "payload",
+              "metadati"
+            ],
+            "accettate": [
+              "metadati"
+            ],
+            "errori": {
+              "payload": "Il payload sono i dati del fatto accaduto; la priorità riguarda come gestirlo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ev.e02",
+      "livello": "base",
+      "testo": "In quale delle cinque categorie del docente metti: (a) la fine di un trasferimento DMA; (b) un heartbeat ogni 5 secondi; (c) «ordine completato» in un negozio online?",
+      "suggerimento": "Chi genera l'evento: l'hardware, il tempo, il sistema operativo, l'utente o la logica dell'applicazione?",
+      "passi": [
+        "(a) Lo segnala l'hardware (il controller DMA): **segnali**.",
+        "(b) Scadenza periodica: **timer**.",
+        "(c) Cambiamento nello stato del dominio: **eventi applicativi**."
+      ],
+      "soluzione": "(a) segnali; (b) timer; (c) eventi applicativi.",
+      "dopo_sezione": "prg.ev.s5",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) fine DMA",
+            "tipo": "scelta",
+            "opzioni": [
+              "input utente",
+              "timer",
+              "messaggi di sistema",
+              "segnali",
+              "eventi applicativi"
+            ],
+            "accettate": [
+              "segnali"
+            ],
+            "errori": {
+              "messaggi di sistema": "I messaggi di sistema vengono dal SO o da altri processi; il DMA lo segnala l'hardware."
+            }
+          },
+          {
+            "etichetta": "(b) heartbeat",
+            "tipo": "scelta",
+            "opzioni": [
+              "input utente",
+              "timer",
+              "messaggi di sistema",
+              "segnali",
+              "eventi applicativi"
+            ],
+            "accettate": [
+              "timer"
+            ]
+          },
+          {
+            "etichetta": "(c) ordine completato",
+            "tipo": "scelta",
+            "opzioni": [
+              "input utente",
+              "timer",
+              "messaggi di sistema",
+              "segnali",
+              "eventi applicativi"
+            ],
+            "accettate": [
+              "eventi applicativi"
+            ],
+            "errori": {
+              "input utente": "L'utente ha cliccato, ma «ordine completato» è il nuovo stato del dominio."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ev.e03",
+      "livello": "medio",
+      "testo": "Un programma fa polling ogni **5 ms**, a partire da t = 0 (controlli a 0, 5, 10, 15). Gli eventi arrivano a t = 2, t = 11 e t = 12. Fino a t = 15 compreso: (a) qual è la latenza del primo evento? (b) a che istante viene visto l'evento delle 11? (c) quante interrogazioni sono a vuoto?",
+      "suggerimento": "Ogni evento è visto al primo controllo uguale o successivo. Un controllo è a vuoto se non trova niente di nuovo.",
+      "passi": [
+        "Evento 2 → controllo a 5: latenza 5 − 2 = **3**.",
+        "Eventi 11 e 12 → tutti e due al controllo 15.",
+        "Controlli: 0 (niente), 5 (evento 2), 10 (niente: 11 non è ancora arrivato), 15 (eventi 11 e 12): a vuoto **2**."
+      ],
+      "soluzione": "(a) 3 ms; (b) a t = 15; (c) 2 (a t = 0 e t = 10).",
+      "dopo_sezione": "prg.ev.s7",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) latenza del primo evento (ms)",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "5": "5 è l'istante del controllo; la latenza è controllo − arrivo.",
+              "2": "2 è l'istante di arrivo; la latenza è controllo − arrivo."
+            }
+          },
+          {
+            "etichetta": "(b) istante in cui è visto l'evento delle 11",
+            "tipo": "numero",
+            "accettate": [
+              15
+            ],
+            "errori": {
+              "10": "A t = 10 l'evento non è ancora arrivato (arriva a 11).",
+              "11": "Il polling non vede gli eventi quando arrivano, ma al controllo successivo."
+            }
+          },
+          {
+            "etichetta": "(c) interrogazioni a vuoto",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Ricontrolla t = 0: non c'è ancora nessun evento.",
+              "3": "A t = 15 il controllo trova due eventi: non è a vuoto."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ev.e04",
+      "livello": "medio",
+      "testo": "Nel programma della sezione 8 cambia solo la coda:\n\n```cpp\n    coda.push({Tipo::Click, \"Apri\"});\n    coda.push({Tipo::Tasto, \"x\"});\n    coda.push({Tipo::Tasto, \"y\"});\n    coda.push({Tipo::Quit, \"\"});\n    coda.push({Tipo::Tasto, \"z\"});\n    coda.push({Tipo::Click, \"Chiudi\"});\n```\nChe cosa stampa? Quanti eventi restano in coda?",
+      "suggerimento": "FIFO; `Quit` non stampa ma ferma il ciclo.",
+      "passi": [
+        "Click Apri → «click su Apri». Tasto x → «tasto x». Tasto y → «tasto y».",
+        "Quit: nessuna stampa, `running = false`.",
+        "Restano Tasto z e Click Chiudi: 2."
+      ],
+      "soluzione": "```text\nclick su Apri\ntasto x\ntasto y\neventi rimasti: 2\n```",
+      "dopo_sezione": "prg.ev.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "righe stampate dagli handler",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "4": "Quit non ha handler: non stampa niente.",
+              "5": "Dopo Quit il ciclo si ferma: z e Chiudi non vengono gestiti."
+            }
+          },
+          {
+            "etichetta": "eventi rimasti",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "0": "Il ciclo esce appena running diventa false, anche se la coda non è vuota.",
+              "3": "Quit è stato estratto: non è più in coda."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ev.e05",
+      "livello": "base",
+      "testo": "La tabella di dispatch ha solo `CLICK`, `KEY_PRESS` e `RESIZE`. Arrivano, in ordine: `KEY_PRESS`, `MOUSE_ENTER`, `CLICK`, `SCROLL`, `CLICK`. Quanti eventi vengono gestiti da un handler? Quanti producono «nessun handler»?",
+      "suggerimento": "Cerca ogni tipo nella tabella; il codice della sezione 13 non si ferma al primo mancante.",
+      "passi": [
+        "KEY_PRESS: sì. MOUSE_ENTER: no (nel Codice 3 c'era, in questa tabella no). CLICK: sì. SCROLL: no. CLICK: sì.",
+        "Gestiti 3, senza handler 2."
+      ],
+      "soluzione": "3 gestiti (KEY_PRESS, CLICK, CLICK), 2 senza handler (MOUSE_ENTER, SCROLL).",
+      "dopo_sezione": "prg.ev.s13",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "gestiti",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "2": "CLICK arriva due volte: viene gestito due volte."
+            }
+          },
+          {
+            "etichetta": "senza handler",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Ricontrolla MOUSE_ENTER: in questa tabella non c'è."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ev.e06",
+      "livello": "medio",
+      "testo": "Gerarchia Finestra ⊃ Pannello ⊃ Bottone, click sul Bottone, solo **bubbling**. Hanno un handler il Bottone (non consuma), il Pannello (**consuma**) e la Finestra. (a) Quanti handler partono? (b) La Finestra riceve l'evento? (c) Se invece il Pannello avesse il suo handler in fase di **capture** e consumasse, quanti handler partirebbero?",
+      "suggerimento": "Bubbling: dal bersaglio verso l'alto. Consumare = fermare la propagazione. Il capture avviene prima del bersaglio.",
+      "passi": [
+        "Bubbling: Bottone (non consuma) → Pannello (consuma): ci si ferma. (a) 2.",
+        "(b) La Finestra non riceve.",
+        "(c) In capture si scende dalla Finestra: il Pannello prende l'evento e lo consuma prima del Bottone: parte 1 handler."
+      ],
+      "soluzione": "(a) 2 (Bottone, Pannello); (b) no; (c) 1 (il Pannello in capture).",
+      "dopo_sezione": "prg.ev.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) handler eseguiti",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "3": "Il Pannello consuma l'evento: la propagazione si ferma lì, la Finestra non lo riceve.",
+              "1": "Il Bottone non consuma: l'evento risale al Pannello."
+            }
+          },
+          {
+            "etichetta": "(b) la Finestra riceve?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "sì": "Consumare vuol dire impedire la propagazione agli altri gestori."
+            }
+          },
+          {
+            "etichetta": "(c) handler eseguiti con il capture",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "2": "In capture il Pannello arriva prima del Bottone e consuma: il Bottone non riceve."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ev.e07",
+      "livello": "difficile",
+      "testo": "Eventi di scroll a t = 0, 40, 80, 120, 160 e 400 ms, con **T = 100 ms**. (a) Con il **throttling**, quante volte parte l'handler? (b) Con il **debounce**, quante volte? (c) Con il debounce, a che istante parte la prima volta?",
+      "suggerimento": "Throttling: esegui se sono passati almeno T dall'ultima esecuzione. Debounce: esegui T dopo l'ultimo evento di una raffica (gap < T).",
+      "passi": [
+        "Throttling: 0 esegue; 40 e 80 no (meno di 100 da 0); 120 sì (120 − 0 = 120 ≥ 100); 160 no (40 da 120); 400 sì. Totale **3** (0, 120, 400).",
+        "Debounce: la raffica 0…160 ha distanze di 40 < 100: un'esecuzione 100 ms dopo 160, cioè a **260**. Poi 400 → a 500. Totale **2**."
+      ],
+      "soluzione": "(a) 3 (a 0, 120, 400); (b) 2; (c) a 260 ms.",
+      "dopo_sezione": "prg.ev.s16",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) esecuzioni con throttling",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "2": "Ricontrolla 120: sono passati 120 ms dall'ultima esecuzione (a 0), cioè almeno T.",
+              "6": "Il throttling ignora gli eventi arrivati meno di T dopo l'ultima esecuzione."
+            }
+          },
+          {
+            "etichetta": "(b) esecuzioni con debounce",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "3": "Con il debounce la raffica 0-160 (distanze di 40 ms) conta una volta sola."
+            }
+          },
+          {
+            "etichetta": "(c) prima esecuzione con debounce (ms)",
+            "tipo": "numero",
+            "accettate": [
+              260
+            ],
+            "errori": {
+              "100": "Il debounce aspetta T dopo l'ULTIMO evento della raffica (160), non dopo il primo.",
+              "160": "Dopo l'ultimo evento bisogna ancora aspettare T = 100 ms di silenzio."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ev.e08",
+      "livello": "base",
+      "testo": "Che cosa stampa?\n\n```cpp\nint main() {\n    Source s;\n    s.emit(1, \"primo\");\n    s.on_event = &print_handler;\n    s.emit(2, \"secondo\");\n    s.on_event = nullptr;\n    s.emit(3, \"terzo\");\n}\n```\n(`Source` e `print_handler` come nella sezione 17.)",
+      "suggerimento": "`emit` chiama la callback solo se `on_event` non è `nullptr`.",
+      "passi": [
+        "`emit(1, ...)`: `on_event` è ancora nullo: niente.",
+        "Registrazione, poi `emit(2, \"secondo\")`: stampa.",
+        "`on_event = nullptr`: `emit(3, ...)` non fa niente."
+      ],
+      "soluzione": "```text\ncode=2 payload=secondo\n```",
+      "dopo_sezione": "prg.ev.s17",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "righe stampate",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "3": "Prima della registrazione e dopo il nullptr la callback non c'è: if (on_event) è falso.",
+              "2": "Dopo s.on_event = nullptr la callback è staccata."
+            }
+          },
+          {
+            "etichetta": "code stampato",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Il primo emit avviene prima della registrazione."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ev.e09",
+      "livello": "difficile",
+      "testo": "Con l'`EventBus` della sezione 19, che cosa stampa?\n\n```cpp\nint main() {\n    EventBus bus;\n    int conta = 0;\n    bus.on(&print_handler);\n    bus.on([&conta](int code, std::string_view) { conta += code; });\n    bus.on(&print_handler);\n    bus.emit(1, \"a\");\n    bus.emit(5, \"b\");\n    std::cout << \"conta = \" << conta << '\\n';\n}\n```",
+      "suggerimento": "`emit` chiama tutti gli handler registrati, nell'ordine; uno è registrato due volte. La lambda somma il codice.",
+      "passi": [
+        "Handler: print, lambda, print (di nuovo).",
+        "`emit(1, \"a\")`: due righe «code= 1 payload= a»; conta = 1.",
+        "`emit(5, \"b\")`: due righe con 5; conta = 1 + 5 = 6.",
+        "Totale: 4 righe di print, poi «conta = 6»."
+      ],
+      "soluzione": "```text\ncode= 1 payload= a\ncode= 1 payload= a\ncode= 5 payload= b\ncode= 5 payload= b\nconta = 6\n```",
+      "dopo_sezione": "prg.ev.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "righe stampate da print_handler",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "2": "print_handler è registrato due volte: ogni emit lo chiama due volte.",
+              "3": "Conta tutte e due le registrazioni per ciascuno dei due emit."
+            }
+          },
+          {
+            "etichetta": "valore finale di conta",
+            "tipo": "numero",
+            "accettate": [
+              6
+            ],
+            "errori": {
+              "2": "La lambda fa conta += code, non ++conta: somma 1 e 5.",
+              "12": "La lambda è registrata una volta sola."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ev.e10",
+      "livello": "difficile",
+      "testo": "Con le classi della sezione 21, che cosa stampa questo `main`? Attenzione: `a` è registrato **due volte**.\n\n```cpp\nint main() {\n    WeatherStation st;\n    Display a(&st);\n    a.setName(\"A\");\n    st.registerObserver(&a);\n    {\n        Display b(&st);\n        b.setName(\"B\");\n        st.registerObserver(&b);\n        st.registerObserver(&a);\n        st.setMeasurements(20, 50, 1000);\n    }\n    st.setMeasurements(21, 55, 1001);\n    return 0;\n}\n```",
+      "suggerimento": "`notifyObservers` scorre il vettore così com'è; `removeObserver` con `std::remove` toglie tutte le copie di quel puntatore.",
+      "passi": [
+        "Dopo le registrazioni il vettore è [A, B, A].",
+        "Primo update: tre righe (A, B, A) e «-- notificati: 3».",
+        "Fine del blocco: muore `b`, che si toglie: [A, A].",
+        "Secondo update: due righe di A, «-- notificati: 2».",
+        "Righe di display in tutto: 5, di cui 4 di A."
+      ],
+      "soluzione": "```text\nA: T = 20, H = 50%, P = 1000 hPa\nB: T = 20, H = 50%, P = 1000 hPa\nA: T = 20, H = 50%, P = 1000 hPa\n-- notificati: 3\nA: T = 21, H = 55%, P = 1001 hPa\nA: T = 21, H = 55%, P = 1001 hPa\n-- notificati: 2\n```",
+      "dopo_sezione": "prg.ev.s21",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "righe del primo update (senza la riga --)",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "2": "a è registrato due volte: nel vettore compare due volte e riceve due update."
+            }
+          },
+          {
+            "etichetta": "righe del secondo update (senza la riga --)",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "b è uscito di scopo, ma a è ancora nel vettore due volte.",
+              "3": "Il distruttore di b l'ha tolto dal vettore."
+            }
+          },
+          {
+            "etichetta": "righe di A in tutto",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "3": "A riceve 2 update nel primo giro (registrato due volte) e 2 nel secondo."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega la differenza tra polling e interrupt usando la latenza e l'uso della CPU, e che cos'è il deferred work.",
+      "Spiega i tre passi di un giro dell'event loop e perché l'event loop non spreca CPU.",
+      "Spiega perché la callback con puntatore a funzione è limitata e che cosa aggiungono std::function e poi il signal/slot."
+    ],
+    "quiz": [
+      {
+        "id": "prg.ev.q1",
+        "domanda": "Secondo la dispensa, che cos'è un evento?",
+        "opzioni": [
+          "Una notifica strutturata che segnala il verificarsi di una condizione di interesse in un sistema software o hardware",
+          "Un segnale elettrico generato da una periferica",
+          "Una funzione chiamata quando succede qualcosa",
+          "Un errore che interrompe il programma"
+        ],
+        "corretta": 0,
+        "spiegazione": "È la definizione del docente. Un segnale hardware può generare un evento, ma l'evento è un'unità informativa; la funzione chiamata è l'handler."
+      },
+      {
+        "id": "prg.ev.q2",
+        "domanda": "Quale NON è una delle quattro parti di un evento?",
+        "opzioni": [
+          "Tipo",
+          "Sorgente",
+          "Handler",
+          "Metadati"
+        ],
+        "corretta": 2,
+        "spiegazione": "Le parti sono tipo, sorgente, payload/dati e metadati. L'handler non fa parte dell'evento: è chi lo gestisce."
+      },
+      {
+        "id": "prg.ev.q3",
+        "domanda": "Qual è uno svantaggio del polling?",
+        "opzioni": [
+          "Richiede di scrivere ISR",
+          "Spreca CPU e ha una latenza che dipende dal periodo di interrogazione",
+          "Non si può controllare il ritmo delle interrogazioni",
+          "Funziona solo con l'hardware"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il polling interroga anche quando non c'è niente e vede gli eventi solo al controllo successivo. Le ISR servono agli interrupt; il ritmo del polling invece si controlla."
+      },
+      {
+        "id": "prg.ev.q4",
+        "domanda": "Che cos'è il deferred work?",
+        "opzioni": [
+          "Rimandare la gestione di un evento al riavvio",
+          "Un tipo di polling lento",
+          "L'interrupt cattura l'evento e lo mette in coda; un thread in user space lo elabora dopo nell'event loop",
+          "Eseguire gli handler in ordine inverso"
+        ],
+        "corretta": 2,
+        "spiegazione": "È il modello misto della dispensa: reattività dell'interrupt e logica applicativa semplice e sicura fuori dalla ISR."
+      },
+      {
+        "id": "prg.ev.q5",
+        "domanda": "Perché l'event loop non spreca CPU?",
+        "opzioni": [
+          "Perché interroga la coda molto velocemente",
+          "Perché resta bloccato (sospeso) in attesa di nuovi eventi invece di interrogare",
+          "Perché gli handler sono eseguiti dal sistema operativo",
+          "Perché usa il busy-wait"
+        ],
+        "corretta": 1,
+        "spiegazione": "wait_and_pop è un'attesa bloccante: il thread è sospeso finché non arriva un evento. Il busy-wait è proprio lo spreco da evitare."
+      },
+      {
+        "id": "prg.ev.q6",
+        "domanda": "Nel pattern Observer, che cosa fa `notify()` del soggetto?",
+        "opzioni": [
+          "Registra un nuovo osservatore",
+          "Chiama update() su ciascun osservatore registrato",
+          "Rimuove gli osservatori distrutti",
+          "Cambia lo stato del soggetto"
+        ],
+        "corretta": 1,
+        "spiegazione": "Nel diagramma di sequenza setState provoca notify(), che invia update(newState) a ogni osservatore. Registrare è attach, rimuovere è detach."
+      },
+      {
+        "id": "prg.ev.q7",
+        "domanda": "Che cosa vuol dire che un handler «consuma» un evento?",
+        "opzioni": [
+          "Lo cancella dalla memoria",
+          "Ne legge il payload",
+          "Ne impedisce la propagazione ad altri gestori",
+          "Lo rimette in coda"
+        ],
+        "corretta": 2,
+        "spiegazione": "Dalla dispensa: alcuni handler possono consumare l'evento impedendone la propagazione, per evitare duplicazioni o conflitti."
+      },
+      {
+        "id": "prg.ev.q8",
+        "domanda": "`using OnEventFn = void(*)(int, std::string_view);` che cosa definisce?",
+        "opzioni": [
+          "Una funzione chiamata OnEventFn",
+          "Un puntatore void* generico",
+          "Una variabile inizializzata a nullptr",
+          "Un alias per il tipo «puntatore a funzione (int, string_view) che restituisce void»"
+        ],
+        "corretta": 3,
+        "spiegazione": "using crea un alias di tipo. La dispensa lo chiama «void pointer», ma void(*)(...) è un puntatore a funzione, non un void*."
+      },
+      {
+        "id": "prg.ev.q9",
+        "domanda": "Quale limite dell'EventBus con std::function risolve il signal/slot con `scoped_connection`?",
+        "opzioni": [
+          "La mancanza di disconnessione e di RAII",
+          "La complessità O(N) di emit",
+          "La firma fissa di print_handler",
+          "L'uso di std::vector"
+        ],
+        "corretta": 0,
+        "spiegazione": "connect restituisce un oggetto connection/scoped_connection: si disconnette con disconnect() o automaticamente a fine scope (RAII)."
+      },
+      {
+        "id": "prg.ev.q10",
+        "domanda": "Quale buona pratica serve contro gli eventi ad alta frequenza come il movimento del mouse?",
+        "opzioni": [
+          "Handler idempotenti",
+          "Debounce o throttling",
+          "Log e tracciamento",
+          "Immutabilità del payload"
+        ],
+        "corretta": 1,
+        "spiegazione": "Debounce e throttling riducono il numero di invocazioni effettive. L'idempotenza serve per retry e duplicati; il log per la diagnosi."
+      }
+    ]
+  }
+}

@@ -1,0 +1,707 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.cla",
+  "titolo": "Classi, oggetti e incapsulamento",
+  "fonte": "Dispensa prof. M. Bellone, modulo 4, lezioni 2 («Classi e oggetti», paragrafi 1-5) e 3 («Incapsulamento e modificatori di accesso», paragrafi 1-4)",
+  "incerto": [
+    "Codice 7 (lezione 2): Giocatore::muovi è definito fuori dalla classe, ma il Codice 6 non lo dichiara: così non compila. Nel testo la dichiarazione è aggiunta.",
+    "Codice 2 (lezione 3): lista di inizializzazione nome(n), salute(iniziale) con salute dichiarata prima: i membri si inizializzano nell'ordine di dichiarazione e il compilatore avvisa (-Wreorder-ctor). Corretto nel testo.",
+    "Codice 5 (lezione 3): didascalia «in stile C», ma è C++.",
+    "Codice 10 (lezione 2): la composizione è disegnata con una freccia di associazione; in UML ha il rombo pieno dal lato del contenitore. Detto nel testo.",
+    "std::cout, std::string, :: e i riferimenti (const T&) non sono spiegati nella dispensa: aggiunti in breve come approfondimento."
+  ],
+  "prossimo_passo": "Leggi da «Da variabili sparse alla struct» a «this e il metodo muovi» e prova e01; poi da «Incapsulamento: la definizione» a «Giocatore con la salute privata» ed e04.",
+  "mappa": "Prima parte pratica della **programmazione a oggetti in C++**: dopo [[prg.cpp]] (che cos'è l'OOP, C++ come estensione del C), prima di costruttori, polimorfismo ed ereditarietà.\n\n```text\n C: struct (solo dati)  +  funzioni sparse\n                  │ unite\n                  ▼\n C++: class = attributi + metodi       ◄── qui\n   ├─ oggetti (istanze), this\n   ├─ class o struct, file .h/.cpp, UML\n   └─ incapsulamento: private, public,\n      protected, const, static, atomicità\n```\n\nDue lezioni del docente: *Classi e oggetti* (sezioni 1-10) e *Incapsulamento e modificatori di accesso* (11-19).",
+  "prerequisiti": [
+    {
+      "rif": "prg.cpp",
+      "perche": "Che cos'è l'OOP e perché C++ estende il C."
+    },
+    {
+      "rif": "prg.file.s17",
+      "perche": "La struct del C."
+    },
+    {
+      "rif": "prg.ling.s17",
+      "perche": "Oggetti, classi e metodi in breve."
+    },
+    {
+      "rif": "prg.lib.s14",
+      "perche": "Il passaggio per valore."
+    },
+    {
+      "rif": "prg.tipi.s22",
+      "perche": "I puntatori: servono per this."
+    },
+    {
+      "rif": "prg.proc.v2.s13",
+      "perche": "La race condition, per l'atomicità."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.cla.g.oggetto",
+      "termine": "oggetto",
+      "inglese": "object",
+      "tipo": "ufficiale",
+      "docente": "Astrazione di un'entità del mondo reale o concettuale, con attributi (stato) e metodi (azioni).",
+      "spiegato_in": "prg.cla.s4"
+    },
+    {
+      "id": "prg.cla.g.classe",
+      "termine": "classe",
+      "inglese": "class",
+      "tipo": "ufficiale",
+      "docente": "Il modello o lo stampo da cui si creano gli oggetti; la categoria di classificazione.",
+      "spiegato_in": "prg.cla.s4"
+    },
+    {
+      "id": "prg.cla.g.this",
+      "termine": "this",
+      "tipo": "ufficiale",
+      "docente": "Puntatore all'oggetto corrente; sovrabbondante nella classe, necessario con nomi ambigui.",
+      "spiegato_in": "prg.cla.s7"
+    },
+    {
+      "id": "prg.cla.g.incapsulamento",
+      "termine": "incapsulamento",
+      "inglese": "encapsulation",
+      "tipo": "ufficiale",
+      "docente": "Nascondere i dettagli interni di una classe e fornire un'interfaccia pubblica per interagire con essa.",
+      "spiegato_in": "prg.cla.s11"
+    },
+    {
+      "id": "prg.cla.g.interfaccia-pubblica",
+      "termine": "interfaccia pubblica",
+      "inglese": "public interface",
+      "tipo": "uso_comune",
+      "accezioni": [
+        "metodi pubblici di una classe (qui)",
+        "classe astratta con sole funzioni virtuali pure",
+        "interfaccia utente"
+      ],
+      "docente": "L'insieme dei metodi pubblici; se ben progettata è un filtro per validazione e controlli.",
+      "spiegato_in": "prg.cla.s11"
+    },
+    {
+      "id": "prg.cla.g.modificatori-di-accesso",
+      "termine": "modificatori di accesso",
+      "inglese": "access specifiers",
+      "tipo": "ufficiale",
+      "docente": "private, public e protected: fissano la visibilità di attributi e metodi.",
+      "spiegato_in": "prg.cla.s13"
+    },
+    {
+      "id": "prg.cla.g.metodo-static",
+      "termine": "metodo statico",
+      "inglese": "static member function",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "in C: variabile locale che ricorda il valore",
+        "in una classe: membro della classe, non dell'oggetto"
+      ],
+      "docente": "Metodo che opera sulla classe e non su un'istanza; non ha this.",
+      "spiegato_in": "prg.cla.s16"
+    },
+    {
+      "id": "prg.cla.g.composizione",
+      "termine": "composizione (has-a)",
+      "inglese": "composition",
+      "tipo": "ufficiale",
+      "docente": "Una classe ne contiene un'altra come attributo invece di ereditarne: relazione has-a.",
+      "spiegato_in": "prg.cla.s10"
+    },
+    {
+      "id": "prg.cla.g.atomicita",
+      "termine": "atomicità",
+      "inglese": "atomicity",
+      "tipo": "ufficiale",
+      "docente": "Proprietà di un'operazione eseguita completamente oppure per niente, senza stati intermedi o incoerenti.",
+      "spiegato_in": "prg.cla.s19"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.cla.s1",
+      "livello": "intuizione",
+      "titolo": "Da variabili sparse alla struct",
+      "testo": "Il docente parte da un **videogioco**: rappresentare la posizione di un giocatore. In C, prima idea: una variabile per componente, `int giocatore_x = 10; int giocatore_y = 20;` (Codice 1). Con più giocatori servono `giocatore1_x`… `giocatoreN_y` (Codice 2): nomi che si moltiplicano, scomodi da passare a funzioni.\n\nLa soluzione del C la conosci da [[prg.file.s17]]: la **`struct`** raggruppa i campi sotto un nome. Con `struct Giocatore { int x; int y; };` basta `struct Giocatore g1, g2, gN;` (Codici 3 e 4), e la si passa intera alle funzioni.\n\nPer il docente la `struct` va bene per le **entità semplici**, ma ha un limite: **non associa comportamenti ai dati**."
+    },
+    {
+      "id": "prg.cla.s2",
+      "livello": "ragionamento",
+      "titolo": "Il limite: il comportamento sta fuori",
+      "testo": "Con la `struct` si scrive una funzione che crea un giocatore in una posizione (Codice 5, con un `main`):\n\n```c\n#include <stdio.h>\n\nstruct Giocatore {\n    int x;\n    int y;\n};\n\nstruct Giocatore assegnaPosizione(int _pos_x,\n                                  int _pos_y)\n{\n    struct Giocatore g;\n    g.x = _pos_x;\n    g.y = _pos_y;\n    return g;\n}\n\nint main() {\n    struct Giocatore g1 = assegnaPosizione(10, 20);\n    printf(\"g1: (%d, %d)\\n\", g1.x, g1.y);\n    return 0;\n}\n```\n```text\ng1: (10, 20)\n```\nLa funzione **restituisce per valore** una `struct` locale: `g1` riceve una copia dei campi ([[prg.lib.s14]]). Il limite per il docente è **concettuale**: assegnare la posizione è un comportamento **del giocatore**, ma la funzione è **esterna** alla `struct`.\n\n| | C (`struct`) | C++ (`class`) |\n| --- | --- | --- |\n| **la chiamata** | `g1 = assegnaPosizione(10, 20)` | `g.assegnaPosizione(10, 20)` |\n| **chi sa farlo** | «**qualcun altro** sa come assegnare la posizione» | «**il giocatore** sa impostare la propria posizione» |\n\nCon tanti comportamenti servirebbero molte funzioni **scollegate** dai dati: codice dispersivo. Da qui la `class`."
+    },
+    {
+      "id": "prg.cla.s3",
+      "livello": "definizione",
+      "titolo": "Prima del codice: cout, string e ::",
+      "testo": "Da qui il codice è **C++**. Ciò che la dispensa usa senza spiegare (approfondimento):\n\n```cpp\n#include <iostream>\n#include <string>\n\nint main() {\n    int x = 10;\n    std::string nome = \"Anna\";\n    std::cout << \"x = \" << x << std::endl;\n    std::cout << nome << \" ha \" << x\n              << \" punti\" << std::endl;\n    return 0;\n}\n```\n```text\nx = 10\nAnna ha 10 punti\n```\n- `<iostream>`: gli **stream** di input/output del C++, al posto di `stdio.h`.\n- **`std::cout`** è lo stream di uscita (lo `stdout` di [[prg.cintro.s16]]); **`<<`** ci manda dentro i valori uno dopo l'altro, senza `%d`; **`std::endl`** va a capo e svuota il buffer.\n- **`std::string`**: stringa che si copia con `=`, senza pensare al `'\\0'`.\n- `std::` vuol dire «nome della libreria standard». **`::`** è l'**operatore di risoluzione dello scope**: «questo nome, dentro quel contenitore». Lo rivedrai in `Giocatore::muovi`."
+    },
+    {
+      "id": "prg.cla.s4",
+      "livello": "definizione",
+      "titolo": "Oggetto e classe: le definizioni",
+      "testo": "Per il docente l'OOP è anche una **forma di organizzazione mentale**: con l'**astrazione** rappresenta concetti e relazioni indipendentemente dal linguaggio, soprattutto in **progettazione**.\n\n**Definizione del docente.** Un **oggetto** è un'**astrazione** che rappresenta un'entità del mondo reale o concettuale. Possiede:\n\n- **attributi**, che descrivono il suo **stato** (colore, dimensione, posizione);\n- **metodi**, che definiscono le **azioni** che può compiere (muoversi, calcolare, stampare).\n\nGli oggetti interagiscono **scambiandosi messaggi**: è il **cuore del programma**.\n\nUna **classe** è il **modello** o lo **stampo** da cui si creano gli oggetti: struttura e comportamento comuni, la **categoria di classificazione**. Se l'oggetto è un'**istanza**, la classe è la sua **definizione**.\n\nIn C++: attributo = variabile della classe; metodo = funzione della classe; «inviare un messaggio» = **chiamare un metodo** (`g.muovi('w')`). Visto in breve in [[prg.ling.s17]]."
+    },
+    {
+      "id": "prg.cla.s5",
+      "livello": "ragionamento",
+      "titolo": "La classe Giocatore riga per riga",
+      "testo": "L'esempio della `struct` diventa una classe (Codice 6 più l'esempio d'uso):\n\n```cpp\n#include <iostream>\n\nclass Giocatore {\npublic:\n    int x;\n    int y;\n\n    void assegnaPosizione(int _x, int _y) {\n        x = _x;\n        y = _y;\n    }\n\n    void mostraPosizione() {\n        std::cout << \"Posizione: (\" << x << \", \"\n                  << y << \")\" << std::endl;\n    }\n};\n\nint main() {\n    Giocatore g;\n    g.assegnaPosizione(10, 20);\n    g.mostraPosizione();\n    return 0;\n}\n```\n```text\nPosizione: (10, 20)\n```\n1. riga 3: `class Giocatore {` apre la classe; la `}` di riga 17 vuole il **`;`**, come la `struct`.\n2. riga 4: `public:` rende i membri accessibili da fuori ([[prg.cla.s13]]).\n3. righe 5-6: gli **attributi**. Righe 8-16: i **metodi**.\n4. righe 9-10: `x = _x;` non dice **di quale** giocatore: è quello su cui il metodo è chiamato.\n5. riga 20: `Giocatore g;` crea un'**istanza** (in C serviva `struct Giocatore g;`).\n6. righe 21-22: il **punto** chiama un metodo dell'oggetto: è il «messaggio».\n\nIl comportamento è ora **parte integrante** dell'entità."
+    },
+    {
+      "id": "prg.cla.s6",
+      "livello": "ragionamento",
+      "titolo": "In memoria: dati per oggetto, codice in comune",
+      "testo": "Che cosa occupa un oggetto?\n\n```cpp\n#include <iostream>\n\nclass Giocatore {\npublic:\n    int x;\n    int y;\n    void assegnaPosizione(int _x, int _y) {\n        x = _x;\n        y = _y;\n    }\n};\n\nint main() {\n    Giocatore g1;\n    Giocatore g2;\n    g1.assegnaPosizione(10, 20);\n    g2.assegnaPosizione(3, 4);\n    std::cout << g1.x << \" \" << g2.x << \"\\n\";\n    std::cout << sizeof(Giocatore) << \"\\n\";\n    return 0;\n}\n```\n```text\n10 3\n8\n```\n`sizeof(Giocatore)` è **8**: due `int`. Ogni oggetto ha le **sue** caselle per gli attributi; il codice dei metodi esiste **una volta** per tutta la classe.\n```text\n memoria (indirizzi d'esempio)      codice (una copia sola)\n 1000 │ g1.x = 10 │ ◄── this se chiami g1.assegnaPosizione\n 1004 │ g1.y = 20 │\n 1008 │ g2.x = 3  │ ◄── this se chiami g2.assegnaPosizione\n 1012 │ g2.y = 4  │\n```\nCome sa l'unico `assegnaPosizione` **quale** `x` scrivere? Riceve, oltre agli argomenti, l'**indirizzo dell'oggetto**: **`this`**. Dentro il metodo `x` vuol dire `this->x`. (Semplificazione: lo standard non fissa il meccanismo.)\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.cla.x6\",\"titolo\":\"Un metodo, due oggetti: chi è this?\",\"come_si_usa\":\"Premi **Passo successivo**: in blu la riga eseguita e le caselle dell'oggetto puntato da `this`; nei passi chiave prima prevedi.\",\"cosa_osservare\":\"1. Un solo codice del metodo, due coppie di attributi.\\n2. Tra le due chiamate cambia solo `this`: l'indirizzo dell'oggetto a sinistra del punto.\\n3. `x = _x` scrive dove indica `this`: gli altri oggetti non si toccano.\",\"passi\":[{\"nota\":\"`Giocatore g1; Giocatore g2;` Due oggetti, ognuno con le **sue** caselle. Valori ancora indefiniti (?).\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"void assegnaPosizione(int _x, int _y) {\",\"    x = _x;   // this->x = _x\",\"    y = _y;   // this->y = _y\",\"}\",\"\",\"Giocatore g1;\",\"Giocatore g2;\",\"g1.assegnaPosizione(10, 20);\",\"g2.assegnaPosizione(3, 4);\"],\"evidenzia\":[5,6]},{\"titolo\":\"memoria (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"attributo\",\"valore\"],\"righe\":[[\"1000\",\"`g1.x`\",\"?\"],[\"1004\",\"`g1.y`\",\"?\"],[\"1008\",\"`g2.x`\",\"?\"],[\"1012\",\"`g2.y`\",\"?\"]]},{\"titolo\":\"il parametro nascosto\",\"intestazione\":[\"`this`\"],\"righe\":[[\"– (nessun metodo in esecuzione)\"]]}]},{\"nota\":\"`g1.assegnaPosizione(10, 20);` Il metodo riceve 10, 20 e, di nascosto, l'indirizzo di g1: `this` = 1000.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"void assegnaPosizione(int _x, int _y) {\",\"    x = _x;   // this->x = _x\",\"    y = _y;   // this->y = _y\",\"}\",\"\",\"Giocatore g1;\",\"Giocatore g2;\",\"g1.assegnaPosizione(10, 20);\",\"g2.assegnaPosizione(3, 4);\"],\"evidenzia\":[7]},{\"titolo\":\"memoria (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"attributo\",\"valore\"],\"righe\":[[\"1000\",\"`g1.x`\",\"?\"],[\"1004\",\"`g1.y`\",\"?\"],[\"1008\",\"`g2.x`\",\"?\"],[\"1012\",\"`g2.y`\",\"?\"]],\"evidenzia\":[0,1]},{\"titolo\":\"il parametro nascosto\",\"intestazione\":[\"`this`\"],\"righe\":[[\"1000\"]]}]},{\"nota\":\"`x = _x; y = _y;` cioè `this->x`, `this->y`: le caselle all'indirizzo 1000, quelle di **g1**.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"void assegnaPosizione(int _x, int _y) {\",\"    x = _x;   // this->x = _x\",\"    y = _y;   // this->y = _y\",\"}\",\"\",\"Giocatore g1;\",\"Giocatore g2;\",\"g1.assegnaPosizione(10, 20);\",\"g2.assegnaPosizione(3, 4);\"],\"evidenzia\":[1,2]},{\"titolo\":\"memoria (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"attributo\",\"valore\"],\"righe\":[[\"1000\",\"`g1.x`\",\"10\"],[\"1004\",\"`g1.y`\",\"20\"],[\"1008\",\"`g2.x`\",\"?\"],[\"1012\",\"`g2.y`\",\"?\"]],\"evidenzia\":[0,1],\"celle\":[[0,2],[1,2]]},{\"titolo\":\"il parametro nascosto\",\"intestazione\":[\"`this`\"],\"righe\":[[\"1000\"]]}]},{\"nota\":\"`g2.assegnaPosizione(3, 4);` Stesso codice, chiamato su g2: `this` = **1008**.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"void assegnaPosizione(int _x, int _y) {\",\"    x = _x;   // this->x = _x\",\"    y = _y;   // this->y = _y\",\"}\",\"\",\"Giocatore g1;\",\"Giocatore g2;\",\"g1.assegnaPosizione(10, 20);\",\"g2.assegnaPosizione(3, 4);\"],\"evidenzia\":[8]},{\"titolo\":\"memoria (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"attributo\",\"valore\"],\"righe\":[[\"1000\",\"`g1.x`\",\"10\"],[\"1004\",\"`g1.y`\",\"20\"],[\"1008\",\"`g2.x`\",\"?\"],[\"1012\",\"`g2.y`\",\"?\"]],\"evidenzia\":[2,3]},{\"titolo\":\"il parametro nascosto\",\"intestazione\":[\"`this`\"],\"righe\":[[\"1008\"]]}],\"prevedi\":{\"domanda\":\"Ora `g2.assegnaPosizione(3, 4);`. Quanto vale `this` dentro il metodo?\",\"opzioni\":[{\"testo\":\"1008, l'indirizzo di g2\",\"giusta\":true,\"perche\":\"`this` è l'indirizzo dell'oggetto **su cui** chiami il metodo: qui g2.\"},{\"testo\":\"1000, come nella chiamata di prima\",\"giusta\":false,\"perche\":\"`this` non è una variabile che il metodo si ricorda tra una chiamata e l'altra: chi lo fissa, a ogni chiamata?\"},{\"testo\":\"Non c'è `this`: il metodo è già stato usato da g1\",\"giusta\":false,\"perche\":\"Il codice del metodo è uno per tutta la classe e si può chiamare su qualunque oggetto, quante volte vuoi.\"}]}},{\"nota\":\"`x = _x; y = _y;` ora scrivono all'indirizzo 1008: le caselle di **g2**. Quelle di g1 non si toccano.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"void assegnaPosizione(int _x, int _y) {\",\"    x = _x;   // this->x = _x\",\"    y = _y;   // this->y = _y\",\"}\",\"\",\"Giocatore g1;\",\"Giocatore g2;\",\"g1.assegnaPosizione(10, 20);\",\"g2.assegnaPosizione(3, 4);\"],\"evidenzia\":[1,2]},{\"titolo\":\"memoria (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"attributo\",\"valore\"],\"righe\":[[\"1000\",\"`g1.x`\",\"10\"],[\"1004\",\"`g1.y`\",\"20\"],[\"1008\",\"`g2.x`\",\"3\"],[\"1012\",\"`g2.y`\",\"4\"]],\"evidenzia\":[2,3],\"celle\":[[2,2],[3,2]]},{\"titolo\":\"il parametro nascosto\",\"intestazione\":[\"`this`\"],\"righe\":[[\"1008\"]]}],\"prevedi\":{\"domanda\":\"Si eseguono `x = _x; y = _y;` con `_x = 3`, `_y = 4`. Che cosa diventa la memoria?\",\"opzioni\":[{\"testo\":\"g2 diventa (3, 4); g1 resta (10, 20)\",\"giusta\":true,\"perche\":\"`x` vuol dire `this->x`, e `this` è 1008: si scrivono solo le caselle di g2.\"},{\"testo\":\"Tutti e due diventano (3, 4): `x` è l'attributo della classe\",\"giusta\":false,\"perche\":\"Ogni oggetto ha le **sue** caselle per gli attributi. Quali indica `this` adesso?\"},{\"testo\":\"g1 diventa (3, 4), perché è il primo oggetto creato\",\"giusta\":false,\"perche\":\"L'ordine di creazione non conta: conta su quale oggetto hai chiamato il metodo.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.cla.s7",
+      "livello": "definizione",
+      "titolo": "this e il metodo muovi",
+      "testo": "Il docente aggiunge il movimento con i tasti `w`, `s`, `a`, `d` (Codice 7). Il metodo è **dichiarato** nella classe e **definito** fuori:\n\n```cpp\n#include <iostream>\n\nclass Giocatore {\npublic:\n    int x = 0;\n    int y = 0;\n    void muovi(char direzione); // solo la firma\n};\n\nvoid Giocatore::muovi(char direzione) {\n    switch (direzione) {\n        case 'w': this->y += 1; break; // avanti\n        case 's': this->y -= 1; break; // indietro\n        case 'a': this->x -= 1; break; // sinistra\n        case 'd': this->x += 1; break; // destra\n        default:\n            std::cout << \"Direzione non valida.\\n\";\n    }\n}\n\nint main() {\n    Giocatore g;\n    g.muovi('w');\n    g.muovi('w');\n    g.muovi('d');\n    g.muovi('x');\n    std::cout << g.x << \" \" << g.y << \"\\n\";\n    return 0;\n}\n```\n```text\nDirezione non valida.\n1 2\n```\n1. righe 5-6: `int x = 0;` dà un valore iniziale all'attributo (dal C++11).\n2. riga 7: la **dichiarazione**. Nella dispensa manca, e senza il compilatore rifiuta la definizione di riga 10.\n3. riga 10: `Giocatore::muovi` è «il `muovi` di `Giocatore`», con il `::` di [[prg.cla.s3]].\n4. `w`/`s` cambiano `y` (avanti, indietro), `a`/`d` cambiano `x` (sinistra, destra); un altro tasto va nel `default`.\n5. **`this`** è un **puntatore all'oggetto corrente**; `this->y` equivale a `(*this).y` (puntatori in [[prg.tipi.s22]]).\n\nPer il docente qui `this` è **sovrabbondante**; è **necessario** con nomi **ambigui**. In `void sposta(int x) { x = x; }` il parametro `x` **nasconde** l'attributo ([[prg.lib.s15]]): copia il parametro su se stesso e l'attributo resta com'era (il compilatore avvisa). Con `this->x = x;` si scrive l'attributo (programma provato: prima 0, poi 5)."
+    },
+    {
+      "id": "prg.cla.s8",
+      "livello": "definizione",
+      "titolo": "class e struct in C++",
+      "testo": "In C la `struct` è un semplice contenitore di dati. In C++ è rimasta per **compatibilità**, ma ha tutte le caratteristiche della `class`. La **differenza fondamentale** è la **visibilità predefinita**:\n\n- in una **`class`** i membri sono **privati** per default;\n- in una **`struct`** sono **pubblici** per default.\n\n```cpp\nstruct Giocatore {\n    int punti; // pubblico per default\n};\n\nclass Nemico {\n    int salute; // privato per default\n};\n\nint main() {\n    Giocatore g;\n    g.punti = 5;   // va bene\n    Nemico n;\n    n.salute = 5;  // errore\n    return 0;\n}\n```\nRiga 13: `error: 'salute' is a private member of 'Nemico'`.\n\nPer il resto sono **praticamente equivalenti**: costruttori e distruttori, metodi, operatori, ereditarietà e polimorfismo. Cambia anche il default dell'**ereditarietà**: con `struct` è **pubblica**, con `class` **privata** ([[prg.ered]]).\n\n**Convenzioni:** `struct` per dati **semplici e passivi**, `class` per oggetti con logica e incapsulamento. Usare **solo `class`** con la visibilità esplicita è corretto e spesso preferito: i dati raramente sono passivi (almeno vanno **inizializzati con un costruttore**).\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"prg.cla.x8\",\"domanda\":\"In C++, qual è la differenza **fondamentale** tra `class` e `struct`?\",\"opzioni\":[{\"testo\":\"La `struct` non può avere metodi, la `class` sì.\",\"giusta\":false,\"perche\":\"Era vero in **C**. In C++ anche la `struct` ha metodi, costruttori, ereditarietà.\"},{\"testo\":\"La visibilità predefinita: privata nella `class`, pubblica nella `struct`.\",\"giusta\":true,\"perche\":\"Sì (e l'ereditarietà predefinita). Con la visibilità esplicita le due parole si equivalgono.\"},{\"testo\":\"Gli oggetti di una `class` vanno nell'heap, quelli di una `struct` nello stack.\",\"giusta\":false,\"perche\":\"No: dipende da come crei l'oggetto. `Giocatore g;` in una funzione è nello stack in tutti e due i casi.\"},{\"testo\":\"La `class` occupa più memoria, perché contiene i metodi.\",\"giusta\":false,\"perche\":\"No: i metodi non stanno negli oggetti. Con gli stessi attributi il `sizeof` è uguale.\"}]}\n```"
+    },
+    {
+      "id": "prg.cla.s9",
+      "livello": "ragionamento",
+      "titolo": "Organizzare il codice: file .h e .cpp",
+      "testo": "**In C**: dichiarazioni nel `.h`, funzioni nel `.c` ([[prg.lib.s12]]). **In C++**: la classe (attributi e **firme**) nell'**header** `.h`, i metodi nel **source** `.cpp`.\n\n```cpp\n#ifndef GIOCATORE_H\n#define GIOCATORE_H\n\nclass Giocatore {\npublic:\n    int x = 0;\n    int y = 0;\n    void assegnaPosizione(int _x, int _y);\n    void mostraPosizione();\n};\n\n#endif\n```\n```cpp\n#include \"Giocatore.h\"\n#include <iostream>\n\nvoid Giocatore::assegnaPosizione(int _x, int _y) {\n    x = _x;\n    y = _y;\n}\n\nvoid Giocatore::mostraPosizione() {\n    std::cout << \"(\" << x << \", \" << y << \")\\n\";\n}\n```\n```cpp\n#include \"Giocatore.h\"\n\nint main() {\n    Giocatore g;\n    g.assegnaPosizione(10, 20);\n    g.mostraPosizione();\n    return 0;\n}\n```\nCompilati insieme stampano `(10, 20)`. Nel `.cpp` serve `Giocatore::` (siamo **fuori** dalla classe); `#ifndef` è l'**header guard** di [[prg.lib.s13]].\n\nVantaggi: codice ordinato, **riuso**, **compilazione più veloce** con moduli separati; una coppia `.h`/`.cpp` per entità, con nomi significativi. Nei progetti grandi, cartelle:\n```text\n progetto/\n ├─ include/  Giocatore.h     classe: attributi e firme\n ├─ src/      Giocatore.cpp   definizioni (Giocatore::...)\n ├─ libs/                     librerie esterne, moduli\n └─ apps/     main.cpp        punti di ingresso (main)\n```\n(Esempi del docente: BioZone6 e il videogioco su GitHub, con CMake e Visual Studio.)"
+    },
+    {
+      "id": "prg.cla.s10",
+      "livello": "definizione",
+      "titolo": "La classe in UML e la composizione",
+      "testo": "**Definizione del docente.** L'**UML** (*Unified Modeling Language*) è un linguaggio **standard** per modellare sistemi software a oggetti: **non** è un linguaggio di programmazione, ma uno **strumento di progettazione** per **visualizzare, specificare, costruire e documentare** gli artefatti di un sistema ([[prg.uml.s6]]). Mostra classi, **relazioni** e **responsabilità**, anche a chi non scrive codice; usato **prima** dell'implementazione riduce gli errori.\n\nIl docente disegna `Giocatore` con PlantUML (Codice 9: attributi `+int x`, `+int y`, tre metodi pubblici), poi **separa** la posizione in una `struct Posizione` (Codice 10):\n```text\n «struct» Posizione        Giocatore\n ┌───────────┐       ┌─────────────────────┐\n │ + int x   │ ────► │ + Posizione         │\n │ + int y   │       │ + int punteggio     │\n └───────────┘       ├─────────────────────┤\n                     │ + assegnaPosizione  │\n                     │ + mostraPosizione   │\n                     │ + muovi(char)       │\n                     └─────────────────────┘\n```\nÈ la **composizione**, **preferita all'ereditarietà** in molti contesti: `Giocatore` **non eredita** da `Posizione`, la **contiene come attributo** (relazione ***has-a***). `Posizione` si arricchisce senza toccare `Giocatore`, e ogni parte si testa **separatamente**.\n\nNota: in UML la composizione ha un **rombo pieno** dal lato del contenitore (PlantUML: `Giocatore *-- Posizione`), non la freccia semplice della dispensa."
+    },
+    {
+      "id": "prg.cla.s11",
+      "livello": "definizione",
+      "titolo": "Incapsulamento: la definizione",
+      "testo": "Seconda lezione del docente.\n\n**Definizione del docente.** L'**incapsulamento**, uno dei **pilastri** dell'OOP, consiste nel **nascondere i dettagli interni** di una classe e nel fornire un'**interfaccia pubblica** per interagire con essa. In senso generale è il meccanismo che **lega dati specifici alla funzionalità** che agisce su quei dati.\n\nIn pratica: i **dati** sono **protetti**; si leggono e modificano **solo tramite metodi controllati**.\n\n**«Interfaccia» ha più significati.** Qui è l'**insieme dei metodi pubblici** di una classe. In [[prg.poli]] sarà anche una classe astratta con sole funzioni virtuali pure; altrove è l'interfaccia utente. Qui vale la prima.\n\nPerché: **chiarezza**, **protezione** da modifiche indesiderate, **sicurezza** (interfacce mal progettate diventano **vettori di attacco**). Un'interfaccia ben fatta è un **filtro** per **validazione, vincoli logici e controlli**:\n```text\n da fuori                     oggetto g\n g.salute = -500;  ──X──►  │ private: salute\n g.subisciDanno(30) ─────► │ public:  subisciDanno\n                           │   controlla: danno > 0?\n                           │   salute sotto 0? → 0\n```"
+    },
+    {
+      "id": "prg.cla.s12",
+      "livello": "ragionamento",
+      "titolo": "L'incapsulamento nei linguaggi",
+      "testo": "Il **C** non ha incapsulamento nativo: tutto pubblico, controllo affidato alla **disciplina** dello sviluppatore. Per il docente è uno dei motivi del passaggio a C++, Java e Python, che portano un **modello di pensiero** più strutturato. Tabella 1:\n\n| linguaggio | supporto | come |\n| --- | --- | --- |\n| **C** | **non** supportato | `struct`: tutto pubblico |\n| **C++** | completo | `private`, `public`, `protected` |\n| **Java** | fortemente integrato | `private` + `get` e `set` |\n| **Python** | convenzionale, **non forzato** | `_attributo`, `__attributo` |\n| **Rust** | moduli e visibilità | `pub` |\n| **Go** | maiuscole/minuscole | Maiuscola = esportato |\n\nJava (non lo conosci) è un linguaggio a oggetti dove tutto sta in classi: `private` più `get`/`set` è uno **standard de facto**. In C++ il supporto è completo ma **verboso**. **Rust** e **Go** non sono a oggetti in senso stretto, ma controllano l'accesso con `pub` (Rust) o con la **maiuscola** iniziale (Go).\n\nPer il docente è un **indicatore di maturità** del linguaggio."
+    },
+    {
+      "id": "prg.cla.s13",
+      "livello": "definizione",
+      "titolo": "private, public, protected",
+      "testo": "In C++ l'incapsulamento si fa con i **modificatori di accesso** (*access specifiers*), che fissano la **visibilità** di attributi e metodi:\n\n- **`private`**: accessibile **solo dall'interno della classe**. Il più **restrittivo**; di solito per gli **attributi** dello stato interno, raggiungibili tramite i metodi pubblici (**interfaccia controllata**).\n- **`public`**: accessibile da **qualsiasi parte** del programma. Per i **metodi** dell'interfaccia pubblica.\n- **`protected`**: **intermedio**: dalla classe **e dalle classi derivate**, non dall'esterno. Utile con l'**ereditarietà** ([[prg.ered]]).\n\n| modificatore | dentro la classe | da una classe derivata | da fuori (es. `main`) |\n| --- | --- | --- | --- |\n| **`private`** | sì | no | no |\n| **`protected`** | sì | **sì** | no |\n| **`public`** | sì | sì | **sì** |\n\nUn modificatore vale per i membri che lo **seguono**, fino al prossimo."
+    },
+    {
+      "id": "prg.cla.s14",
+      "livello": "ragionamento",
+      "titolo": "Giocatore con la salute privata",
+      "testo": "L'esempio del docente: i **punti vita** (`salute`) sono protetti; il giocatore **subisce danni** o **si cura** solo con metodi che **controllano** i valori (Codice 1, con un `main`):\n\n```cpp\n#include <iostream>\n\nclass Giocatore {\nprivate:\n    int salute;\n\npublic:\n    Giocatore(int iniziale) {\n        salute = iniziale;\n    }\n\n    void subisciDanno(int danno) {\n        if (danno > 0) {\n            salute -= danno;\n            if (salute < 0) salute = 0;\n        }\n    }\n\n    void cura(int punti) {\n        if (punti > 0) {\n            salute += punti;\n            if (salute > 100) salute = 100;\n        }\n    }\n\n    int ottieniSalute() const {\n        return salute;\n    }\n};\n\nint main() {\n    Giocatore g(100);\n    g.subisciDanno(30);\n    std::cout << g.ottieniSalute() << \" \";\n    g.subisciDanno(90);\n    std::cout << g.ottieniSalute() << \" \";\n    g.cura(50);\n    std::cout << g.ottieniSalute() << \" \";\n    g.cura(-20);\n    g.cura(80);\n    std::cout << g.ottieniSalute() << \"\\n\";\n    return 0;\n}\n```\n```text\n70 0 50 100\n```\n1. righe 4-5: `salute` è **privata**.\n2. righe 8-10: stesso nome della classe, nessun tipo di ritorno: è un **costruttore**, chiamato da `Giocatore g(100);` ([[prg.costr]]).\n3. righe 12-17: solo danni **positivi**; la salute non va **sotto zero**.\n4. righe 19-24: solo cure positive; non oltre il **massimo** di 100.\n\nDa `main`, `g.salute = 1000;` dà `error: 'salute' is a private member of 'Giocatore'`.\n\nOra un'altra sequenza di chiamate, partendo da 100: prevedi tu dove intervengono i filtri.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.cla.x14\",\"titolo\":\"La salute passa solo dai metodi: che cosa lasciano passare i filtri?\",\"come_si_usa\":\"Premi **Passo successivo**: in blu le righe eseguite, sotto la storia di `salute`; nei passi chiave prima prevedi il valore.\",\"cosa_osservare\":\"1. `salute` cambia **solo** dentro i metodi: da fuori non si può scrivere.\\n2. Il primo `if` scarta i valori non positivi: senza, un danno negativo **curerebbe**.\\n3. Il secondo `if` tiene la salute tra **0** e **100**, qualunque sia il valore ricevuto.\",\"passi\":[{\"nota\":\"`Giocatore g(100);` Il costruttore mette `salute` a 100. Da qui `salute` cambia **solo** dentro i due metodi.\",\"pannelli\":[{\"titolo\":\"i due metodi\",\"righe\":[\"void subisciDanno(int danno) {\",\"    if (danno > 0) {\",\"        salute -= danno;\",\"        if (salute < 0) salute = 0;\",\"    }\",\"}\",\"void cura(int punti) {\",\"    if (punti > 0) {\",\"        salute += punti;\",\"        if (salute > 100) salute = 100;\",\"    }\",\"}\"]},{\"titolo\":\"g.salute (private)\",\"intestazione\":[\"chiamata\",\"parametro > 0?\",\"che cosa fa\",\"`salute`\"],\"righe\":[[\"`Giocatore g(100);`\",\"–\",\"costruttore\",\"100\"]],\"toni\":{\"filtrata\":\"grigio\",\"**no**\":\"grigio\",\"85 + 40 = 125, oltre 100 → **100**\":\"giallo\",\"100 − 120 = -20, sotto 0 → **0**\":\"giallo\"},\"evidenzia\":[0]}]},{\"nota\":\"`g.subisciDanno(45);` 100 − 45 = **55**.\",\"pannelli\":[{\"titolo\":\"i due metodi\",\"righe\":[\"void subisciDanno(int danno) {\",\"    if (danno > 0) {\",\"        salute -= danno;\",\"        if (salute < 0) salute = 0;\",\"    }\",\"}\",\"void cura(int punti) {\",\"    if (punti > 0) {\",\"        salute += punti;\",\"        if (salute > 100) salute = 100;\",\"    }\",\"}\"],\"evidenzia\":[1,2]},{\"titolo\":\"g.salute (private)\",\"intestazione\":[\"chiamata\",\"parametro > 0?\",\"che cosa fa\",\"`salute`\"],\"righe\":[[\"`Giocatore g(100);`\",\"–\",\"costruttore\",\"100\"],[\"`g.subisciDanno(45)`\",\"sì\",\"100 − 45\",\"55\"]],\"toni\":{\"filtrata\":\"grigio\",\"**no**\":\"grigio\",\"85 + 40 = 125, oltre 100 → **100**\":\"giallo\",\"100 − 120 = -20, sotto 0 → **0**\":\"giallo\"},\"evidenzia\":[1],\"celle\":[[1,3]]}]},{\"nota\":\"`g.subisciDanno(-10);` `-10 > 0` è falso: **filtrata**, niente cambia.\",\"pannelli\":[{\"titolo\":\"i due metodi\",\"righe\":[\"void subisciDanno(int danno) {\",\"    if (danno > 0) {\",\"        salute -= danno;\",\"        if (salute < 0) salute = 0;\",\"    }\",\"}\",\"void cura(int punti) {\",\"    if (punti > 0) {\",\"        salute += punti;\",\"        if (salute > 100) salute = 100;\",\"    }\",\"}\"],\"evidenzia\":[1]},{\"titolo\":\"g.salute (private)\",\"intestazione\":[\"chiamata\",\"parametro > 0?\",\"che cosa fa\",\"`salute`\"],\"righe\":[[\"`Giocatore g(100);`\",\"–\",\"costruttore\",\"100\"],[\"`g.subisciDanno(45)`\",\"sì\",\"100 − 45\",\"55\"],[\"`g.subisciDanno(-10)`\",\"**no**\",\"filtrata\",\"55\"]],\"toni\":{\"filtrata\":\"grigio\",\"**no**\":\"grigio\",\"85 + 40 = 125, oltre 100 → **100**\":\"giallo\",\"100 − 120 = -20, sotto 0 → **0**\":\"giallo\"},\"evidenzia\":[2]}],\"prevedi\":{\"domanda\":\"`g.subisciDanno(-10);` con `salute` = 55. Quanto vale `salute` dopo?\",\"opzioni\":[{\"testo\":\"55\",\"giusta\":true,\"perche\":\"`-10 > 0` è falso: il primo `if` **filtra** la chiamata e niente cambia.\"},{\"testo\":\"65\",\"giusta\":false,\"perche\":\"È quello che succederebbe **senza filtro**: `salute -= -10` aggiunge 10. Guarda la prima riga del metodo.\"},{\"testo\":\"45\",\"giusta\":false,\"perche\":\"Hai tolto 10 come se il danno fosse positivo. Che cosa controlla il primo `if`?\"}]}},{\"nota\":\"`g.cura(30);` 55 + 30 = **85**.\",\"pannelli\":[{\"titolo\":\"i due metodi\",\"righe\":[\"void subisciDanno(int danno) {\",\"    if (danno > 0) {\",\"        salute -= danno;\",\"        if (salute < 0) salute = 0;\",\"    }\",\"}\",\"void cura(int punti) {\",\"    if (punti > 0) {\",\"        salute += punti;\",\"        if (salute > 100) salute = 100;\",\"    }\",\"}\"],\"evidenzia\":[7,8]},{\"titolo\":\"g.salute (private)\",\"intestazione\":[\"chiamata\",\"parametro > 0?\",\"che cosa fa\",\"`salute`\"],\"righe\":[[\"`Giocatore g(100);`\",\"–\",\"costruttore\",\"100\"],[\"`g.subisciDanno(45)`\",\"sì\",\"100 − 45\",\"55\"],[\"`g.subisciDanno(-10)`\",\"**no**\",\"filtrata\",\"55\"],[\"`g.cura(30)`\",\"sì\",\"55 + 30\",\"85\"]],\"toni\":{\"filtrata\":\"grigio\",\"**no**\":\"grigio\",\"85 + 40 = 125, oltre 100 → **100**\":\"giallo\",\"100 − 120 = -20, sotto 0 → **0**\":\"giallo\"},\"evidenzia\":[3],\"celle\":[[3,3]]}]},{\"nota\":\"`g.cura(40);` 85 + 40 = 125: oltre il massimo, diventa **100**.\",\"pannelli\":[{\"titolo\":\"i due metodi\",\"righe\":[\"void subisciDanno(int danno) {\",\"    if (danno > 0) {\",\"        salute -= danno;\",\"        if (salute < 0) salute = 0;\",\"    }\",\"}\",\"void cura(int punti) {\",\"    if (punti > 0) {\",\"        salute += punti;\",\"        if (salute > 100) salute = 100;\",\"    }\",\"}\"],\"evidenzia\":[7,8,9]},{\"titolo\":\"g.salute (private)\",\"intestazione\":[\"chiamata\",\"parametro > 0?\",\"che cosa fa\",\"`salute`\"],\"righe\":[[\"`Giocatore g(100);`\",\"–\",\"costruttore\",\"100\"],[\"`g.subisciDanno(45)`\",\"sì\",\"100 − 45\",\"55\"],[\"`g.subisciDanno(-10)`\",\"**no**\",\"filtrata\",\"55\"],[\"`g.cura(30)`\",\"sì\",\"55 + 30\",\"85\"],[\"`g.cura(40)`\",\"sì\",\"85 + 40 = 125, oltre 100 → **100**\",\"100\"]],\"toni\":{\"filtrata\":\"grigio\",\"**no**\":\"grigio\",\"85 + 40 = 125, oltre 100 → **100**\":\"giallo\",\"100 − 120 = -20, sotto 0 → **0**\":\"giallo\"},\"evidenzia\":[4],\"celle\":[[4,3]]}],\"prevedi\":{\"domanda\":\"`g.cura(40);` con `salute` = 85. Quanto vale `salute` dopo?\",\"opzioni\":[{\"testo\":\"100\",\"giusta\":true,\"perche\":\"85 + 40 = 125, poi il secondo `if` la riporta al massimo: **100**.\"},{\"testo\":\"125\",\"giusta\":false,\"perche\":\"La somma è giusta, ma il metodo non finisce lì: c'è ancora un controllo.\"},{\"testo\":\"85\",\"giusta\":false,\"perche\":\"La cura non viene rifiutata: 40 è positivo. Che cosa fa il metodo quando si supera il massimo?\"}]}},{\"nota\":\"`g.subisciDanno(120);` 100 − 120 = −20: sotto zero, diventa **0**.\",\"pannelli\":[{\"titolo\":\"i due metodi\",\"righe\":[\"void subisciDanno(int danno) {\",\"    if (danno > 0) {\",\"        salute -= danno;\",\"        if (salute < 0) salute = 0;\",\"    }\",\"}\",\"void cura(int punti) {\",\"    if (punti > 0) {\",\"        salute += punti;\",\"        if (salute > 100) salute = 100;\",\"    }\",\"}\"],\"evidenzia\":[1,2,3]},{\"titolo\":\"g.salute (private)\",\"intestazione\":[\"chiamata\",\"parametro > 0?\",\"che cosa fa\",\"`salute`\"],\"righe\":[[\"`Giocatore g(100);`\",\"–\",\"costruttore\",\"100\"],[\"`g.subisciDanno(45)`\",\"sì\",\"100 − 45\",\"55\"],[\"`g.subisciDanno(-10)`\",\"**no**\",\"filtrata\",\"55\"],[\"`g.cura(30)`\",\"sì\",\"55 + 30\",\"85\"],[\"`g.cura(40)`\",\"sì\",\"85 + 40 = 125, oltre 100 → **100**\",\"100\"],[\"`g.subisciDanno(120)`\",\"sì\",\"100 − 120 = -20, sotto 0 → **0**\",\"0\"]],\"toni\":{\"filtrata\":\"grigio\",\"**no**\":\"grigio\",\"85 + 40 = 125, oltre 100 → **100**\":\"giallo\",\"100 − 120 = -20, sotto 0 → **0**\":\"giallo\"},\"evidenzia\":[5],\"celle\":[[5,3]]}],\"prevedi\":{\"domanda\":\"`g.subisciDanno(120);` con `salute` = 100. Quanto vale `salute` dopo?\",\"opzioni\":[{\"testo\":\"0\",\"giusta\":true,\"perche\":\"100 − 120 = −20, poi il secondo `if` la porta a **0**: la salute non va sotto zero.\"},{\"testo\":\"−20\",\"giusta\":false,\"perche\":\"La sottrazione è giusta, ma subito dopo c'è un altro controllo.\"},{\"testo\":\"100\",\"giusta\":false,\"perche\":\"Il danno non viene rifiutato perché è grande: il primo `if` scarta solo i danni **non positivi**.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.cla.s15",
+      "livello": "definizione",
+      "titolo": "const: metodi e attributi che non cambiano",
+      "testo": "Oltre alle costanti del C ([[prg.tipi.s9]]), in una classe `const` ha **tre** usi:\n\n1. **metodo `const`**: `int ottieniSalute() const` **non modifica** i membri (salvo i **`mutable`**); tipico dei **getter**, verificato dal compilatore;\n2. **attributo `const`**: `const std::string nome;` non cambia **dopo l'inizializzazione**;\n3. **parametro** `const Giocatore& g`: la funzione **non altera** l'oggetto ricevuto.\n\nUn **riferimento** (`&` dopo il tipo; approfondimento) è un **secondo nome** di una variabile esistente: si usa l'originale **senza copiarlo**.\n\n```cpp\n#include <iostream>\n#include <string>\n\nclass Giocatore {\nprivate:\n    const std::string nome; // immutabile\n    int salute;\n\npublic:\n    Giocatore(const std::string& n, int iniziale)\n        : nome(n), salute(iniziale) {}\n\n    int ottieniSalute() const { return salute; }\n    std::string getNome() const { return nome; }\n};\n\nvoid stampa(const Giocatore& g) {\n    std::cout << g.getNome() << \": \"\n              << g.ottieniSalute() << \"\\n\";\n}\n\nint main() {\n    Giocatore a(\"Anna\", 80);\n    stampa(a);\n    return 0;\n}\n```\n```text\nAnna: 80\n```\nRighe 10-11: la **lista di inizializzazione**, l'unico modo di dare un valore a un membro `const` ([[prg.costr]]). Riga 17: con `const Giocatore&` si chiamano solo metodi `const`.\n\nSe un metodo `const` scrive, il compilatore dà errore. I **costruttori** non possono essere `const`. Il docente nota che «metodo `const`» si indica anche in **UML**.\n\nNella dispensa `salute` è dichiarata prima di `nome` ma la lista mette `nome` per primo: i membri si inizializzano **nell'ordine di dichiarazione** e il compilatore avvisa (`field 'nome' will be initialized after field 'salute'`). Qui l'ordine è corretto."
+    },
+    {
+      "id": "prg.cla.s16",
+      "livello": "definizione",
+      "titolo": "Costruttore privato e metodi static",
+      "testo": "Un **costruttore privato** impedisce al codice esterno di creare oggetti: serve al pattern **Singleton** (una sola istanza) o a una **creazione controllata** con un metodo `static` (Codici 4 e 5):\n\n```cpp\n#include <iostream>\n#include <string>\n\nclass Giocatore {\nprivate:\n    std::string nome;\n    int salute;\n\n    Giocatore(std::string n, int s)\n        : nome(n), salute(s) {}\n\npublic:\n    static Giocatore creaGiocatore(std::string n) {\n        return Giocatore(n, 100); // salute iniziale\n    }\n\n    int ottieniSalute() const {\n        return salute;\n    }\n};\n\nint main() {\n    Giocatore a = Giocatore::creaGiocatore(\"Anna\");\n    std::cout << a.ottieniSalute() << \"\\n\";\n    return 0;\n}\n```\n```text\n100\n```\nUn metodo **`static`** opera **sulla classe**, non su un'istanza:\n\n- si chiama con il nome della classe: `Giocatore::creaGiocatore(\"Anna\")`;\n- **non** accede direttamente ai membri non statici e **non** ha `this`;\n- stando nella classe, può chiamare il costruttore privato (riga 14).\n\nLa creazione è **centralizzata** ed evita stati iniziali incoerenti. Da fuori, `Giocatore b(\"Bruno\", 50);` dà `calling a private constructor`.\n\n**`static` ha più significati:** in C ([[prg.lib.s17]]) una variabile locale `static` ricorda il valore tra le chiamate; in una classe un membro `static` **appartiene alla classe**. Qui vale il secondo. (La didascalia del Codice 5 dice «in stile C», ma è C++.)"
+    },
+    {
+      "id": "prg.cla.s17",
+      "livello": "definizione",
+      "titolo": "Le parole chiave dell'incapsulamento",
+      "testo": "Tabella 2 della dispensa: le cinque parole chiave del **confine** tra interno ed esterno della classe. Il «quando usarle» lo provi sotto, su casi concreti.\n\n| parola | perché è utile nell'incapsulamento |\n| --- | --- |\n| **`private`** | protegge lo stato; obbliga a usare l'interfaccia |\n| **`public`** | espone solo le operazioni necessarie |\n| **`protected`** | estensione controllata nelle sottoclassi |\n| **`const`** | metodi «sicuri»; dati che non cambiano |\n| **`static`** | centralizza la creazione; utility senza stato |\n\n### Prova tu: quale parola chiave serve?\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.cla.x40\",\"titolo\":\"Quale parola chiave serve qui?\",\"come_si_usa\":\"Leggi l'esigenza e tocca la parola chiave che la realizza: chiediti **chi** deve poter fare **che cosa**.\",\"cosa_osservare\":\"1. `private`, `protected`, `public` rispondono a **chi vede**: solo la classe, anche le derivate, tutti.\\n2. `const` risponde a **che cosa non cambia**: un metodo che non modifica, un dato fissato alla nascita.\\n3. `static` risponde a **di chi è**: della classe intera, non del singolo oggetto.\\n4. Anche metodi e costruttori possono essere privati.\",\"categorie\":[\"private\",\"public\",\"protected\",\"const\",\"static\"],\"elementi\":[{\"testo\":\"Il metodo `muovi(char)` deve poter essere chiamato da `main` per spostare il giocatore.\",\"in\":\"public\",\"perche\":\"È un'operazione dell'**interfaccia**: chi usa la classe deve poterla chiamare.\"},{\"testo\":\"`validaImporto()` controlla gli importi per `deposita()` e `preleva()`; a chi usa il conto non serve.\",\"in\":\"private\",\"perche\":\"Anche un **metodo** può essere privato: è un dettaglio interno, usato solo dagli altri metodi della classe.\",\"indizio\":\"Chi deve poter chiamare questo metodo: `main` o solo la classe stessa?\"},{\"testo\":\"`Nemico` ha l'attributo `vita`: le classi derivate `Boss` e `Mostro` devono leggerlo, `main` no.\",\"in\":\"protected\",\"perche\":\"Visibile alla classe e alle **derivate**, non da fuori: è proprio `protected`.\"},{\"testo\":\"`ottieniSaldo()` legge il saldo e il compilatore deve garantire che non lo modifichi.\",\"in\":\"const\",\"perche\":\"Un **metodo `const`** non può modificare gli attributi: lo verifica il compilatore. È il caso tipico dei getter.\"},{\"testo\":\"`Giocatore::crea(\\\"Anna\\\")` costruisce un giocatore senza bisogno di un giocatore già esistente.\",\"in\":\"static\",\"perche\":\"Un metodo `static` opera **sulla classe**, non su un'istanza: si chiama con `Classe::` e non ha `this`.\"},{\"testo\":\"Il codice fiscale di una persona si fissa quando l'oggetto nasce e poi non deve cambiare più, nemmeno dai metodi della classe.\",\"in\":\"const\",\"perche\":\"Non basta `private`: i metodi della classe potrebbero ancora cambiarlo. Un **attributo `const`** non cambia dopo l'inizializzazione (si inizializza con la lista di inizializzazione).\",\"indizio\":\"Il problema è **chi** può modificarlo, o che **nessuno**, neanche la classe, lo cambi dopo la creazione?\"},{\"testo\":\"Il costruttore di `Giocatore` deve poter essere usato solo dal metodo di creazione della classe, non da `main`.\",\"in\":\"private\",\"perche\":\"Il **costruttore privato**: da fuori `Giocatore b(\\\"Bruno\\\", 50);` non compila. Il metodo di creazione è `static`, ma la parola chiave messa sul **costruttore** è `private`.\",\"indizio\":\"La domanda è su chi può chiamare il **costruttore**, non su come si chiama il metodo che crea.\"},{\"testo\":\"Un contatore di quanti giocatori sono stati creati: uno solo per tutta la classe, non uno per oggetto.\",\"in\":\"static\",\"perche\":\"Un membro `static` **appartiene alla classe**: esiste una volta sola, condiviso, come il codice dei metodi.\",\"indizio\":\"Ogni oggetto deve avere il suo contatore, o ne serve uno per tutti?\"},{\"testo\":\"Una classe base `Veicolo` ha `marca`: `Automobile`, che eredita da `Veicolo`, deve usarla nei suoi metodi.\",\"in\":\"protected\",\"perche\":\"Con `private` nemmeno la derivata la vedrebbe; con `public` la vedrebbe chiunque. Il giusto mezzo è `protected`.\"},{\"testo\":\"`deposita(float importo)` è il modo previsto per mettere soldi nel conto.\",\"in\":\"public\",\"perche\":\"È l'operazione che il conto offre a chi lo usa: fa parte dell'**interfaccia pubblica** (e dentro controlla l'importo).\"}]}\n```"
+    },
+    {
+      "id": "prg.cla.s18",
+      "livello": "definizione",
+      "titolo": "Incapsulamento in UML: - + #",
+      "testo": "Nei diagrammi delle classi la visibilità ha i suoi **simboli**: **`-`** privato, **`+`** pubblico, **`#`** protetto. L'esempio del docente (Codice 6), un conto che incapsula il saldo:\n```text\n ┌───────────────────────────────────┐\n │ ContoBancario                     │\n ├───────────────────────────────────┤\n │ - saldo: float                    │\n ├───────────────────────────────────┤\n │ + deposita(importo: float): void  │\n │ + preleva(importo: float): void   │\n │ + ottieniSaldo(): float           │\n └───────────────────────────────────┘\n```\nIn UML il tipo va **dopo** il nome. Per il docente dare accesso diretto a `saldo` senza `ottieniSaldo` **indebolisce** il sistema: il metodo di accesso può **controllare credenziali e privilegi**.\n\nUML **prima** del codice: si **verifica** in progetto che i dati sensibili siano protetti, si separano **progettazione** e **implementazione**, si **validano** i requisiti con team e committente.\n\nLa dispensa dice che PlantUML genera i diagrammi «direttamente dal codice»: è il codice **PlantUML** ([[prg.uml.s11]]), non il C++."
+    },
+    {
+      "id": "prg.cla.s19",
+      "livello": "ragionamento",
+      "titolo": "Incapsulamento come atomicità",
+      "testo": "Per il docente «**nascondere**» è **fuorviante**: l'obiettivo è **delimitare le responsabilità**. Anche nell'**open source** l'interfaccia **guida l'accesso** e fissa confini. Meglio dire **«sfera di competenza»**.\n\n**Definizione del docente.** L'**atomicità** è la proprietà di un'operazione eseguita **completamente oppure per niente**, senza lasciare il sistema in uno **stato intermedio** o incoerente. Un'operazione atomica è **indivisibile**: non si interrompe, non si osserva a metà, non dipende da condizioni esterne non controllate.\n\nNella **concorrenza** evita le **race condition** di [[prg.proc.v2.s13]]. In C++ il tipo **`std::atomic`** fa operazioni indivisibili su variabili condivise (i thread in [[prg.thr]]):\n\nDue thread A e B incrementano la stessa `x`, che vale 5:\n\n| passo | `x = x + 1` normale (3 passi) | `std::atomic` (1 passo) |\n| --- | --- | --- |\n| 1 | A legge 5 | A: 5 → 6 |\n| 2 | B legge 5: **si infila** | B: 6 → 7 |\n| 3 | A scrive 6 | niente stati a metà |\n| 4 | B scrive 6: **doveva essere 7** | – |\n\nNella **progettazione**: ogni metodo fa **un'azione ben definita, completa e verificabile**, sui propri dati: più **testabilità, riusabilità, robustezza**. Un'operazione atomica è un'**unità di significato**, oltre che di esecuzione."
+    },
+    {
+      "id": "prg.cla.s20",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Dimenticare il `;`** dopo la `}` della classe.\n- **Definire un metodo fuori dalla classe senza dichiararlo dentro** (come il Codice 7 della dispensa), o senza `NomeClasse::`.\n- **Credere che in C++ la `struct` non abbia metodi**: cambia solo la visibilità predefinita.\n- **Dimenticare `public:`** in una `class`: tutto privato, da `main` non si chiama niente.\n- **Parametro con lo stesso nome dell'attributo** senza `this->`.\n- **Un metodo `const` che modifica** un attributo; **`this` in un metodo `static`**."
+    },
+    {
+      "id": "prg.cla.s21",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Oggetto = **attributi** (stato) + **metodi** (azioni); classe = **stampo**; oggetto = **istanza**.\n- Dati per oggetto, codice in comune; `this` punta all'oggetto corrente; `Classe::metodo` fuori dalla classe.\n- `class` privata, `struct` pubblica per default; classe nel `.h`, metodi nel `.cpp`; composizione = *has-a*.\n- Incapsulamento: dati protetti, interfaccia che **filtra**; `private`, `public`, `protected`, `const`, `static`.\n- UML: `-` privato, `+` pubblico, `#` protetto; atomicità = tutto o niente, «sfera di competenza»."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.cla.t1",
+      "nome": "Tracciare le chiamate a metodo",
+      "quando": "Quando devi prevedere lo stato di un oggetto dopo più chiamate.",
+      "esempio": {
+        "testo": "`Giocatore g(60); g.cura(25); g.subisciDanno(-40); g.cura(30);`",
+        "passi": [
+          "Scrivi lo stato iniziale: salute = 60.",
+          "Per ogni chiamata controlla prima le condizioni del metodo, poi aggiorna: 85, invariato, 115 → 100.",
+          "Gli altri oggetti non cambiano: ognuno ha i suoi attributi."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.cla.e01",
+      "livello": "base",
+      "testo": "Con il `muovi` della sezione [[prg.cla.s7]], il giocatore parte da (0, 0) e riceve, in ordine, i tasti `w a a s s s d q`. Dove si trova alla fine? Quante volte stampa «Direzione non valida.»?",
+      "suggerimento": "Conta a parte i tasti che cambiano `x` (a, d) e quelli che cambiano `y` (w, s).",
+      "passi": [
+        "`w` una volta e `s` tre volte: y = 1 - 3 = -2.",
+        "`a` due volte e `d` una volta: x = -2 + 1 = -1.",
+        "`q` va nel `default`: un messaggio (verificato col programma)."
+      ],
+      "soluzione": "x = -1, y = -2; il messaggio una volta.",
+      "dopo_sezione": "prg.cla.s7",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "x finale",
+            "tipo": "numero",
+            "accettate": [
+              -1
+            ],
+            "errori": {
+              "-2": "C'è anche una `d`, che aggiunge 1."
+            }
+          },
+          {
+            "etichetta": "y finale",
+            "tipo": "numero",
+            "accettate": [
+              -2
+            ],
+            "errori": {
+              "2": "`s` sottrae: una `w` (+1) e tre `s` (-3).",
+              "-3": "C'è anche la `w` iniziale, che aggiunge 1."
+            }
+          },
+          {
+            "etichetta": "Quante volte il messaggio",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cla.e02",
+      "livello": "base",
+      "testo": "Quanto vale `sizeof(Nemico)` su un PC tipico (`int` da 4 byte)?\n\n```cpp\nclass Nemico {\npublic:\n    int x;\n    int y;\n    int punteggio;\n    void muovi(char direzione);\n    void attacca();\n    void mostra();\n};\n```",
+      "suggerimento": "Che cosa sta dentro ogni oggetto?",
+      "passi": [
+        "Solo gli **attributi** stanno nell'oggetto: 3 × 4 = 12 byte (verificato)."
+      ],
+      "soluzione": "12",
+      "dopo_sezione": "prg.cla.s6",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "sizeof(Nemico)",
+            "tipo": "numero",
+            "accettate": [
+              12
+            ],
+            "errori": {
+              "24": "Hai contato anche i metodi: non stanno nell'oggetto.",
+              "3": "sizeof dà i byte, non il numero di attributi."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cla.e03",
+      "livello": "base",
+      "testo": "Con `struct Giocatore { int punti; };` e `class Nemico { int salute; };`, in `main`:\n\n```cpp\nGiocatore g;\ng.punti = 5;   // riga A\nNemico n;\nn.salute = 5;  // riga B\n```\n\nQuali righe compilano?",
+      "suggerimento": "Visibilità predefinita di struct e class.",
+      "passi": [
+        "`struct`: pubblici per default, la riga A compila.",
+        "`class`: privati per default, la riga B dà `'salute' is a private member of 'Nemico'`."
+      ],
+      "soluzione": "A sì, B no.",
+      "dopo_sezione": "prg.cla.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "La riga A compila?",
+            "tipo": "scelta",
+            "accettate": [
+              "Sì"
+            ],
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "errori": {
+              "No": "In una struct i membri sono pubblici per default."
+            }
+          },
+          {
+            "etichetta": "La riga B compila?",
+            "tipo": "scelta",
+            "accettate": [
+              "No"
+            ],
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "errori": {
+              "Sì": "In una class i membri sono privati per default."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cla.e04",
+      "livello": "medio",
+      "testo": "Con la classe `Giocatore` di [[prg.cla.s14]] (salute tra 0 e 100), che cosa stampa?\n\n```cpp\nGiocatore g(60);\ng.cura(25);\ng.subisciDanno(-40);\ng.cura(30);\ng.subisciDanno(45);\nstd::cout << g.ottieniSalute() << \"\\n\";\n```",
+      "suggerimento": "Per ogni chiamata: il valore passa il controllo `> 0`? Il risultato esce dai limiti?",
+      "passi": [
+        "85; il danno -40 è filtrato; 115 → 100; 100 - 45 = 55 (verificato)."
+      ],
+      "soluzione": "55",
+      "dopo_sezione": "prg.cla.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Valore stampato",
+            "tipo": "numero",
+            "accettate": [
+              55
+            ],
+            "errori": {
+              "70": "La cura porta a 115, ma il metodo taglia a 100 prima del danno.",
+              "95": "Un danno negativo non passa il controllo: non cura.",
+              "100": "Dopo il taglio a 100 c'è ancora il danno di 45."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cla.e05",
+      "livello": "medio",
+      "testo": "Quale riga non compila? (Conta dalla prima, `#include`.)\n\n```cpp\n#include <string>\n\nclass Giocatore {\nprivate:\n    std::string nome;\n    Giocatore(std::string n) : nome(n) {}\npublic:\n    static Giocatore crea(std::string n) {\n        return Giocatore(n);\n    }\n};\n\nint main() {\n    Giocatore a = Giocatore::crea(\"Anna\");\n    Giocatore b(\"Bruno\");\n    return 0;\n}\n```",
+      "suggerimento": "Chi può chiamare un costruttore privato?",
+      "passi": [
+        "Riga 14: `crea` è `static` ma **dentro** la classe: può usare il costruttore privato.",
+        "Riga 15: `main` è fuori: `calling a private constructor`."
+      ],
+      "soluzione": "La riga 15.",
+      "dopo_sezione": "prg.cla.s16",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Numero della riga",
+            "tipo": "numero",
+            "accettate": [
+              15
+            ],
+            "errori": {
+              "14": "crea è dentro la classe: può chiamare il costruttore privato.",
+              "6": "Dichiarare il costruttore privato è lecito: l'errore è chiamarlo da fuori."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cla.e06",
+      "livello": "medio",
+      "testo": "In UML disegni la classe `Partita`: `punteggio` accessibile solo alla classe, `livello` anche alle sottoclassi, `avvia()` a tutti. Che simbolo metti davanti a ciascuno?",
+      "suggerimento": "Tre simboli, tre livelli di visibilità.",
+      "passi": [
+        "Solo la classe: privato, `-`.",
+        "Anche le sottoclassi: protetto, `#`.",
+        "Tutti: pubblico, `+`."
+      ],
+      "soluzione": "`- punteggio`, `# livello`, `+ avvia()`",
+      "dopo_sezione": "prg.cla.s18",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "punteggio",
+            "tipo": "testo",
+            "accettate": [
+              "-"
+            ],
+            "errori": {
+              "#": "# è protetto: lo vedrebbero le sottoclassi."
+            }
+          },
+          {
+            "etichetta": "livello",
+            "tipo": "testo",
+            "accettate": [
+              "#"
+            ],
+            "errori": {
+              "-": "- è privato: le sottoclassi non lo vedrebbero."
+            }
+          },
+          {
+            "etichetta": "avvia()",
+            "tipo": "testo",
+            "accettate": [
+              "+"
+            ],
+            "errori": {
+              "-": "- è privato: nessuno fuori potrebbe chiamarlo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cla.e07",
+      "livello": "medio",
+      "testo": "Il compilatore rifiuta una riga. Quale? (Conta dalla riga `class`.)\n\n```cpp\nclass Termometro {\nprivate:\n    double gradi = 20;\npublic:\n    double leggi() const {\n        return gradi;\n    }\n    void scalda() {\n        gradi += 1;\n    }\n    void azzera() const {\n        gradi = 0;\n    }\n};\n\nint main() {\n    Termometro t;\n    t.scalda();\n    return 0;\n}\n```",
+      "suggerimento": "Quale metodo promette di non modificare lo stato, e lo modifica?",
+      "passi": [
+        "`leggi` è `const` e legge; `scalda` modifica ma non è `const`: vanno bene.",
+        "`azzera` è `const` e alla riga 12 scrive: errore `cannot assign ... within const member function`."
+      ],
+      "soluzione": "La riga 12.",
+      "dopo_sezione": "prg.cla.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Numero della riga",
+            "tipo": "numero",
+            "accettate": [
+              12
+            ],
+            "errori": {
+              "11": "La firma `void azzera() const` è lecita: l'errore è l'assegnamento.",
+              "9": "`scalda` non è const: può modificare."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cla.e08",
+      "livello": "difficile",
+      "testo": "Che cosa stampa? Disegna i due oggetti dopo la riga 12.\n\n```cpp\n#include <iostream>\n\nclass Contatore {\npublic:\n    int valore = 0;\n    void incrementa() { valore += 1; }\n};\n\nint main() {\n    Contatore a;\n    a.incrementa();\n    Contatore b = a; // copia degli attributi\n    b.incrementa();\n    b.incrementa();\n    a.incrementa();\n    std::cout << a.valore << \" \" << b.valore << \"\\n\";\n    return 0;\n}\n```",
+      "suggerimento": "Dopo `Contatore b = a;` le caselle di `a` e `b` sono le stesse?",
+      "passi": [
+        "Riga 12: `b` nasce con una **copia** di `a` (valore 1), in una casella sua.",
+        "`b` arriva a 3, `a` a 2. Uscita vera: `2 3`."
+      ],
+      "soluzione": "2 3",
+      "dopo_sezione": "prg.cla.s6",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "a.valore",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "4": "a e b non condividono la casella.",
+              "1": "C'è un secondo `a.incrementa()` alla riga 15."
+            }
+          },
+          {
+            "etichetta": "b.valore",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "4": "L'incremento di a alla riga 15 non tocca la copia.",
+              "2": "b parte da 1 e riceve due incrementi."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cla.e09",
+      "livello": "difficile",
+      "testo": "Il `ContoBancario` del diagramma, in C++: `deposita` accetta solo importi positivi, `preleva` solo importi positivi e non superiori al saldo. Che cosa stampa?\n\n```cpp\n#include <iostream>\n\nclass ContoBancario {\nprivate:\n    float saldo = 0;\npublic:\n    void deposita(float importo) {\n        if (importo > 0) saldo += importo;\n    }\n    void preleva(float importo) {\n        if (importo > 0 && importo <= saldo)\n            saldo -= importo;\n    }\n    float ottieniSaldo() const { return saldo; }\n};\n\nint main() {\n    ContoBancario c;\n    c.deposita(100);\n    c.preleva(30);\n    c.preleva(500);\n    c.deposita(-50);\n    c.preleva(70);\n    c.deposita(25);\n    std::cout << c.ottieniSaldo() << \"\\n\";\n    return 0;\n}\n```",
+      "suggerimento": "Segui il saldo operazione per operazione.",
+      "passi": [
+        "100, 70; il prelievo di 500 e il deposito di -50 sono rifiutati.",
+        "Prelievo di 70 ≤ 70: 0. Deposito di 25: 25 (uscita vera)."
+      ],
+      "soluzione": "25",
+      "dopo_sezione": "prg.cla.s18",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Saldo finale",
+            "tipo": "numero",
+            "accettate": [
+              25
+            ],
+            "errori": {
+              "45": "Il deposito di -50 non passa il controllo `importo > 0`.",
+              "95": "Il prelievo di 70 è ammesso: 70 è uguale al saldo."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega come fa un unico metodo a modificare l'oggetto giusto, g1 o g2.",
+      "Spiega la differenza tra class e struct in C++ e perché il docente consiglia class con la visibilità esplicita.",
+      "Spiega perché per il docente l'incapsulamento non è «nascondere», e che cosa c'entra l'atomicità."
+    ],
+    "quiz": [
+      {
+        "id": "prg.cla.q1",
+        "domanda": "Per il docente, gli **attributi** di un oggetto:",
+        "opzioni": [
+          "definiscono le azioni che può compiere",
+          "descrivono il suo stato",
+          "sono i messaggi che scambia",
+          "sono le classi da cui deriva"
+        ],
+        "corretta": 1,
+        "spiegazione": "Attributi = stato; metodi = azioni."
+      },
+      {
+        "id": "prg.cla.q2",
+        "domanda": "Che cos'è una classe, per il docente?",
+        "opzioni": [
+          "Un'istanza di un oggetto",
+          "Una funzione esterna che opera su una struct",
+          "Il modello (stampo) da cui si creano gli oggetti",
+          "Un file .h"
+        ],
+        "corretta": 2,
+        "spiegazione": "La classe è la definizione, l'oggetto l'istanza."
+      },
+      {
+        "id": "prg.cla.q3",
+        "domanda": "In un metodo, `this` è:",
+        "opzioni": [
+          "un puntatore all'oggetto su cui il metodo è chiamato",
+          "una copia dell'oggetto corrente",
+          "il nome della classe",
+          "una variabile globale"
+        ],
+        "corretta": 0,
+        "spiegazione": "this è l'indirizzo dell'oggetto: this->x modifica l'oggetto vero, non una copia."
+      },
+      {
+        "id": "prg.cla.q4",
+        "domanda": "In C++, in una `struct` senza modificatori, i membri sono:",
+        "opzioni": [
+          "privati",
+          "protetti",
+          "pubblici",
+          "costanti"
+        ],
+        "corretta": 2,
+        "spiegazione": "struct pubblici, class privati: è la differenza fondamentale."
+      },
+      {
+        "id": "prg.cla.q5",
+        "domanda": "Quale modificatore rende un membro accessibile alla classe e alle derivate, ma non dall'esterno?",
+        "opzioni": [
+          "private",
+          "public",
+          "static",
+          "protected"
+        ],
+        "corretta": 3,
+        "spiegazione": "protected è intermedio. private esclude anche le derivate; static non riguarda la visibilità."
+      },
+      {
+        "id": "prg.cla.q6",
+        "domanda": "Che cosa garantisce `int ottieniSalute() const`?",
+        "opzioni": [
+          "Che il valore restituito non cambierà mai",
+          "Che il metodo non modifica i membri (salvo i mutable)",
+          "Che si può chiamare senza un oggetto",
+          "Che salute è privata"
+        ],
+        "corretta": 1,
+        "spiegazione": "Chiamare senza oggetto è la proprietà dei metodi static, non dei const."
+      },
+      {
+        "id": "prg.cla.q7",
+        "domanda": "Un metodo `static` di una classe:",
+        "opzioni": [
+          "opera sulla classe e non ha il puntatore this",
+          "è visibile solo nel file",
+          "ricorda il valore tra due chiamate",
+          "non può chiamare il costruttore privato"
+        ],
+        "corretta": 0,
+        "spiegazione": "«Solo nel file» e «ricorda» sono i significati di static nel C, fuori dalle classi."
+      },
+      {
+        "id": "prg.cla.q8",
+        "domanda": "Nel diagramma UML delle classi, `#` indica un membro:",
+        "opzioni": [
+          "pubblico",
+          "privato",
+          "statico",
+          "protetto"
+        ],
+        "corretta": 3,
+        "spiegazione": "- privato, + pubblico, # protetto."
+      },
+      {
+        "id": "prg.cla.q9",
+        "domanda": "Per il docente, l'obiettivo principale dell'incapsulamento è:",
+        "opzioni": [
+          "rendere il codice segreto",
+          "delimitare le responsabilità di ogni componente",
+          "rendere il programma più veloce",
+          "eliminare i metodi"
+        ],
+        "corretta": 1,
+        "spiegazione": "«Nascondere» è fuorviante: anche nell'open source l'incapsulamento dà confini, una «sfera di competenza»."
+      },
+      {
+        "id": "prg.cla.q10",
+        "domanda": "Un'operazione è **atomica** quando:",
+        "opzioni": [
+          "dura un solo ciclo di clock",
+          "è scritta in una sola riga",
+          "si esegue completamente oppure per niente",
+          "usa solo variabili locali"
+        ],
+        "corretta": 2,
+        "spiegazione": "x = x + 1 è una riga sola ma non è atomica: leggi, calcola, scrivi."
+      }
+    ]
+  }
+}

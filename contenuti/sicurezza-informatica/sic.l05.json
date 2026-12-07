@@ -1,0 +1,892 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l05",
+  "titolo": "Lezione 5: Autenticazione dei messaggi e funzioni hash",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 5",
+  "incerto": [
+    "Forza bruta sugli hash: la dispensa dice che lo sforzo è «proporzionale alla lunghezza» del codice. È esponenziale: circa 2^n per le controimmagini e 2^(n/2) per le collisioni (questo la dispensa lo scrive). Corretto nel testo (s10).",
+    "SHA del 1993: la dispensa dice che produceva codici da 128 bit. Anche SHA-0 produceva 160 bit (128 bit è MD5). Corretto nel testo (s11); da verificare se il test riprende il numero della dispensa.",
+    "Nel testo estratto dalla dispensa il simbolo della chiave condivisa è illeggibile; dalle figure di Stallings è K_AB.",
+    "Titolo «autenticazione senza cifratura simmetrica»: in due dei tre approcci con l'hash c'è comunque una cifratura (del digest). Interpretato come «senza cifrare il messaggio» (s3).",
+    "Approfondimenti non nella dispensa: paradosso del compleanno, impronte SHA-256 vere, MAC giocattolo additivo (insicuro di proposito), pseudocodice di verifica."
+  ],
+  "prossimo_passo": "Leggi le sezioni 1–5 e fai e01 ed e02: il MAC è il cuore della lezione. Poi le funzioni hash (6–10) con e05, perché le sei proprietà e i loro nomi sono molto probabili al test.",
+  "mappa": "**Dove sei:** la lezione 4 proteggeva la **riservatezza**; questa protegge **integrità e origine** dei messaggi.\n\n```text\n lezione 4: cifratura simmetrica\n            → RISERVATEZZA (attacchi passivi)\n lezione 5 (sei qui): AUTENTICAZIONE\n            → INTEGRITÀ e ORIGINE\n            (attacchi attivi: modifica,\n             masquerade, replay)\n ├ MAC (con chiave segreta)\n └ funzioni hash (senza chiave) +\n   tre modi di usarle\n lezione 6-7: chiave pubblica e firma\n```",
+  "prerequisiti": [
+    {
+      "rif": "sic.l04.s10",
+      "perche": "ECB: il suo difetto mostra perché la cifratura non basta per autenticare."
+    },
+    {
+      "rif": "sic.l04.s5",
+      "perche": "La forza bruta e i numeri come 2 alla n."
+    },
+    {
+      "rif": "sic.l02.s10",
+      "perche": "Gli attacchi attivi: modifica di messaggi, replay, masquerade."
+    },
+    {
+      "rif": "sic.l01.s6",
+      "perche": "Autenticità: la proprietà che qui si realizza."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l05.g.autenticazione-messaggi",
+      "termine": "autenticazione dei messaggi",
+      "inglese": "message authentication",
+      "tipo": "ufficiale",
+      "docente": "Verificare che il contenuto non sia stato alterato e che la provenienza sia autentica (ed eventualmente che non sia stato ritardato).",
+      "nota": "Da non confondere con l'autenticazione degli utenti (lezioni 8–10).",
+      "spiegato_in": "sic.l05.s1"
+    },
+    {
+      "id": "sic.l05.g.mac",
+      "termine": "MAC (Message Authentication Code)",
+      "inglese": "message authentication code",
+      "tipo": "ufficiale",
+      "docente": "Piccolo blocco di dati calcolato dal messaggio e da una chiave segreta condivisa, appeso al messaggio; il ricevente lo ricalcola e confronta.",
+      "spiegato_in": "sic.l05.s4"
+    },
+    {
+      "id": "sic.l05.g.funzione-hash",
+      "termine": "funzione hash one-way",
+      "inglese": "one-way hash function",
+      "tipo": "ufficiale",
+      "docente": "Riceve un messaggio M di dimensione variabile e produce un'uscita di dimensione fissa H(M), il digest. Non usa chiavi.",
+      "spiegato_in": "sic.l05.s6"
+    },
+    {
+      "id": "sic.l05.g.digest",
+      "termine": "digest",
+      "inglese": "message digest",
+      "tipo": "ufficiale",
+      "docente": "L'uscita di lunghezza fissa H(M) di una funzione hash: l'impronta del messaggio.",
+      "spiegato_in": "sic.l05.s6"
+    },
+    {
+      "id": "sic.l05.g.preimage",
+      "termine": "preimage resistance (one-way)",
+      "inglese": "preimage resistant",
+      "tipo": "ufficiale",
+      "docente": "Proprietà 4: dato un codice h, è computazionalmente impossibile trovare x con H(x) = h.",
+      "spiegato_in": "sic.l05.s8"
+    },
+    {
+      "id": "sic.l05.g.second-preimage",
+      "termine": "second preimage resistance",
+      "inglese": "second preimage resistant",
+      "tipo": "ufficiale",
+      "docente": "Proprietà 5: dato x, è computazionalmente impossibile trovare y ≠ x con H(y) = H(x). Detta anche resistenza debole alle collisioni.",
+      "spiegato_in": "sic.l05.s8"
+    },
+    {
+      "id": "sic.l05.g.collision-resistance",
+      "termine": "collision resistance",
+      "inglese": "collision resistant",
+      "tipo": "ufficiale",
+      "docente": "Proprietà 6: deve essere completamente impossibile trovare una qualsiasi coppia (x, y) con H(x) = H(y). Detta anche resistenza forte alle collisioni. Il senso corretto: computazionalmente impossibile, con x ≠ y.",
+      "spiegato_in": "sic.l05.s8"
+    },
+    {
+      "id": "sic.l05.g.hash-debole-forte",
+      "termine": "funzione hash debole / forte",
+      "inglese": "weak / strong hash function",
+      "tipo": "ufficiale",
+      "docente": "Debole: soddisfa le proprietà 1–5. Forte: soddisfa anche la 6.",
+      "spiegato_in": "sic.l05.s9"
+    },
+    {
+      "id": "sic.l05.g.sha",
+      "termine": "SHA (Secure Hash Algorithm)",
+      "tipo": "ufficiale",
+      "docente": "Funzione hash del NIST: SHA (1993), SHA-1 (1995, 160 bit), SHA-2 (2002, 256/384/512 bit), SHA-3 (2015, struttura nuova).",
+      "spiegato_in": "sic.l05.s11"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l05.s1",
+      "livello": "intuizione",
+      "titolo": "Cifrare non basta: autenticare",
+      "testo": "La crittografia della lezione 4 protegge dagli **attacchi passivi** (leggere), ma potrebbe non bastare contro gli **attacchi attivi** (modificare, falsificare: [[sic.l02.s10]]). Serve un rimedio diverso.\n\nUn messaggio, un file o un documento sono **autentici** se sono **genuini** e **provengono da fonti autentiche**. Nell'**autenticazione dei dati** ci sono quindi **due aspetti** da verificare sempre:\n1. che il **contenuto** non sia stato **alterato** (integrità, [[sic.l01.s3]]);\n2. che la **provenienza** sia autentica (autenticità, [[sic.l01.s6]]).\n\nPuò interessare anche un terzo aspetto: che la consegna **non sia stata ritardata** ad arte (pensa al replay, [[sic.l02.s10]]).\n\nAttenzione all'accezione: qui «autenticazione» vuol dire **autenticazione dei messaggi** (questo messaggio è integro e viene da chi dice?). Nelle lezioni 8–10 la stessa parola indicherà l'**autenticazione degli utenti** (chi sei? per esempio con una password)."
+    },
+    {
+      "id": "sic.l05.s2",
+      "livello": "ragionamento",
+      "titolo": "Basta la cifratura simmetrica?",
+      "testo": "In teoria sembrerebbe di sì. Se mittente e destinatario hanno condiviso una chiave su un canale sicuro, **solo il mittente autentico** può produrre dati cifrati con quella chiave. In più:\n- se il messaggio contiene un **codice di rilevazione degli errori** e un **numero di sequenza**, il ricevente ha la certezza che non ci siano state modifiche improprie;\n- se contiene un **timestamp** (data e ora di invio), sa che non è stato ritardato oltre la finestra di tempo attesa per la rete.\n\nMa per il docente **non è una buona idea**: la cifratura simmetrica **non è lo strumento adatto** per autenticare. Prima di leggere il perché, prova a prevederlo:\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"sic.l05.x4\",\"domanda\":\"Un messaggio cifrato in ECB ha due blocchi, C1 e C2. Un attaccante li scambia e manda C2 C1. Che cosa succede al ricevente?\",\"opzioni\":[{\"testo\":\"La decifrazione fallisce e il ricevente si accorge dell'attacco.\",\"giusta\":false,\"perche\":\"In ECB ogni blocco si decifra **da solo**, con la stessa chiave: C2 e C1 sono blocchi validi, la decifrazione riesce.\"},{\"testo\":\"Decifra senza errori P2 P1: un messaggio alterato che sembra valido.\",\"giusta\":true,\"perche\":\"Sì. Ogni blocco torna al suo testo in chiaro, ma in ordine sbagliato. L'**integrità** è violata e nessuno se ne accorge: per questo la cifratura da sola non basta per autenticare.\"},{\"testo\":\"Ottiene un testo illeggibile, perché senza la chiave dell'attaccante non si decifra.\",\"giusta\":false,\"perche\":\"L'attaccante non ha cifrato niente: ha solo spostato blocchi cifrati con la chiave giusta.\"}]}\n```\n\nL'esempio del docente: con **ECB** ([[sic.l04.s10]]) un attaccante può **riordinare i blocchi** del cifrato, e ogni blocco **viene comunque decifrato con successo**. Con il cifrario giocattolo della lezione 4:\n\n| | blocco 1 | blocco 2 |\n| --- | --- | --- |\n| **A, in chiaro** | P1 = `0011` | P2 = `1001` |\n| **A cifra in ECB** | C1 = `1010` | C2 = `1111` |\n| **l'attaccante scambia** | `1111` | `1010` |\n| **B decifra** | `1001` = P2 | `0011` = P1 |\n\nLa decifrazione «funziona», ma il contenuto è alterato: **integrità violata** senza che nessuno se ne accorga."
+    },
+    {
+      "id": "sic.l05.s3",
+      "livello": "definizione",
+      "titolo": "Autenticare senza cifrare il messaggio",
+      "testo": "Ci sono molti approcci che autenticano i dati **senza cifrare il messaggio**. L'idea: generare un **piccolo dato di autenticazione** e **appenderlo in coda** a ogni messaggio. Il messaggio resta **in chiaro**: chi lo riceve può leggerlo indipendentemente dall'autenticazione.\n\nL'autenticazione è quindi una **funzione separata** dalla cifratura: si ottiene **senza riservatezza**. Il docente dà **tre ragioni** per cui è preferibile:\n1. **broadcast**: lo stesso dato va a **molte destinazioni** (per esempio notifiche agli utenti di una rete). Conviene che **una sola entità centrale** verifichi; poi i dati viaggiano **in chiaro** con le garanzie di autenticazione;\n2. **risorse limitate**: chi riceve potrebbe non avere risorse per **decifrare** tutto. Si autentica in modo **selettivo**, e anche chi ha poche risorse può farlo;\n3. **risparmio di risorse**: decifrare costa; leggere in chiaro no. L'autenticità si verifica **su richiesta**, solo quando serve.\n\n**Sul titolo della dispensa** («senza cifratura simmetrica»): vuol dire che il **messaggio** non viene cifrato. Il piccolo codice di autenticazione, invece, può essere calcolato **con** algoritmi crittografici (DES, AES, o una cifratura del digest), come vedrai.\n\nI due metodi più comuni: il **Message Authentication Code** (MAC) e la **One-way Hash Function**."
+    },
+    {
+      "id": "sic.l05.s4",
+      "livello": "definizione",
+      "titolo": "Il MAC: Message Authentication Code",
+      "testo": "Il **MAC** si genera con una **chiave segreta**: è un **piccolo blocco di dati** appeso in coda al messaggio da autenticare. Le due entità, A e B, condividono una chiave segreta $K_{AB}$.\n\n1. Quando A invia un messaggio a B, calcola il MAC come **funzione del messaggio e della chiave** $K_{AB}$.\n2. Messaggio e MAC sono **trasmessi insieme** al destinatario.\n3. B fa **le stesse operazioni con la stessa chiave** e genera un **nuovo MAC**. Il messaggio è autenticato solo se il MAC **ricevuto** è **uguale** a quello **calcolato**.\n```text\n        A                        B\n M ──┬─────── M ─────────────┬───► M\n     ▼                       ▼\n ┌────────┐              ┌────────┐\n │MAC(K,M)│◄─K_AB  K_AB─►│MAC(K,M)│\n └───┬────┘              └───┬────┘\n     └─ codice inviato ─► =?◄┘\n                         uguali → autentico\n```\nIn C-pseudocodice, il lato di B:\n\n```c\ncalcolato = MAC(K_AB, messaggio);\nif (calcolato == ricevuto) accetta();\nelse rifiuta();\n```\n\nB non «decifra» niente: **ricalcola** e **confronta**."
+    },
+    {
+      "id": "sic.l05.s5",
+      "livello": "ragionamento",
+      "titolo": "Che cosa garantisce un MAC",
+      "testo": "Se il codice calcolato è **esattamente uguale** a quello ricevuto, il ricevente ha **tre garanzie**:\n1. **il messaggio non è stato alterato**: se l'attaccante cambia il messaggio senza cambiare il codice, il codice calcolato da B sarà diverso da quello ricevuto;\n2. **il messaggio viene dalla sorgente prevista**: si assume che **nessun altro conosca la chiave**, quindi nessun altro può generare un messaggio con il codice giusto;\n3. **la sequenza è giusta**, se il messaggio contiene un **numero di sequenza** (come in alcuni protocolli di rete): nessun attaccante può alterarlo con successo.\n\n**Con quali algoritmi?** Molti: per esempio **DES**, ma **AES** è meglio, per la sua superiorità in sicurezza. Il meccanismo è simile alla cifratura, con una differenza: l'algoritmo di autenticazione **non deve essere reversibile**, come invece deve esserlo la decifrazione. Il MAC non si «apre»: si ricalcola.\n\n### Guardalo succedere\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l05.x1\",\"titolo\":\"Un MAC che scopre una modifica\",\"come_si_usa\":\"Premi **Passo successivo**: le tre righe sono il mittente A, la rete e il ricevente B. Prima di tre passi scegli che cosa succederà; le caselle bordate di verde sono cambiate.\",\"cosa_osservare\":\"1. Il MAC dipende dal messaggio **e** dalla chiave.\\n2. Il messaggio viaggia in chiaro: il MAC non dà riservatezza.\\n3. B non «decifra» niente: **ricalcola** e **confronta**.\\n4. Un confronto sbagliato dice che il messaggio non è autentico, non che cosa diceva prima.\",\"passi\":[{\"nota\":\"A e B condividono la chiave segreta K = 57. Il MAC giocattolo è (K + somma dei codici ASCII) modulo 256. A vuole mandare «SI».\",\"pannelli\":[{\"titolo\":\"il messaggio e il suo MAC\",\"intestazione\":[\"dove\",\"messaggio\",\"MAC\",\"esito\"],\"righe\":[[\"**A** (mittente, ha K)\",\"SI\",\"\",\"\"],[\"**in rete**\",\"\",\"\",\"\"],[\"**B** (ricevente, ha K)\",\"\",\"\",\"\"]],\"toni\":{\"rifiutato\":\"rosso\"}}]},{\"nota\":\"A calcola il MAC: S = 83, I = 73; (57 + 83 + 73) mod 256 = **213**.\",\"pannelli\":[{\"titolo\":\"il messaggio e il suo MAC\",\"intestazione\":[\"dove\",\"messaggio\",\"MAC\",\"esito\"],\"righe\":[[\"**A** (mittente, ha K)\",\"SI\",\"213\",\"\"],[\"**in rete**\",\"\",\"\",\"\"],[\"**B** (ricevente, ha K)\",\"\",\"\",\"\"]],\"toni\":{\"rifiutato\":\"rosso\"},\"celle\":[[0,2]],\"evidenzia\":[0]}]},{\"nota\":\"A spedisce messaggio e MAC **insieme**. Il messaggio viaggia **in chiaro**: chiunque lo legge.\",\"pannelli\":[{\"titolo\":\"il messaggio e il suo MAC\",\"intestazione\":[\"dove\",\"messaggio\",\"MAC\",\"esito\"],\"righe\":[[\"**A** (mittente, ha K)\",\"SI\",\"213\",\"\"],[\"**in rete**\",\"SI\",\"213\",\"\"],[\"**B** (ricevente, ha K)\",\"\",\"\",\"\"]],\"toni\":{\"rifiutato\":\"rosso\"},\"celle\":[[1,1],[1,2]],\"evidenzia\":[1]}],\"prevedi\":{\"domanda\":\"A spedisce «SI» con il suo MAC. Chi può leggere «SI», mentre viaggia in rete?\",\"opzioni\":[{\"testo\":\"Chiunque intercetti il traffico\",\"giusta\":true,\"perche\":\"Il MAC si **aggiunge** al messaggio, non lo cifra: il messaggio resta in chiaro. Il MAC dà integrità e autenticità, non riservatezza.\"},{\"testo\":\"Solo B, perché ha la chiave\",\"giusta\":false,\"perche\":\"La chiave serve a calcolare il MAC, non a nascondere il messaggio. Che cosa viaggia, esattamente, accanto al MAC?\"},{\"testo\":\"Nessuno: il MAC rende il messaggio illeggibile\",\"giusta\":false,\"perche\":\"Il MAC è un piccolo blocco **appeso in coda**: il messaggio non viene trasformato.\"}]}},{\"nota\":\"Un attaccante intercetta e cambia «SI» in «NO». Non conosce K, quindi lascia il MAC 213.\",\"pannelli\":[{\"titolo\":\"il messaggio e il suo MAC\",\"intestazione\":[\"dove\",\"messaggio\",\"MAC\",\"esito\"],\"righe\":[[\"**A** (mittente, ha K)\",\"SI\",\"213\",\"\"],[\"**in rete**\",\"NO\",\"213\",\"\"],[\"**B** (ricevente, ha K)\",\"\",\"\",\"\"]],\"toni\":{\"rifiutato\":\"rosso\"},\"celle\":[[1,1]],\"evidenzia\":[1]}]},{\"nota\":\"B rifà lo **stesso calcolo** con la sua copia di K: N = 78, O = 79; (57 + 78 + 79) mod 256 = **214**.\",\"pannelli\":[{\"titolo\":\"il messaggio e il suo MAC\",\"intestazione\":[\"dove\",\"messaggio\",\"MAC\",\"esito\"],\"righe\":[[\"**A** (mittente, ha K)\",\"SI\",\"213\",\"\"],[\"**in rete**\",\"NO\",\"213\",\"\"],[\"**B** (ricevente, ha K)\",\"NO\",\"ricalcolato: 214\",\"\"]],\"toni\":{\"rifiutato\":\"rosso\"},\"celle\":[[2,1],[2,2]],\"evidenzia\":[2]}],\"prevedi\":{\"domanda\":\"B riceve «NO» con MAC 213. Che cosa fa per controllarlo?\",\"opzioni\":[{\"testo\":\"Ricalcola il MAC di «NO» con la sua K e lo confronta con quello ricevuto\",\"giusta\":true,\"perche\":\"Il MAC non si «apre»: chi ha la chiave lo **ricalcola** e **confronta**.\"},{\"testo\":\"Decifra il MAC per leggerci dentro il messaggio originale\",\"giusta\":false,\"perche\":\"L'algoritmo del MAC **non deve essere reversibile**: dal MAC non si torna al messaggio. Che cosa può fare B con la sua chiave e il messaggio che ha in mano?\"},{\"testo\":\"Controlla solo che un MAC ci sia\",\"giusta\":false,\"perche\":\"Un numero qualsiasi accanto al messaggio lo può mettere chiunque. Che cosa sa fare B che l'attaccante non sa fare?\"}]}},{\"nota\":\"B confronta: 214 ≠ 213. **Messaggio rifiutato**: è stato alterato, o non viene da A. (Questo MAC giocattolo è debole: un attaccante più furbo potrebbe ingannarlo, vedi l'esercizio e03.)\",\"pannelli\":[{\"titolo\":\"il messaggio e il suo MAC\",\"intestazione\":[\"dove\",\"messaggio\",\"MAC\",\"esito\"],\"righe\":[[\"**A** (mittente, ha K)\",\"SI\",\"213\",\"\"],[\"**in rete**\",\"NO\",\"213\",\"\"],[\"**B** (ricevente, ha K)\",\"NO\",\"ricalcolato: 214\",\"rifiutato\"]],\"toni\":{\"rifiutato\":\"rosso\"},\"celle\":[[2,3]],\"evidenzia\":[2]}],\"prevedi\":{\"domanda\":\"Il MAC ricalcolato (214) è diverso da quello ricevuto (213). Che cosa sa ora B?\",\"opzioni\":[{\"testo\":\"Che il messaggio non è autentico: lo rifiuta\",\"giusta\":true,\"perche\":\"Il confronto dice solo «uguale» o «diverso». Diverso: il messaggio è stato alterato, oppure non viene da chi ha la chiave.\"},{\"testo\":\"Che il messaggio originale era «SI»\",\"giusta\":false,\"perche\":\"Dal MAC non si ricava il messaggio: B sa che qualcosa non va, non che cosa c'era prima.\"},{\"testo\":\"Che ha sbagliato il calcolo: accetta «NO»\",\"giusta\":false,\"perche\":\"Il calcolo è lo stesso di A, con la stessa chiave: se i due codici sono diversi, è cambiato l'ingresso.\"}]}}]}\n```"
+    },
+    {
+      "id": "sic.l05.s6",
+      "livello": "definizione",
+      "titolo": "La funzione hash one-way",
+      "testo": "L'alternativa al MAC è la **funzione hash one-way** (*one-way hash function*). Una funzione hash $H$:\n- riceve un messaggio $M$ di **dimensione variabile**;\n- produce un'uscita di **dimensione fissa** $H(M)$, chiamata **digest** (o impronta, codice hash).\n\nDi solito il messaggio viene prima **allungato** (*padding*) fino a una dimensione multipla di un valore fisso, e il padding contiene la **lunghezza del messaggio originale in bit**.\n\nLa differenza fondamentale con il MAC: la funzione hash **non riceve nessuna chiave segreta**. Chiunque può calcolare $H(M)$.\n\nQuindi un hash, **da solo**, non autentica: un attaccante cambia $M$ in $M'$ e mette accanto $H(M')$, che sa calcolare. Per autenticare bisogna aggiungere un **segreto**: nella prossima sezione i tre modi della dispensa.\n\nUn'impronta vera (approfondimento: SHA-256, di cui parliamo nella sezione 11). Una sola lettera diversa, impronta completamente diversa:\n\n| ingresso | SHA-256, primi 16 caratteri esadecimali |\n| --- | --- |\n| «ciao» | `b133a0c0e9bee3be`… |\n| «Ciao» | `25c73520e69f4bf2`… |"
+    },
+    {
+      "id": "sic.l05.s7",
+      "livello": "definizione",
+      "titolo": "Tre modi di autenticare con un hash",
+      "testo": "La dispensa elenca **tre alternative**:\n\n1. **Digest cifrato con la crittografia simmetrica**: solo mittente e ricevente conoscono la chiave, quindi l'autenticità è preservata. Il ricevente decifra il digest, ricalcola $H(M)$ e confronta.\n2. **Digest cifrato con la crittografia a chiave pubblica**: il mittente usa la sua **chiave privata** $PR_a$, il ricevente la **chiave pubblica** $PU_a$. Due vantaggi: fornisce anche la **firma digitale** e **non richiede di condividere una chiave** prima di comunicare. (Le due chiavi le vedrai nelle lezioni 6 e 7.)\n3. **Nessuna cifratura**: la chiave segreta $K$ condivisa entra **nel calcolo dell'hash**. A calcola l'hash della **concatenazione** di chiave e messaggio (nella figura della dispensa: $K$, poi $M$, poi di nuovo $K$), e invia **messaggio e codice**, non la chiave. B ricalcola allo stesso modo e confronta. Senza la chiave, un attaccante può modificare il messaggio ma **non sa calcolare** il codice giusto: la modifica viene scoperta.\n\nPer il docente la **terza** è la più vantaggiosa: è l'**approccio standard**.\n\n### Il MAC e i tre approcci a confronto\n\n| metodo | segreto usato | si invia | il ricevente |\n| --- | --- | --- | --- |\n| **MAC** | chiave condivisa $K_{AB}$ | `M` e `MAC(K, M)` | ricalcola il MAC e confronta |\n| **(a) digest cifrato, simmetrico** | chiave condivisa $K$ | `M || E(K, H(M))` | decifra il digest, ricalcola $H(M)$, confronta |\n| **(b) digest cifrato, chiave pubblica** | chiave **privata** $PR_a$ del mittente | `M || E(PR_a, H(M))` | decifra con la chiave **pubblica** $PU_a$, ricalcola, confronta; è anche una **firma** |\n| **(c) hash con valore segreto** | chiave condivisa $K$, **dentro** l'hash | `M || H(K || M || K)` | ricalcola l'hash con la sua $K$ e confronta: **lo standard** |\n\n(`||` vuol dire «concatenato a», uno dopo l'altro; (a), (b), (c) sono i punti 1, 2, 3 dell'elenco sopra.) In **tutti** i metodi il messaggio viaggia in chiaro, e il ricevente **ricalcola e confronta**."
+    },
+    {
+      "id": "sic.l05.s8",
+      "livello": "definizione",
+      "titolo": "Le sei proprietà di una funzione hash sicura",
+      "testo": "Lo scopo di una funzione hash è produrre un'**impronta digitale** di un dato di qualsiasi tipo. Per servire all'autenticazione, $H$ deve avere **sei proprietà**:\n1. si applica a blocchi di dati di **qualsiasi dimensione**;\n2. produce un'uscita di **lunghezza fissa**;\n3. $H(x)$ è **relativamente facile da calcolare** per ogni $x$, così si può realizzare in hardware e software;\n4. per ogni codice $h$ è **computazionalmente impossibile** trovare un $x$ con $H(x) = h$: funzione **one-way** o ***preimage resistant***;\n5. per ogni $x$ dato è computazionalmente impossibile trovare un **secondo** $y \\neq x$ con $H(y) = H(x)$: ***second preimage resistant***, o **debolmente resistente alle collisioni**;\n6. è computazionalmente impossibile trovare **una qualsiasi coppia** di messaggi **diversi**, $x \\neq y$, con $H(x) = H(y)$: ***collision resistant***, o **fortemente resistente alle collisioni**.\n\n«Computazionalmente impossibile» non vuol dire impossibile in assoluto: vuol dire che con i computer esistenti servirebbe un tempo assurdo (come la forza bruta su AES, [[sic.l04.s5]]).\n\nUna **collisione** è una coppia di ingressi diversi con la stessa impronta. Esistono sempre (infiniti messaggi, impronte di lunghezza fissa): la richiesta non è che non ci siano, ma che sia **computazionalmente impossibile trovarle**, anche per chi le cerca apposta. Non basta che siano **rare**: se l'impronta fossero gli ultimi 256 bit del messaggio, due messaggi presi a caso avrebbero la stessa impronta con probabilità $1/2^{256}$, come con SHA-256, ma una collisione si costruirebbe al primo colpo, cambiando un bit fuori dagli ultimi 256. Le proprietà 5 e 6 differiscono solo per **chi sceglie** $x$: nella 5 è dato, nella 6 lo sceglie l'attaccante.\n\n**Sulla dispensa:** per la proprietà 6 scrive «deve essere **completamente** impossibile trovare una qualsiasi coppia di input $(x, y)$ tale che $H(x) = H(y)$». Presa alla lettera è sbagliata due volte: con $x = y$ la coppia c'è sempre, e le collisioni esistono, quindi trovarle è impossibile solo **computazionalmente**, come nella 4 e nella 5. Al test riconosci le sue parole; il senso è quello della riga 6 qui sopra.\n\n### Le proprietà 4, 5 e 6: che cosa ha in mano l'attaccante\n\n| proprietà | l'attaccante ha già | deve trovare | serve soprattutto per |\n| --- | --- | --- | --- |\n| **4 · one-way** (*preimage resistant*) | un codice $h$ | un $x$ con $H(x) = h$ | approccio (c), password |\n| **5 · second preimage resistant** (debolmente resistente) | un messaggio $x$ **dato** | un **altro** $y$ con $H(y) = H(x)$ | hash cifrato, approcci (a) e (b); rilevamento delle intrusioni |\n| **6 · collision resistant** (fortemente resistente) | niente: **sceglie lui** tutti e due | una coppia qualsiasi $x \\neq y$ con $H(x) = H(y)$ | funzione hash **forte** |\n\nLe proprietà da 1 a 5 fanno una funzione hash **debole**; con anche la 6, **forte**."
+    },
+    {
+      "id": "sic.l05.s9",
+      "livello": "ragionamento",
+      "titolo": "A che cosa servono le proprietà 4, 5 e 6",
+      "testo": "Le **prime tre** sono i **requisiti di base** perché una funzione hash serva all'autenticazione. Le altre difendono da attacchi precisi.\n\n**Proprietà 4 (one-way).** È facile calcolare il codice da un messaggio, ma praticamente impossibile il contrario. Conta nell'**approccio 3**, con il valore segreto: l'attaccante intercetta $M$ e $H(K \\| M \\| K)$. Se potesse «invertire» $H$, risalirebbe all'ingresso, e quindi alla chiave $K$.\n\n**Proprietà 5 (second preimage).** È impossibile trovare un altro messaggio con lo stesso hash di un messaggio **dato**. Conta quando l'hash è **cifrato** (approcci 1 e 2). Senza, l'attaccante intercetta messaggio e hash cifrato, calcola lui l'hash **non cifrato** del messaggio (non serve chiave), e trova un **messaggio alternativo** con lo stesso hash: sostituisce il messaggio, e l'hash cifrato originale resta valido.\n\n**Proprietà 6 (collisioni).** Qui l'attaccante non parte da un messaggio dato: può scegliere **liberamente** la coppia. È più facile per lui, quindi la proprietà è **più forte** da garantire.\n\n**Le due classi:** una funzione con le proprietà da 1 a 5 è una **funzione hash debole**; se ha anche la 6, è una **funzione hash forte**."
+    },
+    {
+      "id": "sic.l05.s10",
+      "livello": "ragionamento",
+      "titolo": "La forza bruta sugli hash",
+      "testo": "Come per la cifratura simmetrica, ci sono **due modi** per rompere una funzione hash:\n- **criptoanalisi**: sfruttare **debolezze logiche** dell'algoritmo;\n- **forza bruta**: la robustezza dipende **solo dalla lunghezza** $n$ del codice hash.\n\nPer trovare una controimmagine (proprietà 4 e 5) servono circa $2^n$ tentativi. Per trovare **una collisione qualsiasi** (proprietà 6) ne bastano circa $2^{n/2}$: è il numero che la dispensa indica come robustezza contro la forza bruta quando serve la resistenza alle collisioni. Con 160 bit sono $2^{80}$ tentativi: per il docente **160 bit sono appena sufficienti**.\n\n**Sulla dispensa:** scrive che lo sforzo è «proporzionale alla lunghezza». Non è lineare: cresce **esponenzialmente**, come $2^n$ (o $2^{n/2}$ per le collisioni). Ogni bit in più raddoppia il lavoro.\n\n### Perché la metà dell'esponente (approfondimento)\nÈ il **paradosso del compleanno**: in un gruppo di sole **23 persone**, la probabilità che due compiano gli anni lo stesso giorno supera il 50%. Non si cerca il compleanno di **una** persona data (servirebbero centinaia di persone), ma **una coppia qualsiasi**, e le coppie crescono molto in fretta (con 23 persone sono 253). Lo stesso succede con gli hash: cercare una coppia qualsiasi costa circa la radice quadrata di $2^n$, cioè $2^{n/2}$."
+    },
+    {
+      "id": "sic.l05.s11",
+      "livello": "definizione",
+      "titolo": "La famiglia SHA",
+      "testo": "La funzione hash più usata negli ultimi anni è lo **SHA** (*Secure Hash Algorithm*), del **NIST**. Le tappe secondo la dispensa:\n\n| anno | versione | codice | che cosa cambia |\n| --- | --- | --- | --- |\n| **1993** | SHA | 128 bit secondo la dispensa (in realtà 160: vedi sotto) | prima versione |\n| **1995** | **SHA-1** | **160 bit** | versione rivista, dopo la scoperta di **debolezze** |\n| **2002** | **SHA-2** | **256, 384, 512 bit** | tre nuove versioni, note insieme come SHA-2 |\n| **2015** | **SHA-3** | – | **completamente diversa**: SHA-2 era costruita in modo simile a SHA-1 |\n\n**Sulla dispensa:** dice che la prima versione del 1993 produceva codici da **128 bit**. In realtà anche quella produceva **160 bit**, come SHA-1 (128 bit è la lunghezza di un'altra funzione famosa, MD5). Il nome SHA-256, usato nella sezione 6, viene da SHA-2 con 256 bit."
+    },
+    {
+      "id": "sic.l05.s12",
+      "livello": "definizione",
+      "titolo": "Altre applicazioni: password e rilevamento delle intrusioni",
+      "testo": "Oltre all'autenticazione dei messaggi e alla firma digitale, gli hash sicuri servono in molte applicazioni. La dispensa ne cita due.\n\n**Password.** Il sistema memorizza l'**hash** della password, non la password. Chi ruba il **file delle password** non può risalire alle password in chiaro. Al login:\n\n```python\nif H(password_inserita) == hash_memorizzato:\n    accedi()\n```\n\nServe la **preimage resistance** (proprietà 4), e magari anche la **second preimage resistance** (5). Ne riparlerai in [[sic.l09]].\n\n**Rilevamento delle intrusioni.** Per ogni file $F$ si memorizza $H(F)$, e si mettono **al sicuro** questi valori. Più tardi si ricalcola $H(F)$: se è diverso, il file è stato modificato. Un attaccante dovrebbe cambiare $F$ **senza cambiare** $H(F)$, cioè trovare un secondo file con la stessa impronta: serve una funzione **almeno debolmente resistente alle collisioni** (proprietà 5).\n\nPerché «al sicuro»? Se l'attaccante potesse modificare anche gli hash memorizzati, gli basterebbe ricalcolare $H(F)$ del file modificato e sostituirlo."
+    },
+    {
+      "id": "sic.l05.s13",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **«La cifratura autentica.»** Con ECB i blocchi riordinati si decifrano senza errori: l'integrità non è garantita.\n- **MAC = cifratura.** Il messaggio viaggia in chiaro; il MAC non deve essere reversibile; il ricevente ricalcola e confronta.\n- **Hash con chiave.** La funzione hash **non** riceve chiavi; il segreto si aggiunge con uno dei tre approcci.\n- **Debole e forte scambiati.** Second preimage = **debolmente**; collision = **fortemente** resistente. Hash debole: proprietà 1–5; forte: 1–6.\n- **One-way = proprietà 5.** One-way è la **4** (preimage).\n- **Sforzo proporzionale a n.** È $2^n$, e $2^{n/2}$ per le collisioni.\n- **Hash delle password = password cifrate.** Non si decifra: si ricalcola l'hash di quella inserita e si confronta."
+    },
+    {
+      "id": "sic.l05.s14",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Autenticazione dei messaggi: contenuto non alterato, provenienza autentica (e consegna non ritardata). La cifratura simmetrica non basta (blocchi ECB riordinati).\n- Autenticare senza cifrare il messaggio: broadcast, risorse limitate, risparmio. MAC: funzione di messaggio e chiave $K_{AB}$; il ricevente ricalcola e confronta (DES, meglio AES; non reversibile).\n- Hash one-way: ingresso variabile, digest fisso, padding con la lunghezza, nessuna chiave. Tre approcci: digest cifrato simmetrico, con chiave privata (firma), $H(K \\| M \\| K)$ (standard).\n- Sei proprietà; 4 one-way, 5 debolmente, 6 fortemente resistente; debole = 1–5, forte = 1–6. Forza bruta $2^{n/2}$ per le collisioni, 160 bit appena sufficienti.\n- SHA 1993, SHA-1 1995 (160), SHA-2 2002 (256/384/512), SHA-3 2015. Usi: password, rilevamento delle intrusioni."
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sic.l05.e01",
+      "livello": "base",
+      "dopo_sezione": "sic.l05.s2",
+      "testo": "Il cifrario giocattolo della lezione 4 ($E(x)$ = ruota a sinistra $(x \\oplus K)$, $K$ = `0110`) cifra in ECB due blocchi. L'attaccante scambia i blocchi cifrati e B riceve `1111` `1010`.\n\n(1) Che cosa ottiene B decifrando il **primo** blocco ricevuto? (Decifrare: ruota a destra, poi XOR con K.)\n\n(2) B si accorge che qualcosa non va?",
+      "suggerimento": "Ruotare a destra: l'ultimo bit va in testa (1111 → 1111, 1010 → 0101).",
+      "passi": [
+        "(1) Primo blocco ricevuto: 1111. Ruotato a destra: 1111; xor 0110 = 1001.",
+        "È P2, il secondo blocco del messaggio originale.",
+        "(2) No: ogni blocco si decifra correttamente da solo, il messaggio sembra valido."
+      ],
+      "soluzione": "(1) 1001 (cioè P2); (2) no.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) Primo blocco decifrato",
+            "tipo": "bit",
+            "accettate": [
+              "1001"
+            ],
+            "formato": "4 bit",
+            "errori": {
+              "0011": "Questo era il primo blocco originale: ma i blocchi sono stati scambiati."
+            }
+          },
+          {
+            "etichetta": "(2) B se ne accorge?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "Sì": "In ECB ogni blocco si decifra da solo: nessun errore segnala lo scambio."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l05.e02",
+      "livello": "base",
+      "dopo_sezione": "sic.l05.s5",
+      "testo": "MAC giocattolo: MAC = (K + somma dei codici ASCII del messaggio) mod 256, con K = 57. Codici: S = 83, I = 73, N = 78, O = 79.\n\n(1) Quanto vale il MAC di «SI»?\n\n(2) B riceve «NO» con MAC 213. Quanto vale il MAC che B ricalcola?\n\n(3) B accetta il messaggio?",
+      "suggerimento": "Somma i codici, aggiungi K, togli 256 se superi 255.",
+      "passi": [
+        "(1) 57 + 83 + 73 = 213, che è minore di 256: MAC = 213.",
+        "(2) 57 + 78 + 79 = 214.",
+        "(3) 214 ≠ 213: rifiuta."
+      ],
+      "soluzione": "(1) 213; (2) 214; (3) no.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) MAC di «SI»",
+            "tipo": "numero",
+            "accettate": [
+              213
+            ],
+            "errori": {
+              "156": "Hai dimenticato di aggiungere la chiave K."
+            }
+          },
+          {
+            "etichetta": "(2) MAC ricalcolato",
+            "tipo": "numero",
+            "accettate": [
+              214
+            ]
+          },
+          {
+            "etichetta": "(3) Accetta?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l05.e03",
+      "livello": "difficile",
+      "dopo_sezione": "sic.l05.s5",
+      "testo": "Stesso MAC giocattolo. L'attaccante **non conosce K**, ma conosce la formula (gli algoritmi sono pubblici). Intercetta «SI» con MAC 213 e vuole mandare a B «NO» con un MAC che B accetti.\n\n(1) Quale MAC deve mettere?\n\n(2) Che cosa dimostra questo sul MAC giocattolo?",
+      "suggerimento": "La formula è una somma: come cambia il MAC se la somma dei codici aumenta di 1?",
+      "passi": [
+        "Somma di «SI» = 156, di «NO» = 157: la differenza è +1.",
+        "(1) Il MAC è additivo: basta aggiungere 1. MAC = 213 + 1 = 214, senza conoscere K.",
+        "B ricalcola 57 + 157 = 214: uguale. Accetta un messaggio falso.",
+        "(2) La segretezza della chiave non basta: serve un algoritmo robusto (DES, AES), da cui non si possa ricavare il codice di un messaggio da quello di un altro."
+      ],
+      "soluzione": "(1) 214; (2) l'algoritmo del MAC deve essere robusto, non basta che la chiave sia segreta.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) MAC falsificato",
+            "tipo": "numero",
+            "accettate": [
+              214
+            ],
+            "errori": {
+              "213": "Con questo MAC B rifiuta: l'hai visto nell'esercizio e02."
+            }
+          },
+          {
+            "etichetta": "(2) Che cosa dimostra?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Che la chiave era troppo corta",
+              "Che l'algoritmo del MAC deve essere robusto",
+              "Che il messaggio andava cifrato"
+            ],
+            "accettate": [
+              "Che l'algoritmo del MAC deve essere robusto"
+            ],
+            "errori": {
+              "Che la chiave era troppo corta": "L'attaccante non ha provato nessuna chiave: ha sfruttato la struttura della formula."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l05.e04",
+      "livello": "medio",
+      "dopo_sezione": "sic.l05.s7",
+      "testo": "Per ogni descrizione indica il metodo: (a) digest cifrato con chiave simmetrica, (b) digest cifrato con la chiave privata, (c) hash con valore segreto $H(K \\| M \\| K)$.\n\n(1) Fornisce anche la firma digitale.\n\n(2) Non usa nessuna cifratura.\n\n(3) Non richiede di condividere una chiave prima di comunicare.\n\n(4) Per il docente è l'approccio standard.",
+      "suggerimento": "Rileggi i tre punti della sezione 7.",
+      "passi": [
+        "(1) b: la chiave privata è solo del mittente.",
+        "(2) c: il segreto entra nell'hash.",
+        "(3) b: la chiave pubblica è pubblica.",
+        "(4) c."
+      ],
+      "soluzione": "(1) b; (2) c; (3) b; (4) c.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) Firma digitale",
+            "tipo": "scelta",
+            "opzioni": [
+              "a",
+              "b",
+              "c"
+            ],
+            "accettate": [
+              "b"
+            ]
+          },
+          {
+            "etichetta": "(2) Nessuna cifratura",
+            "tipo": "scelta",
+            "opzioni": [
+              "a",
+              "b",
+              "c"
+            ],
+            "accettate": [
+              "c"
+            ]
+          },
+          {
+            "etichetta": "(3) Nessuna chiave condivisa prima",
+            "tipo": "scelta",
+            "opzioni": [
+              "a",
+              "b",
+              "c"
+            ],
+            "accettate": [
+              "b"
+            ],
+            "errori": {
+              "c": "In c mittente e ricevente devono già condividere K."
+            }
+          },
+          {
+            "etichetta": "(4) Approccio standard",
+            "tipo": "scelta",
+            "opzioni": [
+              "a",
+              "b",
+              "c"
+            ],
+            "accettate": [
+              "c"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l05.e05",
+      "livello": "medio",
+      "dopo_sezione": "sic.l05.s9",
+      "testo": "Quale proprietà violerebbe l'attaccante in ciascun caso?\n\n(1) Conosce l'hash memorizzato di una password e trova una parola che ha quell'hash.\n\n(2) Intercetta un contratto e il suo hash cifrato; trova un contratto diverso con lo stesso hash.\n\n(3) Prepara lui stesso due contratti diversi con lo stesso hash.\n\n(4) Una funzione ha le proprietà 1–5 ma non la 6: è debole o forte?",
+      "suggerimento": "Dato un codice? Dato un messaggio? Nessun vincolo?",
+      "passi": [
+        "(1) Dato h, trovare x: preimage (one-way, proprietà 4).",
+        "(2) Dato x, trovare y diverso: second preimage (proprietà 5, debole).",
+        "(3) Coppia scelta liberamente: collisione (proprietà 6, forte).",
+        "(4) 1–5 = funzione hash debole."
+      ],
+      "soluzione": "(1) preimage; (2) second preimage; (3) collisione; (4) debole.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Preimage resistance (one-way)",
+              "Second preimage resistance (debole)",
+              "Collision resistance (forte)"
+            ],
+            "accettate": [
+              "Preimage resistance (one-way)"
+            ]
+          },
+          {
+            "etichetta": "(2)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Preimage resistance (one-way)",
+              "Second preimage resistance (debole)",
+              "Collision resistance (forte)"
+            ],
+            "accettate": [
+              "Second preimage resistance (debole)"
+            ],
+            "errori": {
+              "Collision resistance (forte)": "Il primo contratto è dato: l'attaccante non lo sceglie."
+            }
+          },
+          {
+            "etichetta": "(3)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Preimage resistance (one-way)",
+              "Second preimage resistance (debole)",
+              "Collision resistance (forte)"
+            ],
+            "accettate": [
+              "Collision resistance (forte)"
+            ],
+            "errori": {
+              "Second preimage resistance (debole)": "Qui nessun messaggio è dato: sceglie lui tutti e due."
+            }
+          },
+          {
+            "etichetta": "(4) Debole o forte?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Debole",
+              "Forte"
+            ],
+            "accettate": [
+              "Debole"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l05.e06",
+      "livello": "medio",
+      "dopo_sezione": "sic.l05.s10",
+      "testo": "(1) Un hash produce codici da 128 bit. Circa $2^x$ tentativi bastano a trovare una collisione con la forza bruta: quanto vale $x$?\n\n(2) E per un hash da 160 bit?\n\n(3) Paradosso del compleanno: con 23 persone, qual è la probabilità (in %, una cifra decimale) che almeno due compiano gli anni lo stesso giorno? Usa 365 giorni e calcola $1 - \\frac{365}{365} \\cdot \\frac{364}{365} \\cdots \\frac{343}{365}$.",
+      "suggerimento": "Per le collisioni l'esponente si dimezza.",
+      "passi": [
+        "(1) 128 / 2 = 64.",
+        "(2) 160 / 2 = 80.",
+        "(3) Il prodotto delle 23 frazioni vale circa 0.4927; 1 meno questo = 0.5073, cioè circa 50.7%."
+      ],
+      "soluzione": "(1) 64; (2) 80; (3) circa 50.7%.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) x per 128 bit",
+            "tipo": "numero",
+            "accettate": [
+              64
+            ],
+            "errori": {
+              "128": "128 è per trovare una controimmagine; per una collisione qualsiasi basta molto meno."
+            }
+          },
+          {
+            "etichetta": "(2) x per 160 bit",
+            "tipo": "numero",
+            "accettate": [
+              80
+            ],
+            "errori": {
+              "160": "Per le collisioni l'esponente si dimezza."
+            }
+          },
+          {
+            "etichetta": "(3) Probabilità (%)",
+            "tipo": "numero",
+            "accettate": [
+              50.7
+            ],
+            "tolleranza": 0.2,
+            "errori": {
+              "6.3": "23/365 è la probabilità che UNA persona data abbia il tuo compleanno: qui conta una coppia qualsiasi."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l05.e07",
+      "livello": "base",
+      "dopo_sezione": "sic.l05.s12",
+      "testo": "(1) Un sistema memorizza gli hash delle password. Un attaccante ruba il file: legge direttamente le password?\n\n(2) Quale proprietà serve soprattutto per proteggere le password?\n\n(3) Per il rilevamento delle intrusioni, di che tipo di resistenza alle collisioni c'è bisogno almeno?",
+      "suggerimento": "Rileggi la sezione 12.",
+      "passi": [
+        "(1) No: ci sono solo hash, e dall'hash non si risale alla password.",
+        "(2) Preimage resistance (one-way).",
+        "(3) Almeno debole (second preimage)."
+      ],
+      "soluzione": "(1) no; (2) preimage resistance; (3) almeno debole.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) Legge le password?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ]
+          },
+          {
+            "etichetta": "(2) Proprietà",
+            "tipo": "scelta",
+            "opzioni": [
+              "Preimage resistance (one-way)",
+              "Second preimage resistance (debole)",
+              "Collision resistance (forte)"
+            ],
+            "accettate": [
+              "Preimage resistance (one-way)"
+            ]
+          },
+          {
+            "etichetta": "(3) Rilevamento intrusioni",
+            "tipo": "scelta",
+            "opzioni": [
+              "Almeno debole",
+              "Solo forte",
+              "Nessuna"
+            ],
+            "accettate": [
+              "Almeno debole"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l05.f01",
+      "livello": "difficile",
+      "titolo": "Due contratti, un'impronta sola",
+      "testo": "Alice firma i contratti con l'approccio (b) della sezione 7: cifra con la sua **chiave privata** il digest $H(M)$, e chiunque verifica con la sua chiave pubblica. La funzione hash $H$ dà codici da **64 bit**.\n\nBob, disonesto, prepara due contratti: uno **giusto**, che Alice firmerà volentieri, e uno **ingiusto**, a favore di Bob. In ciascun contratto ci sono $k$ punti in cui si può scrivere una parola oppure un suo sinonimo («accetta»/«approva», «entro»/«non oltre»), senza cambiare il senso. Così ottiene tante **versioni** di ciascun contratto, tutte con lo stesso significato ma con hash diversi, e cerca una versione giusta e una ingiusta con lo **stesso hash**. Poi fa firmare ad Alice la versione giusta e, in tribunale, presenta quella ingiusta con la firma di Alice.\n\n1. Quale proprietà della funzione hash sta sfruttando Bob?\n2. Usa la stima della dispensa per la forza bruta: Bob deve preparare circa $2^{n/2}$ versioni di ciascun contratto, con $n$ i bit dell'hash. Qual è il numero **minimo** di punti $k$?\n3. Il giudice verifica la firma sul contratto ingiusto con la chiave pubblica di Alice. La verifica riesce?\n4. Se Alice avesse **già firmato** un suo contratto, e Bob dovesse trovare un contratto ingiusto con lo stesso hash di **quello**, servirebbero circa $2^x$ tentativi. Quanto vale $x$?",
+      "suggerimento": "Chiediti che cosa ha in mano Bob all'inizio: un messaggio **dato** da imitare, o la libertà di scegliere **tutti e due** i messaggi? Per il punto 2: ogni punto con due scelte raddoppia le versioni.",
+      "passi": [
+        "Bob non deve imitare un contratto già esistente: sceglie **lui** tutti e due i contratti della coppia. Trovare una coppia qualsiasi $x \\neq y$ con $H(x) = H(y)$ è una **collisione**: Bob sfrutta l'assenza della proprietà **6**, la resistenza forte alle collisioni ([[sic.l05.s8]]).",
+        "Con un hash da 64 bit, contro le collisioni bastano circa $2^{64/2} = 2^{32}$ tentativi ([[sic.l05.s10]]). Ogni punto con due scelte raddoppia le versioni: $k$ punti danno $2^k$ versioni. Serve $2^k \\ge 2^{32}$, quindi $k = $ **32**.",
+        "La firma di Alice è il digest **cifrato con la sua chiave privata**. Il giudice decifra con la chiave pubblica e ottiene $H(\\text{giusto})$, poi calcola $H(\\text{ingiusto})$: sono **uguali**, quindi la verifica **riesce**. La firma protegge il digest, e due contratti con lo stesso digest sono indistinguibili per lei.",
+        "Con un contratto già firmato Bob ha un messaggio **dato** e deve trovarne un altro con lo stesso hash: è la **seconda controimmagine** (proprietà 5), che costa circa $2^n = 2^{64}$ tentativi, cioè $2^{32}$ volte di più. Per questo la proprietà 6 è la più difficile da garantire.",
+        "Per questo la dispensa giudica 160 bit «appena sufficienti»: contro una collisione equivalgono a circa $2^{80}$ tentativi."
+      ],
+      "soluzione": "1) Proprietà **6** (collisioni). 2) $k$ = **32**. 3) **Sì**, la verifica riesce. 4) $x$ = **64**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Proprietà sfruttata",
+            "tipo": "scelta",
+            "opzioni": [
+              "4 · one-way (preimage)",
+              "5 · second preimage (debole)",
+              "6 · collision resistant (forte)",
+              "Nessuna: l'attacco rompe la chiave privata di Alice"
+            ],
+            "accettate": [
+              "6 · collision resistant (forte)"
+            ],
+            "errori": {
+              "5 · second preimage (debole)": "La seconda controimmagine parte da un messaggio **dato**. Qui Bob sceglie lui tutti e due i contratti.",
+              "4 · one-way (preimage)": "Bob non parte da un codice $h$ per risalire a un messaggio: confronta gli hash di versioni che ha scritto lui.",
+              "Nessuna: l'attacco rompe la chiave privata di Alice": "Bob non tocca mai la chiave privata: fa firmare ad Alice un contratto vero."
+            }
+          },
+          {
+            "etichetta": "Punti di variazione k",
+            "tipo": "numero",
+            "accettate": [
+              32
+            ],
+            "errori": {
+              "64": "64 è la lunghezza dell'hash: con 64 punti avresti $2^{64}$ versioni, quante ne servirebbero per una seconda controimmagine. Per una collisione basta meno.",
+              "6": "Con 6 punti hai $2^6 = 64$ versioni, non $2^{32}$: ogni punto **raddoppia** le versioni.",
+              "16": "Hai diviso per 2 due volte. $2^{n/2}$ con $n = 64$ fa $2^{32}$."
+            }
+          },
+          {
+            "etichetta": "La verifica della firma riesce?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì: la firma riguarda il digest, che è lo stesso",
+              "No: il contratto è cambiato, quindi la firma non vale più",
+              "No: serve la chiave privata di Alice per firmare il nuovo contratto",
+              "Dipende: solo se Bob conosce la chiave privata di Alice"
+            ],
+            "accettate": [
+              "Sì: la firma riguarda il digest, che è lo stesso"
+            ],
+            "errori": {
+              "No: il contratto è cambiato, quindi la firma non vale più": "La verifica non confronta i contratti, confronta i loro **digest**. Quanto valgono i due digest?",
+              "No: serve la chiave privata di Alice per firmare il nuovo contratto": "Bob non firma niente: usa la firma che Alice ha messo sul digest, che vale per entrambi i contratti.",
+              "Dipende: solo se Bob conosce la chiave privata di Alice": "La verifica usa solo la chiave pubblica, che hanno tutti."
+            }
+          },
+          {
+            "etichetta": "x (contratto già firmato)",
+            "tipo": "numero",
+            "accettate": [
+              64
+            ],
+            "errori": {
+              "32": "Questo è il costo di una collisione, quando Bob sceglie tutti e due i contratti. Qui uno è già fissato.",
+              "128": "La seconda controimmagine costa circa $2^n$, non $2^{2n}$."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l05.f02",
+      "livello": "difficile",
+      "titolo": "Il comando che torna indietro",
+      "testo": "Una centrale comanda le valvole di un acquedotto. I comandi viaggiano **in chiaro**, con l'approccio standard della dispensa: la centrale invia $M$ e il codice $H(K \\| M \\| K)$, con $K$ condivisa solo con la valvola. La valvola ricalcola il codice e confronta.\n\nUn attaccante registra il comando «VALVOLA APERTA» del lunedì, con il suo codice. Il giovedì, quando la centrale ha chiuso la valvola, lo rispedisce **identico**.\n\nUn collega scrive:\n\n1. Il comando viaggia in chiaro: chiunque intercetti il traffico può leggerlo.\n2. Se l'attaccante cambiasse «APERTA» in «CHIUSA», non saprebbe calcolare il codice giusto, perché non conosce $K$.\n3. Quindi la valvola rifiuterà anche il messaggio del lunedì rispedito il giovedì: l'attaccante non conosce $K$.\n4. Se in ogni comando ci fosse un numero di sequenza, l'attaccante non potrebbe cambiarlo senza farsi scoprire.\n5. La funzione $H$ deve essere one-way: altrimenti, dal codice intercettato, l'attaccante potrebbe risalire a $K$.\n\nQuale passo è sbagliato? E che cosa fermerebbe questo attacco?",
+      "suggerimento": "Prova a fare il calcolo della valvola il giovedì: quale messaggio riceve, quale codice, e che cosa ottiene ricalcolando? Poi chiediti che cosa distingue il comando di giovedì da quello di lunedì.",
+      "passi": [
+        "Passo 1: in tutti i metodi di autenticazione della lezione il messaggio resta **in chiaro**: l'autenticazione è separata dalla riservatezza ([[sic.l05.s3]]). Giusto.",
+        "Passo 2: il codice dipende da $M$ e da $K$. Senza $K$ l'attaccante non sa calcolare il codice di un messaggio cambiato, e la modifica viene scoperta ([[sic.l05.s7]]). Giusto.",
+        "Passo 3: è l'errore. L'attaccante **non deve calcolare niente**: rispedisce lo stesso $M$ con lo stesso codice, che la centrale aveva calcolato con la $K$ giusta. La valvola ricalcola $H(K \\| M \\| K)$, ottiene lo stesso valore e **accetta**. È un **replay** ([[sic.l02.s10]]): il codice dice che il messaggio è integro e viene dalla centrale, non **quando** è stato mandato.",
+        "Passo 4: con un numero di sequenza (o un timestamp) **dentro** il messaggio, il comando di giovedì dovrebbe avere un numero nuovo; cambiarlo senza $K$ fa saltare il codice. La dispensa lo elenca tra le garanzie del MAC ([[sic.l05.s5]]). Giusto: ed è proprio la difesa contro il replay.",
+        "Passo 5: è la ragione per cui l'approccio con il valore segreto chiede la proprietà one-way ([[sic.l05.s9]]). Giusto."
+      ],
+      "soluzione": "Sbagliato il **passo 3**: il messaggio rispedito ha un codice valido e viene accettato (replay). Lo ferma un **numero di sequenza o un timestamp dentro il messaggio**, coperto dal codice.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "Passo 1",
+              "Passo 2",
+              "Passo 3",
+              "Passo 4",
+              "Passo 5"
+            ],
+            "accettate": [
+              "Passo 3"
+            ],
+            "errori": {
+              "Passo 4": "Il numero di sequenza fa parte di $M$: cambiarlo cambia il codice. È una garanzia che la dispensa attribuisce al MAC.",
+              "Passo 5": "Rileggi a che cosa serve la proprietà one-way nell'approccio con il valore segreto.",
+              "Passo 2": "Per un messaggio **diverso** serve un codice diverso, e senza $K$ non si calcola. Il passo parla di un messaggio cambiato.",
+              "Passo 1": "Il codice viene appeso al messaggio, non lo cifra."
+            }
+          },
+          {
+            "etichetta": "Che cosa ferma l'attacco",
+            "tipo": "scelta",
+            "opzioni": [
+              "Un numero di sequenza (o un timestamp) dentro il messaggio, coperto dal codice",
+              "Cifrare il messaggio con AES, oltre a calcolare il codice",
+              "Usare una funzione hash più lunga, da 256 bit",
+              "Usare una funzione hash fortemente resistente alle collisioni"
+            ],
+            "accettate": [
+              "Un numero di sequenza (o un timestamp) dentro il messaggio, coperto dal codice"
+            ],
+            "errori": {
+              "Cifrare il messaggio con AES, oltre a calcolare il codice": "Anche un messaggio cifrato si può registrare e rispedire identico: si decifra senza errori. Che cosa lo renderebbe diverso dal comando nuovo?",
+              "Usare una funzione hash più lunga, da 256 bit": "Un hash più lungo rende più difficile falsificare un codice. Qui l'attaccante non falsifica: riusa un codice vero.",
+              "Usare una funzione hash fortemente resistente alle collisioni": "Le collisioni non c'entrano: il messaggio rispedito è **lo stesso**, non un altro con lo stesso hash."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l05.f03",
+      "livello": "difficile",
+      "titolo": "Da 100 a 900 senza la chiave",
+      "testo": "Un negozio manda alla banca l'ordine «PAGA 100», cifrato con un **cifrario a flussi** (lezione 4): ogni byte in chiaro è combinato con un byte di keystream con lo XOR. **Non c'è nessun codice di autenticazione.**\n\nUn attaccante intercetta il cifrato. Non conosce la chiave né il keystream, ma sa che gli ordini hanno sempre la forma «PAGA» + spazio + tre cifre. Il **sesto byte** cifrato, quello che nasconde la cifra «1», è `00101011`. In ASCII «1» = `00110001` e «9» = `00111001`.\n\nL'attaccante vuole che la banca legga «PAGA 900».\n\n1. Con quale byte deve sostituire il sesto byte cifrato?\n2. Che cosa legge la banca dopo la decifrazione?\n3. Se il negozio avesse aggiunto, sul testo in chiaro, il codice $H(K \\| M \\| K)$ con una chiave condivisa con la banca, la banca accetterebbe l'ordine modificato?",
+      "suggerimento": "Il sesto byte cifrato è $c = m \\oplus k$. Che cosa succede se fai lo XOR di $c$ con un byte $d$ e poi la banca decifra? Quale $d$ trasforma «1» in «9»?",
+      "passi": [
+        "Decifrando, la banca calcola $c \\oplus k$. Se l'attaccante manda $c \\oplus d$, la banca ottiene $(m \\oplus k \\oplus d) \\oplus k = m \\oplus d$: il keystream si annulla ([[sic.l04.s12]]) e resta il byte in chiaro **cambiato da $d$**. Non serve conoscere $k$.",
+        "Per passare da «1» a «9» serve $d$ = «1» XOR «9» = `00110001` XOR `00111001` = `00001000`: cambia un solo bit.",
+        "Nuovo sesto byte: `00101011` XOR `00001000` = `00100011`.",
+        "La banca decifra senza nessun errore e legge **«PAGA 900»**. È quello che dice la dispensa: la crittografia protegge dagli attacchi passivi, ma può non bastare contro quelli **attivi** ([[sic.l05.s1]]). Qui la riservatezza regge (l'attaccante non ha mai letto niente che non sapesse già), l'integrità no.",
+        "Con il codice $H(K \\| M \\| K)$ calcolato su «PAGA 100», la banca ricalcola il codice su «PAGA 900» e ottiene un valore diverso: **rifiuta**. L'attaccante non può correggere il codice senza $K$. L'autenticazione è una funzione separata dalla cifratura, e serve proprio a questo."
+      ],
+      "soluzione": "1) `00100011`. 2) **PAGA 900**. 3) **No**: il codice ricalcolato non coincide, l'ordine è rifiutato.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Nuovo sesto byte cifrato",
+            "tipo": "bit",
+            "formato": "8 bit",
+            "accettate": [
+              "00100011"
+            ],
+            "errori": {
+              "00001000": "Questo è il byte $d$ che trasforma «1» in «9». Va combinato con il byte **cifrato**.",
+              "00111001": "Questo è «9» in chiaro: se lo metti al posto del cifrato, la banca lo combina con il keystream e ottiene un altro valore.",
+              "00010010": "Hai fatto lo XOR del cifrato con «9»: così trovi un byte che non serve. Quale differenza c'è tra «1» e «9»?"
+            }
+          },
+          {
+            "etichetta": "La banca legge",
+            "tipo": "testo",
+            "accettate": [
+              "PAGA 900",
+              "PAGA900"
+            ],
+            "errori": {
+              "PAGA 100": "La banca decifra il byte cambiato, non quello originale: che cosa diventa la cifra?"
+            }
+          },
+          {
+            "etichetta": "Con il codice H(K‖M‖K)?",
+            "tipo": "scelta",
+            "opzioni": [
+              "No: il codice ricalcolato su «PAGA 900» non coincide con quello ricevuto",
+              "Sì: il messaggio si decifra senza errori, quindi il codice è valido",
+              "Sì: l'attaccante ha cambiato solo un byte, e il codice copre il messaggio nel suo insieme",
+              "Dipende: solo se la funzione hash è fortemente resistente alle collisioni"
+            ],
+            "accettate": [
+              "No: il codice ricalcolato su «PAGA 900» non coincide con quello ricevuto"
+            ],
+            "errori": {
+              "Sì: il messaggio si decifra senza errori, quindi il codice è valido": "Decifrare senza errori non dice niente sull'integrità: è proprio quello che hai appena visto. Che cosa fa la banca con il codice?",
+              "Sì: l'attaccante ha cambiato solo un byte, e il codice copre il messaggio nel suo insieme": "Basta un byte diverso nell'ingresso perché l'hash cambi. Il codice copre tutto il messaggio, quindi anche quel byte.",
+              "Dipende: solo se la funzione hash è fortemente resistente alle collisioni": "Le collisioni non c'entrano: l'attaccante non cerca un messaggio con lo stesso hash, cambia un byte e basta."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega come un MAC permette al ricevente di scoprire una modifica, anche se il messaggio viaggia in chiaro.",
+      "Spiega la differenza tra second preimage resistance e collision resistance, con un esempio di attacco per ciascuna.",
+      "Spiega perché un sistema memorizza l'hash delle password e come verifica una password al login."
+    ],
+    "quiz": [
+      {
+        "id": "sic.l05.q1",
+        "domanda": "Secondo la dispensa, quali sono i due aspetti fondamentali dell'autenticazione dei dati?",
+        "opzioni": [
+          "Riservatezza e disponibilità",
+          "Contenuto non alterato e provenienza autentica",
+          "Cifratura e decifrazione",
+          "Velocità e lunghezza della chiave"
+        ],
+        "corretta": 1,
+        "spiegazione": "Si verifica che il contenuto non sia alterato e che la provenienza sia autentica; in più, a volte, che non sia stato ritardato."
+      },
+      {
+        "id": "sic.l05.q2",
+        "domanda": "Perché la cifratura simmetrica non è adatta ad autenticare i dati?",
+        "opzioni": [
+          "Perché è troppo lenta",
+          "Perché non si può usare con le reti",
+          "Perché, per esempio in ECB, blocchi riordinati vengono comunque decifrati con successo",
+          "Perché non usa chiavi"
+        ],
+        "corretta": 2,
+        "spiegazione": "L'attaccante può riordinare i blocchi senza conoscere la chiave: il messaggio alterato si decifra senza errori."
+      },
+      {
+        "id": "sic.l05.q3",
+        "domanda": "Quale NON è una ragione, citata dal docente, per autenticare senza cifrare il messaggio?",
+        "opzioni": [
+          "Lo stesso dato va in broadcast a molte destinazioni",
+          "Il ricevente potrebbe non avere risorse per decifrare",
+          "Si risparmiano risorse verificando su richiesta",
+          "Così il messaggio resta riservato"
+        ],
+        "corretta": 3,
+        "spiegazione": "Al contrario: senza cifratura il messaggio non è riservato. Le altre tre sono le ragioni della dispensa."
+      },
+      {
+        "id": "sic.l05.q4",
+        "domanda": "Come verifica un MAC il ricevente?",
+        "opzioni": [
+          "Decifra il MAC e ottiene il messaggio",
+          "Ricalcola il MAC con la stessa chiave e lo confronta con quello ricevuto",
+          "Chiede al mittente la chiave",
+          "Calcola l'hash senza chiave"
+        ],
+        "corretta": 1,
+        "spiegazione": "L'algoritmo del MAC non deve essere reversibile: il ricevente rifà il calcolo e confronta."
+      },
+      {
+        "id": "sic.l05.q5",
+        "domanda": "Che differenza c'è tra una funzione hash e un MAC?",
+        "opzioni": [
+          "La funzione hash non riceve nessuna chiave segreta",
+          "La funzione hash produce uscite di lunghezza variabile",
+          "Il MAC non usa il messaggio",
+          "Nessuna"
+        ],
+        "corretta": 0,
+        "spiegazione": "L'hash produce un digest di lunghezza fissa e non usa chiavi; il MAC dipende da messaggio e chiave."
+      },
+      {
+        "id": "sic.l05.q6",
+        "domanda": "Quale approccio con le funzioni hash è considerato standard dal docente?",
+        "opzioni": [
+          "Digest cifrato con chiave simmetrica",
+          "Digest cifrato con chiave privata",
+          "Digest non cifrato, con una chiave segreta incorporata nel calcolo dell'hash",
+          "Hash del messaggio senza alcun segreto"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il terzo approccio, H(K ‖ M ‖ K), è il più vantaggioso. Senza segreto (ultima opzione) un attaccante ricalcolerebbe l'hash."
+      },
+      {
+        "id": "sic.l05.q7",
+        "domanda": "La proprietà «second preimage resistant» corrisponde a:",
+        "opzioni": [
+          "funzione one-way",
+          "fortemente resistente alle collisioni",
+          "uscita di lunghezza fissa",
+          "debolmente resistente alle collisioni"
+        ],
+        "corretta": 3,
+        "spiegazione": "One-way è la preimage resistance (4); fortemente resistente è la collision resistance (6)."
+      },
+      {
+        "id": "sic.l05.q8",
+        "domanda": "Una funzione hash che soddisfa le prime cinque proprietà, ma non la sesta, è detta:",
+        "opzioni": [
+          "forte",
+          "debole",
+          "one-way",
+          "simmetrica"
+        ],
+        "corretta": 1,
+        "spiegazione": "Debole = 1–5; forte = anche la 6 (resistenza alle collisioni)."
+      },
+      {
+        "id": "sic.l05.q9",
+        "domanda": "Contro la forza bruta, quando serve la resistenza alle collisioni, la robustezza di un hash di n bit è circa:",
+        "opzioni": [
+          "$2^{n/2}$",
+          "$n$",
+          "$2^n$",
+          "$n^2$"
+        ],
+        "corretta": 0,
+        "spiegazione": "È il paradosso del compleanno: per una coppia qualsiasi bastano circa 2^(n/2) tentativi. 2^n vale per le controimmagini."
+      },
+      {
+        "id": "sic.l05.q10",
+        "domanda": "Quale affermazione sulla famiglia SHA è corretta, secondo la dispensa?",
+        "opzioni": [
+          "SHA-1 (1995) produce 256 bit",
+          "SHA-3 è una piccola modifica di SHA-2",
+          "SHA-2 (2002) comprende versioni da 256, 384 e 512 bit",
+          "SHA è stato sviluppato da un'azienda privata"
+        ],
+        "corretta": 2,
+        "spiegazione": "SHA-1 produce 160 bit; SHA-3 (2015) è completamente diversa; SHA è del NIST."
+      }
+    ]
+  }
+}

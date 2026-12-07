@@ -1,0 +1,756 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.ling",
+  "titolo": "Tipologie di linguaggi di programmazione",
+  "fonte": "Dispensa M2 L2 (prof. R. Pietrini), «Tipologie di linguaggi di programmazione», paragrafi 1, 1.1, 1.2, 2, 2.1-2.3, 3, 3.1, 4, 4.1-4.3",
+  "incerto": [
+    "Codice 2 (C): main() senza int (con -std=c11 zig/clang dà errore: implicit int), unsigned letto con %d invece di %u (avviso solo con -Wformat-signedness), niente return 0 (dal C99 main restituisce comunque 0, ma nel corso lo scriviamo). Corretto e compilato.",
+    "«print max(12,23)» della dispensa non è C: qui printf(«%d\\n», max(12, 23)); in un programma compilato.",
+    "«Non tipizzati (o debolmente tipizzati)» per Python e JavaScript è la dicitura del docente, da usare al test. In senso stretto Python è dinamico ma forte: «10» + 1 dà TypeError.",
+    "Non eseguiti (strumenti assenti): Codice 3 Java (mostrato solo nelle righe essenziali), Lisp, Prolog.",
+    "Prolog: con le due clausole del docente max(30,5,Z) dà Z = 30, ma chiedendo altre soluzioni anche Z = 5. Non nella dispensa, non usato nei quiz.",
+    "Figure 3, 4, 5 e 6 disegnate con il Sì a destra: nella dispensa il Sì va a sinistra. I collegamenti sono gli stessi."
+  ],
+  "prossimo_passo": "Leggi le sezioni da «Compilati e interpretati» a «La moltiplicazione in C, riga per riga», poi prova l'esercizio e04. Poi leggi i tre paradigmi finali e prova e06.",
+  "sezioni": [
+    {
+      "id": "prg.ling.s1",
+      "livello": "intuizione",
+      "titolo": "Dall'algoritmo al programma",
+      "testo": "Nell'argomento *Cos'è un algoritmo e come si rappresenta* hai scritto algoritmi in pseudocodice. La CPU però non li può eseguire così. Due motivi:\n\n1. il linguaggio potrebbe essere **ambiguo**: gli algoritmi sono pensati per la comunicazione tra persone;\n2. bisogna fare i conti con i **limiti fisici** della macchina: quanti numeri sa rappresentare, il **tempo** non trascurabile dell'input/output, la **velocità** di calcolo.\n\nUn **programma** è un algoritmo scritto in modo che un computer lo possa eseguire: **direttamente** se è in linguaggio macchina, altrimenti dopo una **traduzione**.\n\nNel tempo sono nati molti linguaggi, con diversi gradi di **astrazione** (distanza dai dettagli della macchina): assembly, Fortran, Lisp, Cobol, Basic, Pascal, Prolog, SmallTalk, C, C++, Java."
+    },
+    {
+      "id": "prg.ling.s2",
+      "livello": "definizione",
+      "titolo": "Sintassi e semantica",
+      "testo": "Ogni linguaggio ha due elementi complementari:\n\n- la **sintassi**: le **regole** per costruire le istruzioni. Le istruzioni che le rispettano sono **ben formate**;\n- la **semantica**: il **significato** di ogni istruzione, cioè le operazioni che il computer esegue quando la interpreta.\n\nEsempio in C. `z = z + b;` è ben formata; significa «calcola z + b e metti il risultato in z». Invece `z = + ;` viola la sintassi: il compilatore la rifiuta.\n\nUna frase può essere ben formata e fare la cosa sbagliata: la sintassi è giusta, la semantica non è quella voluta (l'hai visto nel Codice 1 della somma, che non stampava il risultato).\n\nQuasi tutti i linguaggi hanno sintassi **testuale**, con **parole chiave**; esistono però linguaggi a **sintassi grafica** (elementi grafici collegati), scelti anche per la **capacità espressiva**. E ci sono linguaggi per la **descrizione dei dati**, che strutturano informazioni più che risolvere problemi."
+    },
+    {
+      "id": "prg.ling.s3",
+      "livello": "definizione",
+      "titolo": "Prima e seconda generazione",
+      "testo": "I linguaggi si sono evoluti per **generazioni**, con astrazione crescente rispetto all'hardware: da qui **basso livello** e **alto livello**.\n\n**Prima generazione: linguaggi macchina.** Sequenze **binarie** che corrispondono direttamente alle istruzioni del processore, per esempio:\n\n```text\n1001000011001100\n```\n\nOgni CPU ha il suo **set di istruzioni** (*La CPU*): i programmi dipendono dall'architettura e **non sono portabili**. Efficientissimi per la macchina, difficili per l'uomo. Si usano ancora per **driver** e interfacce hardware.\n\n**Seconda generazione: linguaggi assembly.** Al posto dei bit, **codici mnemonici** come `ADD` per l'addizione. Restano legati all'architettura (**registri**, set di istruzioni, dimensione dei dati). Il codice assembly è tradotto in linguaggio macchina dall'**assemblatore**, con l'**assemblaggio**. Adatti dove serve controllo fine dell'hardware: **giochi**, **video editing**, **grafica**."
+    },
+    {
+      "id": "prg.ling.s4",
+      "livello": "definizione",
+      "titolo": "Terza, quarta e quinta generazione",
+      "testo": "**Terza generazione: alto livello.** Fortran, C, C++, Java, C#. **Parole chiave inglesi** (`if` = se, `for` = per, `while` = mentre), notazione matematica, punteggiatura. Niente dettagli hardware, in genere **portabili**. Si traducono con **compilatore**, **interprete** o una combinazione dei due.\n\n**Quarta generazione.** Per **domini applicativi**: simulazione, calcolo numerico, basi di dati. Esempio: **MATLAB**. Problemi complessi con poche istruzioni.\n\n**Quinta generazione.** **Descrivi il problema**, il calcolatore sceglie la procedura. Esempio: **Prolog** (relazioni logiche e condizioni).\n\nLe cinque generazioni in una tabella, dalla più vicina alle persone (in alto) alla più vicina alla macchina (in basso):\n\n| generazione | che cosa scrivi | esempio |\n| --- | --- | --- |\n| **5ª** | descrivi il problema | Prolog |\n| **4ª** | istruzioni per domini applicativi | MATLAB |\n| **3ª** | alto livello: parole chiave inglesi | C, Java |\n| **2ª** | assembly: codici mnemonici | `ADD` |\n| **1ª** | linguaggio macchina: bit | `1001000011001100` |\n\nSalendo nella tabella: più **astrazione**, più lontano dall'hardware (**alto livello**). Scendendo: più vicino alla CPU (**basso livello**).\n\nPer il test, le due da non scambiare: **MATLAB è di 4ª**, **Prolog di 5ª**."
+    },
+    {
+      "id": "prg.ling.s5",
+      "livello": "definizione",
+      "titolo": "Il paradigma: uno stile di programmazione",
+      "testo": "Ogni linguaggio di alto livello trasforma algoritmi in programmi seguendo uno **stile di programmazione**: il **paradigma**. I linguaggi si classificano in base ai paradigmi che seguono.\n\nMolti linguaggi ne supportano **più di uno**:\n\n- **Java** è soprattutto **orientato agli oggetti**, ma permette anche la programmazione **imperativa**, con variabili, cicli e strutture di controllo;\n- **Python** e **JavaScript** sono ancora più flessibili: combinano stile **funzionale**, **imperativo** e **orientato agli oggetti**.\n\nVedremo: **imperativo-procedurale** (il C), **orientato agli oggetti**, **funzionale**, **dichiarativo**."
+    },
+    {
+      "id": "prg.ling.s6",
+      "livello": "definizione",
+      "titolo": "Compilati e interpretati",
+      "testo": "Lo ripetiamo perché torna con nomi nuovi: **traduzione** e **interpretazione** le hai viste in *Introduzione, storia ed evoluzione dei calcolatori*. Il programma in alto livello si chiama **codice sorgente**.\n\n- **Linguaggi compilati** (C, C++): il **compilatore** traduce **tutto** il sorgente in codice macchina **prima** dell'esecuzione, in un **file eseguibile** che il sistema operativo lancia. Di solito **migliori prestazioni**.\n- **Linguaggi interpretati** (Python, JavaScript): l'**interprete** analizza ed esegue **istruzione per istruzione**, durante l'esecuzione. Più **flessibilità** e **portabilità**, spesso **meno velocità**.\n\nLe Figure 1 e 2 della dispensa, una accanto all'altra, con lo stesso piccolo programma: metti 2 nella variabile `a` (la variabile la vedi tra poco: per ora pensala come una casella con un nome).\n\n```text\n COMPILATO (Figura 1)                  INTERPRETATO (Figura 2)\n\n ┌──────────────────┐                  ┌──────────────────┐\n │ codice sorgente  │                  │ codice sorgente  │\n │ int a;           │                  │ a = 2            │\n │ a=2;             │                  └────────┬─────────┘\n └────────┬─────────┘                           ▼\n          ▼                            ┌──────────────────┐\n ┌──────────────────┐                  │ interprete:      │  DURANTE\n │ compilatore:     │  PRIMA           │ legge, traduce   │  l'esecuzione\n │ traduce tutto    │  di eseguire     │ ed esegue        │\n └────────┬─────────┘                  │ un'istruzione    │\n          ▼                            │ alla volta       │\n ┌──────────────────┐                  └────────┬─────────┘\n │ file eseguibile  │                           ▼\n │ 001110..         │                        output\n │ (linguaggio      │\n │ macchina)        │                  nessun file eseguibile:\n └────────┬─────────┘                  il sorgente serve ogni\n          ▼                            volta che lo esegui\n       output\n```\n\nA sinistra nasce un **file nuovo**, l'eseguibile, scritto tutto in linguaggio macchina: per eseguire il programma basta lui. A destra non nasce nessun file: l'interprete lavora sul sorgente ogni volta.\n\nLa differenza sta in **quando e come** si traduce: **anticipata e completa** nei compilati, **dinamica e progressiva** negli interpretati.\n\nPerché il compilato è più veloce? Si traduce una volta sola; l'interprete ritraduce ogni istruzione ogni volta che la esegue. Il compilatore C: *Introduzione al linguaggio C*."
+    },
+    {
+      "id": "prg.ling.s7",
+      "livello": "definizione",
+      "titolo": "La variabile: una scatola con l'etichetta",
+      "testo": "Una **variabile** è uno **spazio di memoria** che contiene un valore, che può **cambiare** durante l'esecuzione. Immaginala come una **scatola** con un'**etichetta** (il nome).\n\nEsempio del docente: per l'età di una persona crei la variabile `età` e le dai il valore 25. Quando compie gli anni, cambi il contenuto della scatola.\n\nLo ripetiamo perché qui diventa concreto: la scatola è una cella di memoria con il suo indirizzo (*La memoria*):\n\n```text\n             prima                        dopo il compleanno\n indirizzo   valore    nome               valore    nome\n             ┌──────┐                     ┌──────┐\n   2000      │  25  │  età     ──────►    │  26  │  età\n             └──────┘                     └──────┘\n```\n\nLa scatola resta **la stessa** (stesso nome, stesso indirizzo): cambia solo il **contenuto**, e il 25 di prima non c'è più. Indirizzo inventato: il programma usa il **nome**, la cella la sceglie il sistema. Le variabili servono a memorizzare dati temporanei e fare calcoli. (Nei programmi C conviene evitare gli accenti nei nomi: `eta`. Le regole: *Tipi di dato primitivi, variabili e costanti*.)"
+    },
+    {
+      "id": "prg.ling.s8",
+      "livello": "definizione",
+      "titolo": "Tipi di dato predefiniti",
+      "testo": "Una variabile ha un nome, un valore e un **tipo**. I tipi più comuni sono **predefiniti** dal linguaggio, che stabilisce anche **quali operazioni** valgono per ciascuno.\n\n- **Numeri**: con `a`, `b`, `c` numerici valgono `c = a + b` (somma) e `c = a * b` (prodotto; `*` è il «per»).\n- **Booleano** (vero/falso, visto in *Logica booleana*): in C `c = a && b;` è l'AND e `c = a || b;` è l'OR; altri linguaggi scrivono `c = a AND b` e `c = a OR b`.\n- **Carattere**: un singolo carattere alfanumerico.\n\nIl **C** ha **pochi tipi semplici**; altri linguaggi ne hanno di più, come **stringa** (una successione di caratteri: `questo è un esempio di stringa`) e **data** (`24.7.2025`).\n\nIn C vero e falso sono numeri: **1** e **0**.\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int a = 1, b = 0, c;\n    c = a && b;\n    printf(\"a && b vale %d\\n\", c);\n    c = a || b;\n    printf(\"a || b vale %d\\n\", c);\n    return 0;\n}\n```\n\n- **riga 4**: tre interi: `a` = 1 (vero), `b` = 0 (falso), `c` per il risultato.\n- **riga 5**: 1 AND 0 è falso: `c` riceve 0.\n- **riga 6**: `%d` è sostituito dal valore di `c`.\n- **riga 7**: 1 OR 0 è vero: `c` riceve 1.\n- Le altre righe: come nella somma.\n\n```text\na && b vale 0\na || b vale 1\n```"
+    },
+    {
+      "id": "prg.ling.s9",
+      "livello": "ragionamento",
+      "titolo": "L'overloading di +",
+      "testo": "In molti linguaggi un operatore cambia significato secondo il **tipo** a cui lo applichi: si dice che è **sovraccaricato** (**overloading**). L'esempio tipico è `+`:\n\n- su **numeri** **somma**: se x contiene 10, x + 1 vale 11;\n- su **stringhe** **concatena** (mette una dopo l'altra): se x contiene «ciao», x + « a tutti» vale «ciao a tutti».\n\nTranello: se x contiene la **stringa** «10», x + «1» vale «**101**», non 11: sono caratteri, non numeri.\n\n| tipo | espressione | risultato | che cosa fa `+` |\n| --- | --- | --- | --- |\n| **numeri** | 10 + 1 | 11 | **somma** i valori |\n| **stringhe** | «10» + «1» | «101» | **concatena**: «1», «0», poi «1» in fila |\n\nProva in Python (le righe con `>>>` sono quelle che scrivi):\n\n```python\n>>> 10 + 1\n11\n>>> \"ciao\" + \" a tutti\"\n'ciao a tutti'\n>>> \"10\" + \"1\"\n'101'\n```\n\nIl C non ha il tipo stringa: con `+` fa solo conti.\n\n**Variabili strutturate.** Una variabile di tipo predefinito contiene **un solo valore**. Ma per il fatturato totale di un'azienda con tanti prodotti servirebbe $f_{tot} = f_1 + f_2 + \\dots + f_n$, una variabile per prodotto: scomodo da gestire quando aggiungi o togli prodotti. Per questo i linguaggi di alto livello offrono le **variabili strutturate**: più valori correlati sotto **un unico nome**."
+    },
+    {
+      "id": "prg.ling.s10",
+      "livello": "definizione",
+      "titolo": "Linguaggi tipizzati e non tipizzati",
+      "testo": "Il docente divide i linguaggi in due categorie:\n\n- **Linguaggi tipizzati**: ogni variabile ha un **tipo preciso**, dichiarato esplicitamente (`int` per gli interi, `float` per i decimali, `string` per i testi). Il compilatore o l'interprete **controlla** che i dati assegnati siano compatibili. Esempi: **Java, C, C++**.\n- **Linguaggi non tipizzati (o debolmente tipizzati)**: le variabili possono **cambiare tipo** durante l'esecuzione, oppure il tipo è deciso **automaticamente** dal valore assegnato. Esempi: **Python, JavaScript**.\n\nPerché tipizzare? Il compilatore **segnala subito** l'errore se assegni un valore di tipo sbagliato. Prova in C a mettere un testo in un intero:\n\n```c\nint eta;\neta = \"venticinque\";\n```\n\nIl compilatore si ferma (messaggio vero, da un main di prova):\n\n```text\ntipo_err.c:5:9: error: incompatible pointer to integer conversion assigning\nto 'int' from 'char[12]'\n```\n\nIn parole semplici: alla riga 5 del file di prova (`5:9` = riga 5, colonna 9) provi a mettere in un `int` un testo di 12 caratteri (gli 11 di «venticinque» più uno di chiusura): i tipi non sono compatibili, e il programma non viene creato.\n\nIn Python invece `x = 10` e poi `x = \"ciao\"` è permesso: `x` cambia tipo.\n\nAltri testi dicono Python «dinamico ma forte»: al test usa la dicitura del docente."
+    },
+    {
+      "id": "prg.ling.s11",
+      "livello": "definizione",
+      "titolo": "Il paradigma imperativo-procedurale",
+      "testo": "I linguaggi **imperativo-procedurali** (come il C) sono più astratti dell'assembly, con istruzioni elementari che rispecchiano la logica del progettista e il funzionamento del calcolatore.\n\n- **Procedurali**: devi descrivere **esplicitamente la sequenza** di istruzioni, cioè la **procedura** che risolve il problema.\n- **Imperativi**: ogni istruzione, come in assembly, attiva una funzione del calcolatore: è un **comando** dato dal programmatore al sistema.\n\nEsempio: la moltiplicazione con somme ripetute, con variabili di **acquisizione** (`a`, `b`) **distinte** da quelle di **elaborazione** (`w`, `z`): così `a` resta intatta.\n\nPseudocodice (Codice 1):\n\n```text\nDichiara a, b interi positivi\nDichiara w, z interi\nleggi a e b\nz ← 0\nw ← a\nmentre w > 0 ripeti\n  z ← z + b\n  w ← w - 1\nscrivi z\nfine\n```\n\nFlowchart (Figura 3). Il disegno è un po' girato rispetto alla dispensa (lì il Sì va a sinistra), ma i blocchi e le frecce sono gli stessi:\n\n```text\n           \\ Inizio /\n                │\n                ▼\n ┌─────────────────────────────┐\n │ Dichiarazione: a, b, w, z   │\n │ contengono interi           │\n └──────────────┬──────────────┘\n                ▼\n        / Leggi a e b /\n                │\n                ▼\n          ┌───────────┐\n          │ w ← a     │\n          │ z ← 0     │\n          └─────┬─────┘\n                │◄────────────────────────────────┐\n                ▼                                 │\n           ◊ w > 0? ◊ ── Sì ───────────┐          │\n                │                      ▼          │\n             No │               ┌─────────────┐   │\n                ▼               │ z ← z + b   │   │\n        / Scrivi «a x b = z» /  │ w ← w - 1   │   │\n                │               └──────┬──────┘   │\n                ▼                      └──────────┘\n            / Fine \\\n```\n\nSegui le frecce: dopo la lettura `w` parte da `a`; ogni volta che `w > 0?` risponde **Sì** si fa un giro a destra (somma `b` a `z`, toglie 1 a `w`) e la freccia riporta su, al rombo. Quando `w` arriva a 0 la risposta è **No**: si scende, si scrive il risultato e si finisce. Con `a` = 3 il giro si fa **3 volte**, e `z` riceve `b` tre volte: proprio $3 \\times b$. La tabella giro per giro è nella sezione dopo."
+    },
+    {
+      "id": "prg.ling.s12",
+      "livello": "ragionamento",
+      "titolo": "La moltiplicazione in C, riga per riga",
+      "testo": "Il Codice 2, **corretto** (errori: *Errori comuni* ed esercizio e07). Il C lo studierai da *Introduzione al linguaggio C*: qui guarda come lo pseudocodice diventa codice.\n\n```c\n#include <stdio.h>\n\nint main(void) { // prodotto, C\n    unsigned int a, b;\n    int w, z;\n\n    scanf(\"%u %u\", &a, &b);\n    z = 0;\n    w = a;\n    while (w > 0) {\n        z = z + b;\n        w = w - 1;\n    }\n    printf(\"%d\\n\", z);\n    return 0;\n}\n```\n\n- **riga 1**: include `printf` e `scanf`.\n- **riga 3**: inizio del programma. `//` apre un **commento**: testo per chi legge, ignorato dal compilatore.\n- **riga 4**: `unsigned int`: interi **senza segno**, solo ≥ 0 (il segno nel binario: *Rappresentazione binaria*). Sono gli «interi positivi» dello pseudocodice.\n- **riga 5**: `w` e `z`, interi normali.\n- **riga 7**: legge due numeri. `%u` è il formato per gli `unsigned`; `&a` è l'indirizzo di `a`, dove scrivere.\n- **righe 8-9**: `=` in C è l'**assegnamento** (la freccia `←`), **non** l'uguaglianza.\n- **riga 10**: `while (w > 0)` è il «mentre w > 0 ripeti»; le graffe racchiudono il **corpo del ciclo**.\n- **righe 11-12**: il corpo: aggiunge `b` a `z`, toglie 1 a `w`.\n- **riga 13**: fine del corpo: si torna a `w > 0`.\n- **righe 14-16**: stampa `z`, va a capo, fine.\n\nUscita (tu scrivi `3 4` e premi Invio):\n\n```text\n3 4\n12\n```\n\nChe cosa succede in memoria, giro per giro. Ogni riga mostra `w` e `z` nel momento in cui il computer torna a controllare `w > 0` (riga 10):\n\n| momento | w | z | `w > 0?` | e quindi |\n| --- | --- | --- | --- | --- |\n| prima del ciclo | 3 | 0 | Sì | entra nel corpo |\n| dopo il giro 1 | 2 | 4 | Sì | ripete il corpo |\n| dopo il giro 2 | 1 | 8 | Sì | ripete il corpo |\n| dopo il giro 3 | 0 | 12 | **No** | esce: `printf` stampa 12 |\n\n`w` fa da **contatore alla rovescia** (3, 2, 1, 0), `z` accumula 4 a ogni giro (0, 4, 8, 12). E `a` resta 3 per tutto il tempo: per questo il docente usa `w` invece di consumare `a`.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.ling.x21\",\"titolo\":\"Il Codice 2 che gira, con 3 e 4\",\"come_si_usa\":\"Premi **Passo successivo**: la riga blu è quella eseguita, nella tabella delle variabili il bordo verde segna il valore appena cambiato. In tre punti prima scegli che cosa succederà.\",\"cosa_osservare\":\"1. `w` scende 3, 2, 1, 0 mentre `z` sale 0, 4, 8, 12.\\n2. `a` non cambia mai: il conto si fa su `w`.\\n3. La riga 10 si esegue **4 volte**: 3 con la risposta vera, l'ultima falsa.\",\"passi\":[{\"nota\":\"Righe 4-5: nascono quattro caselle. Non sono inizializzate: dentro c'è un valore qualsiasi, qui `?`.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int main(void) { // prodotto, C\",\" 4      unsigned int a, b;\",\" 5      int w, z;\",\" 6\",\" 7      scanf(\\\"%u %u\\\", &a, &b);\",\" 8      z = 0;\",\" 9      w = a;\",\"10      while (w > 0) {\",\"11          z = z + b;\",\"12          w = w - 1;\",\"13      }\",\"14      printf(\\\"%d\\\\n\\\", z);\",\"15      return 0;\",\"16  }\"],\"evidenzia\":[3,4]},{\"titolo\":\"le variabili\",\"intestazione\":[\"a\",\"b\",\"w\",\"z\"],\"righe\":[[\"?\",\"?\",\"?\",\"?\"]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"`scanf` aspetta due numeri: scrivi `3 4` e premi Invio. Il 3 va in `a`, il 4 in `b`.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int main(void) { // prodotto, C\",\" 4      unsigned int a, b;\",\" 5      int w, z;\",\" 6\",\" 7      scanf(\\\"%u %u\\\", &a, &b);\",\" 8      z = 0;\",\" 9      w = a;\",\"10      while (w > 0) {\",\"11          z = z + b;\",\"12          w = w - 1;\",\"13      }\",\"14      printf(\\\"%d\\\\n\\\", z);\",\"15      return 0;\",\"16  }\"],\"evidenzia\":[6]},{\"titolo\":\"le variabili\",\"intestazione\":[\"a\",\"b\",\"w\",\"z\"],\"righe\":[[\"3\",\"4\",\"?\",\"?\"]],\"celle\":[[0,0],[0,1]]},{\"titolo\":\"schermo\",\"righe\":[\"3 4\"]}]},{\"nota\":\"`z = 0`: il totale parte da zero. Il simbolo `=` è l'**assegnamento**, la freccia ← dello pseudocodice.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int main(void) { // prodotto, C\",\" 4      unsigned int a, b;\",\" 5      int w, z;\",\" 6\",\" 7      scanf(\\\"%u %u\\\", &a, &b);\",\" 8      z = 0;\",\" 9      w = a;\",\"10      while (w > 0) {\",\"11          z = z + b;\",\"12          w = w - 1;\",\"13      }\",\"14      printf(\\\"%d\\\\n\\\", z);\",\"15      return 0;\",\"16  }\"],\"evidenzia\":[7]},{\"titolo\":\"le variabili\",\"intestazione\":[\"a\",\"b\",\"w\",\"z\"],\"righe\":[[\"3\",\"4\",\"?\",\"0\"]],\"celle\":[[0,3]]},{\"titolo\":\"schermo\",\"righe\":[\"3 4\"]}]},{\"nota\":\"`w = a`: `w` fa da **contatore**. Si consuma `w`, e `a` resta intatta.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int main(void) { // prodotto, C\",\" 4      unsigned int a, b;\",\" 5      int w, z;\",\" 6\",\" 7      scanf(\\\"%u %u\\\", &a, &b);\",\" 8      z = 0;\",\" 9      w = a;\",\"10      while (w > 0) {\",\"11          z = z + b;\",\"12          w = w - 1;\",\"13      }\",\"14      printf(\\\"%d\\\\n\\\", z);\",\"15      return 0;\",\"16  }\"],\"evidenzia\":[8]},{\"titolo\":\"le variabili\",\"intestazione\":[\"a\",\"b\",\"w\",\"z\"],\"righe\":[[\"3\",\"4\",\"3\",\"0\"]],\"celle\":[[0,2]]},{\"titolo\":\"schermo\",\"righe\":[\"3 4\"]}]},{\"nota\":\"`w > 0`? 3 > 0 è **vero**: si entra nel corpo del ciclo.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int main(void) { // prodotto, C\",\" 4      unsigned int a, b;\",\" 5      int w, z;\",\" 6\",\" 7      scanf(\\\"%u %u\\\", &a, &b);\",\" 8      z = 0;\",\" 9      w = a;\",\"10      while (w > 0) {\",\"11          z = z + b;\",\"12          w = w - 1;\",\"13      }\",\"14      printf(\\\"%d\\\\n\\\", z);\",\"15      return 0;\",\"16  }\"],\"evidenzia\":[9]},{\"titolo\":\"le variabili\",\"intestazione\":[\"a\",\"b\",\"w\",\"z\"],\"righe\":[[\"3\",\"4\",\"3\",\"0\"]]},{\"titolo\":\"schermo\",\"righe\":[\"3 4\"]}]},{\"nota\":\"`z = z + b`: 0 + 4 = 4.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int main(void) { // prodotto, C\",\" 4      unsigned int a, b;\",\" 5      int w, z;\",\" 6\",\" 7      scanf(\\\"%u %u\\\", &a, &b);\",\" 8      z = 0;\",\" 9      w = a;\",\"10      while (w > 0) {\",\"11          z = z + b;\",\"12          w = w - 1;\",\"13      }\",\"14      printf(\\\"%d\\\\n\\\", z);\",\"15      return 0;\",\"16  }\"],\"evidenzia\":[10]},{\"titolo\":\"le variabili\",\"intestazione\":[\"a\",\"b\",\"w\",\"z\"],\"righe\":[[\"3\",\"4\",\"3\",\"4\"]],\"celle\":[[0,3]]},{\"titolo\":\"schermo\",\"righe\":[\"3 4\"]}]},{\"nota\":\"`w = w - 1`: il contatore scende a 2. La `}` riporta al controllo della riga 10.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int main(void) { // prodotto, C\",\" 4      unsigned int a, b;\",\" 5      int w, z;\",\" 6\",\" 7      scanf(\\\"%u %u\\\", &a, &b);\",\" 8      z = 0;\",\" 9      w = a;\",\"10      while (w > 0) {\",\"11          z = z + b;\",\"12          w = w - 1;\",\"13      }\",\"14      printf(\\\"%d\\\\n\\\", z);\",\"15      return 0;\",\"16  }\"],\"evidenzia\":[11,12]},{\"titolo\":\"le variabili\",\"intestazione\":[\"a\",\"b\",\"w\",\"z\"],\"righe\":[[\"3\",\"4\",\"2\",\"4\"]],\"celle\":[[0,2]]},{\"titolo\":\"schermo\",\"righe\":[\"3 4\"]}]},{\"nota\":\"`w > 0`? 2 > 0 è **vero**: si entra nel corpo del ciclo.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int main(void) { // prodotto, C\",\" 4      unsigned int a, b;\",\" 5      int w, z;\",\" 6\",\" 7      scanf(\\\"%u %u\\\", &a, &b);\",\" 8      z = 0;\",\" 9      w = a;\",\"10      while (w > 0) {\",\"11          z = z + b;\",\"12          w = w - 1;\",\"13      }\",\"14      printf(\\\"%d\\\\n\\\", z);\",\"15      return 0;\",\"16  }\"],\"evidenzia\":[9]},{\"titolo\":\"le variabili\",\"intestazione\":[\"a\",\"b\",\"w\",\"z\"],\"righe\":[[\"3\",\"4\",\"2\",\"4\"]]},{\"titolo\":\"schermo\",\"righe\":[\"3 4\"]}],\"prevedi\":{\"domanda\":\"Fine del primo giro: `w` è sceso a 2 e si arriva alla `}` della riga 13. Quale riga esegue adesso il computer?\",\"opzioni\":[{\"testo\":\"La riga 10: ricontrolla `w > 0`\",\"giusta\":true,\"perche\":\"La `}` di un `while` riporta sempre al controllo: il ciclo è a **controllo iniziale**, e ogni giro comincia dalla condizione.\"},{\"testo\":\"La riga 14: il corpo è finito, si prosegue\",\"giusta\":false,\"perche\":\"Così si comporta un `if`, che esegue il blocco una volta sola. Che cosa fa di diverso un `while` alla fine del corpo?\"},{\"testo\":\"La riga 11: si rifà subito il corpo\",\"giusta\":false,\"perche\":\"Il corpo non riparte da solo: prima di ogni giro c'è qualcosa da controllare.\"}]}},{\"nota\":\"`z = z + b`: 4 + 4 = 8.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int main(void) { // prodotto, C\",\" 4      unsigned int a, b;\",\" 5      int w, z;\",\" 6\",\" 7      scanf(\\\"%u %u\\\", &a, &b);\",\" 8      z = 0;\",\" 9      w = a;\",\"10      while (w > 0) {\",\"11          z = z + b;\",\"12          w = w - 1;\",\"13      }\",\"14      printf(\\\"%d\\\\n\\\", z);\",\"15      return 0;\",\"16  }\"],\"evidenzia\":[10]},{\"titolo\":\"le variabili\",\"intestazione\":[\"a\",\"b\",\"w\",\"z\"],\"righe\":[[\"3\",\"4\",\"2\",\"8\"]],\"celle\":[[0,3]]},{\"titolo\":\"schermo\",\"righe\":[\"3 4\"]}]},{\"nota\":\"`w = w - 1`: il contatore scende a 1. La `}` riporta al controllo della riga 10.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int main(void) { // prodotto, C\",\" 4      unsigned int a, b;\",\" 5      int w, z;\",\" 6\",\" 7      scanf(\\\"%u %u\\\", &a, &b);\",\" 8      z = 0;\",\" 9      w = a;\",\"10      while (w > 0) {\",\"11          z = z + b;\",\"12          w = w - 1;\",\"13      }\",\"14      printf(\\\"%d\\\\n\\\", z);\",\"15      return 0;\",\"16  }\"],\"evidenzia\":[11,12]},{\"titolo\":\"le variabili\",\"intestazione\":[\"a\",\"b\",\"w\",\"z\"],\"righe\":[[\"3\",\"4\",\"1\",\"8\"]],\"celle\":[[0,2]]},{\"titolo\":\"schermo\",\"righe\":[\"3 4\"]}]},{\"nota\":\"`w > 0`? 1 > 0 è **vero**: si entra nel corpo del ciclo.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int main(void) { // prodotto, C\",\" 4      unsigned int a, b;\",\" 5      int w, z;\",\" 6\",\" 7      scanf(\\\"%u %u\\\", &a, &b);\",\" 8      z = 0;\",\" 9      w = a;\",\"10      while (w > 0) {\",\"11          z = z + b;\",\"12          w = w - 1;\",\"13      }\",\"14      printf(\\\"%d\\\\n\\\", z);\",\"15      return 0;\",\"16  }\"],\"evidenzia\":[9]},{\"titolo\":\"le variabili\",\"intestazione\":[\"a\",\"b\",\"w\",\"z\"],\"righe\":[[\"3\",\"4\",\"1\",\"8\"]]},{\"titolo\":\"schermo\",\"righe\":[\"3 4\"]}]},{\"nota\":\"`z = z + b`: 8 + 4 = 12.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int main(void) { // prodotto, C\",\" 4      unsigned int a, b;\",\" 5      int w, z;\",\" 6\",\" 7      scanf(\\\"%u %u\\\", &a, &b);\",\" 8      z = 0;\",\" 9      w = a;\",\"10      while (w > 0) {\",\"11          z = z + b;\",\"12          w = w - 1;\",\"13      }\",\"14      printf(\\\"%d\\\\n\\\", z);\",\"15      return 0;\",\"16  }\"],\"evidenzia\":[10]},{\"titolo\":\"le variabili\",\"intestazione\":[\"a\",\"b\",\"w\",\"z\"],\"righe\":[[\"3\",\"4\",\"1\",\"12\"]],\"celle\":[[0,3]]},{\"titolo\":\"schermo\",\"righe\":[\"3 4\"]}]},{\"nota\":\"`w = w - 1`: il contatore scende a 0. La `}` riporta al controllo della riga 10.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int main(void) { // prodotto, C\",\" 4      unsigned int a, b;\",\" 5      int w, z;\",\" 6\",\" 7      scanf(\\\"%u %u\\\", &a, &b);\",\" 8      z = 0;\",\" 9      w = a;\",\"10      while (w > 0) {\",\"11          z = z + b;\",\"12          w = w - 1;\",\"13      }\",\"14      printf(\\\"%d\\\\n\\\", z);\",\"15      return 0;\",\"16  }\"],\"evidenzia\":[11,12]},{\"titolo\":\"le variabili\",\"intestazione\":[\"a\",\"b\",\"w\",\"z\"],\"righe\":[[\"3\",\"4\",\"0\",\"12\"]],\"celle\":[[0,2]]},{\"titolo\":\"schermo\",\"righe\":[\"3 4\"]}]},{\"nota\":\"`w > 0`? 0 > 0 è **falso**: si salta dopo la `}` del ciclo.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int main(void) { // prodotto, C\",\" 4      unsigned int a, b;\",\" 5      int w, z;\",\" 6\",\" 7      scanf(\\\"%u %u\\\", &a, &b);\",\" 8      z = 0;\",\" 9      w = a;\",\"10      while (w > 0) {\",\"11          z = z + b;\",\"12          w = w - 1;\",\"13      }\",\"14      printf(\\\"%d\\\\n\\\", z);\",\"15      return 0;\",\"16  }\"],\"evidenzia\":[9]},{\"titolo\":\"le variabili\",\"intestazione\":[\"a\",\"b\",\"w\",\"z\"],\"righe\":[[\"3\",\"4\",\"0\",\"12\"]]},{\"titolo\":\"schermo\",\"righe\":[\"3 4\"]}],\"prevedi\":{\"domanda\":\"`w` vale 0 e si torna alla riga 10, `while (w > 0)`. Che cosa succede?\",\"opzioni\":[{\"testo\":\"La condizione è falsa: si salta alla riga 14\",\"giusta\":true,\"perche\":\"0 > 0 è falso: il corpo non si esegue più e si prosegue dopo la `}` del ciclo.\"},{\"testo\":\"Si esegue il corpo un'ultima volta, poi si esce\",\"giusta\":false,\"perche\":\"Un giro «in più» dopo il controllo lo fa il ciclo a controllo finale. Questo `while` dove controlla la condizione?\"},{\"testo\":\"La condizione è vera: 0 non è negativo\",\"giusta\":false,\"perche\":\"La condizione non chiede «non negativo»: guarda bene l'operatore, `>` o `>=`?\"}]}},{\"nota\":\"`printf` stampa `z`: **12**, cioè 3 × 4.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int main(void) { // prodotto, C\",\" 4      unsigned int a, b;\",\" 5      int w, z;\",\" 6\",\" 7      scanf(\\\"%u %u\\\", &a, &b);\",\" 8      z = 0;\",\" 9      w = a;\",\"10      while (w > 0) {\",\"11          z = z + b;\",\"12          w = w - 1;\",\"13      }\",\"14      printf(\\\"%d\\\\n\\\", z);\",\"15      return 0;\",\"16  }\"],\"evidenzia\":[13]},{\"titolo\":\"le variabili\",\"intestazione\":[\"a\",\"b\",\"w\",\"z\"],\"righe\":[[\"3\",\"4\",\"0\",\"12\"]]},{\"titolo\":\"schermo\",\"righe\":[\"3 4\",\"12\"]}],\"prevedi\":{\"domanda\":\"Riga 14: `printf(\\\"%d\\\\n\\\", z);`. Che cosa compare sullo schermo?\",\"opzioni\":[{\"testo\":\"12\",\"giusta\":true,\"perche\":\"z ha ricevuto b (4) una volta per giro, e i giri sono stati 3: 3 × 4 = 12.\"},{\"testo\":\"16\",\"giusta\":false,\"perche\":\"Sarebbero 4 giri. La riga 10 è stata eseguita 4 volte: quante con la risposta vera?\"},{\"testo\":\"0\",\"giusta\":false,\"perche\":\"0 è il valore finale di **w**, il contatore. La `printf` stampa un'altra variabile.\"},{\"testo\":\"3\",\"giusta\":false,\"perche\":\"3 è a, che non cambia mai. Quale variabile ha accumulato le somme?\"}]}},{\"nota\":\"`return 0;`: il programma finisce e dice al sistema operativo «tutto bene».\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2\",\" 3  int main(void) { // prodotto, C\",\" 4      unsigned int a, b;\",\" 5      int w, z;\",\" 6\",\" 7      scanf(\\\"%u %u\\\", &a, &b);\",\" 8      z = 0;\",\" 9      w = a;\",\"10      while (w > 0) {\",\"11          z = z + b;\",\"12          w = w - 1;\",\"13      }\",\"14      printf(\\\"%d\\\\n\\\", z);\",\"15      return 0;\",\"16  }\"],\"evidenzia\":[14]},{\"titolo\":\"le variabili\",\"intestazione\":[\"a\",\"b\",\"w\",\"z\"],\"righe\":[[\"3\",\"4\",\"0\",\"12\"]]},{\"titolo\":\"schermo\",\"righe\":[\"3 4\",\"12\"]}]}]}\n```"
+    },
+    {
+      "id": "prg.ling.s13",
+      "livello": "definizione",
+      "titolo": "Dichiarazione, assegnamento e parti del programma",
+      "testo": "Il Codice 3 fa lo stesso in **Java** (paradigma a oggetti). Le righe essenziali:\n\n```text\nScanner scanner = new Scanner(System.in);\nint a, b;\nint w, z;\na = scanner.nextInt();\nb = scanner.nextInt();\n...stesso while del C...\nSystem.out.println(z);\n```\n\n`Scanner` legge da tastiera, `nextInt()` legge un intero, `System.out.println` stampa e va a capo.\n\nOgni variabile ha un **tipo**, che dice cosa contiene e quali operazioni ammette: un intero fa calcoli, ma non contiene un decimale o una lettera. Distingui:\n\n- **dichiarazione** (`int w`): **crea il contenitore** del tipo stabilito e gli collega il nome;\n- **assegnamento** (`z = 0`): **usa** il contenitore per conservare un valore.\n\nCon le righe del programma C della moltiplicazione:\n\n| riga eseguita | che cosa fa | w dopo | z dopo |\n| --- | --- | --- | --- |\n| `int w, z;` | **dichiarazione**: crea due caselle, ancora senza valore | ? | ? |\n| `z = 0;` | **assegnamento**: mette 0 in z | ? | **0** |\n| `w = a;` | **assegnamento**: copia in w il valore di a | **3** | 0 |\n\n(Nell'ultima riga l'input è `3 4`, quindi `a` vale 3.)\n\nIl `?` vuol dire che il valore non è ancora stato deciso dal programma: prima di usare una casella, assegnale un valore.\n\nLe **parti essenziali** di un programma:\n\n1. l'**inizializzazione**: in C il simbolo `main`, con le istruzioni tra `{ … }`;\n2. la **dichiarazione** delle variabili, con tipo e nome;\n3. la **sezione operativa**, detta **struttura del software**: istruzioni eseguite **in sequenza**, salvo le istruzioni **di controllo** (condizionali e iterative) che alterano il flusso."
+    },
+    {
+      "id": "prg.ling.s14",
+      "livello": "definizione",
+      "titolo": "Le tre categorie di istruzioni",
+      "testo": "Nei linguaggi procedurali le istruzioni sono di **tre categorie**:\n\n1. **di ingresso/uscita (I/O)**: acquisire dati e presentare risultati. In C: `scanf` (ingresso) e `printf` (uscita).\n2. **aritmetico-logiche**: manipolano i dati, cioè fanno l'elaborazione vera.\n3. **di controllo**: modificano il **flusso** di esecuzione.\n\n**Aritmetico-logiche**, in dettaglio:\n\n- l'**assegnamento**: una variabile riceve il risultato di un'espressione, come `area = 3.1416 * raggio * raggio`;\n- la variabile può stare anche a destra: `z = z + b` usa i valori **correnti** e **sostituisce** il vecchio `z`;\n- **funzioni matematiche**: logaritmi, esponenziali, radici…;\n- operazioni **logiche** su dati booleani: **or** (somma logica) e **and** (prodotto logico) dell'algebra di Boole (*Logica booleana*).\n\nLe ritrovi anche nel linguaggio macchina (*La CPU*): aritmetico-logiche, trasferimento dati, salti."
+    },
+    {
+      "id": "prg.ling.s15",
+      "livello": "definizione",
+      "titolo": "Istruzioni di controllo: salti e selezione",
+      "testo": "Le istruzioni **di controllo** rompono la sequenza con **salti** a un punto qualsiasi del programma.\n\n- **Salto incondizionato**: salta **sempre** all'istruzione indicata.\n- **Salto condizionato**: una o più istruzioni si eseguono **solo se** una condizione, valutata durante l'esecuzione, è vera.\n\nSe la condizione sceglie tra due blocchi alternativi hai la **selezione a due vie** (il «Se … allora … altrimenti»). Generalizzando, la **selezione a più vie** (Figura 4, girata per lo schermo):\n\n```text\n◊ cond_1 ◊ ─Sì─► [Blocco 1] ──┐\n    │ No                      │\n◊ cond_2 ◊ ─Sì─► [Blocco 2] ──┤\n    │ No                      │\n   ...                        │\n◊ cond_n ◊ ─Sì─► [Blocco n] ──┤\n    │ No                      │\n[Blocco n+1] ─────────────────┤\n                              ▼\n                           [ ... ]\n```\n\nAlla prima condizione vera si esegue il suo blocco; se nessuna è vera, il **Blocco n+1**. Poi le strade si riuniscono.\n\nUn esempio concreto, che ritroverai: cond_1 è «voto ≥ 27» e il Blocco 1 scrive A; cond_2 è «voto ≥ 24» e il Blocco 2 scrive B; e così via. Con voto 25 la prima condizione è falsa, la seconda vera: si scrive B e le altre non si guardano. Se nessuna condizione è vera, il Blocco n+1 scrive F. I linguaggi di alto livello hanno di solito un **costrutto apposito** (lo vedrai in *Controllo del flusso e cicli*)."
+    },
+    {
+      "id": "prg.ling.s16",
+      "livello": "definizione",
+      "titolo": "I cicli: controllo iniziale e finale",
+      "testo": "Per ripetere istruzioni un certo numero di volte, o finché vale una condizione, ci sono le **strutture di controllo iterative** o **cicli**. Le istruzioni ripetute sono il **corpo del ciclo**.\n\n- **Controllo iniziale**: la condizione si verifica **prima** del corpo. Finché è vera, il corpo si ripete; poi si prosegue. È il «Mentre … ripeti».\n- **Controllo finale**: la condizione si verifica **dopo** il corpo, eseguito quindi **almeno una volta**. Come il «Ripeti … fino a che», ma qui il **Sì ripete**, mentre con «fino a che» il vero fa uscire.\n\nLe Figure 5 e 6 della dispensa, una accanto all'altra (girate come la Figura 3: il Sì va a destra). Guarda **dove sta il rombo**: a sinistra **prima** del blocco, a destra **dopo**.\n\n```text\n CONTROLLO INIZIALE (Figura 5)        CONTROLLO FINALE (Figura 6)\n\n          │                                    │\n          │◄────────────────┐                  │◄─────────────┐\n          ▼                 │                  ▼              │\n   No ◊ cond. ◊ Sì          │           ┌──────────────┐      │\n   │             │          │           │ blocco       │      │\n   ▼             ▼          │           │ istruzioni   │      │\n  ...     ┌──────────────┐  │           └──────┬───────┘      │\n          │ blocco       │  │                  ▼              │\n          │ istruzioni   │  │              ◊ cond. ◊ ── Sì ───┘\n          └──────┬───────┘  │                  │ No\n                 └──────────┘                  ▼\n                                              ...\n```\n\n- **Controllo iniziale**: si arriva subito al rombo. Se la condizione è falsa già la prima volta, il blocco **non si esegue mai**.\n- **Controllo finale**: si arriva subito al blocco, e solo dopo al rombo. Il blocco si esegue **almeno una volta**, anche se la condizione è falsa.\n\nIl `while` della moltiplicazione è a controllo iniziale: con `a` = 0, `w > 0` è falsa subito, il corpo non parte e stampa 0."
+    },
+    {
+      "id": "prg.ling.s17",
+      "livello": "definizione",
+      "titolo": "Programmazione orientata agli oggetti",
+      "testo": "La **programmazione orientata agli oggetti** (OOP) imita le interazioni del mondo reale.\n\nEsempio del docente: il **microonde**. Premi pulsanti e giri manopole senza sapere come funziona dentro: usi la sua **interfaccia**, un insieme di oggetti con cui interagire. Ogni pulsante è **unico** (ha la sua funzione) ma appartiene all'insieme dei pulsanti, che hanno tutti uno stato **on** e uno **off**.\n\nCosì un programma a oggetti è una collezione di **oggetti** (o **istanze**), ognuno di una **classe** (il «modello» comune). Ogni oggetto ha:\n\n- **proprietà**: la sua **struttura dati interna**;\n- **metodi**: **sottoprogrammi** che realizzano le sue funzionalità.\n\nI metodi comunicano con l'**invio di messaggi**, attivando le funzionalità di altri oggetti per risolvere insieme il problema. Le proprietà danno all'oggetto uno **stato interno**; i metodi ne definiscono i **comportamenti** in risposta ai messaggi.\n\nNell'imperativo istruzioni e dati sono **separati**; nell'OOP la classe **incapsula** in un'unica entità istruzioni (metodi) e dati (proprietà)."
+    },
+    {
+      "id": "prg.ling.s18",
+      "livello": "definizione",
+      "titolo": "Programmazione funzionale e Lisp",
+      "testo": "Il paradigma **funzionale** fa un passo in più: **unifica istruzioni e dati**, rappresentando le istruzioni come **strutture dati eseguibili**. Risolvere un problema è come calcolare una **funzione matematica**: i programmi definiscono funzioni e sono definiti da altre funzioni.\n\nIn **Lisp** c'è un solo costrutto fondamentale: la **lista**, scritta `(elemento1 elemento2 ...)`. Ogni lista è insieme una struttura dati e una funzione eseguibile: il **primo elemento** è la funzione, gli altri i suoi argomenti.\n\nL'istruzione C `printf(\"%d\\n\", 12 + 23);` in Lisp diventa:\n\n```text\n(print (+ 12 23))\n```\n\nSi valuta dall'interno: `(+ 12 23)` vale 35, poi `print` lo stampa.\n\n| passo | si valuta | funzione | argomenti | risultato |\n| --- | --- | --- | --- | --- |\n| 1 | la lista **interna** `(+ 12 23)` | `+` | 12 e 23 | vale **35**: resta `(print 35)` |\n| 2 | la lista **esterna** `(print 35)` | `print` | 35 | **stampa** 35 |\n\nLa funzione `max`:\n\n```text\n(defun max (x y) (if (>= x y) x y))\n```\n\n`defun` = definisci una funzione; nome `max`; parametri `(x y)`; corpo: se `x >= y` dà `x`, altrimenti `y`. Anche la definizione è una lista: per questo è facile scrivere **programmi-funzioni che creano o modificano altri programmi-funzioni**.\n\nIl funzionale è la base dei **linguaggi grafici**: funzioni come **icone**, flusso dei dati come **archi**. Esempi: **LabView** e **Simulink** (estensione grafica di **Matlab**), con blocchi funzionali, anche di input e output, da **librerie tematiche** o creati dall'utente."
+    },
+    {
+      "id": "prg.ling.s19",
+      "livello": "ragionamento",
+      "titolo": "La stessa max in C, riga per riga",
+      "testo": "Il docente scrive che `max` si usa «nell'istruzione print max(12,23)»: non è sintassi C. Ecco un programma completo che la usa davvero.\n\n```c\n#include <stdio.h>\n\nint max(int x, int y) {\n    if (x >= y) {\n        return x;\n    } else {\n        return y;\n    }\n}\n\nint main(void) {\n    printf(\"%d\\n\", 12 + 23);\n    printf(\"%d\\n\", max(12, 23));\n    return 0;\n}\n```\n\n- **riga 3**: definisce la **funzione** `max`: riceve due interi `x` e `y` e **restituisce** un intero (il primo `int`). Le funzioni le vedrai in *Funzioni, operatori e precedenza*.\n- **riga 4**: `if (x >= y)`: «se x è maggiore o uguale a y».\n- **riga 5**: `return x;` restituisce `x` a chi ha chiamato.\n- **righe 6-8**: `else` = «altrimenti»: restituisce `y`.\n- **riga 12**: stampa 12 + 23, come `(print (+ 12 23))`.\n- **riga 13**: chiama `max(12, 23)`: dentro, `x` = 12 e `y` = 23; 12 >= 23 è falso, quindi restituisce 23, che `printf` stampa.\n\n```text\n35\n23\n```\n\nIn C dici **come** decidere passo per passo; in Lisp scrivi un'espressione che **vale** il risultato."
+    },
+    {
+      "id": "prg.ling.s20",
+      "livello": "definizione",
+      "titolo": "Programmazione dichiarativa e Prolog",
+      "testo": "Il paradigma **dichiarativo** è un ulteriore passo di astrazione: descrivi **cosa** vuoi ottenere, non **come**. Il traduttore verso il linguaggio macchina fa da **«motore di risoluzione dei problemi»**. Motori validi per ogni problema sono difficili da costruire: questi linguaggi si **specializzano in domini specifici**.\n\nUn'evoluzione è la **programmazione logica**; il linguaggio più famoso è **Prolog**. Qui gli elementi base non sono comandi né funzioni, ma **predicati**: affermazioni vere o false.\n\n- `plus(12,23,35)` è **vero**, perché 12 + 23 = 35.\n- `plus(12,23,X)`: il sistema cerca il valore di `X` che rende vera l'affermazione: `X=35`.\n- `plus(12,X,35)`: `X=23`. Lo stesso predicato fa addizioni **e** sottrazioni.\n\nQuesto meccanismo è l'**unificazione**.\n\nNuovo predicato `max`: con `max(12,23,X)` deve dare `X=23`.\n\n```text\nmax(X,Y,Z) :- X >= Y, Z is X.\nmax(X,Y,Z) :- Z is Y.\n```\n\nSi legge: «Z è il massimo **se** X >= Y **e** Z vale X»; altrimenti «Z vale Y». Con `max(12,23,X)` la prima regola fallisce (12 >= 23 è falso), la seconda dà `X=23`. Scrivi solo le **condizioni**: i valori li trova il linguaggio.\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.ling.x40\",\"titolo\":\"Quale paradigma segue questo pezzo di programma?\",\"come_si_usa\":\"Leggi il pezzo di codice o la descrizione e tocca il paradigma.\",\"categorie\":[\"imperativo-procedurale\",\"orientato agli oggetti\",\"funzionale\",\"dichiarativo (logico)\"],\"elementi\":[{\"testo\":\"Il programmatore elenca i comandi in ordine: leggi a e b, metti 0 in z, finché w > 0 somma b a z e togli 1 a w.\",\"in\":\"imperativo-procedurale\",\"perche\":\"Si descrive **la sequenza** di comandi, uno dopo l'altro: è la procedura esplicita del paradigma imperativo-procedurale.\"},{\"testo\":\"Una classe `Studente` con le proprietà nome e matricola e il metodo `iscriviti()`.\",\"in\":\"orientato agli oggetti\",\"perche\":\"Dati (proprietà) e istruzioni (metodi) stanno **insieme** nella classe: è l'incapsulamento della programmazione a oggetti.\"},{\"testo\":\"`(defun doppio (x) (* 2 x))`\",\"in\":\"funzionale\",\"perche\":\"È una lista che **definisce una funzione**; il corpo `(* 2 x)` è a sua volta una lista con la funzione al primo posto.\"},{\"testo\":\"`genitore(anna, luca).` e poi la domanda `genitore(anna, X)`, a cui il sistema risponde `X = luca`.\",\"in\":\"dichiarativo (logico)\",\"perche\":\"Si scrivono solo **affermazioni** vere; il valore di X lo trova il sistema per unificazione, come in `plus(12,23,X)`.\"},{\"testo\":\"In Java, dentro il `main`: `while (w > 0) { z = z + b; w = w - 1; }`.\",\"in\":\"imperativo-procedurale\",\"perche\":\"Java è soprattutto a oggetti, ma questo pezzo è un ciclo di comandi che cambiano variabili: è stile **imperativo**, che Java permette (sezione [[prg.ling.s5]]).\",\"indizio\":\"Conta il linguaggio o lo stile di questo pezzo di codice?\"},{\"testo\":\"`pulsanteAvvio.premi()`: l'oggetto pulsante riceve il messaggio e il suo stato passa da off a on.\",\"in\":\"orientato agli oggetti\",\"perche\":\"Un **messaggio** inviato a un oggetto attiva un suo metodo, che cambia il suo **stato interno**.\"},{\"testo\":\"In Simulink: blocchi collegati da frecce; ogni blocco è una funzione, le frecce portano i dati da un blocco all'altro.\",\"in\":\"funzionale\",\"perche\":\"Il funzionale è la base dei **linguaggi grafici**: funzioni come icone, flusso dei dati come archi. Il disegno non lo rende né dichiarativo né a oggetti.\",\"indizio\":\"Che cosa rappresenta ogni blocco? E che cosa scorre sulle frecce?\"},{\"testo\":\"`plus(5, X, 8)` risponde `X = 3`: con lo stesso predicato si ottiene una sottrazione.\",\"in\":\"dichiarativo (logico)\",\"perche\":\"Sembra la chiamata di una funzione, ma `plus` è un **predicato**, un'affermazione vera o falsa: il sistema cerca la X che la rende vera. Nessuno ha scritto come sottrarre.\",\"indizio\":\"Qualcuno ha scritto **come** fare la sottrazione, o solo quando l'affermazione è vera?\"}],\"cosa_osservare\":\"1. Il paradigma è lo **stile** del codice, non il nome del linguaggio: Java permette anche lo stile imperativo.\\n2. Funzionale: tutto è funzione, e istruzioni e dati sono la stessa cosa (le liste); anche i blocchi grafici di Simulink sono funzioni.\\n3. Dichiarativo: si scrivono affermazioni vere o false, e il **come** lo trova il sistema.\"}\n```"
+    },
+    {
+      "id": "prg.ling.s21",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Scambiare MATLAB e Prolog.** MATLAB è di **4ª** generazione, Prolog di **5ª**.\n- **Confondere assemblatore e compilatore.** L'assemblatore traduce l'**assembly** (assemblaggio); il compilatore un linguaggio di alto livello.\n- **Credere che l'interprete produca un eseguibile.** Traduce ed esegue un'istruzione alla volta; l'eseguibile lo produce il compilatore.\n- **Leggere `=` come «uguale».** In C è l'assegnamento.\n- **Pensare che «10» + «1» faccia 11.** Con le stringhe `+` concatena: «101».\n- **Errori del Codice 2 della dispensa:** `main()` senza `int` (i compilatori recenti, come Clang e GCC dalla versione 14, lo rifiutano; quelli più vecchi, come TDM-GCC, danno solo un avviso), `unsigned` letto con `%d` invece di `%u`, manca `return 0;`.\n- **Scrivere `print max(12,23)` in C.** Si scrive `printf(\"%d\\n\", max(12, 23));`."
+    },
+    {
+      "id": "prg.ling.s22",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Programma = algoritmo eseguibile; ogni linguaggio ha sintassi e semantica.\n- Cinque generazioni: macchina, assembly, alto livello, 4ª (MATLAB), 5ª (Prolog).\n- Compilati (C, C++): traduzione anticipata e completa; interpretati (Python, JavaScript): dinamica e progressiva.\n- Variabili e tipi; overloading di `+`; tipizzati e non tipizzati; istruzioni di I/O, aritmetico-logiche, di controllo.\n- Paradigmi: imperativo-procedurale, a oggetti, funzionale (Lisp), dichiarativo (Prolog, unificazione)."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.ling.t1",
+      "nome": "Tracciare un ciclo while in C",
+      "quando": "Quando devi prevedere che cosa stampa un programma con un ciclo.",
+      "esempio": {
+        "testo": "Codice 2 corretto con input `4 3`.",
+        "passi": [
+          "Dopo la lettura: a = 4, b = 3; poi z = 0, w = 4.",
+          "Prima di ogni giro controlla w > 0: se è falsa, salti dopo la graffa chiusa.",
+          "Nel corpo aggiorna le variabili nell'ordine delle righe:\n\n| momento | w | z | `w > 0?` | e quindi |\n| --- | --- | --- | --- | --- |\n| prima del ciclo | 4 | 0 | Sì | entra nel corpo |\n| dopo il giro 1 | 3 | 3 | Sì | ripete il corpo |\n| dopo il giro 2 | 2 | 6 | Sì | ripete il corpo |\n| dopo il giro 3 | 1 | 9 | Sì | ripete il corpo |\n| dopo il giro 4 | 0 | 12 | **No** | esce: `printf` stampa 12 |",
+          "Dopo il ciclo esegui la printf: stampa 12."
+        ]
+      }
+    },
+    {
+      "id": "prg.ling.t2",
+      "nome": "Classificare un linguaggio",
+      "quando": "Quando una domanda chiede generazione, traduzione o paradigma di un linguaggio.",
+      "esempio": {
+        "testo": "Classifica il C.",
+        "passi": [
+          "Generazione: usa parole chiave inglesi e non dipende dalla CPU, quindi è di terza (alto livello).",
+          "Traduzione: il compilatore produce un eseguibile prima di eseguire, quindi è compilato.",
+          "Tipi: ogni variabile ha un tipo dichiarato, quindi è tipizzato.",
+          "Paradigma: descrive la sequenza di comandi, quindi è imperativo-procedurale."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.ling.e01",
+      "livello": "base",
+      "testo": "A quale generazione appartiene ciascuno? (a) `1001000011001100`; (b) `ADD`; (c) C; (d) MATLAB; (e) Prolog.",
+      "suggerimento": "Più la generazione è alta, più ti allontani dall'hardware.",
+      "passi": [
+        "(a) Bit eseguiti direttamente dalla CPU: linguaggio macchina, 1ª.",
+        "(b) Codice mnemonico: assembly, 2ª.",
+        "(c) Parole chiave inglesi, portabile: alto livello, 3ª.",
+        "(d) Linguaggio per domini applicativi: 4ª. (e) Descrivi il problema: 5ª."
+      ],
+      "soluzione": "(a) 1ª; (b) 2ª; (c) 3ª; (d) 4ª; (e) 5ª.",
+      "dopo_sezione": "prg.ling.s4",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) 1001000011001100: generazione",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "formato": "un numero da 1 a 5"
+          },
+          {
+            "etichetta": "(b) ADD: generazione",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "ADD non è fatto di bit: è un codice mnemonico, cioè assembly."
+            }
+          },
+          {
+            "etichetta": "(c) C: generazione",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ]
+          },
+          {
+            "etichetta": "(d) MATLAB: generazione",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "3": "MATLAB è pensato per un dominio applicativo (calcolo numerico): è di 4ª.",
+              "5": "Questa è Prolog: MATLAB è di 4ª."
+            }
+          },
+          {
+            "etichetta": "(e) Prolog: generazione",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "4": "Questa è MATLAB: in Prolog descrivi il problema, ed è di 5ª."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ling.e02",
+      "livello": "base",
+      "testo": "C, C++, Python, JavaScript: compilati o interpretati secondo la dispensa? Quale dei due approcci produce un file eseguibile?",
+      "suggerimento": "Chiediti se la traduzione avviene tutta prima o istruzione per istruzione.",
+      "passi": [
+        "C e C++: il compilatore traduce tutto prima: compilati.",
+        "Python e JavaScript: l'interprete esegue istruzione per istruzione: interpretati.",
+        "L'eseguibile esiste solo nei compilati; l'interprete va direttamente all'output."
+      ],
+      "soluzione": "Compilati: C, C++ (producono l'eseguibile). Interpretati: Python, JavaScript.",
+      "dopo_sezione": "prg.ling.s6",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "C",
+            "tipo": "scelta",
+            "opzioni": [
+              "compilato",
+              "interpretato"
+            ],
+            "accettate": [
+              "compilato"
+            ]
+          },
+          {
+            "etichetta": "C++",
+            "tipo": "scelta",
+            "opzioni": [
+              "compilato",
+              "interpretato"
+            ],
+            "accettate": [
+              "compilato"
+            ]
+          },
+          {
+            "etichetta": "Python",
+            "tipo": "scelta",
+            "opzioni": [
+              "compilato",
+              "interpretato"
+            ],
+            "accettate": [
+              "interpretato"
+            ],
+            "errori": {
+              "compilato": "Per la dispensa Python è interpretato: l'interprete esegue un'istruzione alla volta."
+            }
+          },
+          {
+            "etichetta": "JavaScript",
+            "tipo": "scelta",
+            "opzioni": [
+              "compilato",
+              "interpretato"
+            ],
+            "accettate": [
+              "interpretato"
+            ]
+          },
+          {
+            "etichetta": "Quale approccio produce un file eseguibile?",
+            "tipo": "scelta",
+            "opzioni": [
+              "la compilazione",
+              "l'interpretazione"
+            ],
+            "accettate": [
+              "la compilazione"
+            ],
+            "errori": {
+              "l'interpretazione": "L'interprete esegue il sorgente ogni volta, senza produrre un nuovo file."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ling.e03",
+      "livello": "base",
+      "testo": "Classifica nelle tre categorie: (a) `scanf(...)`; (b) `area = 3.1416 * raggio * raggio`; (c) `while (w > 0)`; (d) `printf(...)`; (e) `c = a && b`.",
+      "suggerimento": "Categorie: I/O, aritmetico-logiche, di controllo.",
+      "passi": [
+        "(a) e (d) acquisiscono o presentano dati: I/O.",
+        "(b) assegnamento con calcolo: aritmetico-logica.",
+        "(e) AND booleano: aritmetico-logica (operazione logica).",
+        "(c) decide se ripetere: di controllo (ciclo)."
+      ],
+      "soluzione": "I/O: a, d. Aritmetico-logiche: b, e. Controllo: c.",
+      "dopo_sezione": "prg.ling.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) scanf(...)",
+            "tipo": "scelta",
+            "opzioni": [
+              "ingresso/uscita",
+              "aritmetico-logica",
+              "di controllo"
+            ],
+            "accettate": [
+              "ingresso/uscita"
+            ]
+          },
+          {
+            "etichetta": "(b) area = 3.1416 * raggio * raggio",
+            "tipo": "scelta",
+            "opzioni": [
+              "ingresso/uscita",
+              "aritmetico-logica",
+              "di controllo"
+            ],
+            "accettate": [
+              "aritmetico-logica"
+            ]
+          },
+          {
+            "etichetta": "(c) while (w > 0)",
+            "tipo": "scelta",
+            "opzioni": [
+              "ingresso/uscita",
+              "aritmetico-logica",
+              "di controllo"
+            ],
+            "accettate": [
+              "di controllo"
+            ],
+            "errori": {
+              "aritmetico-logica": "w > 0 è un confronto, ma il while serve a decidere se ripetere: cambia il flusso."
+            }
+          },
+          {
+            "etichetta": "(d) printf(...)",
+            "tipo": "scelta",
+            "opzioni": [
+              "ingresso/uscita",
+              "aritmetico-logica",
+              "di controllo"
+            ],
+            "accettate": [
+              "ingresso/uscita"
+            ]
+          },
+          {
+            "etichetta": "(e) c = a && b",
+            "tipo": "scelta",
+            "opzioni": [
+              "ingresso/uscita",
+              "aritmetico-logica",
+              "di controllo"
+            ],
+            "accettate": [
+              "aritmetico-logica"
+            ],
+            "errori": {
+              "di controllo": "Qui && calcola un valore e lo assegna a c: non cambia il flusso."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ling.e04",
+      "livello": "medio",
+      "testo": "Il Codice 2 corretto riceve `5 2`. Fai la tabella giro per giro di w e z. Che cosa stampa? E con `0 7`?",
+      "suggerimento": "w parte da a; il corpo somma b e toglie 1 a w.",
+      "passi": [
+        "Dopo la lettura: a = 5, b = 2; z = 0, w = 5.",
+        "Giri: (w 4, z 2), (w 3, z 4), (w 2, z 6), (w 1, z 8), (w 0, z 10). A w = 0 la condizione è falsa.",
+        "Stampa 10, cioè 5 × 2.",
+        "Con 0 7: w = 0, la condizione è falsa subito (controllo iniziale), il corpo non parte: stampa 0."
+      ],
+      "soluzione": "Con 5 2 stampa 10 (5 giri); con 0 7 stampa 0 (zero giri).",
+      "dopo_sezione": "prg.ling.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Con 5 2: quanti giri fa il ciclo?",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "6": "Hai contato i controlli di w > 0: l'ultimo (w = 0) fa uscire, non è un giro."
+            }
+          },
+          {
+            "etichetta": "Con 5 2: che cosa stampa?",
+            "tipo": "numero",
+            "accettate": [
+              10
+            ],
+            "errori": {
+              "7": "Il programma non somma a e b: somma b tante volte quante dice a."
+            }
+          },
+          {
+            "etichetta": "Con 0 7: quanti giri?",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ],
+            "errori": {
+              "1": "w parte da 0: w > 0 è falsa subito, il corpo non si esegue."
+            }
+          },
+          {
+            "etichetta": "Con 0 7: che cosa stampa?",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ],
+            "errori": {
+              "7": "Nessun giro: z resta 0."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ling.e05",
+      "livello": "medio",
+      "testo": "In un linguaggio con l'overloading di `+`, quanto vale ogni espressione? (a) `x + 1` con `x` = 10; (b) `x + 1` con `x` = «10» e 1 scritto «1»; (c) «ciao» + « a tutti»; (d) «1» + «2» + «3».",
+      "suggerimento": "Numeri: somma. Stringhe: concatenazione.",
+      "passi": [
+        "(a) Numeri: 10 + 1 = 11.",
+        "(b) Stringhe: «10» seguito da «1» = «101».",
+        "(c) Concatenazione: «ciao a tutti» (lo spazio è dentro la seconda stringa).",
+        "(d) Da sinistra: «12», poi «123»."
+      ],
+      "soluzione": "(a) 11; (b) «101»; (c) «ciao a tutti»; (d) «123».",
+      "dopo_sezione": "prg.ling.s9",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) x + 1 con x = 10",
+            "tipo": "numero",
+            "accettate": [
+              11
+            ]
+          },
+          {
+            "etichetta": "(b) x + 1 con x = «10» e 1 scritto «1»",
+            "tipo": "testo",
+            "accettate": [
+              "101"
+            ],
+            "errori": {
+              "11": "Qui sono testi: + li mette in fila, non li somma."
+            }
+          },
+          {
+            "etichetta": "(c) «ciao» + « a tutti»",
+            "tipo": "testo",
+            "accettate": [
+              "ciao a tutti"
+            ]
+          },
+          {
+            "etichetta": "(d) «1» + «2» + «3»",
+            "tipo": "testo",
+            "accettate": [
+              "123"
+            ],
+            "errori": {
+              "6": "Sono testi: + li concatena, non li somma."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ling.e06",
+      "livello": "medio",
+      "testo": "In Prolog, che risposta danno: (a) `plus(12,23,35)`; (b) `plus(12,23,X)`; (c) `plus(12,X,35)`; (d) `max(12,23,X)` con le due regole del docente?",
+      "suggerimento": "Il sistema cerca i valori che rendono vera l'affermazione: unificazione.",
+      "passi": [
+        "(a) 12 + 23 = 35: vero.",
+        "(b) Il valore che rende vera la somma: X = 35.",
+        "(c) 12 + X = 35: X = 23. Lo stesso predicato fa una sottrazione.",
+        "(d) Prima regola: 12 >= 23 è falso, fallisce. Seconda: Z is Y, quindi X = 23."
+      ],
+      "soluzione": "(a) vero; (b) X = 35; (c) X = 23; (d) X = 23.",
+      "dopo_sezione": "prg.ling.s20",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) plus(12,23,35)",
+            "tipo": "scelta",
+            "opzioni": [
+              "vero",
+              "falso"
+            ],
+            "accettate": [
+              "vero"
+            ]
+          },
+          {
+            "etichetta": "(b) plus(12,23,X): X =",
+            "tipo": "numero",
+            "accettate": [
+              35
+            ]
+          },
+          {
+            "etichetta": "(c) plus(12,X,35): X =",
+            "tipo": "numero",
+            "accettate": [
+              23
+            ],
+            "errori": {
+              "47": "Prolog cerca X tale che 12 + X = 35: lo stesso predicato fa anche la sottrazione."
+            }
+          },
+          {
+            "etichetta": "(d) max(12,23,X): X =",
+            "tipo": "numero",
+            "accettate": [
+              23
+            ],
+            "errori": {
+              "12": "La prima regola vale solo se 12 >= 23, che è falso: resta la seconda, Z is Y."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ling.e07",
+      "livello": "difficile",
+      "testo": "Il Codice 2 com'è nella dispensa. Trova i tre errori e spiega cosa dice il compilatore.\n```c\n#include <stdio.h>\nmain(){ // prodotto, C\n    unsigned int a, b;\n    int w, z;\n\n    scanf(\"%d %d\",&a,&b);\n    z = 0;\n    w = a;\n    while (w > 0) {\n        z = z + b;\n        w = w - 1;\n    }\n    printf(\"%d\", z);\n}\n```",
+      "suggerimento": "Guarda la riga 2, il formato di scanf e la fine di main.",
+      "passi": [
+        "Riga 2: manca `int` prima di `main`. Il compilatore (standard C11) si ferma:\n```text\nerror: type specifier missing,\ndefaults to 'int'; ISO C99 and\nlater do not support implicit int\n```",
+        "Riga 6: a e b sono unsigned, il formato giusto è %u. Il compilatore qui non avvisa, ma il tipo non corrisponde.",
+        "Manca `return 0;` prima della graffa finale. In più `printf(\"%d\", z)` non va a capo: meglio `\"%d\\n\"`."
+      ],
+      "soluzione": "`int main(void)`, `scanf(\"%u %u\", &a, &b);`, `return 0;` alla fine (e `\\n` nella printf). Così compila senza avvisi e con 3 4 stampa 12.",
+      "dopo_sezione": "prg.ling.s21",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Corretto il programma, con input 3 4 che cosa stampa?",
+            "tipo": "numero",
+            "accettate": [
+              12
+            ],
+            "errori": {
+              "7": "Il programma non somma a e b: somma b tante volte quante dice a."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ling.e08",
+      "livello": "difficile",
+      "testo": "(a) Che cosa stampa `(print (* 2 (+ 3 4)))` in Lisp? (b) Traduci in C, come funzione, `(defun min (x y) (if (<= x y) x y))` e scrivi che cosa stampano `min(12, 23)` e `min(7, 7)`.",
+      "suggerimento": "In Lisp il primo elemento della lista è la funzione; si valuta dall'interno.",
+      "passi": [
+        "(a) Dentro: (+ 3 4) = 7. Poi (* 2 7) = 14. print stampa 14.",
+        "(b) Stessa forma di max, con `<=`:\n```c\nint min(int x, int y) {\n    if (x <= y) {\n        return x;\n    } else {\n        return y;\n    }\n}\n```",
+        "Con `printf(\"%d\\n\", min(12, 23));` e `printf(\"%d\\n\", min(7, 7));` in un main:\n```text\n12\n7\n```",
+        "min(7, 7): 7 <= 7 è vero, restituisce x, cioè 7."
+      ],
+      "soluzione": "(a) 14. (b) La funzione sopra; stampa 12 e 7 (programma compilato).",
+      "dopo_sezione": "prg.ling.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) (print (* 2 (+ 3 4)))",
+            "tipo": "numero",
+            "accettate": [
+              14
+            ],
+            "errori": {
+              "10": "Prima si calcola la lista più interna, (+ 3 4) = 7; poi (* 2 7)."
+            }
+          },
+          {
+            "etichetta": "(b) min(12, 23)",
+            "tipo": "numero",
+            "accettate": [
+              12
+            ]
+          },
+          {
+            "etichetta": "(b) min(7, 7)",
+            "tipo": "numero",
+            "accettate": [
+              7
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega la differenza tra linguaggi compilati e interpretati, con un esempio per tipo e il ruolo del codice sorgente.",
+      "Spiega le cinque generazioni di linguaggi, con un esempio per ciascuna.",
+      "Spiega in cosa differiscono i paradigmi imperativo-procedurale, orientato agli oggetti, funzionale e dichiarativo."
+    ],
+    "quiz": [
+      {
+        "id": "prg.ling.q1",
+        "domanda": "Come si chiamano le istruzioni che rispettano le regole della sintassi di un linguaggio?",
+        "opzioni": [
+          "Ben formate",
+          "Semantiche",
+          "Interpretate"
+        ],
+        "corretta": 0,
+        "spiegazione": "Ben formate. La semantica è il significato; interpretate riguarda la traduzione."
+      },
+      {
+        "id": "prg.ling.q2",
+        "domanda": "Secondo la dispensa, a quale generazione appartiene MATLAB?",
+        "opzioni": [
+          "Terza",
+          "Quarta",
+          "Quinta",
+          "Seconda"
+        ],
+        "corretta": 1,
+        "spiegazione": "Quarta: linguaggi per domini applicativi. Quinta è Prolog; terza C e Java; seconda l'assembly."
+      },
+      {
+        "id": "prg.ling.q3",
+        "domanda": "Come si chiama il programma che traduce l'assembly in linguaggio macchina?",
+        "opzioni": [
+          "Interprete",
+          "Compilatore",
+          "Assemblatore"
+        ],
+        "corretta": 2,
+        "spiegazione": "L'assemblatore, con l'assemblaggio. Compilatore e interprete traducono linguaggi di alto livello."
+      },
+      {
+        "id": "prg.ling.q4",
+        "domanda": "Che cosa caratterizza i linguaggi compilati?",
+        "opzioni": [
+          "Traduzione dinamica e progressiva, istruzione per istruzione",
+          "Traduzione anticipata e completa, con un file eseguibile",
+          "Nessuna traduzione"
+        ],
+        "corretta": 1,
+        "spiegazione": "Anticipata e completa (C, C++). Dinamica e progressiva è l'interpretazione. Senza traduzione va solo il linguaggio macchina."
+      },
+      {
+        "id": "prg.ling.q5",
+        "domanda": "Come classifica la dispensa Python e JavaScript?",
+        "opzioni": [
+          "Linguaggi tipizzati",
+          "Linguaggi compilati",
+          "Linguaggi di prima generazione",
+          "Linguaggi non tipizzati (o debolmente tipizzati)"
+        ],
+        "corretta": 3,
+        "spiegazione": "È la dicitura del docente. Tipizzati sono Java, C, C++; Python e JavaScript sono interpretati e di alto livello."
+      },
+      {
+        "id": "prg.ling.q6",
+        "domanda": "In un linguaggio con overloading di +, se x contiene la stringa «10», quanto vale x + «1»?",
+        "opzioni": [
+          "11",
+          "«101»",
+          "Errore"
+        ],
+        "corretta": 1,
+        "spiegazione": "Con le stringhe + concatena: «101». 11 sarebbe con numeri."
+      },
+      {
+        "id": "prg.ling.q7",
+        "domanda": "Quale NON è una delle tre categorie di istruzioni dei linguaggi procedurali?",
+        "opzioni": [
+          "Istruzioni di I/O",
+          "Istruzioni aritmetico-logiche",
+          "Istruzioni di dichiarazione",
+          "Istruzioni di controllo"
+        ],
+        "corretta": 2,
+        "spiegazione": "Le tre sono I/O, aritmetico-logiche, di controllo. La dichiarazione è una parte del programma, non una categoria."
+      },
+      {
+        "id": "prg.ling.q8",
+        "domanda": "Nella programmazione a oggetti, che cosa sono proprietà e metodi?",
+        "opzioni": [
+          "Proprietà: struttura dati interna; metodi: sottoprogrammi",
+          "Proprietà: sottoprogrammi; metodi: dati",
+          "Sono due nomi delle classi"
+        ],
+        "corretta": 0,
+        "spiegazione": "Le proprietà danno lo stato interno, i metodi i comportamenti. Le classi sono i modelli a cui appartengono gli oggetti."
+      },
+      {
+        "id": "prg.ling.q9",
+        "domanda": "In Prolog, plus(12,X,35) dà X=23. Come si chiama il meccanismo?",
+        "opzioni": [
+          "Overloading",
+          "Compilazione",
+          "Unificazione",
+          "Assemblaggio"
+        ],
+        "corretta": 2,
+        "spiegazione": "Unificazione: il sistema trova i valori che rendono vera l'affermazione. Overloading riguarda gli operatori."
+      }
+    ]
+  }
+}

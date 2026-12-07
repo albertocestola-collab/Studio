@@ -1,0 +1,695 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.gmem",
+  "titolo": "Gestione della memoria e file system",
+  "fonte": "Dispensa M1 L06 «Gestione della memoria» (prof. R. Pietrini), paragrafi 1, 2, 3, 4 (4.1, 4.2)",
+  "incerto": [
+    "Errore della dispensa (p. 15): scrive «40 x 30 x 3 = 4500», ma 40 × 30 × 3 = 3600 (verificato). Nel testo uso 3600; nel test potresti trovare 4500.",
+    "Inode (p. 13): la dispensa dice che con gli inode si analizza un numero di inode «proporzionale al numero di blocchi», mentre con la lista concatenata il numero «cresce linearmente»: detto così è la stessa cosa. Il senso: scendere in un albero richiede molti meno passi che scorrere una catena.",
+    "La dispensa chiama lo stesso bit «di presenza» e «di validità» (valido/invalido), e usa due nomi simili: «bit di accesso/scrittura» (permesso) e «bit di accesso» (uso recente). Nel testo li distinguo.",
+    "Tracce FIFO/LRU/OPT, traduzioni numeriche e la riga «frammentazione» del confronto paginazione/segmentazione non sono nella dispensa: li ho aggiunti per capire (calcoli verificati con Python)."
+  ],
+  "prossimo_passo": "Leggi le sezioni fino a «Tradurre un indirizzo: da (P, d) a (f, d)», poi prova gli esercizi e01 ed e04.",
+  "sezioni": [
+    {
+      "id": "prg.gmem.v2.s1",
+      "livello": "intuizione",
+      "titolo": "Tanti programmi, una sola RAM",
+      "testo": "Sul computer girano insieme molti programmi: è la **multiprogrammazione**. Un programma **in esecuzione** si chiama **processo**.\n\nTutti i processi stanno nella **stessa RAM**, che è **limitata** perché costa; e anche un editor di testi chiede decine di megabyte.\n\nIl **sistema operativo** (SO) è il programma che gestisce l'hardware e gli altri programmi (lo vedremo in *Introduzione ai sistemi operativi*). Una sua parte, il **gestore della memoria**, sposta dati e istruzioni tra la **memoria secondaria** (dischi, SSD: grande ma lenta, vista in *La memoria*) e la **RAM**, per tenere in RAM ciò che serve ai processi attivi."
+    },
+    {
+      "id": "prg.gmem.v2.s2",
+      "livello": "definizione",
+      "titolo": "Indirizzi logici, indirizzi fisici e MMU",
+      "testo": "- **Spazio di indirizzamento logico** (o **virtuale**): gli indirizzi **generati dalla CPU** mentre esegue un programma. **Ogni processo ha il suo**, che di solito parte da 0.\n- **Spazio di indirizzamento fisico**: gli indirizzi **reali**, quelli visti dall'unità di memoria, cioè le posizioni vere in RAM.\n\nLa traduzione dal logico al fisico la fa un componente **hardware**, la **MMU** (*Memory Management Unit*, unità di gestione della memoria).\n\nUn esempio con numeri **inventati**: due processi usano lo stesso indirizzo logico, 100.\n\n| chi chiede | indirizzo logico | la MMU | indirizzo fisico (RAM) |\n| --- | --- | --- | --- |\n| **processo A** | 100 | traduce per A | **5100** |\n| **processo B** | 100 | traduce per B | **9100** |\n\nStesso indirizzo logico, celle **diverse**: nessuno tocca la memoria dell'altro. La MMU è hardware perché traduce a **ogni** accesso."
+    },
+    {
+      "id": "prg.gmem.v2.s3",
+      "livello": "definizione",
+      "titolo": "Le tre strategie del gestore della memoria",
+      "testo": "Per far stare i programmi in una memoria troppo piccola, il gestore della memoria combina **tre strategie**:\n\n1. **Rilocazione dinamica**: un programma si può caricare **a partire da qualsiasi indirizzo** di memoria, non da uno fisso.\n2. Tenere in memoria **solo una parte** dei programmi e dei dati.\n3. **Condividere il codice** tra processi che eseguono lo stesso programma.\n\nIn più garantisce **protezione** e **isolamento**: nessun processo tocca la memoria degli altri o del SO.\n\nIl risultato è la **memoria virtuale**: ogni processo vede un suo spazio di indirizzi, anche **più grande della RAM**, perché non serve che tutto il programma stia in RAM insieme."
+    },
+    {
+      "id": "prg.gmem.v2.s4",
+      "livello": "definizione",
+      "titolo": "Partizionamento statico e dinamico",
+      "testo": "Le prime tecniche davano a ogni processo un **blocco contiguo** di celle: una **partizione**.\n\n**Partizionamento statico** (partizioni fisse). All'avvio la memoria è divisa in partizioni di misura **fissa**. Se il processo è più piccolo della sua partizione, il resto è **sprecato**: è la **frammentazione interna**.\n\nDue partizioni da 64 KB, disegnate in scala (un carattere = 2 KB): `#` è lo spazio usato dal processo, `.` lo spazio sprecato.\n\n```text\n              0 KB                           64 KB\n partizione 1 [#########################.......]   P1 usa 50 KB, 14 sprecati\n partizione 2 [##########......................]   P2 usa 20 KB, 44 sprecati\n```\n\nLo spreco sta **dentro** la partizione assegnata: per questo si chiama *interna*.\n\n**Partizionamento dinamico** (partizioni variabili). Le partizioni si creano **su misura**. La frammentazione interna cala, ma i processi che finiscono lasciano **buchi** sparsi: è la **frammentazione esterna**. Ora arriva un processo da 40 KB:\n\n```text\n ┌──────────────┐\n │ processo A   │\n │ libero 20 KB │ ◄── 40 KB qui? no, il buco è troppo piccolo\n │ processo B   │\n │ libero 15 KB │ ◄── no\n │ processo C   │\n │ libero 25 KB │ ◄── no\n └──────────────┘\n```\n\nLiberi ci sono $20 + 15 + 25 = 60$ KB, ma il processo da 40 KB **non entra**: serve un blocco contiguo e nessun buco è abbastanza grande. Lo spreco sta **fuori** dai processi, tra un processo e l'altro: per questo si chiama *esterna*."
+    },
+    {
+      "id": "prg.gmem.v2.s5",
+      "livello": "definizione",
+      "titolo": "La paginazione: pagine logiche e fisiche",
+      "testo": "Per eliminare la frammentazione esterna nasce la **paginazione**.\n\n- Lo spazio logico di un processo è diviso in blocchi di dimensione fissa: le **pagine logiche** (PL).\n- La memoria fisica è divisa in blocchi **della stessa dimensione**: i **frame** o **pagine fisiche** (PF).\n- Ogni pagina logica può andare in **qualsiasi** frame libero, anche non vicino agli altri.\n\nL'esempio della dispensa (Figura 3): una RAM di 8 pagine fisiche, da PF0 a PF7. Ogni colonna è una pagina fisica; la riga dice quale pagina logica di quale processo ci sta dentro.\n\n**Prima**: c'è solo il processo 1, di 2 pagine, in PF3 e PF4.\n\n| | PF0 | PF1 | PF2 | PF3 | PF4 | PF5 | PF6 | PF7 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| **processo 1** | | | | PL0 | PL1 | | | |\n| **libere** | sì | sì | sì | | | sì | sì | sì |\n\nLe pagine libere formano **due blocchi di 3 pagine vicine**: PF0–PF2 e PF5–PF7.\n\n**Senza paginazione** un processo deve stare in pagine **vicine**: i blocchi liberi contigui sono da 3 pagine, quindi un processo di **più di 3 pagine** non entra.\n\n**Con la paginazione** il processo 2, di 4 pagine, entra lo stesso, «a pezzi»:\n\n| | PF0 | PF1 | PF2 | PF3 | PF4 | PF5 | PF6 | PF7 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| **processo 1** | | | | PL0 | PL1 | | | |\n| **processo 2** | PL2 | PL0 | PL1 | | | PL3 | | |\n| **libere** | | | | | | | sì | sì |\n\nLe pagine del processo 2 non sono vicine né in ordine: non importa, la tabella delle pagine ricorda dove sta ognuna.\n\nIl prezzo: un SO più complesso e la **MMU** per tradurre."
+    },
+    {
+      "id": "prg.gmem.v2.s6",
+      "livello": "ragionamento",
+      "titolo": "Tradurre un indirizzo: da (P, d) a (f, d)",
+      "testo": "Ogni processo ha la sua **tabella delle pagine** (*page table*): per ogni pagina logica dice il frame. Un indirizzo logico ha due parti: **P**, il numero di pagina, e **d**, l'**offset** (la posizione dentro la pagina).\n\nLa MMU usa P come **indice** (numero di riga) nella tabella, trova il frame **f** e forma l'indirizzo fisico con **f** e lo **stesso d**.\n\n**Esempio.** Pagine da 1024 byte, tabella del processo 2 della Figura 3 (PL0→PF1, PL1→PF2, PL2→PF0, PL3→PF5). Indirizzo logico 3500.\n\n1. P = divisione intera $3500 : 1024 = 3$, perché $3 \\cdot 1024 = 3072$.\n2. d = resto $= 3500 - 3072 = 428$.\n3. Tabella: PL3 → PF5, quindi f = 5.\n4. Fisico $= 5 \\cdot 1024 + 428 = 5548$.\n\nLo stesso percorso, disegnato:\n\n```text\n tabella delle pagine   indirizzo logico 3500\n del processo 2        ┌─────────┬─────────┐\n                       │  P = 3  │ d = 428 │\n PL0 → PF1             └────┬────┴────┬────┘\n PL1 → PF2                  │         │\n PL2 → PF0                  │         │\n PL3 → PF5  ◄───────────────┘         │   P sceglie la riga 3\n   │                                  │   la riga 3 dice: f = 5\n   └───────────────────────┐          │   d passa così com'è\n                           ▼          ▼\n                       ┌─────────┬─────────┐\n                       │  f = 5  │ d = 428 │\n                       └─────────┴─────────┘\n                       indirizzo fisico 5 · 1024 + 428 = 5548\n```\n\nPerché d non cambia? Pagina e frame hanno la **stessa misura** e la pagina è copiata intera: il byte numero 428 resta il numero 428.\n\nLa pagina è una potenza di 2 ($1024 = 2^{10}$): così gli ultimi 10 bit dell'indirizzo sono già d, e la MMU non divide, **taglia**.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.gmem.v2.x20\",\"titolo\":\"La MMU traduce un indirizzo: da (P, d) a (f, d)\",\"come_si_usa\":\"Premi **Passo successivo**: nei passi chiave scegli prima tu. La riga blu è quella della tabella che la MMU legge; le caselle bordate di verde sono appena calcolate.\",\"cosa_osservare\":\"1. P e d escono da **una divisione per 1024**: quoziente e resto.\\n2. P non si trasforma: è l'**indice** della riga da leggere, contando da 0.\\n3. **d** passa così com'è: cambia solo il numero di pagina, che diventa il numero di frame.\\n4. L'indirizzo fisico può essere più piccolo o più grande del logico.\",\"passi\":[{\"nota\":\"Pagine da **1024 byte**. La MMU traduce due indirizzi logici del processo 2. Nei passi chiave scegli prima tu.\",\"pannelli\":[{\"titolo\":\"tabella delle pagine del processo 2\",\"intestazione\":[\"pagina logica\",\"frame\"],\"righe\":[[\"PL0\",\"PF1\"],[\"PL1\",\"PF2\"],[\"PL2\",\"PF0\"],[\"PL3\",\"PF5\"]]},{\"titolo\":\"indirizzo logico 2100\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"P = divisione intera per 1024\",\"?\"],[\"d = resto\",\"?\"],[\"f = la riga P della tabella\",\"?\"],[\"fisico = f · 1024 + d\",\"?\"]]}]},{\"nota\":\"2100 : 1024 = **2** con resto **52**, perché $2 \\\\cdot 1024 = 2048$ e $2100 - 2048 = 52$. Quindi l'indirizzo logico 2100 è la coppia (P, d) = (2, 52).\",\"pannelli\":[{\"titolo\":\"tabella delle pagine del processo 2\",\"intestazione\":[\"pagina logica\",\"frame\"],\"righe\":[[\"PL0\",\"PF1\"],[\"PL1\",\"PF2\"],[\"PL2\",\"PF0\"],[\"PL3\",\"PF5\"]]},{\"titolo\":\"indirizzo logico 2100\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"P = divisione intera per 1024\",\"2\"],[\"d = resto\",\"52\"],[\"f = la riga P della tabella\",\"?\"],[\"fisico = f · 1024 + d\",\"?\"]],\"celle\":[[0,1],[1,1]]}],\"prevedi\":{\"domanda\":\"Indirizzo logico **2100**, pagine da 1024 byte. Quanto valgono P e d?\",\"opzioni\":[{\"testo\":\"P = 2, d = 52\",\"giusta\":true,\"perche\":\"$2 \\\\cdot 1024 = 2048$ sta dentro 2100, $3 \\\\cdot 1024 = 3072$ no: P = 2. Il resto è $2100 - 2048 = 52$.\"},{\"testo\":\"P = 2, d = 100\",\"giusta\":false,\"perche\":\"Una pagina è lunga 1024 byte, non 1000: il resto si calcola togliendo $2 \\\\cdot 1024$, non 2000.\"},{\"testo\":\"P = 1, d = 1076\",\"giusta\":false,\"perche\":\"L'offset deve stare **dentro** una pagina, cioè essere minore di 1024. 1076 non lo è: nella divisione c'è ancora una pagina intera.\"},{\"testo\":\"P = 21, d = 0\",\"giusta\":false,\"perche\":\"Non si separano le cifre decimali: P è il risultato della divisione **per 1024**.\"}]}},{\"nota\":\"P = 2 è l'**indice** della riga: la riga 2 dice che la pagina logica 2 sta nel frame **PF0**.\",\"pannelli\":[{\"titolo\":\"tabella delle pagine del processo 2\",\"intestazione\":[\"pagina logica\",\"frame\"],\"righe\":[[\"PL0\",\"PF1\"],[\"PL1\",\"PF2\"],[\"PL2\",\"PF0\"],[\"PL3\",\"PF5\"]],\"evidenzia\":[2]},{\"titolo\":\"indirizzo logico 2100\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"P = divisione intera per 1024\",\"2\"],[\"d = resto\",\"52\"],[\"f = la riga P della tabella\",\"PF0\"],[\"fisico = f · 1024 + d\",\"?\"]],\"celle\":[[2,1]]}]},{\"nota\":\"Fisico = $0 \\\\cdot 1024 + 52 = 52$. Più piccolo del logico: non importa, conta solo **dove** sta la pagina. Il 52 di d è passato **così com'è**.\",\"pannelli\":[{\"titolo\":\"tabella delle pagine del processo 2\",\"intestazione\":[\"pagina logica\",\"frame\"],\"righe\":[[\"PL0\",\"PF1\"],[\"PL1\",\"PF2\"],[\"PL2\",\"PF0\"],[\"PL3\",\"PF5\"]],\"evidenzia\":[2]},{\"titolo\":\"indirizzo logico 2100\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"P = divisione intera per 1024\",\"2\"],[\"d = resto\",\"52\"],[\"f = la riga P della tabella\",\"PF0\"],[\"fisico = f · 1024 + d\",\"0 · 1024 + 52 = **52**\"]],\"celle\":[[3,1]]}],\"prevedi\":{\"domanda\":\"La pagina 2 sta nel frame 0 e d = 52. Qual è l'indirizzo fisico?\",\"opzioni\":[{\"testo\":\"52\",\"giusta\":true,\"perche\":\"Il frame 0 comincia all'indirizzo $0 \\\\cdot 1024 = 0$; dentro il frame il byte è sempre il numero 52.\"},{\"testo\":\"0\",\"giusta\":false,\"perche\":\"f = 0 dice dove **comincia** il frame, non dove sta il byte: manca ancora un pezzo dell'indirizzo.\"},{\"testo\":\"2100, uguale al logico\",\"giusta\":false,\"perche\":\"La MMU non lascia l'indirizzo com'è: cambia il numero di pagina. Che cosa ha preso il posto di P = 2?\"}]}},{\"nota\":\"Secondo indirizzo: **1500**. 1500 : 1024 = **1** con resto $1500 - 1024 = 476$: (P, d) = (1, 476).\",\"pannelli\":[{\"titolo\":\"tabella delle pagine del processo 2\",\"intestazione\":[\"pagina logica\",\"frame\"],\"righe\":[[\"PL0\",\"PF1\"],[\"PL1\",\"PF2\"],[\"PL2\",\"PF0\"],[\"PL3\",\"PF5\"]]},{\"titolo\":\"indirizzo logico 1500\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"P = divisione intera per 1024\",\"1\"],[\"d = resto\",\"476\"],[\"f = la riga P della tabella\",\"?\"],[\"fisico = f · 1024 + d\",\"?\"]],\"celle\":[[0,1],[1,1]]}]},{\"nota\":\"P = 1 sceglie la **riga 1** (le righe si contano da 0): la pagina logica 1 sta nel frame **PF2**.\",\"pannelli\":[{\"titolo\":\"tabella delle pagine del processo 2\",\"intestazione\":[\"pagina logica\",\"frame\"],\"righe\":[[\"PL0\",\"PF1\"],[\"PL1\",\"PF2\"],[\"PL2\",\"PF0\"],[\"PL3\",\"PF5\"]],\"evidenzia\":[1]},{\"titolo\":\"indirizzo logico 1500\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"P = divisione intera per 1024\",\"1\"],[\"d = resto\",\"476\"],[\"f = la riga P della tabella\",\"PF2\"],[\"fisico = f · 1024 + d\",\"?\"]],\"celle\":[[2,1]]}],\"prevedi\":{\"domanda\":\"P = 1. In quale frame sta la pagina?\",\"opzioni\":[{\"testo\":\"PF2\",\"giusta\":true,\"perche\":\"La riga di indice 1 è «PL1 → PF2»: le righe si contano da 0, come le pagine.\"},{\"testo\":\"PF1\",\"giusta\":false,\"perche\":\"Il numero di pagina non è il numero di frame: è solo l'indice della riga da leggere. Che cosa c'è scritto in quella riga?\"},{\"testo\":\"PF0\",\"giusta\":false,\"perche\":\"Hai contato le righe da 1? La prima riga è la pagina 0.\"}]}},{\"nota\":\"Fisico = $2 \\\\cdot 1024 + 476 = 2524$. Questa volta il fisico è **più grande** del logico.\",\"pannelli\":[{\"titolo\":\"tabella delle pagine del processo 2\",\"intestazione\":[\"pagina logica\",\"frame\"],\"righe\":[[\"PL0\",\"PF1\"],[\"PL1\",\"PF2\"],[\"PL2\",\"PF0\"],[\"PL3\",\"PF5\"]],\"evidenzia\":[1]},{\"titolo\":\"indirizzo logico 1500\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"P = divisione intera per 1024\",\"1\"],[\"d = resto\",\"476\"],[\"f = la riga P della tabella\",\"PF2\"],[\"fisico = f · 1024 + d\",\"2 · 1024 + 476 = **2524**\"]],\"celle\":[[3,1]]}]}]}\n```"
+    },
+    {
+      "id": "prg.gmem.v2.s7",
+      "livello": "definizione",
+      "titolo": "I bit di controllo della tabella delle pagine",
+      "testo": "Ogni riga della tabella contiene il frame **più alcuni bit di controllo**. Ecco una riga, con valori inventati:\n\n| pagina logica | frame | presenza | R/W | U/S | D (dirty) | A (accesso) |\n| --- | --- | --- | --- | --- | --- | --- |\n| 0 | 1 | 1 | 0 | 1 | 0 | 1 |\n\nQuesta riga dice: la pagina logica 0 sta nel frame 1; è in RAM (presenza 1); non è stata modificata (D = 0); è stata usata di recente (A = 1). R/W e U/S sono i due bit di permesso, spiegati qui sotto.\n\n- **Bit di presenza** (o di **validità**): la pagina è in RAM adesso? Se è «invalido», non c'è.\n- **Bit di accesso/scrittura** (R/W): la pagina si può **modificare** o solo **leggere**? È un **permesso**.\n- **Bit utente/supervisore** (U/S): la pagina è usabile dai processi utente o **solo dal kernel**, il nucleo del SO.\n- **Dirty bit** (D, «sporco»): la pagina è stata **modificata** da quando è in RAM? Se sì, prima di toglierla va salvata su disco.\n- **Bit di accesso** (A): la pagina è stata **usata di recente**? Non è un permesso ma un **indicatore d'uso**, utile per scegliere quale pagina togliere."
+    },
+    {
+      "id": "prg.gmem.v2.s8",
+      "livello": "definizione",
+      "titolo": "La segmentazione",
+      "testo": "La **segmentazione**, alternativa o complemento alla paginazione, divide la memoria in **segmenti di dimensione variabile**, ognuno un'**unità logica** del programma:\n\n- **codice**: le istruzioni del programma, in **sola lettura**;\n- **dati**: le variabili **globali** e **statiche** (i dati che esistono per tutta l'esecuzione);\n- **stack**: dati temporanei, parametri e variabili locali delle **funzioni** (pezzi di programma con un nome, li vedrai nel capitolo 2). Si riempie e si svuota come una pila di piatti;\n- **heap**: la memoria che il programma chiede **mentre gira** (allocata dinamicamente).\n\n**Vantaggio**: condivisione e protezione facili. Più processi **condividono** il segmento codice, ma ognuno ha dati e stack **separati**.\n\nLa traduzione usa una **tabella dei segmenti**: per ogni segmento un **indirizzo base** (dove comincia in RAM) e una **dimensione massima** (il **limite**). Spesso i segmenti sono a loro volta **paginati**."
+    },
+    {
+      "id": "prg.gmem.v2.s9",
+      "livello": "ragionamento",
+      "titolo": "Tradurre con la tabella dei segmenti",
+      "testo": "La tabella della Figura 4 della dispensa:\n\n| segmento | base | limite | occupa |\n| --- | --- | --- | --- |\n| **0** | 500 | 600 | 500–1099 |\n| **1** | 2500 | 800 | 2500–3299 |\n| **2** | 1500 | 400 | 1500–1899 |\n| **3** | 4600 | 200 | 4600–4799 |\n| **4** | 3800 | 400 | 3800–4199 |\n\nUn indirizzo logico è (**segmento**, **offset**). Si traduce così:\n\n1. controlla che offset < limite. Se no, **errore**: l'indirizzo è fuori dal segmento;\n2. fisico = base + offset.\n\n- (2, 53): $53 < 400$, fisico $= 1500 + 53 = 1553$.\n- (1, 852): $852 \\ge 800$: **errore**, il processo è fermato. È la **protezione**.\n\nConfronto con la paginazione:\n\n| | paginazione | segmentazione |\n| --- | --- | --- |\n| **misura dei pezzi** | fissa | variabile |\n| **come divide** | in pezzi uguali | per significato: codice, dati, stack, heap |\n| **la tabella dà** | P → f (frame) | base e limite |\n| **frammentazione** | niente esterna | **esterna** possibile |\n\nUltima riga: segmenti di misura variabile lasciano buchi, come il partizionamento dinamico.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.gmem.v2.x21\",\"titolo\":\"Tradurre con la tabella dei segmenti\",\"come_si_usa\":\"Premi **Passo successivo**: prima di ogni indirizzo scegli che cosa succederà. La riga blu è il segmento usato; sotto, i due passi della traduzione.\",\"cosa_osservare\":\"1. Prima si **controlla** l'offset contro il limite, poi si somma la **base**: l'ordine conta.\\n2. (4, 399) passa per un soffio: 399 è l'ultimo offset valido di un segmento lungo 400.\\n3. (3, 250) è un errore anche se 4600 + 250 sarebbe un indirizzo esistente.\",\"passi\":[{\"nota\":\"La tabella della Figura 4. Ogni indirizzo logico è (segmento, offset). Nei passi chiave scegli prima tu.\",\"pannelli\":[{\"titolo\":\"tabella dei segmenti\",\"intestazione\":[\"segmento\",\"base\",\"limite\"],\"righe\":[[\"0\",\"500\",\"600\"],[\"1\",\"2500\",\"800\"],[\"2\",\"1500\",\"400\"],[\"3\",\"4600\",\"200\"],[\"4\",\"3800\",\"400\"]]}]},{\"nota\":\"**(0, 430)**: riga del segmento 0, base 500, limite 600. Controllo: 430 < 600, va bene. Fisico = 500 + 430 = **930**.\",\"pannelli\":[{\"titolo\":\"tabella dei segmenti\",\"intestazione\":[\"segmento\",\"base\",\"limite\"],\"righe\":[[\"0\",\"500\",\"600\"],[\"1\",\"2500\",\"800\"],[\"2\",\"1500\",\"400\"],[\"3\",\"4600\",\"200\"],[\"4\",\"3800\",\"400\"]],\"evidenzia\":[0]},{\"titolo\":\"indirizzo logico (0, 430)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"1. offset < limite?\",\"430 < 600? **sì**\"],[\"2. fisico = base + offset\",\"500 + 430 = **930**\"]],\"toni\":{\"ERRORE: fuori dal segmento\":\"rosso\"},\"celle\":[[0,1],[1,1]]}],\"prevedi\":{\"domanda\":\"Indirizzo logico **(0, 430)**. Qual è l'indirizzo fisico?\",\"opzioni\":[{\"testo\":\"930\",\"giusta\":true,\"perche\":\"430 < 600, quindi l'offset è dentro il segmento; il segmento comincia a 500: $500 + 430 = 930$.\"},{\"testo\":\"1030\",\"giusta\":false,\"perche\":\"Hai sommato il **limite**. Il limite dice quanto è lungo il segmento; dove comincia lo dice un'altra colonna.\"},{\"testo\":\"430\",\"giusta\":false,\"perche\":\"L'offset è la posizione **dentro** il segmento, non in RAM: va spostato all'inizio del segmento.\"}]}},{\"nota\":\"**(4, 399)**: riga del segmento 4, base 3800, limite 400. 399 < 400: va bene, per un soffio. Fisico = 3800 + 399 = **4199**.\",\"pannelli\":[{\"titolo\":\"tabella dei segmenti\",\"intestazione\":[\"segmento\",\"base\",\"limite\"],\"righe\":[[\"0\",\"500\",\"600\"],[\"1\",\"2500\",\"800\"],[\"2\",\"1500\",\"400\"],[\"3\",\"4600\",\"200\"],[\"4\",\"3800\",\"400\"]],\"evidenzia\":[4]},{\"titolo\":\"indirizzo logico (4, 399)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"1. offset < limite?\",\"399 < 400? **sì**\"],[\"2. fisico = base + offset\",\"3800 + 399 = **4199**\"]],\"toni\":{\"ERRORE: fuori dal segmento\":\"rosso\"},\"celle\":[[0,1],[1,1]]}],\"prevedi\":{\"domanda\":\"Indirizzo logico **(4, 399)**: il segmento 4 è lungo 400. Che cosa succede?\",\"opzioni\":[{\"testo\":\"Va bene: fisico 4199\",\"giusta\":true,\"perche\":\"Un segmento lungo 400 ha gli offset da 0 a 399: 399 è l'**ultimo** valido.\"},{\"testo\":\"Errore: 399 è troppo vicino al limite\",\"giusta\":false,\"perche\":\"Il controllo è solo offset < limite: 399 < 400 è vero. Quali offset ha un segmento lungo 400, se si parte da 0?\"},{\"testo\":\"Errore: 3800 + 399 = 4199 supera il limite 400\",\"giusta\":false,\"perche\":\"Il limite si confronta con l'**offset**, non con l'indirizzo fisico: è la lunghezza del segmento.\"}]}},{\"nota\":\"**(3, 250)**: riga del segmento 3, base 4600, limite 200. 250 ≥ 200: **errore**, il processo viene fermato. La somma non si fa nemmeno: è la **protezione**.\",\"pannelli\":[{\"titolo\":\"tabella dei segmenti\",\"intestazione\":[\"segmento\",\"base\",\"limite\"],\"righe\":[[\"0\",\"500\",\"600\"],[\"1\",\"2500\",\"800\"],[\"2\",\"1500\",\"400\"],[\"3\",\"4600\",\"200\"],[\"4\",\"3800\",\"400\"]],\"evidenzia\":[3]},{\"titolo\":\"indirizzo logico (3, 250)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"1. offset < limite?\",\"250 < 200? **no**\"],[\"2. fisico = base + offset\",\"ERRORE: fuori dal segmento\"]],\"toni\":{\"ERRORE: fuori dal segmento\":\"rosso\"},\"celle\":[[0,1],[1,1]]}],\"prevedi\":{\"domanda\":\"Indirizzo logico **(3, 250)**: base 4600, limite 200. Che cosa succede?\",\"opzioni\":[{\"testo\":\"Errore: l'offset è fuori dal segmento\",\"giusta\":true,\"perche\":\"250 ≥ 200: il segmento 3 ha solo gli offset da 0 a 199.\"},{\"testo\":\"Fisico 4850\",\"giusta\":false,\"perche\":\"Prima della somma c'è un controllo. 4850 esiste in RAM, ma appartiene a un altro pezzo di memoria: proprio quello che la protezione deve impedire.\"},{\"testo\":\"Fisico 4800, l'ultimo indirizzo del segmento\",\"giusta\":false,\"perche\":\"La MMU non «aggiusta» un offset troppo grande: o è valido o è un errore.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.gmem.v2.s10",
+      "livello": "definizione",
+      "titolo": "Memoria virtuale e demand paging",
+      "testo": "La **memoria virtuale** permette di eseguire programmi **più grandi della RAM**: in RAM stanno solo le parti **usate adesso**, il resto sta su disco, in una zona chiamata **area di swap**.\n\nUn esempio inventato: un processo di 4 pagine, con solo 2 pagine in RAM.\n\n| pagina | dove sta | bit di presenza |\n| --- | --- | --- |\n| **0** | RAM, frame 2 | 1, valida |\n| **1** | disco (swap) | **0, invalida**: se la CPU la usa, page fault |\n| **2** | RAM, frame 0 | 1, valida |\n| **3** | disco (swap) | **0, invalida** |\n\nDi solito si realizza con la **paginazione su richiesta** (*demand paging*): **nessuna pagina** viene caricata finché non serve davvero.\n\nSe la CPU usa una pagina che non è in RAM, la MMU trova il bit di presenza a «**invalido**»: è un **page fault**. Genera un'**eccezione**, un segnale che interrompe il programma e passa il controllo al SO (parente dell'**interrupt** di *Architetture dei calcolatori*).\n\nI page fault sono un **notevole carico**, perché il disco è lento. Scegliendo bene, con considerazioni statistiche, quante pagine di ogni processo tenere in RAM, se ne fanno meno."
+    },
+    {
+      "id": "prg.gmem.v2.s11",
+      "livello": "ragionamento",
+      "titolo": "Il page fault in 6 passi",
+      "testo": "Il gestore del page fault fa **sei passi**:\n\n1. **Verifica la validità dell'accesso**: l'indirizzo è nello spazio logico del processo?\n2. **Trova un frame libero**.\n3. **Se non c'è**, sceglie una vittima con un **algoritmo di rimpiazzo**; se è stata **modificata** (dirty), la **salva su disco**.\n4. **Carica** la pagina dal disco nel frame.\n5. **Aggiorna la tabella**: bit di validità e numero di frame.\n6. **Riprende l'istruzione** che aveva causato il fault.\n\nSeguiamo un esempio: la CPU usa la pagina 3, che sta su disco.\n\n```text\n la CPU usa la pagina 3 → la MMU trova il bit di presenza «invalido»\n → page fault: eccezione, il controllo passa al SO\n\n 1. la pagina 3 è nello spazio logico del processo? ── no ──► errore\n       │ sì\n 2. c'è un frame libero? ── sì ─────────────────────────┐\n       │ no                                             │\n 3. scegli una vittima con l'algoritmo di rimpiazzo;    │\n    se è dirty (modificata) salvala su disco            │\n       │                                                │\n 4. carica la pagina 3 dal disco nel frame ◄────────────┘\n       │\n 5. aggiorna la tabella: pagina 3 valida, con il suo frame\n       │\n 6. riprendi l'istruzione che aveva causato il fault\n```\n\nPerché il passo 3 salva solo le pagine modificate? Se una pagina non è cambiata, su disco c'è già una copia identica: riscriverla sarebbe tempo perso."
+    },
+    {
+      "id": "prg.gmem.v2.s12",
+      "livello": "definizione",
+      "titolo": "Gli algoritmi di rimpiazzo: FIFO, LRU, OPT",
+      "testo": "RAM piena: quale pagina si toglie? L'ideale è togliere la pagina che **non verrà usata per il periodo più lungo**: così i page fault sono i meno possibili.\n\n- **FIFO** (*First-In, First-Out*, «il primo entrato è il primo a uscire»): toglie la pagina **in RAM da più tempo**. Semplice, ma non sempre efficace: la più vecchia può essere la più usata.\n- **LRU** (*Least Recently Used*, «usata meno di recente»): toglie la pagina **usata meno di recente**. Va bene grazie alla località temporale (*La memoria*), ma è difficile da realizzare perfettamente: si usano **approssimazioni**.\n- **OPT** (algoritmo **ottimo**): toglie la pagina che **non sarà usata per il tempo più lungo nel futuro**. È **teorico**: il SO non conosce il futuro. Serve come **riferimento** per giudicare gli altri."
+    },
+    {
+      "id": "prg.gmem.v2.s13",
+      "livello": "ragionamento",
+      "titolo": "FIFO, LRU e OPT passo per passo",
+      "testo": "Tre frame (F1, F2, F3), inizialmente vuoti. Il processo usa le pagine in quest'ordine: **1 2 3 1 4 1 2 5**.\n\nOgni riga è un passo; F1, F2, F3 mostrano i frame **dopo** il passo (`-` = vuoto). «ok» = la pagina c'era già; **FAULT** = page fault, con **chi esce e perché**.\n\n**FIFO**: esce la pagina entrata per prima.\n\n| passo | pagina | F1 | F2 | F3 | esito |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 1 | 1 | - | - | **FAULT**, frame vuoto |\n| 2 | 2 | 1 | 2 | - | **FAULT**, frame vuoto |\n| 3 | 3 | 1 | 2 | 3 | **FAULT**, frame vuoto |\n| 4 | 1 | 1 | 2 | 3 | ok, la 1 c'è già |\n| 5 | 4 | 4 | 2 | 3 | **FAULT**, esce la 1: entrata al passo 1 |\n| 6 | 1 | 4 | 1 | 3 | **FAULT**, esce la 2: entrata al passo 2 |\n| 7 | 2 | 4 | 1 | 2 | **FAULT**, esce la 3: entrata al passo 3 |\n| 8 | 5 | 5 | 1 | 2 | **FAULT**, esce la 4: entrata al passo 5 |\n\nGuarda il passo 5: esce la 1, la più vecchia, che però serve subito dopo, al passo 6. Ecco il difetto della FIFO.\n\n**LRU**: esce la pagina usata meno di recente. Al passo 5 la 1 è stata usata al passo 4, la 3 al passo 3, la 2 al passo 2: esce la **2**.\n\n| passo | pagina | F1 | F2 | F3 | esito |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 1 | 1 | - | - | **FAULT**, frame vuoto |\n| 2 | 2 | 1 | 2 | - | **FAULT**, frame vuoto |\n| 3 | 3 | 1 | 2 | 3 | **FAULT**, frame vuoto |\n| 4 | 1 | 1 | 2 | 3 | ok, la 1 c'è già |\n| 5 | 4 | 1 | 4 | 3 | **FAULT**, esce la 2: ultimo uso al passo 2 |\n| 6 | 1 | 1 | 4 | 3 | ok, la 1 c'è già |\n| 7 | 2 | 1 | 4 | 2 | **FAULT**, esce la 3: ultimo uso al passo 3 |\n| 8 | 5 | 1 | 5 | 2 | **FAULT**, esce la 4: ultimo uso al passo 5 |\n\n**OPT**: esce la pagina che servirà più tardi. Al passo 5 guardi avanti: la 1 serve al passo 6, la 2 al passo 7, la 3 **mai più**: esce la 3. All'ultimo passo nessuna serve più: ne togli una qualsiasi, il conto non cambia.\n\n| passo | pagina | F1 | F2 | F3 | esito |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 1 | 1 | - | - | **FAULT**, frame vuoto |\n| 2 | 2 | 1 | 2 | - | **FAULT**, frame vuoto |\n| 3 | 3 | 1 | 2 | 3 | **FAULT**, frame vuoto |\n| 4 | 1 | 1 | 2 | 3 | ok, la 1 c'è già |\n| 5 | 4 | 1 | 2 | 4 | **FAULT**, esce la 3: non serve più |\n| 6 | 1 | 1 | 2 | 4 | ok, la 1 c'è già |\n| 7 | 2 | 1 | 2 | 4 | ok, la 2 c'è già |\n| 8 | 5 | 5 | 2 | 4 | **FAULT**, esce la 1: nessuna serve più |\n\nRisultato: FIFO 7, LRU 6, OPT 5. Nessun algoritmo reale fa meglio di OPT.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.gmem.v2.x22\",\"titolo\":\"Chi esce? FIFO, LRU e OPT su una sequenza nuova\",\"come_si_usa\":\"Premi **Passo successivo**: quando i frame sono pieni scegli prima tu chi esce. Sotto i frame vedi le pagine già usate, la **prossima** e quelle dopo; bordate di verde le caselle appena cambiate.\",\"cosa_osservare\":\"1. Fino a quando ci sono frame vuoti, le tre colonne sono **identiche**.\\n2. Con i frame pieni ogni algoritmo usa un dato diverso: **arrivo** (FIFO), **ultimo uso** (LRU), **prossimo uso** (OPT).\\n3. FIFO toglie la 1 anche se è stata appena usata, e la paga al passo dopo.\\n4. Alla fine FIFO 6, LRU 5, OPT 4: OPT vince, ma guarda il futuro, quindi è solo un riferimento.\",\"passi\":[{\"nota\":\"Tre frame vuoti, una sequenza **nuova**: 1 3 5 5 1 4 1 3 4. Le tre colonne vanno avanti insieme. Nei passi in cui un frame va liberato scegli prima tu.\",\"pannelli\":[{\"titolo\":\"frame\",\"intestazione\":[\"\",\"FIFO\",\"LRU\",\"OPT\"],\"righe\":[[\"F1\",\"-\",\"-\",\"-\"],[\"F2\",\"-\",\"-\",\"-\"],[\"F3\",\"-\",\"-\",\"-\"],[\"page fault\",\"0\",\"0\",\"0\"]]},{\"titolo\":\"sequenza\",\"intestazione\":[\"già usate\",\"prossima\",\"dopo\"],\"righe\":[[\"–\",\"**1** (passo 1)\",\"3 5 5 1 4 1 3 4\"]]}]},{\"nota\":\"Passo 1, pagina **1**: FIFO FAULT (frame vuoto); LRU FAULT (frame vuoto); OPT FAULT (frame vuoto).\",\"pannelli\":[{\"titolo\":\"frame dopo il passo\",\"intestazione\":[\"\",\"FIFO\",\"LRU\",\"OPT\"],\"righe\":[[\"F1\",\"1\",\"1\",\"1\"],[\"F2\",\"-\",\"-\",\"-\"],[\"F3\",\"-\",\"-\",\"-\"],[\"page fault\",\"1\",\"1\",\"1\"]],\"celle\":[[0,1],[0,2],[0,3],[1,1],[1,2],[1,3],[2,1],[2,2],[2,3],[3,1],[3,2],[3,3]]},{\"titolo\":\"sequenza\",\"intestazione\":[\"già usate\",\"prossima\",\"dopo\"],\"righe\":[[\"1\",\"**3** (passo 2)\",\"5 5 1 4 1 3 4\"]]}]},{\"nota\":\"Passo 2, pagina **3**: FIFO FAULT (frame vuoto); LRU FAULT (frame vuoto); OPT FAULT (frame vuoto).\",\"pannelli\":[{\"titolo\":\"frame dopo il passo\",\"intestazione\":[\"\",\"FIFO\",\"LRU\",\"OPT\"],\"righe\":[[\"F1\",\"1\",\"1\",\"1\"],[\"F2\",\"3\",\"3\",\"3\"],[\"F3\",\"-\",\"-\",\"-\"],[\"page fault\",\"2\",\"2\",\"2\"]],\"celle\":[[1,1],[1,2],[1,3],[3,1],[3,2],[3,3]]},{\"titolo\":\"sequenza\",\"intestazione\":[\"già usate\",\"prossima\",\"dopo\"],\"righe\":[[\"1 3\",\"**5** (passo 3)\",\"5 1 4 1 3 4\"]]}]},{\"nota\":\"Passo 3, pagina **5**: FIFO FAULT (frame vuoto); LRU FAULT (frame vuoto); OPT FAULT (frame vuoto).\",\"pannelli\":[{\"titolo\":\"frame dopo il passo\",\"intestazione\":[\"\",\"FIFO\",\"LRU\",\"OPT\"],\"righe\":[[\"F1\",\"1\",\"1\",\"1\"],[\"F2\",\"3\",\"3\",\"3\"],[\"F3\",\"5\",\"5\",\"5\"],[\"page fault\",\"3\",\"3\",\"3\"]],\"celle\":[[2,1],[2,2],[2,3],[3,1],[3,2],[3,3]]},{\"titolo\":\"sequenza\",\"intestazione\":[\"già usate\",\"prossima\",\"dopo\"],\"righe\":[[\"1 3 5\",\"**5** (passo 4)\",\"1 4 1 3 4\"]]}]},{\"nota\":\"Passo 4, pagina **5**: FIFO ok; LRU ok; OPT ok.\",\"pannelli\":[{\"titolo\":\"frame dopo il passo\",\"intestazione\":[\"\",\"FIFO\",\"LRU\",\"OPT\"],\"righe\":[[\"F1\",\"1\",\"1\",\"1\"],[\"F2\",\"3\",\"3\",\"3\"],[\"F3\",\"5\",\"5\",\"5\"],[\"page fault\",\"3\",\"3\",\"3\"]]},{\"titolo\":\"sequenza\",\"intestazione\":[\"già usate\",\"prossima\",\"dopo\"],\"righe\":[[\"1 3 5 5\",\"**1** (passo 5)\",\"4 1 3 4\"]]}]},{\"nota\":\"Passo 5, pagina **1**: FIFO ok; LRU ok; OPT ok.\",\"pannelli\":[{\"titolo\":\"frame dopo il passo\",\"intestazione\":[\"\",\"FIFO\",\"LRU\",\"OPT\"],\"righe\":[[\"F1\",\"1\",\"1\",\"1\"],[\"F2\",\"3\",\"3\",\"3\"],[\"F3\",\"5\",\"5\",\"5\"],[\"page fault\",\"3\",\"3\",\"3\"]]},{\"titolo\":\"sequenza\",\"intestazione\":[\"già usate\",\"prossima\",\"dopo\"],\"righe\":[[\"1 3 5 5 1\",\"**4** (passo 6)\",\"1 3 4\"]]}]},{\"nota\":\"Passo 6, pagina **4**: FIFO FAULT, esce la **1**; LRU FAULT, esce la **3**; OPT FAULT, esce la **5**. FIFO toglie la 1 perché è **entrata** per prima (passo 1), anche se è stata usata al passo 5. LRU toglie la 3: **ultimo uso** al passo 2, il più lontano. OPT guarda avanti: la 1 serve al passo 7, la 3 al passo 8, la 5 **mai più**.\",\"pannelli\":[{\"titolo\":\"frame dopo il passo\",\"intestazione\":[\"\",\"FIFO\",\"LRU\",\"OPT\"],\"righe\":[[\"F1\",\"4\",\"1\",\"1\"],[\"F2\",\"3\",\"4\",\"3\"],[\"F3\",\"5\",\"5\",\"4\"],[\"page fault\",\"4\",\"4\",\"4\"]],\"celle\":[[0,1],[1,2],[2,3],[3,1],[3,2],[3,3]]},{\"titolo\":\"sequenza\",\"intestazione\":[\"già usate\",\"prossima\",\"dopo\"],\"righe\":[[\"1 3 5 5 1 4\",\"**1** (passo 7)\",\"3 4\"]]}],\"prevedi\":{\"domanda\":\"Passo 6: arriva la **4** e i tre frame sono pieni (1, 3, 5). Quale pagina esce con FIFO, con LRU e con OPT?\",\"opzioni\":[{\"testo\":\"FIFO la 1, LRU la 3, OPT la 5\",\"giusta\":true,\"perche\":\"FIFO guarda l'**arrivo** (la 1 è entrata per prima), LRU l'**ultimo uso** (la 3, usata al passo 2), OPT il **futuro** (la 5 non serve più).\"},{\"testo\":\"FIFO la 1, LRU la 1, OPT la 5\",\"giusta\":false,\"perche\":\"Per LRU conta l'ultimo **uso**, non l'arrivo. Guarda la sequenza: quando è stata usata la 1 l'ultima volta?\"},{\"testo\":\"FIFO la 3, LRU la 3, OPT la 5\",\"giusta\":false,\"perche\":\"FIFO non guarda gli usi: guarda solo l'ordine in cui le pagine sono **entrate** nei frame.\"},{\"testo\":\"FIFO la 1, LRU la 3, OPT la 1\",\"giusta\":false,\"perche\":\"OPT toglie la pagina che servirà **più tardi** (o mai più), non quella che serve per prima.\"}]}},{\"nota\":\"Passo 7, pagina **1**: FIFO FAULT, esce la **3**; LRU ok; OPT ok. Solo FIFO paga l'errore di prima: ha tolto la 1, che serviva subito.\",\"pannelli\":[{\"titolo\":\"frame dopo il passo\",\"intestazione\":[\"\",\"FIFO\",\"LRU\",\"OPT\"],\"righe\":[[\"F1\",\"4\",\"1\",\"1\"],[\"F2\",\"1\",\"4\",\"3\"],[\"F3\",\"5\",\"5\",\"4\"],[\"page fault\",\"5\",\"4\",\"4\"]],\"celle\":[[1,1],[3,1]]},{\"titolo\":\"sequenza\",\"intestazione\":[\"già usate\",\"prossima\",\"dopo\"],\"righe\":[[\"1 3 5 5 1 4 1\",\"**3** (passo 8)\",\"4\"]]}],\"prevedi\":{\"domanda\":\"Passo 7: arriva la **1**. Chi fa page fault?\",\"opzioni\":[{\"testo\":\"Solo FIFO\",\"giusta\":true,\"perche\":\"FIFO ha appena tolto la 1; LRU e OPT l'hanno tenuta.\"},{\"testo\":\"Nessuno: la 1 è stata usata da poco\",\"giusta\":false,\"perche\":\"Che sia stata usata da poco conta per LRU. FIFO, al passo 6, che cosa ha tolto?\"},{\"testo\":\"Tutti e tre\",\"giusta\":false,\"perche\":\"Guarda i frame dopo il passo 6: in due colonne la 1 c'è ancora.\"}]}},{\"nota\":\"Passo 8, pagina **3**: FIFO FAULT, esce la **5**; LRU FAULT, esce la **5**; OPT ok. LRU aveva tolto la 3, OPT no: OPT sapeva che sarebbe servita.\",\"pannelli\":[{\"titolo\":\"frame dopo il passo\",\"intestazione\":[\"\",\"FIFO\",\"LRU\",\"OPT\"],\"righe\":[[\"F1\",\"4\",\"1\",\"1\"],[\"F2\",\"1\",\"4\",\"3\"],[\"F3\",\"3\",\"3\",\"4\"],[\"page fault\",\"6\",\"5\",\"4\"]],\"celle\":[[2,1],[2,2],[3,1],[3,2]]},{\"titolo\":\"sequenza\",\"intestazione\":[\"già usate\",\"prossima\",\"dopo\"],\"righe\":[[\"1 3 5 5 1 4 1 3\",\"**4** (passo 9)\",\"–\"]]}],\"prevedi\":{\"domanda\":\"Passo 8: arriva la **3**. Chi fa page fault?\",\"opzioni\":[{\"testo\":\"FIFO e LRU\",\"giusta\":true,\"perche\":\"LRU aveva tolto la 3 al passo 6; FIFO l'aveva tolta al passo 7. OPT l'ha tenuta perché sapeva che serviva.\"},{\"testo\":\"Solo FIFO\",\"giusta\":false,\"perche\":\"Guarda la colonna LRU: quale pagina aveva tolto al passo 6?\"},{\"testo\":\"Tutti e tre\",\"giusta\":false,\"perche\":\"OPT al passo 6 ha tolto la 5, non la 3: guarda la sua colonna.\"}]}},{\"nota\":\"Passo 9, pagina **4**: FIFO ok; LRU ok; OPT ok. Totale: FIFO 6, LRU 5, OPT 4.\",\"pannelli\":[{\"titolo\":\"frame dopo il passo\",\"intestazione\":[\"\",\"FIFO\",\"LRU\",\"OPT\"],\"righe\":[[\"F1\",\"4\",\"1\",\"1\"],[\"F2\",\"1\",\"4\",\"3\"],[\"F3\",\"3\",\"3\",\"4\"],[\"page fault\",\"6\",\"5\",\"4\"]]},{\"titolo\":\"sequenza\",\"intestazione\":[\"già usate\",\"prossima\",\"dopo\"],\"righe\":[[\"1 3 5 5 1 4 1 3 4\",\"–\",\"–\"]]}]}]}\n```"
+    },
+    {
+      "id": "prg.gmem.v2.s14",
+      "livello": "definizione",
+      "titolo": "Il TLB, la cache delle traduzioni",
+      "testo": "La tabella delle pagine sta in RAM. Quindi ogni lettura richiederebbe **due accessi in memoria**: uno alla tabella, uno al dato.\n\nLa soluzione è il **TLB** (*Translation Lookaside Buffer*): una piccola **cache hardware** che tiene le **traduzioni più recenti** (pagina → frame). È una memoria **associativa**: cerca per contenuto, cioè per numero di pagina (l'accesso associativo l'hai visto in *La memoria*).\n\nRiprendiamo l'indirizzo logico 3500 di prima, cioè P = 3 e d = 428:\n\n```text\n la MMU chiede al TLB: «hai la traduzione della pagina 3?»\n   ├── sì: TLB HIT  → f = 5 subito, senza leggere la tabella in RAM\n   └── no: TLB MISS → legge la riga 3 della tabella in RAM: f = 5\n                      (un accesso in più), poi copia «3 → 5» nel TLB\n```\n\n- **TLB hit**: la traduzione c'è, l'indirizzo fisico è pronto subito.\n- **TLB miss**: si consulta la tabella e la traduzione si **inserisce** nel TLB.\n\n### Prova tu: bit di presenza, dirty, accesso e TLB insieme\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.gmem.v2.x40\",\"titolo\":\"Che cosa succede a questo accesso?\",\"come_si_usa\":\"Leggi lo stato della pagina e tocca che cosa succede quando la CPU la usa.\",\"cosa_osservare\":\"1. Il page fault lo decide **solo** il bit di presenza: un TLB miss o A = 0 non sono page fault.\\n2. La vittima si salva su disco solo se è **dirty** (D = 1), non perché la RAM è piena.\\n3. Un indirizzo fuori dallo spazio logico non si carica: è un **errore**.\",\"categorie\":[\"Nessun page fault\",\"Page fault: si carica e basta\",\"Page fault: prima si salva la vittima\",\"Errore: processo fermato\"],\"elementi\":[{\"testo\":\"La pagina 2 ha bit di presenza 1 e la sua traduzione è nel TLB.\",\"in\":\"Nessun page fault\",\"perche\":\"Presenza 1: la pagina è in RAM. In più il TLB ha la traduzione: TLB hit.\"},{\"testo\":\"La pagina 3 ha bit di presenza 0; in RAM c'è un frame libero.\",\"in\":\"Page fault: si carica e basta\",\"perche\":\"Presenza 0: page fault. C'è un frame libero, quindi niente vittima: si carica la pagina dal disco.\"},{\"testo\":\"La pagina 5 ha bit di presenza 1, ma il TLB non ha la sua traduzione.\",\"in\":\"Nessun page fault\",\"perche\":\"È un **TLB miss**, non un page fault: la pagina è in RAM, si legge la sua riga nella tabella (un accesso in più) e la traduzione entra nel TLB.\",\"indizio\":\"Il TLB è solo una cache delle traduzioni. La pagina, dov'è?\"},{\"testo\":\"La pagina 1 ha presenza 0; la RAM è piena e l'algoritmo sceglie una vittima con D = 1.\",\"in\":\"Page fault: prima si salva la vittima\",\"perche\":\"La vittima è stata modificata (dirty): su disco c'è una copia vecchia, quindi va salvata prima di riusare il frame.\"},{\"testo\":\"La pagina 7 ha presenza 0; la RAM è piena e la vittima scelta ha D = 0.\",\"in\":\"Page fault: si carica e basta\",\"perche\":\"RAM piena vuol dire che serve una vittima, non che vada salvata: con D = 0 su disco c'è già una copia identica.\",\"indizio\":\"Su disco c'è già una copia uguale della vittima?\"},{\"testo\":\"La pagina 4 ha presenza 0; la RAM è piena e la vittima ha A = 0 e D = 1.\",\"in\":\"Page fault: prima si salva la vittima\",\"perche\":\"A = 0 dice che non è stata **usata** di recente (per questo è stata scelta); D = 1 dice che è stata **modificata**: si salva.\",\"indizio\":\"Quale dei due bit dice se la pagina è stata modificata?\"},{\"testo\":\"Un processo con le pagine da 0 a 5 usa un indirizzo della pagina 9.\",\"in\":\"Errore: processo fermato\",\"perche\":\"Passo 1 del gestore: l'accesso non è nello spazio logico del processo. Non si carica niente: il processo viene fermato.\"},{\"testo\":\"La pagina 6 ha presenza 1 e bit di accesso A = 0.\",\"in\":\"Nessun page fault\",\"perche\":\"A = 0 vuol dire «non usata di recente», non «assente»: chi dice se la pagina è in RAM è il bit di presenza.\",\"indizio\":\"Quale bit dice se la pagina è in RAM?\"},{\"testo\":\"Un processo ha uno spazio logico di 8 pagine da 1024 byte (indirizzi da 0 a 8191) e usa l'indirizzo logico 40000.\",\"in\":\"Errore: processo fermato\",\"perche\":\"40000 : 1024 = 39: la pagina 39 non esiste in uno spazio di 8 pagine. Il primo controllo del gestore ferma il processo.\"}]}\n```"
+    },
+    {
+      "id": "prg.gmem.v2.s15",
+      "livello": "definizione",
+      "titolo": "Il file system e i file",
+      "testo": "Il **file system** è il componente del SO che **amministra la memoria di massa**. Offre una visione **semplice e ordinata** dei dati e le operazioni di base:\n\n- **recupero** dei dati archiviati;\n- **cancellazione** di file o cartelle;\n- **modifica** o aggiornamento di dati esistenti;\n- **copia**, anche da un disco a un altro o per un **backup**.\n\nI dati sono divisi in **file**: contenitori logici identificati da un **nome** (*filename*). Il nome ha due parti separate da un punto:\n\n- il **nome** vero e proprio, scelto dall'utente;\n- l'**estensione**, spesso messa dal programma, che indica il **tipo** di dati.\n\nEsempi: `.exe` eseguibile, `.doc`/`.docx` Word, `.txt` testo, `ding.wav` suono, `picture.bmp` immagine.\n\n**MS-DOS** usava il formato **8.3**: al massimo 8 caratteri più 3 di estensione, senza spazi né punti nel nome. Windows, Linux e macOS accettano nomi lunghi: `nuovo file.2002.txt` va bene in Windows, non in MS-DOS.\n\nOgni file ha dei **metadati** (dati sui dati): dimensione, data e ora di creazione e di modifica, **diritti di accesso** (chi può leggere, modificare, eseguire)."
+    },
+    {
+      "id": "prg.gmem.v2.s16",
+      "livello": "definizione",
+      "titolo": "Directory, percorsi e directory corrente",
+      "testo": "In un unico contenitore non potresti avere due file con lo stesso nome. Per questo i file stanno in **directory** (cartelle, cataloghi) organizzate **ad albero**.\n\n- La directory principale è la **radice** (*root*).\n- Ogni directory contiene file e altre directory (**sottodirectory**).\n- I file sono le **foglie** dell'albero.\n\n```text\n albero                        percorso completo (pathname assoluto)\n \\ (radice)                    \\\n ├── Didattica                 \\Didattica\n │   └── Esami                 \\Didattica\\Esami\n │       └── es01.doc          \\Didattica\\Esami\\es01.doc\n └── Utenti                    \\Utenti\n     ├── Rossi                 \\Utenti\\Rossi\n     │   └── filea.txt         \\Utenti\\Rossi\\filea.txt\n     └── Bianchi               \\Utenti\\Bianchi\n         └── filea.txt         \\Utenti\\Bianchi\\filea.txt\n```\n\nA destra vedi come si costruisce il percorso: scendi dalla radice e aggiungi un nome a ogni livello.\n\nIl **pathname assoluto** (percorso completo) elenca le directory **dalla radice** fino al file, separate da `\\` in Windows o da `/` in Unix e Linux. Esempio: `\\Didattica\\Esami\\es01.doc`.\n\n`\\Utenti\\Rossi\\filea.txt` e `\\Utenti\\Bianchi\\filea.txt` sono **due file diversi**: stesso nome, percorsi diversi.\n\nIl SO tiene sempre una **directory corrente**, quella in cui stai lavorando. Così puoi indicare un file con un percorso **relativo** a lei: se sei in `\\Didattica`, basta scrivere `Esami\\es01.doc`."
+    },
+    {
+      "id": "prg.gmem.v2.s17",
+      "livello": "ragionamento",
+      "titolo": "Dove stanno i dati: la FAT",
+      "testo": "Sul disco i dati sono in **blocchi** di qualche KB, e un file può occuparne molti, sparsi. Come si ritrovano?\n\nIn **MS-DOS** e **Windows 95** si usa una **lista concatenata**: ogni blocco indica l'indirizzo del **successivo**. Questi collegamenti stanno in un'area del disco chiamata **FAT** (*File Allocation Table*).\n\nPer leggere un file:\n\n1. cerca il nome nella **directory entry**;\n2. prendi il **primo blocco** (*start block*);\n3. segui la catena nella FAT fino al segnale di fine (−1).\n\nLa Figura 8 della dispensa:\n\n| directory entry | start block |\n| --- | --- |\n| `name.png` | **4** |\n\n| blocco | la FAT dice |\n| --- | --- |\n| **4** | 10 |\n| **10** | 1 |\n| **1** | 3 |\n| **3** | −1: fine file |\n\nCatena: 4 → 10 → 1 → 3.\n\nPer ogni file si tengono solo il primo blocco e un **descrittore** (data, tipo, dimensione...), che durante l'uso è caricato in RAM, aggiornato e riscritto su disco.\n\n**Limite**: va bene per file piccoli. Con file grandi la catena si scorre **in sequenza**, quindi è lenta, e la FAT occupa troppa memoria."
+    },
+    {
+      "id": "prg.gmem.v2.s18",
+      "livello": "ragionamento",
+      "titolo": "Inode, NTFS e journaling",
+      "testo": "**Inode (Unix).** Un **inode** contiene sia il **descrittore** del file sia i riferimenti ai **blocchi**.\n\n- File piccolo: l'inode indica direttamente i blocchi di dati.\n- File grande: l'inode indica **altri inode**, che indicano blocchi o altri inode, e così via. Nasce un **albero** in cui solo le foglie puntano ai dati.\n\n```text\ninode del file\n├── blocco 1\n├── blocco 2\n└── inode\n    ├── blocco 3\n    ├── blocco 4\n    └── inode\n        └── ...\n```\n\nPerché è più veloce? Nella catena FAT, per il blocco 1000 passi dai 999 prima; nell'albero **scendi** pochi livelli. (La frase della dispensa su «proporzionale» e «lineare» è confusa: il senso è questo.)\n\n**NTFS** (Windows NT, derivato dall'HPFS di IBM OS/2) usa un meccanismo simile e aggiunge:\n\n- il «**file di file**»: un file ha i dati più **flussi** aggiuntivi con informazioni su di lui (registro degli accessi, formato...);\n- dati **compressi** o **cifrati**;\n- **transazioni**: un gruppo di operazioni che si completa **solo se tutte** vanno a buon fine.\n\n**Journaling** (NTFS, **Ext3**, **ReiserFS**): il file system **registra** in un diario le operazioni, così dopo un'interruzione improvvisa (per esempio un blackout) le può **ripristinare** senza perdere dati."
+    },
+    {
+      "id": "prg.gmem.v2.s19",
+      "livello": "definizione",
+      "titolo": "Account, password e login",
+      "testo": "I SO usati da molti utenti controllano **chi accede**. Il metodo più comune: ogni utente ha un **account** (per esempio il cognome) e una **password** che conosce solo lui.\n\nIl **login** (identificazione) chiede account e password. L'accesso è concesso solo se:\n\n- l'account è tra quelli previsti: **utente abilitato**;\n- la password corrisponde a quella memorizzata: **certificazione di identità**.\n\nLa lista di account e password sta in un **file** del SO; la password la sceglie (e cambia) l'utente.\n\nAvere un account per ogni utente permette di:\n\n- **ripartire i costi** in base alle risorse usate (per esempio lo spazio su disco);\n- decidere la **visibilità** di memoria, file e programmi da tenere privati;\n- **personalizzare** l'ambiente con profili e file di configurazione attivati al login."
+    },
+    {
+      "id": "prg.gmem.v2.s20",
+      "livello": "definizione",
+      "titolo": "Permessi, ACL e root",
+      "testo": "**Permessi in Unix.** Per ogni file o directory ci sono **tre classi** di utenti:\n\n- il **proprietario** del file;\n- il **gruppo** di lavoro del proprietario;\n- il **resto del mondo** (tutti gli altri).\n\nPer ogni classe il proprietario abilita o no **R** (lettura), **W** (scrittura), **X** (esecuzione).\n\nUn esempio inventato, per un file:\n\n| | R (lettura) | W (scrittura) | X (esecuzione) |\n| --- | --- | --- | --- |\n| **proprietario** | sì | sì | sì |\n| **gruppo** | sì | no | sì |\n| **altri** | sì | no | no |\n\nQui il proprietario può fare tutto; il gruppo legge ed esegue, ma non modifica; gli altri possono solo leggere.\n\n**ACL** (*Access Control List*). Nel SO c'è una tabella con **una riga per ogni risorsa** (programmi, stampanti, directory...). La riga elenca gli **utenti abilitati** e **in che modo** (per esempio: solo lettura in una directory).\n\n**Root** (amministratore): l'unico che scrive nelle aree del SO e cambia i diritti degli altri. La sua password è vitale.\n\n**Quante voci?** 40 account, 30 risorse, 3 diritti (controllo completo, lettura, scrittura): $40 \\cdot 30 \\cdot 3 = 3600$ voci. La dispensa scrive **4500**: è un errore di conto. Per questo i diritti si assegnano a **gruppi** di utenti."
+    },
+    {
+      "id": "prg.gmem.v2.s21",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Scambiare le frammentazioni.** Statico → interna; dinamico → esterna; la paginazione elimina l'esterna.\n- **Cambiare l'offset nella traduzione.** Cambia solo P, che diventa f; d resta uguale.\n- **Dimenticare il controllo del limite** nella segmentazione: offset ≥ limite è un errore, non un indirizzo.\n- **Credere che il page fault sia un errore.** È un evento normale della memoria virtuale.\n- **Confondere PF.** Nella dispensa PF vuol dire **pagina fisica**, non page fault.\n- **Confondere TLB e tabella delle pagine.** La tabella sta in RAM; il TLB è una cache delle traduzioni.\n- **Usare 4500 per le ACL.** $40 \\cdot 30 \\cdot 3 = 3600$."
+    },
+    {
+      "id": "prg.gmem.v2.s22",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Indirizzi logici (generati dalla CPU) → MMU → fisici; strategie: rilocazione dinamica, solo una parte in RAM, codice condiviso.\n- Statico → frammentazione interna; dinamico → esterna; paginazione PL → PF con (P, d) → (f, d); segmentazione con base e limite.\n- Memoria virtuale con demand paging; page fault in 6 passi; rimpiazzo FIFO, LRU, OPT; TLB evita il doppio accesso.\n- File system: file, estensioni, 8.3, albero di directory, pathname; FAT (catena), inode (albero), NTFS, journaling.\n- Accessi: login, proprietario/gruppo/altri con R W X, ACL, root."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.gmem.v2.t1",
+      "nome": "Tradurre un indirizzo con la paginazione",
+      "quando": "Quando ti danno la misura della pagina, la tabella delle pagine e un indirizzo logico.",
+      "esempio": {
+        "testo": "Pagine da 1024 byte; tabella PL0→PF1, PL1→PF2, PL2→PF0, PL3→PF5. Traduci l'indirizzo logico 2100.",
+        "passi": [
+          "Trova P con la divisione intera: $2100 : 1024 = 2$, perché $2 \\cdot 1024 = 2048$ e $3 \\cdot 1024$ supera 2100.",
+          "Trova d con il resto: $2100 - 2048 = 52$. Deve essere minore di 1024: lo è.",
+          "Cerca la riga 2 nella tabella: PL2 → PF0, quindi f = 0.",
+          "Fisico $= f \\cdot 1024 + d = 0 + 52 = 52$."
+        ]
+      }
+    },
+    {
+      "id": "prg.gmem.v2.t2",
+      "nome": "Simulare FIFO, LRU e OPT",
+      "quando": "Quando ti danno una sequenza di pagine e il numero di frame e ti chiedono i page fault.",
+      "esempio": {
+        "testo": "Sequenza 1 2 3 1 4 1 2 5, tre frame.",
+        "passi": [
+          "Disegna una tabella: una riga per riferimento, una colonna per frame, più la colonna esito.",
+          "Se la pagina è già in un frame: ok, copia i frame uguali alla riga sopra. Per LRU, ricorda che ora è la più recente.",
+          "Se manca e c'è un frame vuoto: FAULT, mettila lì.",
+          "Se manca e i frame sono pieni: FAULT. FIFO toglie la più vecchia per arrivo; LRU quella usata meno di recente; OPT quella che serve più tardi (o mai più).",
+          "Alla fine conta i FAULT: qui FIFO 7, LRU 6, OPT 5."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.gmem.v2.e01",
+      "livello": "base",
+      "testo": "Partizionamento statico con partizioni da 64 KB. Un processo da 50 KB viene caricato in una partizione. Quanti KB sono sprecati? Che tipo di frammentazione è?",
+      "suggerimento": "Lo spreco è dentro o fuori dallo spazio assegnato?",
+      "passi": [
+        "La partizione è tutta del processo, anche se ne usa solo una parte.",
+        "Spreco: $64 - 50 = 14$ KB.",
+        "Lo spazio sprecato è dentro la partizione assegnata: frammentazione interna."
+      ],
+      "soluzione": "14 KB sprecati: frammentazione interna.",
+      "dopo_sezione": "prg.gmem.v2.s4",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "KB sprecati",
+            "tipo": "numero",
+            "accettate": [
+              14
+            ],
+            "errori": {
+              "64": "64 KB è la partizione intera: quanto ne resta inutilizzato?",
+              "50": "50 KB li usa il processo: quanto ne resta inutilizzato?"
+            }
+          },
+          {
+            "etichetta": "Tipo di frammentazione",
+            "tipo": "scelta",
+            "opzioni": [
+              "interna",
+              "esterna"
+            ],
+            "accettate": [
+              "interna"
+            ],
+            "errori": {
+              "esterna": "Lo spreco sta dentro la partizione assegnata al processo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.gmem.v2.e02",
+      "livello": "base",
+      "testo": "Quali di questi nomi sono validi in MS-DOS (formato 8.3)? `RELAZION.TXT`, `nuovo file.2002.txt`, `LETTERA.DOC`, `PROGRAMMA1.EXE`.",
+      "suggerimento": "Al massimo 8 caratteri di nome e 3 di estensione, senza spazi né punti nel nome.",
+      "passi": [
+        "`RELAZION.TXT`: 8 + 3 caratteri, valido.",
+        "`nuovo file.2002.txt`: ha uno spazio e un punto in più nel nome, non valido.",
+        "`LETTERA.DOC`: 7 + 3, valido.",
+        "`PROGRAMMA1.EXE`: il nome ha 10 caratteri, troppi: non valido."
+      ],
+      "soluzione": "Validi: `RELAZION.TXT` e `LETTERA.DOC`.",
+      "dopo_sezione": "prg.gmem.v2.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "RELAZION.TXT",
+            "tipo": "scelta",
+            "opzioni": [
+              "valido",
+              "non valido"
+            ],
+            "accettate": [
+              "valido"
+            ],
+            "errori": {
+              "non valido": "Il nome ha esattamente 8 caratteri e l'estensione 3: va bene."
+            }
+          },
+          {
+            "etichetta": "nuovo file.2002.txt",
+            "tipo": "scelta",
+            "opzioni": [
+              "valido",
+              "non valido"
+            ],
+            "accettate": [
+              "non valido"
+            ]
+          },
+          {
+            "etichetta": "LETTERA.DOC",
+            "tipo": "scelta",
+            "opzioni": [
+              "valido",
+              "non valido"
+            ],
+            "accettate": [
+              "valido"
+            ]
+          },
+          {
+            "etichetta": "PROGRAMMA1.EXE",
+            "tipo": "scelta",
+            "opzioni": [
+              "valido",
+              "non valido"
+            ],
+            "accettate": [
+              "non valido"
+            ],
+            "errori": {
+              "valido": "Conta i caratteri del nome: sono più di 8."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.gmem.v2.e03",
+      "livello": "base",
+      "testo": "Nella Figura 3 la RAM ha 8 pagine fisiche e il processo 1 occupa PF3 e PF4. Senza paginazione, può entrare un processo da 4 pagine? E con la paginazione?",
+      "suggerimento": "Senza paginazione serve un blocco contiguo; con la paginazione basta contare i frame liberi.",
+      "passi": [
+        "Frame liberi: PF0, PF1, PF2 e PF5, PF6, PF7, cioè 6 in tutto.",
+        "Senza paginazione i blocchi contigui liberi sono due, da 3 pagine ciascuno: 4 pagine non entrano.",
+        "Con la paginazione le 4 pagine logiche vanno in 4 frame liberi qualsiasi: entra."
+      ],
+      "soluzione": "Senza paginazione no (blocchi contigui da 3); con la paginazione sì, usa 4 dei 6 frame liberi.",
+      "dopo_sezione": "prg.gmem.v2.s5",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Senza paginazione, entra un processo da 4 pagine?",
+            "tipo": "scelta",
+            "opzioni": [
+              "sì",
+              "no"
+            ],
+            "accettate": [
+              "no"
+            ],
+            "errori": {
+              "sì": "Senza paginazione serve un blocco di pagine vicine: i liberi sono due blocchi da 3."
+            }
+          },
+          {
+            "etichetta": "E con la paginazione?",
+            "tipo": "scelta",
+            "opzioni": [
+              "sì",
+              "no"
+            ],
+            "accettate": [
+              "sì"
+            ],
+            "errori": {
+              "no": "Con la paginazione le pagine possono stare in frame non vicini: i frame liberi sono 6."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.gmem.v2.e04",
+      "livello": "medio",
+      "testo": "Pagine da 1024 byte. Tabella del processo 2: PL0→PF1, PL1→PF2, PL2→PF0, PL3→PF5. Traduci gli indirizzi logici 1000 e 3500.",
+      "suggerimento": "P = quoziente della divisione intera per 1024; d = resto.",
+      "passi": [
+        "1000: $1000 : 1024 = 0$ resto $1000$. P = 0, d = 1000.",
+        "PL0 → PF1: fisico $= 1 \\cdot 1024 + 1000 = 2024$.",
+        "3500: $3 \\cdot 1024 = 3072$, resto $428$. P = 3, d = 428.",
+        "PL3 → PF5: fisico $= 5 \\cdot 1024 + 428 = 5548$."
+      ],
+      "soluzione": "1000 → 2024; 3500 → 5548.",
+      "dopo_sezione": "prg.gmem.v2.s6",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Indirizzo logico 1000 → fisico",
+            "tipo": "numero",
+            "accettate": [
+              2024
+            ],
+            "errori": {
+              "1000": "Hai lasciato l'indirizzo com'è: la pagina 0 è in un altro frame."
+            }
+          },
+          {
+            "etichetta": "Indirizzo logico 3500 → fisico",
+            "tipo": "numero",
+            "accettate": [
+              5548
+            ],
+            "errori": {
+              "3500": "Hai lasciato l'indirizzo com'è: guarda dove sta la pagina 3.",
+              "5120": "Manca l'offset d: va sommato al frame × 1024."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.gmem.v2.e05",
+      "livello": "medio",
+      "testo": "Con la tabella dei segmenti della Figura 4 (base/limite: 0: 500/600; 1: 2500/800; 2: 1500/400; 3: 4600/200; 4: 3800/400) traduci (3, 150), (2, 53) e (1, 852).",
+      "suggerimento": "Prima controlla offset < limite, poi somma la base.",
+      "passi": [
+        "(3, 150): $150 < 200$, valido. Fisico $= 4600 + 150 = 4750$.",
+        "(2, 53): $53 < 400$, valido. Fisico $= 1500 + 53 = 1553$.",
+        "(1, 852): $852 \\ge 800$: fuori dal segmento.",
+        "Il terzo accesso viene bloccato: è la protezione della segmentazione."
+      ],
+      "soluzione": "(3, 150) → 4750; (2, 53) → 1553; (1, 852) → errore (offset oltre il limite).",
+      "dopo_sezione": "prg.gmem.v2.s9",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(3, 150) → fisico",
+            "tipo": "numero",
+            "accettate": [
+              4750
+            ],
+            "errori": {
+              "4600": "Manca l'offset: fisico = base + offset."
+            }
+          },
+          {
+            "etichetta": "(2, 53) → fisico",
+            "tipo": "numero",
+            "accettate": [
+              1553
+            ]
+          },
+          {
+            "etichetta": "(1, 852) →",
+            "tipo": "scelta",
+            "opzioni": [
+              "3352",
+              "errore: offset oltre il limite"
+            ],
+            "accettate": [
+              "errore: offset oltre il limite"
+            ],
+            "errori": {
+              "3352": "Prima si controlla l'offset: 852 è più grande del limite 800."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.gmem.v2.e06",
+      "livello": "medio",
+      "testo": "Un file ha start block 2. Nella FAT: FAT[2] = 7, FAT[5] = −1, FAT[7] = 5. Quali blocchi occupa il file, in che ordine? Quante letture della FAT servono per arrivare al terzo blocco?",
+      "suggerimento": "Parti dallo start block e segui ogni volta il numero scritto nella FAT.",
+      "passi": [
+        "Primo blocco: 2 (dalla directory entry).",
+        "FAT[2] = 7: il secondo blocco è 7.",
+        "FAT[7] = 5: il terzo blocco è 5.",
+        "FAT[5] = −1: fine del file.",
+        "Per il terzo blocco hai letto FAT[2] e FAT[7]: 2 letture. Per il blocco 1000 ne servirebbero 999: ecco la lentezza."
+      ],
+      "soluzione": "Blocchi 2 → 7 → 5; due letture della FAT per arrivare al terzo blocco.",
+      "dopo_sezione": "prg.gmem.v2.s17",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1° blocco",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ]
+          },
+          {
+            "etichetta": "2° blocco",
+            "tipo": "numero",
+            "accettate": [
+              7
+            ],
+            "errori": {
+              "5": "Il blocco dopo il 2 lo dice FAT[2]."
+            }
+          },
+          {
+            "etichetta": "3° blocco",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ]
+          },
+          {
+            "etichetta": "Letture della FAT per arrivare al 3° blocco",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "3": "Per arrivare al terzo blocco basta sapere chi viene dopo il 2 e dopo il 7.",
+              "1": "Una lettura ti porta solo al secondo blocco."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.gmem.v2.e07",
+      "livello": "difficile",
+      "testo": "Tre frame, inizialmente vuoti. Sequenza di pagine: 2 3 2 1 5 2 4 5 3 2 5 2. Conta i page fault con FIFO, LRU e OPT, scrivendo la traccia passo per passo.",
+      "suggerimento": "Segui la tecnica t2. Per OPT, quando più pagine non servono più, toglierne una o l'altra non cambia il conto.",
+      "passi": [
+        "FIFO (esce la più vecchia per arrivo):\n\n```text\nrif  F1 F2 F3  esito\n  2   2  -  -  FAULT\n  3   2  3  -  FAULT\n  2   2  3  -  ok\n  1   2  3  1  FAULT\n  5   5  3  1  FAULT, esce 2\n  2   5  2  1  FAULT, esce 3\n  4   5  2  4  FAULT, esce 1\n  5   5  2  4  ok\n  3   3  2  4  FAULT, esce 5\n  2   3  2  4  ok\n  5   3  5  4  FAULT, esce 2\n  2   3  5  2  FAULT, esce 4\n```",
+        "LRU (esce quella usata meno di recente):\n\n```text\nrif  F1 F2 F3  esito\n  2   2  -  -  FAULT\n  3   2  3  -  FAULT\n  2   2  3  -  ok\n  1   2  3  1  FAULT\n  5   2  5  1  FAULT, esce 3\n  2   2  5  1  ok\n  4   2  5  4  FAULT, esce 1\n  5   2  5  4  ok\n  3   3  5  4  FAULT, esce 2\n  2   3  5  2  FAULT, esce 4\n  5   3  5  2  ok\n  2   3  5  2  ok\n```",
+        "OPT (esce quella che serve più tardi):\n\n```text\nrif  F1 F2 F3  esito\n  2   2  -  -  FAULT\n  3   2  3  -  FAULT\n  2   2  3  -  ok\n  1   2  3  1  FAULT\n  5   2  3  5  FAULT, esce 1\n  2   2  3  5  ok\n  4   4  3  5  FAULT, esce 2\n  5   4  3  5  ok\n  3   4  3  5  ok\n  2   2  3  5  FAULT, esce 4\n  5   2  3  5  ok\n  2   2  3  5  ok\n```",
+        "Confronto: OPT fa meno fault di tutti, come previsto; LRU si avvicina; FIFO è il peggiore."
+      ],
+      "soluzione": "FIFO 9 page fault, LRU 7, OPT 6.",
+      "dopo_sezione": "prg.gmem.v2.s13",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Page fault con FIFO",
+            "tipo": "numero",
+            "accettate": [
+              9
+            ],
+            "errori": {
+              "6": "Hai contato solo i fault con la memoria piena: anche i primi caricamenti nei frame vuoti sono page fault."
+            }
+          },
+          {
+            "etichetta": "Page fault con LRU",
+            "tipo": "numero",
+            "accettate": [
+              7
+            ],
+            "errori": {
+              "4": "Hai contato solo i fault con la memoria piena: anche i primi caricamenti nei frame vuoti sono page fault."
+            }
+          },
+          {
+            "etichetta": "Page fault con OPT",
+            "tipo": "numero",
+            "accettate": [
+              6
+            ],
+            "errori": {
+              "3": "Hai contato solo i fault con la memoria piena: anche i primi caricamenti nei frame vuoti sono page fault."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.gmem.v2.e08",
+      "livello": "difficile",
+      "testo": "Una rete ha 40 account, 30 risorse e 3 diritti (controllo completo, lettura, scrittura). Quante voci ha la tabella delle ACL? Che cosa sbaglia la dispensa? E quante voci restano se l'amministratore assegna i diritti a 4 gruppi invece che ai 40 utenti?",
+      "suggerimento": "Ogni combinazione utente-risorsa-diritto è una voce.",
+      "passi": [
+        "Voci $= 40 \\cdot 30 \\cdot 3$. Prima $40 \\cdot 30 = 1200$, poi $1200 \\cdot 3 = 3600$.",
+        "La dispensa scrive 4500: è un errore di moltiplicazione. Il giusto è 3600.",
+        "Con 4 gruppi: $4 \\cdot 30 \\cdot 3 = 360$ voci, dieci volte meno.",
+        "Per questo gli strumenti moderni lavorano per gruppi: meno voci, meno errori."
+      ],
+      "soluzione": "3600 voci (non 4500 come nella dispensa); con 4 gruppi, 360.",
+      "dopo_sezione": "prg.gmem.v2.s20",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Voci della tabella ACL",
+            "tipo": "numero",
+            "accettate": [
+              3600
+            ],
+            "errori": {
+              "4500": "Questo è il numero della dispensa, ma il conto è sbagliato: rifai la moltiplicazione."
+            }
+          },
+          {
+            "etichetta": "Voci con 4 gruppi",
+            "tipo": "numero",
+            "accettate": [
+              360
+            ],
+            "errori": {
+              "12": "Mancano le risorse: gruppi × risorse × diritti.",
+              "3600": "Ora i diritti si danno ai 4 gruppi, non ai 40 utenti."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega perché la paginazione elimina la frammentazione esterna, usando l'esempio della Figura 3.",
+      "Racconta i 6 passi del page fault e di' perché il dirty bit fa risparmiare tempo.",
+      "Spiega la differenza tra FAT e inode quando devi trovare un blocco in fondo a un file grande."
+    ],
+    "quiz": [
+      {
+        "id": "prg.gmem.v2.q1",
+        "domanda": "Il partizionamento statico della memoria soffre soprattutto di:",
+        "opzioni": [
+          "Frammentazione esterna",
+          "Frammentazione interna",
+          "Page fault frequenti",
+          "Mancanza di MMU"
+        ],
+        "corretta": 1,
+        "spiegazione": "Partizioni fisse: lo spazio avanzato dentro la partizione è sprecato (interna). L'esterna è del partizionamento dinamico; page fault e MMU riguardano la paginazione."
+      },
+      {
+        "id": "prg.gmem.v2.q2",
+        "domanda": "Secondo la dispensa, lo spazio di indirizzamento logico è costituito da:",
+        "opzioni": [
+          "Gli indirizzi reali delle celle della RAM",
+          "Gli indirizzi dei blocchi del disco",
+          "Gli indirizzi generati dalla CPU durante l'esecuzione di un programma",
+          "Gli indirizzi della tabella delle pagine"
+        ],
+        "corretta": 2,
+        "spiegazione": "Logico (o virtuale) = indirizzi generati dalla CPU, uno spazio per processo. Gli indirizzi reali della RAM sono lo spazio fisico; dischi e tabella non c'entrano."
+      },
+      {
+        "id": "prg.gmem.v2.q3",
+        "domanda": "Che cosa elimina la paginazione?",
+        "opzioni": [
+          "La frammentazione esterna",
+          "La frammentazione interna",
+          "La necessità della tabella delle pagine",
+          "I page fault"
+        ],
+        "corretta": 0,
+        "spiegazione": "Ogni pagina va in un frame libero qualsiasi: niente blocchi contigui, niente frammentazione esterna. Un po' di interna resta nell'ultima pagina; la tabella è proprio della paginazione; i page fault vengono dalla memoria virtuale."
+      },
+      {
+        "id": "prg.gmem.v2.q4",
+        "domanda": "Quale algoritmo di rimpiazzo è teorico e serve solo come riferimento?",
+        "opzioni": [
+          "FIFO",
+          "LRU",
+          "Nessuno: sono tutti realizzabili",
+          "OPT"
+        ],
+        "corretta": 3,
+        "spiegazione": "OPT dovrebbe conoscere il futuro, che il SO non conosce. FIFO e LRU (approssimato) si usano davvero."
+      },
+      {
+        "id": "prg.gmem.v2.q5",
+        "domanda": "Senza TLB, quanti accessi in memoria servono per leggere un dato con la paginazione?",
+        "opzioni": [
+          "Uno",
+          "Due",
+          "Tre",
+          "Nessuno, basta la MMU"
+        ],
+        "corretta": 1,
+        "spiegazione": "Uno alla tabella delle pagine (in RAM) e uno al dato. Con un TLB hit il primo si salta."
+      },
+      {
+        "id": "prg.gmem.v2.q6",
+        "domanda": "Che cosa indica il dirty bit di una pagina?",
+        "opzioni": [
+          "Che la pagina è in RAM",
+          "Che la pagina è solo leggibile",
+          "Che la pagina è stata modificata",
+          "Che la pagina è usata solo dal kernel"
+        ],
+        "corretta": 2,
+        "spiegazione": "Dirty = modificata, quindi da salvare su disco prima di toglierla. Le altre opzioni sono i bit di presenza, di accesso/scrittura e utente/supervisore."
+      },
+      {
+        "id": "prg.gmem.v2.q7",
+        "domanda": "Qual è il primo passo del gestore del page fault, secondo la dispensa?",
+        "opzioni": [
+          "Verificare che l'accesso sia valido (l'indirizzo è nello spazio logico del processo)",
+          "Caricare la pagina dal disco",
+          "Scegliere la pagina vittima",
+          "Aggiornare la tabella delle pagine"
+        ],
+        "corretta": 0,
+        "spiegazione": "Passo 1: validità dell'accesso. Poi frame libero (2), vittima se serve (3), caricamento (4), tabella (5), ripresa (6)."
+      },
+      {
+        "id": "prg.gmem.v2.q8",
+        "domanda": "In Unix, i permessi di un file distinguono tre classi di utenti. Quali?",
+        "opzioni": [
+          "Root, amministratore, ospite",
+          "Lettura, scrittura, esecuzione",
+          "Utente, supervisore, kernel",
+          "Proprietario, gruppo, resto del mondo"
+        ],
+        "corretta": 3,
+        "spiegazione": "Proprietario, gruppo, resto del mondo; per ognuna R, W, X. Lettura, scrittura, esecuzione sono i permessi, non le classi; utente/supervisore è un bit della tabella delle pagine."
+      },
+      {
+        "id": "prg.gmem.v2.q9",
+        "domanda": "Quale file system collega i blocchi di un file con una lista concatenata?",
+        "opzioni": [
+          "FAT",
+          "Inode di Unix",
+          "Journaling",
+          "ACL"
+        ],
+        "corretta": 0,
+        "spiegazione": "Nella FAT ogni blocco indica il successivo. Gli inode formano un albero; journaling e ACL non allocano blocchi."
+      },
+      {
+        "id": "prg.gmem.v2.q10",
+        "domanda": "A che cosa serve il journaling in un file system come NTFS o Ext3?",
+        "opzioni": [
+          "A comprimere i file",
+          "A registrare le operazioni per poterle ripristinare dopo un guasto o un'interruzione",
+          "A dare a ogni file un'estensione",
+          "A dividere i file in segmenti"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il journaling è un diario delle operazioni: dopo un blackout si ripristina tutto. La compressione è un'altra funzione di NTFS; estensioni e segmenti non c'entrano."
+      }
+    ]
+  }
+}

@@ -1,0 +1,747 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l30",
+  "titolo": "Lezione 30: IP Security",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 30 («IP Security»): 1. Concetti di sicurezza IP, 2. Security Association, 3. Encapsulating Security Payload, 4. Modalità di ESP",
+  "incerto": [
+    "«Relazione univoca»: la dispensa traduce l'inglese one-way. Nel testo ho spiegato che vuol dire «a senso unico», da cui le due SA per lo scambio nei due sensi (che la dispensa chiama «biunivoco»).",
+    "Il meccanismo della finestra anti-replay (accetta, scorre, duplicato, troppo vecchio) è un approfondimento semplificato: la dispensa dice solo che è una finestra a scorrimento. Segnalato nel testo.",
+    "La regola del padding (dati + padding + 2 byte multiplo del blocco) e i valori dell'esercizio sulle dimensioni (blocco 16, Authentication Data 12 byte) sono approfondimenti/valori scelti, segnalati nel testo.",
+    "Le coperture di riservatezza e autenticazione nel disegno del pacchetto ESP vengono dalla figura della dispensa (Stallings).",
+    "Indirizzi del tunnel, SA del database e sequenze di numeri sono inventati (indirizzi privati 10.x e riservati alla documentazione)."
+  ],
+  "prossimo_passo": "Leggi le sezioni sulla Security Association, prova gli esercizi e02 ed e08, poi segui lo strumento del tunnel e prova e05 ed e06.",
+  "mappa": "Ultima lezione: la sicurezza scende al **livello IP**. Nelle lezioni precedenti hai visto la protezione di **un'applicazione** (posta, [[sic.l28]]) e di **un trasporto** (TLS, [[sic.l29]]); la VPN di [[sic.l26]] usava IPsec. **Quattro parti**:\n\n```text\n IP Security (IPsec)\n ├─ 1. Concetti\n │    ├─ 3 piani: autenticazione,\n │    │  riservatezza, gestione chiavi\n │    ├─ 4 vantaggi, 4 garanzie\n │    │  per l'instradamento\n │    └─ ESP, scambio di chiavi (AH superato)\n ├─ 2. Security Association\n │    ├─ 3 parametri che la identificano\n │    └─ 8 parametri del database\n ├─ 3. ESP: 7 campi\n └─ 4. Modalità di ESP: trasporto e tunnel\n```",
+  "prerequisiti": [
+    {
+      "rif": "prg.reti.v2.s18",
+      "perche": "I livelli di TCP/IP: IPsec lavora al livello Internet, sotto TCP e UDP."
+    },
+    {
+      "rif": "prg.reti.v2.s19",
+      "perche": "Indirizzi IP e header: in tunnel ce ne sono due."
+    },
+    {
+      "rif": "sic.l26",
+      "perche": "Firewall e VPN: IPsec è il meccanismo delle VPN."
+    },
+    {
+      "rif": "sic.l29",
+      "perche": "TLS, per confrontare dove lavorano le due protezioni."
+    },
+    {
+      "rif": "sic.l04",
+      "perche": "Cifratura simmetrica a blocchi: spiega il padding."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l30.g.ipsec",
+      "termine": "IPsec",
+      "tipo": "ufficiale",
+      "docente": "Sicurezza a livello IP: autenticazione, riservatezza e gestione delle chiavi; può cifrare e autenticare tutto il traffico IP.",
+      "spiegato_in": "sic.l30.s1",
+      "inglese": "IP Security"
+    },
+    {
+      "id": "sic.l30.g.ikev2",
+      "termine": "IKEv2",
+      "tipo": "ufficiale",
+      "docente": "Lo standard Internet che fornisce lo scambio di chiavi per IPsec.",
+      "spiegato_in": "sic.l30.s1",
+      "inglese": "Internet Key Exchange version 2"
+    },
+    {
+      "id": "sic.l30.g.esp",
+      "termine": "ESP",
+      "tipo": "ufficiale",
+      "docente": "Offre riservatezza, compresa quella dei contenuti, e può fornire autenticazione.",
+      "spiegato_in": "sic.l30.s8",
+      "inglese": "Encapsulating Security Payload"
+    },
+    {
+      "id": "sic.l30.g.ah",
+      "termine": "AH",
+      "tipo": "ufficiale",
+      "docente": "Funzione di autenticazione di IPsec; in pratica non si usa più (l'autenticazione la dà ESP), resta per retrocompatibilità.",
+      "spiegato_in": "sic.l30.s4",
+      "inglese": "Authentication Header"
+    },
+    {
+      "id": "sic.l30.g.sa",
+      "termine": "Security Association",
+      "tipo": "ufficiale",
+      "docente": "Relazione univoca (a senso unico) tra un mittente e un ricevente che fornisce servizi di sicurezza al traffico trasportato.",
+      "spiegato_in": "sic.l30.s5",
+      "inglese": "Security Association (SA)"
+    },
+    {
+      "id": "sic.l30.g.spi",
+      "termine": "SPI",
+      "tipo": "ufficiale",
+      "docente": "Stringa di bit assegnata a una SA, con significato solo locale; viaggia nell'header ESP.",
+      "spiegato_in": "sic.l30.s5",
+      "inglese": "Security Parameters Index"
+    },
+    {
+      "id": "sic.l30.g.anti-replay",
+      "termine": "anti-replay window",
+      "tipo": "ufficiale",
+      "docente": "Finestra a scorrimento in cui deve trovarsi il numero di sequenza; serve a capire se un pacchetto è un replay.",
+      "spiegato_in": "sic.l30.s7",
+      "inglese": "anti-replay window"
+    },
+    {
+      "id": "sic.l30.g.trasporto",
+      "termine": "modalità trasporto",
+      "tipo": "ufficiale",
+      "docente": "Protegge i protocolli di livello superiore, cioè il payload del pacchetto IP; non cifra l'header IP. Tipica tra due host.",
+      "spiegato_in": "sic.l30.s9",
+      "inglese": "transport mode"
+    },
+    {
+      "id": "sic.l30.g.tunnel",
+      "termine": "modalità tunnel",
+      "tipo": "ufficiale",
+      "docente": "Protegge l'intero pacchetto IP, che diventa il payload di un nuovo pacchetto con un header esterno. Tipica tra firewall o router.",
+      "spiegato_in": "sic.l30.s10",
+      "inglese": "tunnel mode"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l30.s1",
+      "livello": "intuizione",
+      "titolo": "Perché la sicurezza a livello IP",
+      "testo": "La comunità di Internet ha sviluppato meccanismi di sicurezza **per singole applicazioni**: la posta, l'accesso al web. Si può però mettere la sicurezza anche **a livello di rete**: così si proteggono non solo le applicazioni con difese proprie, ma anche le **molte applicazioni** che non ne hanno.\n\n\n| livello della pila | che cosa lo protegge |\n| --- | --- |\n| applicazione | **S/MIME**, **DKIM** (lezione 28) |\n| tra trasporto e applicazione | **SSL/TLS**, **HTTPS** (lezione 29) |\n| trasporto (TCP, UDP) | – |\n| IP | **IPsec** (lezione 30): protegge **tutto** ciò che sta sopra |\n\nAutenticazione e crittografia sono state integrate come caratteristiche **necessarie** nel protocollo IP di nuova generazione, **IPv6**; si possono usare anche con **IPv4**, quello usato oggi.\n\n### I tre piani\n\n- **Autenticazione**: garantisce che un pacchetto ricevuto sia stato davvero trasmesso dall'entità indicata come **sorgente** nell'header, e che **non sia stato modificato** durante il transito.\n- **Riservatezza**: i sistemi possono **cifrare** i messaggi per impedire le intercettazioni.\n- **Gestione delle chiavi**: lo **scambio sicuro** delle chiavi.\n\nOggi **IPsecv3** fornisce autenticazione e riservatezza; lo scambio delle chiavi lo fornisce lo standard **IKEv2** (*Internet Key Exchange*).\n\nRicordi lo spoofing di [[sic.l25]]? L'autenticazione a livello IP è proprio la garanzia che la sorgente scritta nell'header sia quella vera."
+    },
+    {
+      "id": "sic.l30.s2",
+      "livello": "definizione",
+      "titolo": "Dove si usa e i quattro vantaggi",
+      "testo": "IPsec permette comunicazioni sicure **in una LAN**, in una **WAN** privata o pubblica, e **attraverso Internet**. La sua caratteristica principale: può **cifrare e autenticare tutto il traffico a livello IP**. Quindi tutte le applicazioni distribuite (autenticazione remota, client/server, email, trasferimento di file, web) possono essere messe in sicurezza.\n\n### I quattro vantaggi\n\n1. **Su un firewall o un router**: dà sicurezza a **tutto il traffico** che attraversa il **perimetro** della rete.\n2. **Su un firewall**, è **resistente al bypass** se tutto il traffico dall'esterno deve usare IP e il firewall è **l'unico ingresso** da Internet.\n3. Lavora **sotto il livello di trasporto** (TCP, UDP), quindi è **trasparente alle applicazioni**: se lo metti sul firewall non serve cambiare il software dei sistemi.\n4. È **trasparente agli utenti finali**: non serve istruirli sui meccanismi di sicurezza.\n\n### Prova tu: chi protegge che cosa\nLe protezioni delle ultime tre lezioni lavorano a livelli diversi della pila (la tabella della sezione 1). Per ogni situazione scegli quella giusta.\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l30.x40\",\"titolo\":\"Chi lo protegge: S/MIME, DKIM, TLS o IPsec?\",\"come_si_usa\":\"Leggi la situazione e tocca la protezione giusta (lezioni 28, 29 e 30).\",\"cosa_osservare\":\"1. **S/MIME** protegge il singolo messaggio da persona a persona: firma del mittente, e può cifrare.\\n2. **DKIM** firma con la chiave del **dominio**, trasparente all'utente; non cifra.\\n3. **TLS** protegge una connessione sopra TCP (HTTPS): gli indirizzi IP restano visibili.\\n4. **IPsec** lavora a livello IP: protegge tutto il traffico, anche delle applicazioni che non si possono modificare.\",\"categorie\":[\"S/MIME\",\"DKIM\",\"TLS (HTTPS)\",\"IPsec\"],\"elementi\":[{\"testo\":\"Il portale dell'università vuole cifrare URL, form e cookie tra il browser dello studente e il suo server.\",\"in\":\"TLS (HTTPS)\",\"perche\":\"URL, contenuto, form, cookie e header HTTP sono i cinque elementi cifrati da **HTTPS**, cioè HTTP sopra TLS.\"},{\"testo\":\"Due sedi collegano le loro LAN attraverso Internet; sui PC delle sedi non si deve installare niente.\",\"in\":\"IPsec\",\"perche\":\"IPsec in **tunnel** tra i firewall delle sedi: i nodi dietro il firewall non implementano IPsec.\"},{\"testo\":\"Un dirigente vuole che una email per il suo avvocato la possa leggere solo l'avvocato.\",\"in\":\"S/MIME\",\"perche\":\"Riservatezza di **un messaggio** da persona a persona: S/MIME, con i dati imbustati.\"},{\"testo\":\"Un provider vuole che i server di destinazione scoprano le email che fingono di venire dal suo dominio.\",\"in\":\"DKIM\",\"perche\":\"Il dominio firma con la sua chiave privata; l'MDA verifica con la chiave pubblica nel DNS: **DKIM**.\"},{\"testo\":\"Un utente vuole firmare una email, perché il destinatario sia sicuro che l'ha scritta proprio lui e non solo che arriva dal suo provider.\",\"in\":\"S/MIME\",\"perche\":\"Firma con la chiave privata **del mittente**: S/MIME. DKIM certifica solo il **dominio** di origine.\",\"indizio\":\"Chi deve firmare: l'utente o il dominio?\"},{\"testo\":\"Arriva una email con il mittente della banca: il server di posta del destinatario deve controllarlo, senza che l'utente faccia niente.\",\"in\":\"DKIM\",\"perche\":\"Trasparente all'utente, verifica fatta dall'MDA: **DKIM**. Con S/MIME mittente e destinatario devono avere lo standard.\",\"indizio\":\"Chi fa il controllo: il client dell'utente o il server di posta?\"},{\"testo\":\"Chi osserva Internet non deve sapere nemmeno quali host interni delle due sedi si stanno parlando.\",\"in\":\"IPsec\",\"perche\":\"Solo IPsec in **tunnel** cifra l'header IP **interno**: fuori si vedono solo gli indirizzi dei firewall. Con TLS gli indirizzi IP restano in chiaro.\",\"indizio\":\"Quale protezione nasconde anche gli indirizzi IP degli host?\"},{\"testo\":\"Un negozio online vuole che il numero della carta scritto nel form di pagamento non viaggi in chiaro verso il suo sito.\",\"in\":\"TLS (HTTPS)\",\"perche\":\"Il contenuto dei **form** è tra gli elementi cifrati da HTTPS: basta il server web con TLS.\"}]}\n```"
+    },
+    {
+      "id": "sic.l30.s3",
+      "livello": "definizione",
+      "titolo": "IPsec e l'instradamento",
+      "testo": "IPsec non protegge solo utenti e sistemi: ha un ruolo fondamentale nell'**architettura di instradamento** di Internet (i router li hai visti in [[prg.reti.v2.s15]]). Può assicurare che:\n\n1. quando un router **annuncia** di volersi agganciare a una rete (*advertisement*), sia un **router autorizzato**;\n2. quando un router cerca di stabilire e mantenere una relazione con un router di **un altro dominio di instradamento**, sia un router **autorizzato**;\n3. ogni messaggio inoltrato **provenga** davvero dal router da cui è partito il pacchetto iniziale;\n4. gli **aggiornamenti dei percorsi** non siano **contraffatti**.\n\nSenza questa sicurezza a livello di rete un attaccante può **interrompere** le comunicazioni o **dirottare** il traffico, per esempio annunciando percorsi falsi che passano da lui. Per questo i protocolli di instradamento come **OSPF** (*Open Shortest Path First*) devono girare sopra le **Security Association** tra router definite da IPsec."
+    },
+    {
+      "id": "sic.l30.s4",
+      "livello": "definizione",
+      "titolo": "ESP, scambio di chiavi e AH",
+      "testo": "IPsec fornisce **due funzionalità principali**:\n\n- **ESP** (*Encapsulating Security Payload*): riservatezza e, se serve, autenticazione dei pacchetti;\n- **scambio di chiavi**.\n\n### Perché nelle VPN servono entrambe le protezioni\n\nNelle VPN ([[sic.l26]]) servono sia **autenticazione** sia **crittografia**:\n\n- l'**autenticazione** impedisce agli utenti **non autorizzati** di entrare nella VPN;\n- la **crittografia** impedisce a chi **intercetta** di decifrare i messaggi.\n\n### E AH?\n\nEsiste anche una funzione di sola autenticazione, l'**Authentication Header (AH)**. Poiché l'autenticazione dei messaggi la fornisce già **ESP**, in pratica AH **non si usa più**: resta in IPsec solo per **compatibilità con il passato** (retrocompatibilità)."
+    },
+    {
+      "id": "sic.l30.s5",
+      "livello": "definizione",
+      "titolo": "La Security Association",
+      "testo": "**Definizione del docente.** La **Security Association (SA)** è il concetto fondamentale per l'autenticazione e la riservatezza di IPsec: una **relazione univoca tra un mittente e un ricevente** che fornisce servizi di sicurezza a tutto il traffico che trasporta.\n\n«Univoca» qui vuol dire **a senso unico** (in inglese *one-way*): una SA protegge il traffico **da** A **verso** B. Per uno scambio sicuro **nei due sensi** servono **due SA**.\n\n```text\n host A ──── SA 1: da A verso B ────► host B\n host A ◄─── SA 2: da B verso A ───── host B\n```\n### I tre parametri che la identificano\n\n- **SPI** (*Security Parameter Index*): una stringa di bit assegnata alla SA, con significato **solo locale**. Viaggia nell'**header ESP**, così il destinatario sa sotto quale SA elaborare il pacchetto.\n- **Indirizzo IP di destinazione**: l'indirizzo del destinatario della SA; può essere un sistema di un utente o un sistema di rete, come un **firewall** o un **router**.\n- **Identificatore di protocollo**: nell'header IP; dice se la SA è di **AH** o di **ESP**.\n\nIn ogni pacchetto, la SA è identificata in modo univoco dall'**indirizzo di destinazione** (header IPv4 o IPv6) **e dallo SPI**. Lo SPI da solo non basta, proprio perché ha significato solo locale: due destinatari diversi possono usare lo stesso SPI."
+    },
+    {
+      "id": "sic.l30.s6",
+      "livello": "definizione",
+      "titolo": "Il database delle SA: otto parametri",
+      "testo": "Un'implementazione di IPsec ha un **database delle SA**, che per ogni SA conserva questi **parametri**:\n\n| parametro | che cosa contiene o fa |\n| --- | --- |\n| **Sequence number counter** | valore a **32 bit** usato per generare il campo **Sequence Number** negli header AH o ESP |\n| **Sequence counter overflow** | un **flag**: dice se l'overflow del contatore deve generare un **evento monitorabile** e impedire altre trasmissioni su questa SA |\n| **Anti-replay window** | serve a capire se un pacchetto AH o ESP è un **replay** (una copia rispedita da un attaccante): una **finestra a scorrimento** in cui deve cadere il numero di sequenza |\n| **AH information** | algoritmi di autenticazione, chiavi, durata delle chiavi e parametri per AH |\n| **ESP information** | algoritmi di crittografia e autenticazione, chiavi, valori di inizializzazione, durata delle chiavi e parametri per ESP |\n| **Lifetime of SA** | un intervallo di tempo o un numero di byte dopo il quale la SA va **sostituita** o **terminata** |\n| **IPsec protocol mode** | **tunnel** o **trasporto** |\n| **Path MTU** | la massima dimensione di un pacchetto trasmissibile **senza frammentazione** sul percorso, con le variabili di invecchiamento (*aging*) |\n\nIl meccanismo che **distribuisce le chiavi** è collegato ad autenticazione e riservatezza **solo attraverso lo SPI**. Per questo autenticazione e privacy sono specificate in modo **indipendente** da qualsiasi meccanismo di gestione delle chiavi."
+    },
+    {
+      "id": "sic.l30.s7",
+      "livello": "ragionamento",
+      "titolo": "La finestra anti-replay",
+      "testo": "Un **replay** è un attacco in cui qualcuno **copia** un pacchetto valido e lo **rispedisce** più tardi. Il pacchetto è autentico (l'ha creato il mittente vero), quindi la sola autenticazione non basta. Serve il **numero di sequenza**: il mittente lo **incrementa** a ogni pacchetto, e il destinatario ricorda quali ha già visto.\n\nLa dispensa dice solo che la finestra è «a scorrimento» e che il numero di sequenza deve cadere dentro. Il meccanismo che segue è un **approfondimento, non nella dispensa** (semplificato), utile per capire che cosa vuol dire:\n\n- **N** è il numero più alto ricevuto; la finestra copre gli ultimi **W** numeri, da $N - W + 1$ a $N$.\n- Numero **più alto** di N: accettato, e la finestra **scorre** in avanti.\n- Numero **dentro** la finestra, mai visto: accettato (i pacchetti possono arrivare fuori ordine).\n- Numero dentro la finestra **già visto**: **replay**, scartato.\n- Numero **a sinistra** della finestra: troppo vecchio, scartato.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l30.x2\",\"titolo\":\"La finestra anti-replay\",\"come_si_usa\":\"Premi **Passo successivo**: arrivano dieci pacchetti. Nei casi più interessanti prima scegli che cosa succederà. In alto la finestra (verde = numero già ricevuto, bordo verde = appena arrivato), in basso lo storico.\",\"cosa_osservare\":\"1. Un pacchetto **fuori ordine** ma dentro la finestra (il 4 dopo il 5) è accettato.\\n2. Lo **stesso** numero due volte è un replay: scartato.\\n3. Un numero **più alto** di N fa scorrere la finestra in avanti.\\n4. Un numero a **sinistra** della finestra (il 5 alla fine) è scartato perché troppo vecchio.\",\"passi\":[{\"nota\":\"Finestra di **4** posizioni (nella realtà di solito 64). Nessun pacchetto ancora ricevuto. Arriveranno dieci pacchetti, anche fuori ordine e ripetuti.\",\"pannelli\":[{\"titolo\":\"finestra (W = 4)\",\"intestazione\":[\"N\"],\"righe\":[[\"0: nessun pacchetto\"]]}]},{\"nota\":\"Arriva il pacchetto **1**. Esito: **accettato: la finestra avanza**. La finestra ora va da 1 a 1.\",\"pannelli\":[{\"titolo\":\"finestra (W = 4): da 1 a N = 1\",\"intestazione\":[\"1\"],\"righe\":[[\"ricevuto\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"celle\":[[0,0]]},{\"titolo\":\"pacchetti arrivati\",\"intestazione\":[\"numero di sequenza\",\"esito\"],\"righe\":[[\"1\",\"accettato: la finestra avanza\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"evidenzia\":[0]}]},{\"nota\":\"Arriva il pacchetto **2**. Esito: **accettato: la finestra avanza**. La finestra ora va da 1 a 2.\",\"pannelli\":[{\"titolo\":\"finestra (W = 4): da 1 a N = 2\",\"intestazione\":[\"1\",\"2\"],\"righe\":[[\"ricevuto\",\"ricevuto\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"celle\":[[0,1]]},{\"titolo\":\"pacchetti arrivati\",\"intestazione\":[\"numero di sequenza\",\"esito\"],\"righe\":[[\"1\",\"accettato: la finestra avanza\"],[\"2\",\"accettato: la finestra avanza\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"evidenzia\":[1]}]},{\"nota\":\"Arriva il pacchetto **3**. Esito: **accettato: la finestra avanza**. La finestra ora va da 1 a 3.\",\"pannelli\":[{\"titolo\":\"finestra (W = 4): da 1 a N = 3\",\"intestazione\":[\"1\",\"2\",\"3\"],\"righe\":[[\"ricevuto\",\"ricevuto\",\"ricevuto\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"celle\":[[0,2]]},{\"titolo\":\"pacchetti arrivati\",\"intestazione\":[\"numero di sequenza\",\"esito\"],\"righe\":[[\"1\",\"accettato: la finestra avanza\"],[\"2\",\"accettato: la finestra avanza\"],[\"3\",\"accettato: la finestra avanza\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"evidenzia\":[2]}]},{\"nota\":\"Arriva il pacchetto **5**. Esito: **accettato: la finestra avanza**. La finestra ora va da 2 a 5.\",\"pannelli\":[{\"titolo\":\"finestra (W = 4): da 2 a N = 5\",\"intestazione\":[\"2\",\"3\",\"4\",\"5\"],\"righe\":[[\"ricevuto\",\"ricevuto\",\"atteso\",\"ricevuto\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"celle\":[[0,3]]},{\"titolo\":\"pacchetti arrivati\",\"intestazione\":[\"numero di sequenza\",\"esito\"],\"righe\":[[\"1\",\"accettato: la finestra avanza\"],[\"2\",\"accettato: la finestra avanza\"],[\"3\",\"accettato: la finestra avanza\"],[\"5\",\"accettato: la finestra avanza\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"evidenzia\":[3]}]},{\"nota\":\"Arriva il pacchetto **4**. Esito: **accettato**. La finestra ora va da 2 a 5.\",\"pannelli\":[{\"titolo\":\"finestra (W = 4): da 2 a N = 5\",\"intestazione\":[\"2\",\"3\",\"4\",\"5\"],\"righe\":[[\"ricevuto\",\"ricevuto\",\"ricevuto\",\"ricevuto\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"celle\":[[0,2]]},{\"titolo\":\"pacchetti arrivati\",\"intestazione\":[\"numero di sequenza\",\"esito\"],\"righe\":[[\"1\",\"accettato: la finestra avanza\"],[\"2\",\"accettato: la finestra avanza\"],[\"3\",\"accettato: la finestra avanza\"],[\"5\",\"accettato: la finestra avanza\"],[\"4\",\"accettato\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"evidenzia\":[4]}],\"prevedi\":{\"domanda\":\"Arriva il **4**, dopo il 5. Che cosa succede?\",\"opzioni\":[{\"testo\":\"Accettato: è dentro la finestra e non è ancora arrivato\",\"giusta\":true,\"perche\":\"I pacchetti IP possono arrivare **fuori ordine**: la finestra serve proprio a non scartarli.\"},{\"testo\":\"Scartato: è più piccolo dell'ultimo arrivato\",\"giusta\":false,\"perche\":\"Arrivare in ritardo non è un attacco. Che cosa controlla la finestra: l'ordine o le ripetizioni?\"},{\"testo\":\"Scartato: è un replay\",\"giusta\":false,\"perche\":\"Il 4 è già arrivato prima? Guarda la sua casella.\"}]}},{\"nota\":\"Arriva il pacchetto **4**. Esito: **scartato: duplicato (replay)**. La finestra ora va da 2 a 5.\",\"pannelli\":[{\"titolo\":\"finestra (W = 4): da 2 a N = 5\",\"intestazione\":[\"2\",\"3\",\"4\",\"5\"],\"righe\":[[\"ricevuto\",\"ricevuto\",\"ricevuto\",\"ricevuto\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"celle\":[[0,2]]},{\"titolo\":\"pacchetti arrivati\",\"intestazione\":[\"numero di sequenza\",\"esito\"],\"righe\":[[\"1\",\"accettato: la finestra avanza\"],[\"2\",\"accettato: la finestra avanza\"],[\"3\",\"accettato: la finestra avanza\"],[\"5\",\"accettato: la finestra avanza\"],[\"4\",\"accettato\"],[\"4\",\"scartato: duplicato (replay)\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"evidenzia\":[5]}],\"prevedi\":{\"domanda\":\"Arriva di nuovo il **4**. Che cosa succede?\",\"opzioni\":[{\"testo\":\"Scartato: è un duplicato, cioè un replay\",\"giusta\":true,\"perche\":\"Il 4 è nella finestra ed è già stato ricevuto: una copia rispedita viene buttata.\"},{\"testo\":\"Accettato: è dentro la finestra\",\"giusta\":false,\"perche\":\"Stare nella finestra non basta: guarda la casella del 4. È libera?\"},{\"testo\":\"Accettato: il pacchetto è autentico\",\"giusta\":false,\"perche\":\"Il replay **è** un pacchetto autentico, copiato e rispedito: per questo l'autenticazione da sola non basta.\"}]}},{\"nota\":\"Arriva il pacchetto **9**. Esito: **accettato: la finestra avanza**. La finestra ora va da 6 a 9.\",\"pannelli\":[{\"titolo\":\"finestra (W = 4): da 6 a N = 9\",\"intestazione\":[\"6\",\"7\",\"8\",\"9\"],\"righe\":[[\"atteso\",\"atteso\",\"atteso\",\"ricevuto\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"celle\":[[0,3]]},{\"titolo\":\"pacchetti arrivati\",\"intestazione\":[\"numero di sequenza\",\"esito\"],\"righe\":[[\"1\",\"accettato: la finestra avanza\"],[\"2\",\"accettato: la finestra avanza\"],[\"3\",\"accettato: la finestra avanza\"],[\"5\",\"accettato: la finestra avanza\"],[\"4\",\"accettato\"],[\"4\",\"scartato: duplicato (replay)\"],[\"9\",\"accettato: la finestra avanza\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"evidenzia\":[6]}],\"prevedi\":{\"domanda\":\"Arriva il **9**, molto più avanti dell'ultimo (5). Che cosa succede?\",\"opzioni\":[{\"testo\":\"Accettato; N diventa 9 e la finestra copre da 6 a 9\",\"giusta\":true,\"perche\":\"Un numero più alto di N fa **scorrere** la finestra: ora copre gli ultimi 4 numeri, da 9 − 4 + 1 = 6 a 9.\"},{\"testo\":\"Scartato: è troppo avanti\",\"giusta\":false,\"perche\":\"Un salto in avanti vuol dire solo che alcuni pacchetti sono in ritardo o persi. Che cosa succede a N?\"},{\"testo\":\"Accettato; la finestra copre da 5 a 9\",\"giusta\":false,\"perche\":\"Quante posizioni ha la finestra? Va da N − W + 1 a N.\"}]}},{\"nota\":\"Arriva il pacchetto **6**. Esito: **accettato**. La finestra ora va da 6 a 9.\",\"pannelli\":[{\"titolo\":\"finestra (W = 4): da 6 a N = 9\",\"intestazione\":[\"6\",\"7\",\"8\",\"9\"],\"righe\":[[\"ricevuto\",\"atteso\",\"atteso\",\"ricevuto\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"celle\":[[0,0]]},{\"titolo\":\"pacchetti arrivati\",\"intestazione\":[\"numero di sequenza\",\"esito\"],\"righe\":[[\"1\",\"accettato: la finestra avanza\"],[\"2\",\"accettato: la finestra avanza\"],[\"3\",\"accettato: la finestra avanza\"],[\"5\",\"accettato: la finestra avanza\"],[\"4\",\"accettato\"],[\"4\",\"scartato: duplicato (replay)\"],[\"9\",\"accettato: la finestra avanza\"],[\"6\",\"accettato\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"evidenzia\":[7]}]},{\"nota\":\"Arriva il pacchetto **10**. Esito: **accettato: la finestra avanza**. La finestra ora va da 7 a 10.\",\"pannelli\":[{\"titolo\":\"finestra (W = 4): da 7 a N = 10\",\"intestazione\":[\"7\",\"8\",\"9\",\"10\"],\"righe\":[[\"atteso\",\"atteso\",\"ricevuto\",\"ricevuto\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"celle\":[[0,3]]},{\"titolo\":\"pacchetti arrivati\",\"intestazione\":[\"numero di sequenza\",\"esito\"],\"righe\":[[\"1\",\"accettato: la finestra avanza\"],[\"2\",\"accettato: la finestra avanza\"],[\"3\",\"accettato: la finestra avanza\"],[\"5\",\"accettato: la finestra avanza\"],[\"4\",\"accettato\"],[\"4\",\"scartato: duplicato (replay)\"],[\"9\",\"accettato: la finestra avanza\"],[\"6\",\"accettato\"],[\"10\",\"accettato: la finestra avanza\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"evidenzia\":[8]}]},{\"nota\":\"Arriva il pacchetto **5**. Esito: **scartato: troppo vecchio**. La finestra ora va da 7 a 10.\",\"pannelli\":[{\"titolo\":\"finestra (W = 4): da 7 a N = 10\",\"intestazione\":[\"7\",\"8\",\"9\",\"10\"],\"righe\":[[\"atteso\",\"atteso\",\"ricevuto\",\"ricevuto\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"}},{\"titolo\":\"pacchetti arrivati\",\"intestazione\":[\"numero di sequenza\",\"esito\"],\"righe\":[[\"1\",\"accettato: la finestra avanza\"],[\"2\",\"accettato: la finestra avanza\"],[\"3\",\"accettato: la finestra avanza\"],[\"5\",\"accettato: la finestra avanza\"],[\"4\",\"accettato\"],[\"4\",\"scartato: duplicato (replay)\"],[\"9\",\"accettato: la finestra avanza\"],[\"6\",\"accettato\"],[\"10\",\"accettato: la finestra avanza\"],[\"5\",\"scartato: troppo vecchio\"]],\"toni\":{\"ricevuto\":\"verde\",\"accettato\":\"verde\",\"accettato: la finestra avanza\":\"blu\",\"scartato: duplicato (replay)\":\"rosso\",\"scartato: troppo vecchio\":\"rosso\"},\"evidenzia\":[9]}],\"prevedi\":{\"domanda\":\"La finestra copre da 7 a 10. Arriva il **5**, che era già arrivato all'inizio. Che cosa succede, e perché?\",\"opzioni\":[{\"testo\":\"Scartato: è a sinistra della finestra, troppo vecchio\",\"giusta\":true,\"perche\":\"Il destinatario non ricorda più i numeri sotto la finestra: tutto ciò che sta a sinistra viene scartato, replay o no.\"},{\"testo\":\"Scartato: è un replay, il 5 è già arrivato\",\"giusta\":false,\"perche\":\"Scartato sì, ma il destinatario può ancora sapere che il 5 è arrivato? Dov'è il 5 rispetto alla finestra?\"},{\"testo\":\"Accettato: in questa finestra non è mai stato visto\",\"giusta\":false,\"perche\":\"Si può accettare un numero che sta **fuori** dalla finestra? Confronta 5 con 7.\"}]}}]}\n```"
+    },
+    {
+      "id": "sic.l30.s8",
+      "livello": "definizione",
+      "titolo": "Il formato del pacchetto ESP",
+      "testo": "**Definizione del docente.** L'**Encapsulating Security Payload** offre servizi di **riservatezza**, compresa quella del contenuto dei messaggi; può fornire anche servizi di **autenticazione**.\n\nUn pacchetto ESP ha **sette campi**:\n\n```text\n bit 0             16       24       31\n ┌──────────────────────────────────┐ ▲   ▲\n │ Security Parameters Index (SPI)  │ │   │\n ├──────────────────────────────────┤ │   │\n │ Sequence Number                  │ │   │\n ├──────────────────────────────────┤ │ ▲ │ autentica-\n │ Payload Data (variabile)         │ │ │ │ zione\n │            ┌─────────────────────┤ │ │ │\n ├────────────┘ Padding (0-255 byte)│ │ │ │ riserva-\n │            ├─────────┬───────────┤ │ │ │ tezza\n │            │Pad Len. │Next Header│ ▼ ▼ │\n ├────────────┴─────────┴───────────┤     │\n │ Authentication Data (variabile)  │     ▼\n └──────────────────────────────────┘\n```\n- **Security Parameters Index** (32 bit): identifica una SA.\n- **Sequence Number** (32 bit): un contatore che **cresce** a ogni pacchetto.\n- **Payload Data** (variabile): il **segmento di trasporto** o il **pacchetto IP** protetto dalla crittografia.\n- **Padding** (0-255 byte): facoltativo; serve quando l'algoritmo di cifratura vuole un testo in chiaro **multiplo** di una certa lunghezza.\n- **Pad Length** (8 bit): quanti byte di padding ci sono.\n- **Next Header** (8 bit): il **tipo** di dati contenuti nel Payload Data (per esempio un segmento TCP o un pacchetto IP).\n- **Authentication Data** (variabile): i dati per **autenticare** il pacchetto.\n\nLe frecce a destra, come nella figura della dispensa: la **riservatezza** copre dal Payload Data al Next Header; l'**autenticazione** copre anche SPI e Sequence Number. Gli Authentication Data, ovviamente, restano fuori da entrambe: sono il risultato.\n\n### Quanto padding (approfondimento)\n\nCon un cifrario a blocchi da 16 byte (come AES), Payload Data + Padding + i 2 byte di Pad Length e Next Header devono essere un **multiplo di 16**. Con 100 byte di dati: $100 + 2 = 102$; il multiplo di 16 successivo è 112; padding $= 112 - 102 = 10$ byte."
+    },
+    {
+      "id": "sic.l30.s9",
+      "livello": "definizione",
+      "titolo": "Modalità trasporto",
+      "testo": "ESP ha **due modalità d'uso**: **trasporto** e **tunnel**.\n\n**Definizione del docente.** La **modalità trasporto** dà una protezione ai **protocolli di livello superiore**: si estende al **payload** del pacchetto IP. Per esempio protegge i segmenti **TCP** e **UDP**, che lavorano sopra IP.\n\n- Si usa di solito per comunicazioni **end-to-end** tra **due host**.\n- Con **IPv4** il payload sono i dati che normalmente seguono l'**header IP**.\n- Con **IPv6** il payload sono i dati che seguono l'header IP **e** le eventuali **estensioni** dell'header IPv6.\n- ESP in modalità trasporto **cifra**, e se richiesto **autentica**, il payload IP, ma **non l'header IP**.\n\nConseguenza: gli **indirizzi** di sorgente e destinazione restano **in chiaro**, e servono ai router per instradare. I due host devono implementare IPsec **loro stessi**."
+    },
+    {
+      "id": "sic.l30.s10",
+      "livello": "definizione",
+      "titolo": "Modalità tunnel",
+      "testo": "**Definizione del docente.** La **modalità tunnel** protegge **l'intero pacchetto IP**. Dopo aver aggiunto i campi ESP, il pacchetto intero, con i campi di sicurezza, diventa il **payload** di un **nuovo pacchetto IP**, con un nuovo header detto **esterno**. Il pacchetto originale viaggia in un **tunnel** da un punto all'altro della rete.\n\nConfronta le due modalità sullo **stesso** pacchetto:\n\n```text\n pacchetto originale:  [IP A→B][TCP][dati]\n\n TRASPORTO\n [IP A→B][ESP][TCP][dati][trailer][auth]\n                └─── cifrato ──────┘\n l'header IP originale resta in chiaro\n\n TUNNEL\n [IP FA→FB][ESP][IP A→B][TCP][dati][trailer][auth]\n                 └──────── cifrato ──────────┘\n nuovo header esterno; l'header interno è cifrato\n```\n- Il nuovo pacchetto, più grande, può avere indirizzi di sorgente e destinazione **completamente diversi** da quelli originali.\n- Si usa quando **uno o entrambi** gli estremi della SA sono un **firewall** o un **router** che implementa IPsec.\n- Così i nodi dietro il firewall comunicano in modo sicuro **senza implementare IPsec**: i loro pacchetti non protetti passano nel tunnel creato dal software IPsec sul firewall o sul router ai margini della rete.\n- ESP in modalità tunnel **cifra**, e se richiesto **autentica**, **l'intero pacchetto IP**, compreso l'header **interno**.\n\nÈ il meccanismo delle **VPN** tra due sedi ([[sic.l26]])."
+    },
+    {
+      "id": "sic.l30.s11",
+      "livello": "ragionamento",
+      "titolo": "Un pacchetto nel tunnel, passo per passo",
+      "testo": "I passi della dispensa, con indirizzi d'esempio: host A `10.1.1.5`, host B `10.2.2.7`, firewall di A `198.51.100.1`, firewall di B `203.0.113.1`.\n\n1. L'host **A** genera un pacchetto IP con destinazione l'indirizzo dell'host **B**.\n2. Il pacchetto viene instradato da A a un **firewall** ai margini della rete di A.\n3. Se è richiesto IPsec, il firewall esegue le operazioni di IPsec e **incapsula** il pacchetto.\n4. La **sorgente** del nuovo pacchetto è il **firewall** di A; la **destinazione** può essere il firewall ai margini della rete di B.\n5. Il pacchetto viene instradato al firewall di B; **tutti i router intermedi esaminano solo l'header IP esterno**.\n6. Nel firewall di B l'header esterno viene **rimosso** e il pacchetto interno viene **consegnato** a B.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l30.x3\",\"titolo\":\"Un pacchetto nel tunnel ESP\",\"come_si_usa\":\"Premi **Passo successivo**: segui il pacchetto da A a B. Nei passi chiave prima scegli che cosa succederà.\",\"cosa_osservare\":\"1. A e B non implementano IPsec: lo fanno i due **firewall**.\\n2. Su Internet si vedono solo gli indirizzi dei **firewall** (header esterno).\\n3. L'header IP **interno** viaggia cifrato: è la differenza con la modalità trasporto.\\n4. FB sceglie la SA con **destinazione + SPI**.\",\"passi\":[{\"nota\":\"L'host **A** crea un normale pacchetto IP per l'host **B**. A non sa niente di IPsec.\",\"pannelli\":[{\"titolo\":\"dove si trova\",\"intestazione\":[\"tappa\"],\"righe\":[[\"rete di A\"],[\"firewall FA\"],[\"Internet (router)\"],[\"firewall FB\"],[\"rete di B\"]],\"evidenzia\":[0]},{\"titolo\":\"il pacchetto\",\"intestazione\":[\"parte\",\"contenuto\",\"come viaggia\"],\"righe\":[[\"header IP\",\"10.1.1.5 → 10.2.2.7\",\"in chiaro\"],[\"TCP e dati\",\"segmento TCP\",\"in chiaro\"]],\"toni\":{\"cifrato\":\"verde\",\"in chiaro\":\"giallo\",\"in chiaro, autenticato\":\"giallo\"}}]},{\"nota\":\"Il pacchetto viene instradato da A al **firewall FA**, ai margini della rete di A.\",\"pannelli\":[{\"titolo\":\"dove si trova\",\"intestazione\":[\"tappa\"],\"righe\":[[\"rete di A\"],[\"firewall FA\"],[\"Internet (router)\"],[\"firewall FB\"],[\"rete di B\"]],\"evidenzia\":[1]},{\"titolo\":\"il pacchetto\",\"intestazione\":[\"parte\",\"contenuto\",\"come viaggia\"],\"righe\":[[\"header IP\",\"10.1.1.5 → 10.2.2.7\",\"in chiaro\"],[\"TCP e dati\",\"segmento TCP\",\"in chiaro\"]],\"toni\":{\"cifrato\":\"verde\",\"in chiaro\":\"giallo\",\"in chiaro, autenticato\":\"giallo\"}}]},{\"nota\":\"FA applica IPsec in modalità **tunnel**: il pacchetto **intero**, con i campi ESP, diventa il payload di un **nuovo pacchetto IP**, con sorgente FA (198.51.100.1) e destinazione FB (203.0.113.1).\",\"pannelli\":[{\"titolo\":\"dove si trova\",\"intestazione\":[\"tappa\"],\"righe\":[[\"rete di A\"],[\"firewall FA\"],[\"Internet (router)\"],[\"firewall FB\"],[\"rete di B\"]],\"evidenzia\":[1]},{\"titolo\":\"il pacchetto\",\"intestazione\":[\"parte\",\"contenuto\",\"come viaggia\"],\"righe\":[[\"header IP esterno\",\"198.51.100.1 → 203.0.113.1\",\"in chiaro\"],[\"header ESP\",\"SPI, Sequence Number\",\"in chiaro, autenticato\"],[\"header IP interno\",\"10.1.1.5 → 10.2.2.7\",\"cifrato\"],[\"TCP e dati\",\"segmento TCP\",\"cifrato\"],[\"trailer ESP\",\"padding, pad length, next header\",\"cifrato\"],[\"Authentication Data\",\"per autenticare il pacchetto\",\"in chiaro\"]],\"toni\":{\"cifrato\":\"verde\",\"in chiaro\":\"giallo\",\"in chiaro, autenticato\":\"giallo\"},\"celle\":[[0,2],[1,2],[2,2],[3,2],[4,2],[5,2]]}],\"prevedi\":{\"domanda\":\"FA applica ESP in modalità **tunnel**. Com'è fatto il pacchetto che esce?\",\"opzioni\":[{\"testo\":\"Un header IP nuovo (FA → FB) davanti, e dentro il pacchetto originale intero, cifrato\",\"giusta\":true,\"perche\":\"Il tunnel protegge **l'intero** pacchetto IP, header interno compreso, e gli mette davanti un header esterno.\"},{\"testo\":\"Lo stesso header A → B in chiaro, con TCP e dati cifrati\",\"giusta\":false,\"perche\":\"Questa è la modalità **trasporto**. In tunnel che cosa viene protetto?\"},{\"testo\":\"Tutto cifrato, compreso l'header, senza aggiungere niente\",\"giusta\":false,\"perche\":\"Se anche l'unico header fosse cifrato, come farebbero i router a sapere dove mandare il pacchetto?\"}]}},{\"nota\":\"Attraverso Internet, ogni router intermedio legge **solo l'header esterno** (FA → FB). Gli indirizzi di A e B viaggiano cifrati.\",\"pannelli\":[{\"titolo\":\"dove si trova\",\"intestazione\":[\"tappa\"],\"righe\":[[\"rete di A\"],[\"firewall FA\"],[\"Internet (router)\"],[\"firewall FB\"],[\"rete di B\"]],\"evidenzia\":[2]},{\"titolo\":\"il pacchetto\",\"intestazione\":[\"parte\",\"contenuto\",\"come viaggia\"],\"righe\":[[\"header IP esterno\",\"198.51.100.1 → 203.0.113.1\",\"in chiaro\"],[\"header ESP\",\"SPI, Sequence Number\",\"in chiaro, autenticato\"],[\"header IP interno\",\"10.1.1.5 → 10.2.2.7\",\"cifrato\"],[\"TCP e dati\",\"segmento TCP\",\"cifrato\"],[\"trailer ESP\",\"padding, pad length, next header\",\"cifrato\"],[\"Authentication Data\",\"per autenticare il pacchetto\",\"in chiaro\"]],\"toni\":{\"cifrato\":\"verde\",\"in chiaro\":\"giallo\",\"in chiaro, autenticato\":\"giallo\"},\"evidenzia\":[0]}]},{\"nota\":\"Il **firewall FB** trova la SA con la coppia **indirizzo di destinazione + SPI**, verifica l'autenticazione, decifra e **toglie l'header esterno**.\",\"pannelli\":[{\"titolo\":\"dove si trova\",\"intestazione\":[\"tappa\"],\"righe\":[[\"rete di A\"],[\"firewall FA\"],[\"Internet (router)\"],[\"firewall FB\"],[\"rete di B\"]],\"evidenzia\":[3]},{\"titolo\":\"il pacchetto\",\"intestazione\":[\"parte\",\"contenuto\",\"come viaggia\"],\"righe\":[[\"header IP\",\"10.1.1.5 → 10.2.2.7\",\"in chiaro\"],[\"TCP e dati\",\"segmento TCP\",\"in chiaro\"]],\"toni\":{\"cifrato\":\"verde\",\"in chiaro\":\"giallo\",\"in chiaro, autenticato\":\"giallo\"},\"celle\":[[0,2],[1,2]]}],\"prevedi\":{\"domanda\":\"Il pacchetto arriva a FB. Come capisce FB sotto quale SA elaborarlo?\",\"opzioni\":[{\"testo\":\"Dall'indirizzo di destinazione (il suo) e dallo SPI nell'header ESP\",\"giusta\":true,\"perche\":\"La SA è identificata in modo univoco dalla coppia destinazione + SPI.\"},{\"testo\":\"Dallo SPI da solo\",\"giusta\":false,\"perche\":\"Lo SPI ha significato solo **locale**: due destinatari diversi possono usare lo stesso. Che cosa serve in più?\"},{\"testo\":\"Dall'indirizzo di B nell'header interno\",\"giusta\":false,\"perche\":\"L'header interno è ancora cifrato: per decifrarlo serve proprio la SA.\"}]}},{\"nota\":\"FB consegna il pacchetto interno a **B**, che lo riceve come se fosse arrivato direttamente da A.\",\"pannelli\":[{\"titolo\":\"dove si trova\",\"intestazione\":[\"tappa\"],\"righe\":[[\"rete di A\"],[\"firewall FA\"],[\"Internet (router)\"],[\"firewall FB\"],[\"rete di B\"]],\"evidenzia\":[4]},{\"titolo\":\"il pacchetto\",\"intestazione\":[\"parte\",\"contenuto\",\"come viaggia\"],\"righe\":[[\"header IP\",\"10.1.1.5 → 10.2.2.7\",\"in chiaro\"],[\"TCP e dati\",\"segmento TCP\",\"in chiaro\"]],\"toni\":{\"cifrato\":\"verde\",\"in chiaro\":\"giallo\",\"in chiaro, autenticato\":\"giallo\"}}],\"prevedi\":{\"domanda\":\"B riceve il pacchetto. Che cosa deve fare B con IPsec?\",\"opzioni\":[{\"testo\":\"Niente: riceve il pacchetto originale, come se arrivasse direttamente da A\",\"giusta\":true,\"perche\":\"Il tunnel finisce sul firewall: i nodi dietro il firewall comunicano in modo sicuro **senza implementare IPsec**.\"},{\"testo\":\"Decifrarlo con la sua chiave\",\"giusta\":false,\"perche\":\"Chi ha già tolto la cifratura? Guarda dove finisce il tunnel.\"},{\"testo\":\"Togliere l'header esterno\",\"giusta\":false,\"perche\":\"L'header esterno è già stato tolto: da chi?\"}]}}]}\n```"
+    },
+    {
+      "id": "sic.l30.s12",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **«IPsec protegge solo le applicazioni che lo supportano.»** Al contrario: lavora **sotto** il trasporto ed è **trasparente** alle applicazioni.\n- **«Una SA basta per parlare nei due sensi.»** No: la SA è **a senso unico**; per i due sensi ne servono **due**.\n- **«Lo SPI da solo identifica la SA.»** No: ha significato **locale**; serve **indirizzo di destinazione + SPI**.\n- **«AH e ESP si usano sempre insieme.»** In pratica AH **non si usa più**: l'autenticazione la dà già ESP. Resta per retrocompatibilità.\n- **«In modalità trasporto si cifra anche l'header IP.»** No: si cifra solo il **payload**. L'header interno è cifrato solo in modalità **tunnel**.\n- **«In modalità tunnel i router vedono gli indirizzi di A e B.»** No: vedono solo l'header **esterno** (i due firewall).\n- **«Il numero di sequenza serve all'ordine dei pacchetti.»** Qui serve contro il **replay**, con la finestra anti-replay."
+    },
+    {
+      "id": "sic.l30.s13",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- **IPsec**: sicurezza a livello IP (IPv6, anche IPv4) su **3 piani**: autenticazione, riservatezza, gestione delle chiavi (**IPsecv3** + **IKEv2**). **4 vantaggi** (perimetro, niente bypass, trasparente ad applicazioni e utenti) e **4 garanzie** per l'instradamento (OSPF sopra le SA).\n- Funzionalità: **ESP** e **scambio di chiavi**; **AH** solo per retrocompatibilità.\n- **SA**: a senso unico; identificata da **SPI**, **IP di destinazione**, **identificatore di protocollo**; database con **8 parametri** (contatore, overflow, finestra anti-replay, info AH ed ESP, lifetime, modalità, path MTU).\n- **ESP**: 7 campi (SPI, Sequence Number, Payload Data, Padding, Pad Length, Next Header, Authentication Data).\n- **Trasporto**: protegge il payload, header IP in chiaro, end-to-end. **Tunnel**: protegge l'intero pacchetto con un nuovo header esterno, tra firewall o router."
+    }
+  ],
+  "tecniche": [],
+  "esercizi": [
+    {
+      "id": "sic.l30.e01",
+      "livello": "base",
+      "dopo_sezione": "sic.l30.s2",
+      "testo": "TLS o IPsec?\n\n(a) Bisogna proteggere un vecchio programma che non si può modificare, insieme a tutto il resto del traffico aziendale.\n(b) Un sito web vuole proteggere le sue pagine e i cookie con un indirizzo `https://`.\n(c) I router di due domini vogliono essere sicuri che gli aggiornamenti dei percorsi non siano contraffatti.",
+      "suggerimento": "Chi lavora sotto il trasporto, trasparente alle applicazioni? Chi è il «S» di HTTPS?",
+      "passi": [
+        "(a) Niente modifiche al software e tutto il traffico: IPsec, per esempio sul firewall.",
+        "(b) HTTPS = HTTP sopra SSL/TLS.",
+        "(c) Instradamento: le SA di IPsec tra router (OSPF sopra le SA)."
+      ],
+      "soluzione": "(a) IPsec; (b) TLS; (c) IPsec.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "TLS",
+              "IPsec"
+            ],
+            "accettate": [
+              "IPsec"
+            ],
+            "errori": {
+              "TLS": "TLS va integrato nell'applicazione o nella sua suite; IPsec lavora sotto il trasporto e non richiede modifiche."
+            }
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "TLS",
+              "IPsec"
+            ],
+            "accettate": [
+              "TLS"
+            ]
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "TLS",
+              "IPsec"
+            ],
+            "accettate": [
+              "IPsec"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l30.e02",
+      "livello": "base",
+      "dopo_sezione": "sic.l30.s5",
+      "testo": "Tre host (A, B, C) devono comunicare con IPsec **ognuno con ognuno**, nei **due sensi**. Quante SA servono in tutto? E con quattro host?",
+      "suggerimento": "Prima conta le coppie, poi ricorda quante SA servono per una coppia.",
+      "passi": [
+        "Coppie con 3 host: A-B, A-C, B-C, cioè 3.",
+        "Una SA è a senso unico: 2 per coppia. $3 \\cdot 2 = 6$.",
+        "Con 4 host le coppie sono $4 \\cdot 3 / 2 = 6$: $6 \\cdot 2 = 12$ SA."
+      ],
+      "soluzione": "**6** SA con tre host, **12** con quattro.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "SA con 3 host",
+            "tipo": "numero",
+            "accettate": [
+              6
+            ],
+            "errori": {
+              "3": "Una SA protegge un solo senso: per ogni coppia ne servono due."
+            }
+          },
+          {
+            "etichetta": "SA con 4 host",
+            "tipo": "numero",
+            "accettate": [
+              12
+            ],
+            "errori": {
+              "6": "Con 4 host le coppie sono 6, e ognuna ha bisogno di 2 SA.",
+              "8": "Le coppie con 4 host sono 4 · 3 / 2 = 6, non 4."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l30.e03",
+      "livello": "medio",
+      "dopo_sezione": "sic.l30.s7",
+      "testo": "Finestra anti-replay di **64** posizioni. Il numero più alto ricevuto è **N = 100**. (a) Qual è il numero più piccolo che può ancora essere accettato? Che cosa succede, nell'ordine, a questi pacchetti: (b) **30**; (c) **37**, mai ricevuto; (d) di nuovo **37**; (e) **101**?",
+      "suggerimento": "La finestra va da $N - W + 1$ a $N$.",
+      "passi": [
+        "(a) $100 - 64 + 1 = 37$.",
+        "(b) 30 < 37: a sinistra della finestra, troppo vecchio.",
+        "(c) 37 è nella finestra e non è stato visto: accettato.",
+        "(d) Lo stesso 37 una seconda volta: replay, scartato.",
+        "(e) 101 > 100: accettato, e la finestra scorre (N = 101)."
+      ],
+      "soluzione": "(a) **37**; (b) scartato; (c) accettato; (d) scartato (replay); (e) accettato, la finestra avanza.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Numero più piccolo accettabile",
+            "tipo": "numero",
+            "accettate": [
+              37
+            ],
+            "errori": {
+              "36": "La finestra contiene 64 numeri contando anche N: da 37 a 100.",
+              "64": "La finestra va da N - W + 1 a N."
+            }
+          },
+          {
+            "etichetta": "(b) 30",
+            "tipo": "scelta",
+            "opzioni": [
+              "accettato",
+              "scartato"
+            ],
+            "accettate": [
+              "scartato"
+            ]
+          },
+          {
+            "etichetta": "(c) 37",
+            "tipo": "scelta",
+            "opzioni": [
+              "accettato",
+              "scartato"
+            ],
+            "accettate": [
+              "accettato"
+            ]
+          },
+          {
+            "etichetta": "(d) 37 di nuovo",
+            "tipo": "scelta",
+            "opzioni": [
+              "accettato",
+              "scartato"
+            ],
+            "accettate": [
+              "scartato"
+            ],
+            "errori": {
+              "accettato": "È lo stesso numero già ricevuto: è proprio un replay."
+            }
+          },
+          {
+            "etichetta": "(e) 101",
+            "tipo": "scelta",
+            "opzioni": [
+              "accettato",
+              "scartato"
+            ],
+            "accettate": [
+              "accettato"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l30.e04",
+      "livello": "medio",
+      "dopo_sezione": "sic.l30.s8",
+      "testo": "ESP con un cifrario a blocchi da **16 byte**: Payload Data + Padding + 2 byte (Pad Length e Next Header) devono essere un multiplo di 16. Quanti byte di padding servono con un Payload Data di (a) **100** byte, (b) **14** byte, (c) **15** byte? (Regola di approfondimento.)",
+      "suggerimento": "Somma 2 ai dati e sali al multiplo di 16 successivo (o uguale).",
+      "passi": [
+        "(a) $100 + 2 = 102$ → 112: padding 10.",
+        "(b) $14 + 2 = 16$, già multiplo: padding 0.",
+        "(c) $15 + 2 = 17$ → 32: padding 15."
+      ],
+      "soluzione": "(a) **10**; (b) **0**; (c) **15** byte.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) 100 byte",
+            "tipo": "numero",
+            "accettate": [
+              10
+            ],
+            "errori": {
+              "12": "Hai dimenticato i 2 byte di Pad Length e Next Header: 100 + 2 = 102.",
+              "4": "Il multiplo di 16 successivo a 102 è 112, non 106."
+            }
+          },
+          {
+            "etichetta": "(b) 14 byte",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ],
+            "errori": {
+              "2": "14 + 2 = 16 è già un multiplo di 16: non serve padding."
+            }
+          },
+          {
+            "etichetta": "(c) 15 byte",
+            "tipo": "numero",
+            "accettate": [
+              15
+            ],
+            "errori": {
+              "1": "15 + 2 = 17: il multiplo di 16 successivo è 32."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l30.e05",
+      "livello": "base",
+      "dopo_sezione": "sic.l30.s11",
+      "testo": "Nel tunnel della sezione (A `10.1.1.5`, B `10.2.2.7`, firewall FA `198.51.100.1`, firewall FB `203.0.113.1`), un router su Internet guarda l'header del pacchetto. (a) Quale indirizzo di **destinazione** legge? (b) Può leggere l'indirizzo di B?",
+      "suggerimento": "I router intermedi esaminano solo l'header esterno.",
+      "passi": [
+        "(a) L'header esterno va da FA a FB: destinazione 203.0.113.1.",
+        "(b) L'header con B è quello interno, cifrato: no."
+      ],
+      "soluzione": "(a) **203.0.113.1** (il firewall di B); (b) **no**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Destinazione letta",
+            "tipo": "scelta",
+            "opzioni": [
+              "10.2.2.7",
+              "203.0.113.1",
+              "198.51.100.1",
+              "10.1.1.5"
+            ],
+            "accettate": [
+              "203.0.113.1"
+            ],
+            "errori": {
+              "10.2.2.7": "L'indirizzo di B è nell'header interno, cifrato. Il router legge l'header esterno: verso il firewall di B."
+            }
+          },
+          {
+            "etichetta": "(b) Legge l'indirizzo di B?",
+            "tipo": "scelta",
+            "opzioni": [
+              "sì",
+              "no"
+            ],
+            "accettate": [
+              "no"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l30.e06",
+      "livello": "medio",
+      "dopo_sezione": "sic.l30.s10",
+      "testo": "Che cosa è cifrato?\n\n(a) In modalità **trasporto**, l'header IP originale.\n(b) In modalità **trasporto**, il segmento TCP.\n(c) In modalità **tunnel**, l'header IP originale (interno).\n(d) In modalità **tunnel**, l'header IP esterno.",
+      "suggerimento": "Trasporto protegge il payload; tunnel protegge il pacchetto intero e ci mette davanti un header nuovo.",
+      "passi": [
+        "(a) Trasporto: header IP non cifrato.",
+        "(b) Il segmento TCP è il payload: cifrato.",
+        "(c) Tunnel: il pacchetto originale intero è cifrato, header compreso.",
+        "(d) L'header esterno deve essere letto dai router: in chiaro."
+      ],
+      "soluzione": "(a) in chiaro; (b) cifrato; (c) cifrato; (d) in chiaro.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "cifrato",
+              "in chiaro"
+            ],
+            "accettate": [
+              "in chiaro"
+            ],
+            "errori": {
+              "cifrato": "In modalità trasporto ESP cifra il payload IP, non l'header IP."
+            }
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "cifrato",
+              "in chiaro"
+            ],
+            "accettate": [
+              "cifrato"
+            ]
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "cifrato",
+              "in chiaro"
+            ],
+            "accettate": [
+              "cifrato"
+            ]
+          },
+          {
+            "etichetta": "(d)",
+            "tipo": "scelta",
+            "opzioni": [
+              "cifrato",
+              "in chiaro"
+            ],
+            "accettate": [
+              "in chiaro"
+            ],
+            "errori": {
+              "cifrato": "Se l'header esterno fosse cifrato, nessun router saprebbe dove mandare il pacchetto."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l30.e07",
+      "livello": "difficile",
+      "dopo_sezione": "sic.l30.s11",
+      "testo": "Un pacchetto originale è fatto di header IP (**20** byte), header TCP (**20**) e dati (**80**): 120 byte. Si usa ESP in **tunnel** con: header IP esterno 20 byte, SPI + Sequence Number 8 byte, cifrario a blocchi da 16 byte (regola del padding della sezione 8), Authentication Data **12** byte (valori scelti per l'esercizio). (a) Quanti byte di padding? (b) Quanti byte è il pacchetto finale?",
+      "suggerimento": "In tunnel il Payload Data è il pacchetto originale intero (120 byte).",
+      "passi": [
+        "Payload Data = 120; $120 + 2 = 122$; multiplo di 16 successivo: 128; padding $= 6$.",
+        "Parte cifrata: $120 + 6 + 2 = 128$ byte.",
+        "Totale: $20 + 8 + 128 + 12 = 168$ byte.",
+        "Per confronto, in trasporto il Payload Data sarebbe solo il segmento TCP (100 byte): padding 10, totale $20 + 8 + 112 + 12 = 152$."
+      ],
+      "soluzione": "(a) **6** byte; (b) **168** byte (in trasporto sarebbero 152).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Padding",
+            "tipo": "numero",
+            "accettate": [
+              6
+            ],
+            "errori": {
+              "8": "Somma i 2 byte di Pad Length e Next Header: 120 + 2 = 122, poi sali a 128.",
+              "10": "Questo vale per la modalità trasporto (100 byte di payload). In tunnel il payload è il pacchetto intero, 120 byte."
+            }
+          },
+          {
+            "etichetta": "(b) Pacchetto finale",
+            "tipo": "numero",
+            "accettate": [
+              168
+            ],
+            "errori": {
+              "152": "Questa è la modalità trasporto. In tunnel c'è anche l'header IP originale dentro la parte cifrata.",
+              "148": "Manca l'header IP esterno da 20 byte."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l30.e08",
+      "livello": "difficile",
+      "dopo_sezione": "sic.l30.s5",
+      "testo": "Il database delle SA di un firewall contiene:\n\n```text\n SA    SPI      destinazione\n SA1   0x1001   198.51.100.1\n SA2   0x1001   203.0.113.1\n SA3   0x2002   198.51.100.1\n```\nArrivano due pacchetti ESP. (a) Destinazione `198.51.100.1`, SPI `0x1001`: quale SA? (b) Destinazione `203.0.113.1`, SPI `0x1001`: quale SA? (c) Lo SPI basta da solo a scegliere la SA?",
+      "suggerimento": "La SA si identifica con la coppia indirizzo di destinazione + SPI.",
+      "passi": [
+        "(a) Cerca la riga con 0x1001 e 198.51.100.1: SA1.",
+        "(b) Stesso SPI, destinazione diversa: SA2.",
+        "(c) No: lo SPI 0x1001 compare in due SA. Ha significato solo locale; serve anche la destinazione."
+      ],
+      "soluzione": "(a) **SA1**; (b) **SA2**; (c) **no**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "SA1",
+              "SA2",
+              "SA3"
+            ],
+            "accettate": [
+              "SA1"
+            ]
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "SA1",
+              "SA2",
+              "SA3"
+            ],
+            "accettate": [
+              "SA2"
+            ],
+            "errori": {
+              "SA1": "SA1 ha lo stesso SPI ma un'altra destinazione: conta la coppia destinazione + SPI."
+            }
+          },
+          {
+            "etichetta": "(c) Basta lo SPI?",
+            "tipo": "scelta",
+            "opzioni": [
+              "sì",
+              "no"
+            ],
+            "accettate": [
+              "no"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega che cos'è una Security Association, perché è a senso unico e come il destinatario capisce quale SA usare per un pacchetto.",
+      "Spiega la differenza tra modalità trasporto e modalità tunnel, usando lo stesso pacchetto: che cosa viene cifrato e quali indirizzi vedono i router.",
+      "Spiega perché IPsec sul firewall protegge anche applicazioni che non hanno difese proprie."
+    ],
+    "quiz": [
+      {
+        "id": "sic.l30.q1",
+        "domanda": "Su quali tre piani agisce la sicurezza a livello IP?",
+        "opzioni": [
+          "Filtraggio, rilevamento, prevenzione",
+          "Disponibilità, integrità, non ripudio",
+          "Autenticazione, riservatezza, gestione delle chiavi",
+          "Cifratura, compressione, frammentazione"
+        ],
+        "corretta": 2,
+        "spiegazione": "Sono i tre piani della dispensa. Filtraggio e rilevamento sono di firewall e IDS; compressione e frammentazione del Record Protocol di TLS."
+      },
+      {
+        "id": "sic.l30.q2",
+        "domanda": "Quale standard fornisce oggi lo scambio di chiavi per IPsec?",
+        "opzioni": [
+          "IKEv2",
+          "X.509",
+          "SHA-256",
+          "OSPF"
+        ],
+        "corretta": 0,
+        "spiegazione": "IKEv2 (Internet Key Exchange). X.509 è il formato dei certificati, SHA-256 un hash, OSPF un protocollo di instradamento."
+      },
+      {
+        "id": "sic.l30.q3",
+        "domanda": "Perché IPsec è trasparente alle applicazioni?",
+        "opzioni": [
+          "Perché è integrato nei browser",
+          "Perché cifra solo le email",
+          "Perché usa la porta 443",
+          "Perché lavora sotto il livello di trasporto (TCP, UDP)"
+        ],
+        "corretta": 3,
+        "spiegazione": "Lavora **sotto** TCP e UDP: le applicazioni non se ne accorgono. La porta 443 e i browser riguardano HTTPS."
+      },
+      {
+        "id": "sic.l30.q4",
+        "domanda": "Perché in pratica AH non si usa più?",
+        "opzioni": [
+          "Perché non funziona con IPv6",
+          "Perché l'autenticazione dei messaggi la fornisce già ESP",
+          "Perché è stato sostituito da TLS",
+          "Perché cifra troppo lentamente"
+        ],
+        "corretta": 1,
+        "spiegazione": "ESP dà già l'autenticazione; AH resta solo per retrocompatibilità (e AH non cifra affatto)."
+      },
+      {
+        "id": "sic.l30.q5",
+        "domanda": "Una Security Association è:",
+        "opzioni": [
+          "una regola del firewall",
+          "una relazione bidirezionale tra due router",
+          "un certificato X.509",
+          "una relazione a senso unico tra un mittente e un ricevente"
+        ],
+        "corretta": 3,
+        "spiegazione": "È **a senso unico** (la dispensa dice «univoca»): per i due sensi servono due SA."
+      },
+      {
+        "id": "sic.l30.q6",
+        "domanda": "In un pacchetto IP, che cosa identifica in modo univoco la SA?",
+        "opzioni": [
+          "Solo lo SPI",
+          "L'indirizzo di destinazione e lo SPI",
+          "L'indirizzo di sorgente e la porta",
+          "Il Sequence Number"
+        ],
+        "corretta": 1,
+        "spiegazione": "Lo SPI ha significato solo locale: serve insieme all'indirizzo di destinazione."
+      },
+      {
+        "id": "sic.l30.q7",
+        "domanda": "A che cosa serve l'anti-replay window?",
+        "opzioni": [
+          "A decidere se un pacchetto è una copia rispedita (replay)",
+          "A scegliere tra tunnel e trasporto",
+          "A calcolare il padding",
+          "A frammentare i pacchetti grandi"
+        ],
+        "corretta": 0,
+        "spiegazione": "Definisce la finestra a scorrimento in cui deve cadere il numero di sequenza. La modalità è un altro parametro; il padding dipende dal cifrario."
+      },
+      {
+        "id": "sic.l30.q8",
+        "domanda": "Quale campo ESP indica il tipo di dati contenuti nel Payload Data?",
+        "opzioni": [
+          "Pad Length",
+          "SPI",
+          "Next Header",
+          "Authentication Data"
+        ],
+        "corretta": 2,
+        "spiegazione": "**Next Header** (8 bit). Pad Length conta i byte di padding; lo SPI identifica la SA."
+      },
+      {
+        "id": "sic.l30.q9",
+        "domanda": "In modalità trasporto, ESP cifra:",
+        "opzioni": [
+          "l'intero pacchetto IP, header compreso",
+          "il payload IP, ma non l'header IP",
+          "solo l'header IP",
+          "niente: autentica soltanto"
+        ],
+        "corretta": 1,
+        "spiegazione": "Trasporto = payload (per esempio il segmento TCP). L'intero pacchetto con l'header interno è la modalità **tunnel**."
+      },
+      {
+        "id": "sic.l30.q10",
+        "domanda": "Quando si usa la modalità tunnel?",
+        "opzioni": [
+          "Quando non serve riservatezza",
+          "Solo tra due host che implementano IPsec",
+          "Solo con IPv6",
+          "Quando uno o entrambi gli estremi della SA sono un firewall o un router che implementa IPsec"
+        ],
+        "corretta": 3,
+        "spiegazione": "Così i nodi dietro il firewall comunicano in modo sicuro senza implementare IPsec. Tra due host si usa di solito il trasporto."
+      }
+    ]
+  }
+}

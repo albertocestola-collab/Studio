@@ -1,0 +1,968 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.exc",
+  "titolo": "Eccezioni in C++",
+  "fonte": "Dispensa prof. M. Bellone, modulo 5, lezioni 9 (m5-09) «Eccezioni: concetti e progettazione», paragrafi 1-3, e 10 (m5-10) «Eccezioni in C++: sintassi e librerie standard», paragrafi 1-5",
+  "incerto": [
+    "m5-09, par. 1: «mancanza di memoria» è l'esempio tipico di **errore** (irreversibile) e, poco dopo, anche di **eccezione** («mancanza di risorse, come memoria insufficiente»). Nel C++ `new` lancia davvero `std::bad_alloc`: la memoria esaurita si gestisce con un'eccezione, ma spesso il programma non può fare altro che terminare.",
+    "m5-09, par. 3: «garantire che costruttori e distruttori siano noexcept». Vale per i **distruttori** (e per le operazioni di move); un **costruttore** che non riesce a creare l'oggetto **deve** lanciare: è la base di RAII. Corretto nel testo (sezione 8).",
+    "m5-10, par. 3: `throw e;` «fa una copia (potenziale slicing se e è catturata per valore)». Lo slicing avviene anche con `e` catturata **per riferimento**: `throw e` copia il tipo **statico** di `e`. Verificato con il programma della sezione 16.",
+    "m5-10, par. 4: `parsePositiveExp(\"-1\")` restituisce `Err::NotNumber`, ma -1 è un numero: servirebbe un errore apposito (per esempio `Negative`). Inoltre `std::stoi(\"12abc\")` restituisce 12 senza errore.",
+    "m5-10, esempio di `assert`: `std::cout << \"Risultato: \" << result;` senza a capo né `std::endl`. Nella prova qui (uscita catturata) la riga **non compare**: `assert` chiama `abort()`, che non svuota il buffer. Con `std::endl` compare (sezione 20).",
+    "m5-10, esempio `compute`: `int v = compute(\"\");` non usa `v` (con -Wall il compilatore avvisa); qui c'è una stampa di `v` che non viene mai eseguita.",
+    "La dispensa dice che senza gestore l'eccezione «raggiunge main() e il programma termina con std::terminate()»: più precisamente, se nessun catch la prende, neanche in `main`, si chiama `std::terminate()`."
+  ],
+  "prossimo_passo": "Leggi le sezioni 1-2 e 9-10 (che cos'è un'eccezione, try/catch/throw, lo stack) con lo strumento «Un'eccezione risale lo stack»; poi prova e02 ed e04.",
+  "mappa": "**Dove siamo:** ultime due lezioni del modulo 5 e della prova intermedia. La lezione 9 è **concettuale** (che cos'è un'eccezione, tolleranza ai guasti, come progettare la gestione); la lezione 10 è il **C++** (sintassi, libreria standard, alternative).\n\n```text\n eccezioni\n ├─ concetti        errore │ stato anomalo │ eccezione;\n │                  costi; alternative (codici, optional, assert)\n ├─ fault tolerance retry, fallback, graceful degradation\n ├─ progettazione   catch semplice, specifico, log, sicurezza\n └─ C++             try/catch/throw → propagazione e unwinding\n                    → gerarchia std::exception → ordine dei catch\n                    → RAII → rilancio → noexcept\n                    → optional, expected, [[nodiscard]], assert\n\n si collega a: errori di runtime (cap. 2), stack frame,\n costruttori/distruttori, smart pointer (RAII), ereditarietà\n e polimorfismo (catch per riferimento alla base), thread (mutex)\n```\n**Accezioni:** *eccezione* è (1) il **meccanismo** del linguaggio, (2) l'**oggetto** lanciato con `throw`, (3) per il docente anche una **categoria di situazioni** (diversa da errore e stato anomalo). *Gestore*: qui è il blocco `catch`; negli eventi ([[prg.ev]]) era l'handler.",
+  "prerequisiti": [
+    {
+      "rif": "prg.cintro.s15",
+      "perche": "Errori di runtime: le eccezioni sono un modo per gestirli."
+    },
+    {
+      "rif": "prg.lib.s9",
+      "perche": "Stack delle chiamate e stack frame: l'eccezione li risale."
+    },
+    {
+      "rif": "prg.costr",
+      "perche": "Costruttori e distruttori: durante l'unwinding partono i distruttori."
+    },
+    {
+      "rif": "prg.smart",
+      "perche": "RAII e smart pointer: rilasciano le risorse anche con un'eccezione."
+    },
+    {
+      "rif": "prg.ered",
+      "perche": "La gerarchia delle eccezioni standard è una gerarchia di classi."
+    },
+    {
+      "rif": "prg.poli",
+      "perche": "`what()` è virtuale: il catch sulla classe base funziona per polimorfismo."
+    },
+    {
+      "rif": "prg.file.s8",
+      "perche": "In C l'errore si segnala con un valore speciale (NULL da fopen): è l'alternativa «codici di ritorno»."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.exc.g.eccezione",
+      "termine": "eccezione",
+      "inglese": "exception",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "il meccanismo del linguaggio (try/catch/throw)",
+        "l'oggetto lanciato con throw",
+        "per il docente: una condizione non facilmente anticipabile, diversa da errore e stato anomalo"
+      ],
+      "docente": "Meccanismo che consente di segnalare e gestire condizioni anomale o eventi imprevisti durante l'esecuzione: interrompe il flusso normale e trasferisce il controllo a una routine di gestione dedicata.",
+      "spiegato_in": "prg.exc.s1"
+    },
+    {
+      "id": "prg.exc.g.errore",
+      "termine": "errore (nel senso del docente)",
+      "tipo": "uso_comune",
+      "accezioni": [
+        "condizione irreversibile (questa lezione)",
+        "errore di compilazione o di runtime (capitolo 2)"
+      ],
+      "docente": "Condizione che impedisce il corretto funzionamento del programma; spesso irreversibile, porta all'impossibilità di proseguire.",
+      "spiegato_in": "prg.exc.s2"
+    },
+    {
+      "id": "prg.exc.g.stato-anomalo",
+      "termine": "stato anomalo",
+      "tipo": "ufficiale",
+      "docente": "Situazione non prevista ma potenzialmente gestibile; si tratta con controlli espliciti e validazione, non con le eccezioni.",
+      "spiegato_in": "prg.exc.s2"
+    },
+    {
+      "id": "prg.exc.g.sft",
+      "termine": "Software Fault Tolerance (SFT)",
+      "inglese": "software fault tolerance",
+      "tipo": "ufficiale",
+      "docente": "Capacità di un sistema software di continuare a funzionare correttamente anche in presenza di guasti parziali o condizioni anomale.",
+      "spiegato_in": "prg.exc.s4"
+    },
+    {
+      "id": "prg.exc.g.retry",
+      "termine": "retry logic",
+      "tipo": "ufficiale",
+      "docente": "Ripetere un'operazione fallita, assumendo che il guasto sia temporaneo; servono un numero massimo di tentativi e un intervallo, fisso o crescente (exponential backoff).",
+      "spiegato_in": "prg.exc.s5"
+    },
+    {
+      "id": "prg.exc.g.graceful-degradation",
+      "termine": "graceful degradation",
+      "tipo": "ufficiale",
+      "docente": "Ridurre le funzionalità in caso di guasti gravi senza interrompere del tutto il servizio, preservando le funzioni essenziali.",
+      "spiegato_in": "prg.exc.s6"
+    },
+    {
+      "id": "prg.exc.g.stack-unwinding",
+      "termine": "stack unwinding",
+      "tipo": "ufficiale",
+      "docente": "Quando viene lanciata un'eccezione, i distruttori degli oggetti automatici vengono chiamati in ordine inverso di costruzione lungo la risalita dello stack.",
+      "spiegato_in": "prg.exc.s10"
+    },
+    {
+      "id": "prg.exc.g.garanzie",
+      "termine": "garanzie di eccezione",
+      "inglese": "exception safety guarantees",
+      "tipo": "ufficiale",
+      "docente": "Basic: invarianti mantenute, stato forse cambiato; strong: se fallisce, stato invariato (rollback); no-throw: non lancia mai.",
+      "spiegato_in": "prg.exc.s12"
+    },
+    {
+      "id": "prg.exc.g.raii",
+      "termine": "RAII",
+      "tipo": "ufficiale",
+      "docente": "Resource Acquisition Is Initialization: la risorsa è legata alla vita di un oggetto e rilasciata dal suo distruttore, anche durante l'unwinding.",
+      "spiegato_in": "prg.exc.s15"
+    },
+    {
+      "id": "prg.exc.g.noexcept",
+      "termine": "noexcept",
+      "tipo": "ufficiale",
+      "docente": "Specifica che una funzione non lancerà eccezioni; se succede, viene chiamato std::terminate.",
+      "spiegato_in": "prg.exc.s18"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.exc.s1",
+      "livello": "intuizione",
+      "titolo": "Quando qualcosa va storto mentre il programma gira",
+      "testo": "**Definizione del docente.** Un'**eccezione** è un meccanismo che consente di **segnalare e gestire** condizioni anomale o eventi imprevisti **durante l'esecuzione** di un programma. Permette di **interrompere il flusso normale** e **trasferire il controllo** a una routine di gestione dedicata.\n\nA differenza degli **errori di compilazione**, che impediscono di generare l'eseguibile, le eccezioni si verificano **a runtime** ([[prg.cintro.s15]]): servono per i problemi che **non si possono rilevare staticamente**, come la mancanza di risorse (memoria insufficiente, file non disponibile), errori di comunicazione con le periferiche di I/O, violazioni di vincoli logici non prevedibili in compilazione.\n\nIn C hai visto l'altro modo: ogni funzione restituisce un **codice** e chi chiama lo controlla ([[prg.file.s8]]). La stessa funzione, nei due stili (schema, non programma completo):\n\n**Codici di ritorno** (come in C): ogni chiamata è seguita da un `if`.\n\n```c\nint leggiConfig() {\n  FILE* f = fopen(\"c.txt\", \"r\");\n  if (f == NULL) return -1;\n  int n;\n  if (leggiNumero(f, &n) != 0) {\n    fclose(f); return -2;\n  }\n  usa(n); fclose(f); return 0;\n}\n```\n\n**Eccezioni** (C++): il flusso normale resta pulito, la gestione sta altrove.\n\n```cpp\nvoid leggiConfig() {\n  File f(\"c.txt\");  // lancia\n  int n = f.leggiNumero();\n  usa(n);\n}\n\n// la gestione sta altrove:\ntry { leggiConfig(); }\ncatch (const std::exception& e) { log(e.what()); }\n```\n\nIl **vantaggio principale** delle eccezioni, per il docente: **separare la logica di gestione degli errori dalla logica principale**. Invece di controlli in ogni punto critico, il codice si concentra sul flusso normale e delega le anomalie a blocchi specifici (`try-catch`). Benefici: **leggibilità**, **manutenibilità** (meno controlli duplicati) e **robustezza** (gestione centralizzata)."
+    },
+    {
+      "id": "prg.exc.s2",
+      "livello": "definizione",
+      "titolo": "Errore, stato anomalo, eccezione",
+      "testo": "Tre concetti correlati ma diversi: distinguerli evita un **uso improprio** delle eccezioni.\n\n- **Errore**: condizione che **impedisce il corretto funzionamento**; spesso **irreversibile**. Esempi: mancanza di memoria per una struttura dati, corruzione di dati essenziali. Il programma non può continuare in modo sicuro: deve terminare o segnalare il problema in maniera drastica.\n- **Stato anomalo**: situazione **non prevista ma potenzialmente gestibile**, che non implica il fallimento. Esempi: input dell'utente fuori dal range atteso; un valore calcolato che non rispetta un vincolo logico ma può essere corretto. Qui servono **controlli espliciti e validazione**, **non** eccezioni.\n- **Eccezione**: evento che **interrompe il flusso normale** e richiede un meccanismo di gestione dedicato; condizioni che **non si possono anticipare** o gestire con semplici controlli. Esempi: aprire un file che non esiste o senza permessi; perdere la connessione a una risorsa esterna durante un'operazione critica.\n\n| concetto | che cos'è | un esempio del docente | che cosa fare |\n| --- | --- | --- | --- |\n| **errore** | impedisce di funzionare, spesso **irreversibile** | memoria esaurita per una struttura dati | terminare o segnalare in modo drastico |\n| **stato anomalo** | non previsto ma **gestibile** | un valore calcolato fuori da un vincolo | **controlli espliciti** e validazione |\n| **eccezione** | **interrompe il flusso**, serve una gestione dedicata | connessione persa durante un'operazione critica | `try`/`catch`: gestione dedicata |\n\n### Prevedibili o non controllabili\nInput non valido, valori fuori range, parametri mancanti, un puntatore che potrebbe essere `nullptr`: **prevedibili**, si gestiscono con un `if` sul posto. Errori di I/O, mancanza di risorse, connessioni perse: **non controllabili**, qui l'eccezione è giusta. Usarle solo così migliora **leggibilità**, **performance** (niente costo di lancio e cattura nei casi comuni) e **manutenibilità**.\n\n### Prova tu: errore, stato anomalo o eccezione?\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.exc.x40\",\"titolo\":\"Errore, stato anomalo o eccezione?\",\"come_si_usa\":\"Leggi la situazione e tocca come la classifica il docente.\",\"categorie\":[\"errore\",\"stato anomalo\",\"eccezione\"],\"cosa_osservare\":\"1. **Stato anomalo**: prevedibile, si riconosce con un controllo (`if`) e si corregge sul posto, anche se il valore arriva da un sensore.\\n2. **Eccezione**: non si può anticipare con un controllo (I/O, rete, risorse esterne) e interrompe l'operazione, anche se poi il programma continua.\\n3. **Errore**: il programma non può più funzionare in modo sicuro (stack o memoria finiti).\",\"elementi\":[{\"testo\":\"Nel campo «quantità» l'utente scrive «abc» invece di un numero.\",\"in\":\"stato anomalo\",\"perche\":\"Input non valido: prevedibile, si riconosce con un controllo e si chiede di nuovo il dato.\"},{\"testo\":\"Il server del database smette di rispondere nel mezzo di una transazione.\",\"in\":\"eccezione\",\"perche\":\"Una risorsa esterna che si perde durante un'operazione: non si può anticipare con un controllo, serve una gestione dedicata.\"},{\"testo\":\"Una ricorsione senza fine esaurisce lo stack del programma.\",\"in\":\"errore\",\"perche\":\"Lo stack è finito: il programma non può continuare in modo sicuro. È irreversibile.\"},{\"testo\":\"In una data di nascita il mese vale 13.\",\"in\":\"stato anomalo\",\"perche\":\"Un valore fuori dal suo intervallo: un `if` lo trova e il dato si corregge o si richiede.\"},{\"testo\":\"Mentre il programma salva il documento, il disco si riempie.\",\"in\":\"eccezione\",\"perche\":\"Un errore di I/O che arriva a metà operazione e che nessun controllo fatto prima poteva escludere: eccezione.\"},{\"testo\":\"All'avvio non c'è memoria sufficiente per creare le strutture dati di base del programma.\",\"in\":\"errore\",\"perche\":\"È l'esempio del docente: mancanza di memoria per una struttura dati essenziale. Il programma non può funzionare.\"},{\"testo\":\"Un sensore manda una temperatura di 300 °C, fuori dall'intervallo che sa misurare: si scarta la lettura e si tiene la precedente.\",\"in\":\"stato anomalo\",\"perche\":\"Viene dall'hardware, ma è un valore fuori vincolo che si riconosce con un controllo e si corregge sul posto: stato anomalo.\",\"indizio\":\"Si può prevedere e controllare con un `if` prima di usare il valore?\"},{\"testo\":\"La rete cade mentre si scarica un aggiornamento; il resto del programma può continuare a funzionare.\",\"in\":\"eccezione\",\"perche\":\"Che il programma possa continuare non lo rende uno stato anomalo: la caduta della rete non si può anticipare, interrompe l'operazione e richiede una gestione dedicata (per esempio un retry).\",\"indizio\":\"Conta che il programma possa continuare, o che il problema si potesse controllare prima?\"}]}\n```"
+    },
+    {
+      "id": "prg.exc.s3",
+      "livello": "definizione",
+      "titolo": "Costi delle eccezioni e alternative",
+      "testo": "La filosofia delle eccezioni: gestire situazioni **eccezionali**, che non si possono anticipare facilmente. Ma hanno **costi**:\n\n- **performance**: overhead nella gestione del flusso di controllo;\n- **complessità**: è più difficile garantire la **sicurezza delle funzioni** (le garanzie *strong*, *basic*, *no-throw* della sezione 12).\n\nNon sempre sono la soluzione migliore. Le alternative della dispensa:\n\n1. **Valori speciali o codici numerici**: restituire `-1` o `nullptr`, o un'enumerazione per i diversi errori. Comune nei linguaggi di basso livello e nelle **API di sistema**. Pro: semplice, senza overhead. Contro: serve un **controllo esplicito dopo ogni chiamata**, e se lo dimentichi l'errore passa inosservato.\n2. **Tipi opzionali** come `std::optional<T>`: rappresentano l'**assenza di un valore** senza eccezioni; utili quando un'operazione può fallire **in modo prevedibile**, come cercare un elemento in una collezione. Semantica chiara (devi gestire il caso «vuoto»), nessun costo di lancio; ma servono controlli prima di usare il valore.\n3. **Asserzioni** (`assert`): verifiche usate **durante lo sviluppo** per garantire che certe condizioni siano **sempre vere** (un puntatore non `nullptr`, un indice dentro i limiti). Se falliscono il programma si interrompe subito: c'è un **bug** da correggere. Non sostituiscono la gestione degli errori in produzione, perché nelle build finali sono spesso **disabilitate**.\n\nIl codice vero di `optional`, `expected` e `assert` è nelle sezioni 19 e 20."
+    },
+    {
+      "id": "prg.exc.s4",
+      "livello": "definizione",
+      "titolo": "Software Fault Tolerance",
+      "testo": "**Definizione del docente.** La **Software Fault Tolerance** (SFT, tolleranza ai guasti software) è la capacità di un sistema software di **continuare a funzionare correttamente** anche in presenza di **guasti parziali** o condizioni anomale. L'obiettivo non è eliminare tutti i guasti (*fault*), ma mantenere un **livello accettabile di servizio**, senza interruzioni improvvise o comportamenti imprevedibili.\n\nLa dispensa cita un rapporto della NASA (Torres-Pomales, 2000): oggi non sappiamo produrre software **privo di errori**, e la causa principale degli errori di progetto è la **complessità** dei sistemi. Quindi l'errore va considerato **parte del sistema**, e il codice che previene e gestisce gli errori resta prioritario.\n\nLe eccezioni sono uno degli strumenti fondamentali: quando si verifica un errore, il lancio di un'eccezione **isola il problema** e trasferisce il controllo a una routine dedicata; il flusso principale non è compromesso e il sistema può **recuperare** o **ridurre l'impatto** del guasto. Il diagramma di sequenza della dispensa:\n\n```text\n Utente        Programma                 Gestore eccezioni\n   │ avvia ──────►│ esecuzione normale\n   │              │ errore rilevato\n   │              │ lancia eccezione ────────►│ isola il problema\n   │              │                           │ applica strategie di recupero\n   │              │◄──── ritorno al flusso normale\n   │              │ continua l'esecuzione\n```\nLe tecniche, spesso combinate: **retry logic**, **fallback strategies**, **graceful degradation**. Le vedi nelle prossime due sezioni."
+    },
+    {
+      "id": "prg.exc.s5",
+      "livello": "ragionamento",
+      "titolo": "Retry logic ed exponential backoff",
+      "testo": "La **retry logic** consiste nel **ripetere un'operazione fallita**, assumendo che il guasto sia **temporaneo** e possa risolversi da solo. Utile con errori **transitori**: problemi di rete, congestione, indisponibilità momentanea di una risorsa. Esempio tipico: ricollegarsi a un server remoto dopo un errore di comunicazione, invece di interrompere subito; si riprova dopo un intervallo, senza intervento manuale.\n\nDue parametri chiave:\n\n1. **numero massimo di tentativi**: evita **cicli infiniti** e permette di gestire il fallimento in modo controllato;\n2. **intervallo tra i tentativi**: **fisso** o **crescente** (*exponential backoff*: per esempio 100, 200, 400 ms), per non sovraccaricare il sistema o la risorsa.\n\nSe ben progettata, migliora la **resilienza** (la capacità di riprendersi); va usata con attenzione per evitare **ritardi eccessivi** o comportamenti **non deterministici**.\n\nIn formula, con attesa iniziale $a$ e fattore 2, dopo il tentativo fallito numero $k$ si aspetta $a \\cdot 2^{k-1}$; con $n$ tentativi tutti falliti le attese sono $n - 1$.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.exc.x2\",\"titolo\":\"Retry con exponential backoff, fino al limite\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo è un tentativo di collegarsi al server. Nei passi chiave scegli prima che cosa succederà.\",\"cosa_osservare\":\"1. Le attese crescono: 150, 300, 600, 1200 ms (*backoff* esponenziale).\\n2. Con 5 tentativi le attese sono 4: una in meno dei tentativi.\\n3. Il **numero massimo** di tentativi ferma il ciclo: senza, il programma riproverebbe per sempre.\\n4. Il retry ha senso solo se il guasto è **temporaneo**: qui non lo era, e ha solo ritardato il fallimento.\",\"passi\":[{\"nota\":\"Il server remoto ha un guasto che **non passa**. Parametri: massimo **5** tentativi, prima attesa **150 ms**, poi raddoppia (*exponential backoff*).\",\"pannelli\":[{\"titolo\":\"parametri\",\"righe\":[\"max tentativi = 5\",\"attesa iniziale = 150 ms\",\"fattore = 2\",\"il server è giù per tutto il tempo\"]},{\"titolo\":\"registro\",\"intestazione\":[\"tentativo\",\"esito\",\"attesa prima del successivo\"],\"righe\":[[\"–\",\"\",\"\"]],\"toni\":{\"fallito\":\"rosso\",\"riuscito\":\"verde\"}}]},{\"nota\":\"Tentativo 1: **fallito** (eccezione). Prima di riprovare il programma aspetta **150 ms**.\",\"pannelli\":[{\"titolo\":\"parametri\",\"righe\":[\"max tentativi = 5\",\"attesa iniziale = 150 ms\",\"fattore = 2\",\"il server è giù per tutto il tempo\"]},{\"titolo\":\"registro\",\"intestazione\":[\"tentativo\",\"esito\",\"attesa prima del successivo\"],\"righe\":[[\"1\",\"fallito\",\"150 ms\"]],\"toni\":{\"fallito\":\"rosso\",\"riuscito\":\"verde\"},\"celle\":[[0,1],[0,2]]}]},{\"nota\":\"Tentativo 2: **fallito** (eccezione). Prima di riprovare il programma aspetta **300 ms**: l'attesa raddoppia a ogni fallimento, per non sovraccaricare il server.\",\"pannelli\":[{\"titolo\":\"parametri\",\"righe\":[\"max tentativi = 5\",\"attesa iniziale = 150 ms\",\"fattore = 2\",\"il server è giù per tutto il tempo\"]},{\"titolo\":\"registro\",\"intestazione\":[\"tentativo\",\"esito\",\"attesa prima del successivo\"],\"righe\":[[\"1\",\"fallito\",\"150 ms\"],[\"2\",\"fallito\",\"300 ms\"]],\"toni\":{\"fallito\":\"rosso\",\"riuscito\":\"verde\"},\"celle\":[[1,1],[1,2]]}],\"prevedi\":{\"domanda\":\"Anche il tentativo 2 fallisce. Quanto aspetta il programma prima del tentativo 3?\",\"opzioni\":[{\"testo\":\"300 ms\",\"giusta\":true,\"perche\":\"Dopo il fallimento numero $k$ si aspetta $150 \\\\cdot 2^{k-1}$: con $k = 2$, 300 ms.\"},{\"testo\":\"150 ms\",\"giusta\":false,\"perche\":\"Questo sarebbe un intervallo fisso. Qui che cosa succede all'attesa a ogni fallimento?\"},{\"testo\":\"600 ms\",\"giusta\":false,\"perche\":\"Un raddoppio di troppo: dopo il primo fallimento si aspetta l'attesa iniziale, dopo il secondo il doppio.\"}]}},{\"nota\":\"Tentativo 3: **fallito** (eccezione). Prima di riprovare il programma aspetta **600 ms**.\",\"pannelli\":[{\"titolo\":\"parametri\",\"righe\":[\"max tentativi = 5\",\"attesa iniziale = 150 ms\",\"fattore = 2\",\"il server è giù per tutto il tempo\"]},{\"titolo\":\"registro\",\"intestazione\":[\"tentativo\",\"esito\",\"attesa prima del successivo\"],\"righe\":[[\"1\",\"fallito\",\"150 ms\"],[\"2\",\"fallito\",\"300 ms\"],[\"3\",\"fallito\",\"600 ms\"]],\"toni\":{\"fallito\":\"rosso\",\"riuscito\":\"verde\"},\"celle\":[[2,1],[2,2]]}]},{\"nota\":\"Tentativo 4: **fallito** (eccezione). Prima di riprovare il programma aspetta **1200 ms**.\",\"pannelli\":[{\"titolo\":\"parametri\",\"righe\":[\"max tentativi = 5\",\"attesa iniziale = 150 ms\",\"fattore = 2\",\"il server è giù per tutto il tempo\"]},{\"titolo\":\"registro\",\"intestazione\":[\"tentativo\",\"esito\",\"attesa prima del successivo\"],\"righe\":[[\"1\",\"fallito\",\"150 ms\"],[\"2\",\"fallito\",\"300 ms\"],[\"3\",\"fallito\",\"600 ms\"],[\"4\",\"fallito\",\"1200 ms\"]],\"toni\":{\"fallito\":\"rosso\",\"riuscito\":\"verde\"},\"celle\":[[3,1],[3,2]]}]},{\"nota\":\"Tentativo 5: **fallito**, ed è l'ultimo permesso. Il programma **smette di riprovare** e segnala il fallimento al chiamante. Attese in tutto: 150 + 300 + 600 + 1200 = **2250 ms**, 4 attese per 5 tentativi. Il guasto non era temporaneo: il retry ha solo ritardato il fallimento, che ora va gestito in un altro modo (per esempio un fallback, sezione 6).\",\"pannelli\":[{\"titolo\":\"parametri\",\"righe\":[\"max tentativi = 5\",\"attesa iniziale = 150 ms\",\"fattore = 2\",\"il server è giù per tutto il tempo\"]},{\"titolo\":\"registro\",\"intestazione\":[\"tentativo\",\"esito\",\"attesa prima del successivo\"],\"righe\":[[\"1\",\"fallito\",\"150 ms\"],[\"2\",\"fallito\",\"300 ms\"],[\"3\",\"fallito\",\"600 ms\"],[\"4\",\"fallito\",\"1200 ms\"],[\"5\",\"fallito\",\"nessuna: massimo raggiunto\"]],\"toni\":{\"fallito\":\"rosso\",\"riuscito\":\"verde\"},\"celle\":[[4,1],[4,2]]}],\"prevedi\":{\"domanda\":\"Anche il tentativo 5 fallisce. Che cosa fa ora il programma?\",\"opzioni\":[{\"testo\":\"Smette di riprovare e segnala il fallimento\",\"giusta\":true,\"perche\":\"Il numero massimo di tentativi serve proprio a questo: niente ciclo infinito, il fallimento si gestisce in modo controllato (un'eccezione al chiamante, un fallback).\"},{\"testo\":\"Aspetta 2400 ms e riprova\",\"giusta\":false,\"perche\":\"Quanti tentativi permette il parametro «max tentativi»?\"},{\"testo\":\"Riprova subito, senza attese, finché il server risponde\",\"giusta\":false,\"perche\":\"Senza un massimo il programma resterebbe bloccato per sempre su un guasto che non passa.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.exc.s6",
+      "livello": "definizione",
+      "titolo": "Fallback e graceful degradation",
+      "testo": "### Fallback strategies\nGarantire la **continuità del servizio** quando un'operazione non si può completare nel modo previsto, con una **soluzione alternativa**, anche con funzionalità ridotte o dati meno aggiornati. Esempi: usare una **copia locale** dei dati se il server remoto non risponde; passare a un **servizio secondario** se quello principale è guasto (diffuso nei sistemi distribuiti e ad **alta disponibilità**). Bisogna valutare:\n\n1. la **coerenza** dei dati del fallback rispetto agli originali;\n2. le **limitazioni funzionali** introdotte;\n3. i **costi** di implementazione e manutenzione delle risorse di backup.\n\nIl fallback non elimina il guasto, ne **mitiga le conseguenze**.\n\n### Graceful degradation\nRidurre le funzionalità in caso di **guasti gravi**, evitando l'interruzione completa: si preservano le funzioni **essenziali**. Esempi: disattivare funzioni avanzate (filtri, analisi in tempo reale) mantenendo quelle di base; **limitare il numero di richieste** per evitare sovraccarichi. Richiede di definire **priorità tra le funzionalità** e di passare **dinamicamente** a modalità ridotte senza perdere stabilità.\n\n### I vantaggi della SFT\n1. **affidabilità**: il software continua a funzionare in condizioni avverse; importante dove la **disponibilità** è un requisito;\n2. **esperienza utente**: meno crash e perdite di dati, comportamento più prevedibile;\n3. **robustezza**: più resistenza a guasti imprevisti, impatto minimo sul funzionamento complessivo."
+    },
+    {
+      "id": "prg.exc.s7",
+      "livello": "definizione",
+      "titolo": "Progettare il blocco catch",
+      "testo": "La gestione delle eccezioni non è solo **lanciarle**: conta anche **progettare le routine che le intercettano**. Un blocco di intercettazione mal progettato introduce nuovi problemi.\n\n**Massima semplicità.** Operazioni complesse nel blocco di recupero aumentano il rischio di **altre eccezioni**, con una **cascata di errori**. Il blocco dovrebbe limitarsi a tre compiti essenziali e sicuri:\n\n1. **ripristinare uno stato coerente**: oggetti e strutture dati in una condizione valida;\n2. **liberare le risorse allocate**: chiudere file, rilasciare memoria o connessioni, per evitare *resource leaks* (perdite di risorse);\n3. **registrare l'errore** (logging) con informazioni utili: tipo di eccezione, messaggio, contesto.\n\nEvitare chiamate che possono **fallire a loro volta**: il blocco deve essere semplice, **deterministico** e senza ulteriori rischi.\n\n**Se un'operazione nel catch può fallire** (per esempio scrivere su un file di log), serve un fallback sicuro: tenere l'errore **in memoria** per inviarlo dopo, o usare un **canale alternativo** (la console).\n\n**Non usare la risorsa che ha causato l'eccezione** per il recupero: se il database è irraggiungibile, non scriverci il log dell'errore (errori ciclici), salvo un retry intenzionale e controllato.\n\n**Rilanciare in modo controllato**, preservando il contesto: in C++ `throw;` rilancia **la stessa** eccezione senza perdere informazioni (sezione 16). Il blocco di gestione non dovrebbe generare altre eccezioni, salvo casi ben documentati."
+    },
+    {
+      "id": "prg.exc.s8",
+      "livello": "definizione",
+      "titolo": "Catch specifici, gerarchie, log, sicurezza",
+      "testo": "**Niente `catch(...)` troppo generici.** `catch(...)` cattura **qualsiasi** eccezione: sembra utile contro i crash, ma rende difficile capire la **causa**, impedisce recuperi **mirati** e può **mascherare bug gravi**. Meglio catturare **tipi specifici**: un file mancante si tratta in modo diverso da un errore di rete (aprire un file alternativo, oppure ritentare o passare a un server secondario).\n\n**Una gerarchia coerente.** Una classe base derivata da `std::exception` per il concetto generale di errore, classi derivate per i tipi di guasto (I/O, connessione) ([[prg.ered]]): si cattura lo **specifico** quando serve una gestione mirata, la **base** quando basta una gestione generica.\n\n**Un log accurato** per ogni eccezione gestita, fondamentale per il debugging e l'analisi *post-mortem* (dopo il guasto): il **tipo** di eccezione, il **messaggio** diagnostico, il **contesto** (nome della funzione, parametri passati, stato del sistema). In produzione l'analisi dei log è spesso l'**unico mezzo** per trovare guasti complessi.\n\n### Eccezioni e sicurezza\nUsato male, il meccanismo introduce **vulnerabilità**: un **input malevolo** può forzare un'eccezione e portare il programma su percorsi non progettati per essere sicuri, **bypassando controlli** o invarianti; un `catch(...)` che esegue codice senza validare lo stato apre a comportamenti imprevisti. Le regole della dispensa:\n\n1. **validare sempre lo stato** prima di eseguire codice;\n2. evitare fallback **non sicuri** o che concedono **privilegi**;\n3. **non usare le eccezioni come controllo del flusso normale**;\n4. distruttori `noexcept`, per non corrompere lo stato. (**Correzione:** la dispensa dice «costruttori e distruttori»; un **costruttore** che fallisce deve invece **lanciare**, altrimenti nascerebbe un oggetto a metà.)\n\nUn attaccante può sfruttare le eccezioni per un **Denial of Service** (DoS, rendere il servizio inutilizzabile) o per aggirare logiche di sicurezza."
+    },
+    {
+      "id": "prg.exc.s9",
+      "livello": "definizione",
+      "titolo": "try, catch, throw: la sintassi",
+      "testo": "Dalla lezione 10, il C++. La sintassi base ha tre parole chiave:\n\n- **`throw`**: genera (lancia) un'eccezione;\n- **`try`**: racchiude il blocco di codice che **potrebbe** generarla;\n- **`catch`**: definisce il **gestore** dell'eccezione.\n\n```cpp\n#include <iostream>\n\nint main() {\n    try {\n        throw 42; // Genera un'eccezione di tipo int\n    } catch (int e) {\n        std::cout << \"Eccezione catturata: \" << e << std::endl;\n    }\n    return 0;\n}\n```\n1. riga 4: inizia il blocco sorvegliato;\n2. riga 5: `throw 42` lancia un'eccezione di tipo `int`, con valore 42: il resto del `try` (qui non c'è niente) verrebbe saltato;\n3. riga 6: `catch (int e)` accetta eccezioni di tipo `int`; `e` riceve 42;\n4. riga 9: dopo il catch il programma **prosegue normalmente**.\n\n```text\nEccezione catturata: 42\n```\nIl docente lo interpreta così: il **`try`** è il **tentativo** di eseguire un'operazione corretta nella logica ma che potrebbe fallire per cause **non controllabili** (I/O, allocazione di memoria, connessione a un dispositivo). Il **`catch`** è il luogo deputato a gestire l'imprevisto in modo **strutturato**: intercetta il **tipo** di eccezione e attua una **strategia di mitigazione** (ripristinare uno stato coerente, registrare informazioni, tentare un'alternativa o, nei casi gravi, terminare in modo controllato)."
+    },
+    {
+      "id": "prg.exc.s10",
+      "livello": "ragionamento",
+      "titolo": "Che cosa succede quando lanci: lo stack",
+      "testo": "Il meccanismo, passo per passo. Lo ripetiamo perché qui è centrale: ogni chiamata di funzione crea uno **stack frame** con le sue variabili locali ([[prg.lib.s9]]).\n\n1. `throw` crea l'**oggetto eccezione** (in un'area di memoria apposita, non nel frame di chi lancia, che sta per sparire);\n2. la funzione si **interrompe**: il valore di ritorno **non viene mai prodotto**;\n3. si cerca un `try` con un `catch` **compatibile** nella funzione corrente; se non c'è, si **esce** dalla funzione e si cerca nella chiamante, e così via **risalendo lo stack**;\n4. a ogni frame abbandonato, gli **oggetti locali vengono distrutti** (in ordine inverso di costruzione): è lo **stack unwinding**;\n5. trovato il `catch`, parte il gestore; poi il programma **continua dopo il try/catch**.\n\nUn programma che rende visibile tutto: `Traccia` stampa «+» quando un oggetto nasce e «-» quando muore.\n\n```cpp\n#include <iostream>\n#include <stdexcept>\n#include <string>\n\nstruct Traccia {                    // dice quando nasce e muore\n    std::string nome;\n    Traccia(const std::string& n) : nome(n) {\n        std::cout << \"+ \" << nome << \"\\n\";\n    }\n    ~Traccia() { std::cout << \"- \" << nome << \"\\n\"; }\n};\n\nint leggi(int x) {\n    Traccia t(\"t di leggi\");\n    if (x < 0) throw std::invalid_argument(\"x negativo\");\n    return x * 2;\n}\n\nint calcola(int x) {\n    Traccia c(\"c di calcola\");\n    int r = leggi(x);\n    std::cout << \"calcola: r = \" << r << \"\\n\";\n    return r + 1;\n}\n\nint main() {\n    Traccia m(\"m di main\");\n    try {\n        std::cout << calcola(-5) << \"\\n\";\n    } catch (const std::invalid_argument& e) {\n        std::cout << \"catturata: \" << e.what() << \"\\n\";\n    }\n    std::cout << \"fine main\\n\";\n    return 0;\n}\n```\n\nPrima di guardare l'uscita, seguilo passo passo: nei punti chiave ti chiedo che cosa succede.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.exc.x3\",\"titolo\":\"Un'eccezione risale lo stack\",\"come_si_usa\":\"Premi **Passo successivo**: in blu la riga eseguita, a destra lo stack, l'eccezione «in volo» e l'uscita. Nei passi chiave scegli prima che cosa succederà.\",\"cosa_osservare\":\"1. Il `throw` interrompe `leggi`: nessun valore di ritorno.\\n2. Senza `try`, ogni funzione viene **abbandonata** e i suoi oggetti locali **distrutti**, in ordine inverso.\\n3. Il primo `catch` compatibile, risalendo, gestisce l'eccezione; poi il programma continua dopo il try/catch.\",\"passi\":[{\"nota\":\"`main` crea `m`: il costruttore di `Traccia` stampa «+».\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"int leggi(int x) {\",\"    Traccia t(\\\"t di leggi\\\");\",\"    if (x < 0) throw std::invalid_argument(\\\"x negativo\\\");\",\"    return x * 2;\",\"}\",\"int calcola(int x) {\",\"    Traccia c(\\\"c di calcola\\\");\",\"    int r = leggi(x);\",\"    std::cout << \\\"calcola: r = \\\" << r << \\\"\\\\n\\\";\",\"    return r + 1;\",\"}\",\"int main() {\",\"    Traccia m(\\\"m di main\\\");\",\"    try { std::cout << calcola(-5) << \\\"\\\\n\\\"; }\",\"    catch (const std::invalid_argument& e) {\",\"        std::cout << \\\"catturata: \\\" << e.what() << \\\"\\\\n\\\"; }\",\"    std::cout << \\\"fine main\\\\n\\\";\",\"}\"],\"evidenzia\":[12]},{\"titolo\":\"stack (in alto la chiamata attiva)\",\"intestazione\":[\"funzione\",\"oggetto locale\",\"try con catch adatto?\"],\"righe\":[[\"**main**\",\"m\",\"sì: catch invalid_argument\"]],\"toni\":{\"no\":\"grigio\"}},{\"titolo\":\"eccezione in volo\",\"righe\":[\"(nessuna)\"]},{\"titolo\":\"uscita\",\"righe\":[\"+ m di main\"]}]},{\"nota\":\"Dentro il `try`, `main` chiama `calcola(-5)`: nuovo **stack frame**, con `c`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"int leggi(int x) {\",\"    Traccia t(\\\"t di leggi\\\");\",\"    if (x < 0) throw std::invalid_argument(\\\"x negativo\\\");\",\"    return x * 2;\",\"}\",\"int calcola(int x) {\",\"    Traccia c(\\\"c di calcola\\\");\",\"    int r = leggi(x);\",\"    std::cout << \\\"calcola: r = \\\" << r << \\\"\\\\n\\\";\",\"    return r + 1;\",\"}\",\"int main() {\",\"    Traccia m(\\\"m di main\\\");\",\"    try { std::cout << calcola(-5) << \\\"\\\\n\\\"; }\",\"    catch (const std::invalid_argument& e) {\",\"        std::cout << \\\"catturata: \\\" << e.what() << \\\"\\\\n\\\"; }\",\"    std::cout << \\\"fine main\\\\n\\\";\",\"}\"],\"evidenzia\":[6]},{\"titolo\":\"stack (in alto la chiamata attiva)\",\"intestazione\":[\"funzione\",\"oggetto locale\",\"try con catch adatto?\"],\"righe\":[[\"**calcola**\",\"c\",\"no\"],[\"**main**\",\"m\",\"sì: catch invalid_argument\"]],\"toni\":{\"no\":\"grigio\"}},{\"titolo\":\"eccezione in volo\",\"righe\":[\"(nessuna)\"]},{\"titolo\":\"uscita\",\"righe\":[\"+ m di main\",\"+ c di calcola\"]}]},{\"nota\":\"`calcola` chiama `leggi(-5)`: nuovo frame, con `t`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"int leggi(int x) {\",\"    Traccia t(\\\"t di leggi\\\");\",\"    if (x < 0) throw std::invalid_argument(\\\"x negativo\\\");\",\"    return x * 2;\",\"}\",\"int calcola(int x) {\",\"    Traccia c(\\\"c di calcola\\\");\",\"    int r = leggi(x);\",\"    std::cout << \\\"calcola: r = \\\" << r << \\\"\\\\n\\\";\",\"    return r + 1;\",\"}\",\"int main() {\",\"    Traccia m(\\\"m di main\\\");\",\"    try { std::cout << calcola(-5) << \\\"\\\\n\\\"; }\",\"    catch (const std::invalid_argument& e) {\",\"        std::cout << \\\"catturata: \\\" << e.what() << \\\"\\\\n\\\"; }\",\"    std::cout << \\\"fine main\\\\n\\\";\",\"}\"],\"evidenzia\":[1]},{\"titolo\":\"stack (in alto la chiamata attiva)\",\"intestazione\":[\"funzione\",\"oggetto locale\",\"try con catch adatto?\"],\"righe\":[[\"**leggi**\",\"t\",\"no\"],[\"**calcola**\",\"c\",\"no\"],[\"**main**\",\"m\",\"sì: catch invalid_argument\"]],\"toni\":{\"no\":\"grigio\"}},{\"titolo\":\"eccezione in volo\",\"righe\":[\"(nessuna)\"]},{\"titolo\":\"uscita\",\"righe\":[\"+ m di main\",\"+ c di calcola\",\"+ t di leggi\"]}]},{\"nota\":\"`x < 0`: **throw**. Nasce l'oggetto eccezione (in un'area a parte, non nel frame). `leggi` si interrompe: la riga del `return` **non viene eseguita**.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"int leggi(int x) {\",\"    Traccia t(\\\"t di leggi\\\");\",\"    if (x < 0) throw std::invalid_argument(\\\"x negativo\\\");\",\"    return x * 2;\",\"}\",\"int calcola(int x) {\",\"    Traccia c(\\\"c di calcola\\\");\",\"    int r = leggi(x);\",\"    std::cout << \\\"calcola: r = \\\" << r << \\\"\\\\n\\\";\",\"    return r + 1;\",\"}\",\"int main() {\",\"    Traccia m(\\\"m di main\\\");\",\"    try { std::cout << calcola(-5) << \\\"\\\\n\\\"; }\",\"    catch (const std::invalid_argument& e) {\",\"        std::cout << \\\"catturata: \\\" << e.what() << \\\"\\\\n\\\"; }\",\"    std::cout << \\\"fine main\\\\n\\\";\",\"}\"],\"evidenzia\":[2]},{\"titolo\":\"stack (in alto la chiamata attiva)\",\"intestazione\":[\"funzione\",\"oggetto locale\",\"try con catch adatto?\"],\"righe\":[[\"**leggi**\",\"t\",\"no\"],[\"**calcola**\",\"c\",\"no\"],[\"**main**\",\"m\",\"sì: catch invalid_argument\"]],\"toni\":{\"no\":\"grigio\"}},{\"titolo\":\"eccezione in volo\",\"righe\":[\"invalid_argument(\\\"x negativo\\\")\"]},{\"titolo\":\"uscita\",\"righe\":[\"+ m di main\",\"+ c di calcola\",\"+ t di leggi\"]}],\"prevedi\":{\"domanda\":\"`x` vale −5. Che cosa succede dopo il `throw`?\",\"opzioni\":[{\"testo\":\"`leggi` si interrompe subito: niente `return`, si cerca un catch\",\"giusta\":true,\"perche\":\"Il `throw` trasferisce il controllo: il resto della funzione, `return` compreso, è saltato.\"},{\"testo\":\"`leggi` restituisce −10 e poi segnala l'errore\",\"giusta\":false,\"perche\":\"Il `throw` viene prima del `return`, e dopo un `throw` non si esegue più niente di quella funzione.\"},{\"testo\":\"Il programma termina subito\",\"giusta\":false,\"perche\":\"Termina solo se **nessun** catch adatto viene trovato risalendo lo stack. Ce n'è uno?\"}]}},{\"nota\":\"`leggi` **non ha un try**: si esce dalla funzione. **Unwinding**: il distruttore di `t` parte da solo, il frame sparisce.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"int leggi(int x) {\",\"    Traccia t(\\\"t di leggi\\\");\",\"    if (x < 0) throw std::invalid_argument(\\\"x negativo\\\");\",\"    return x * 2;\",\"}\",\"int calcola(int x) {\",\"    Traccia c(\\\"c di calcola\\\");\",\"    int r = leggi(x);\",\"    std::cout << \\\"calcola: r = \\\" << r << \\\"\\\\n\\\";\",\"    return r + 1;\",\"}\",\"int main() {\",\"    Traccia m(\\\"m di main\\\");\",\"    try { std::cout << calcola(-5) << \\\"\\\\n\\\"; }\",\"    catch (const std::invalid_argument& e) {\",\"        std::cout << \\\"catturata: \\\" << e.what() << \\\"\\\\n\\\"; }\",\"    std::cout << \\\"fine main\\\\n\\\";\",\"}\"],\"evidenzia\":[2]},{\"titolo\":\"stack (in alto la chiamata attiva)\",\"intestazione\":[\"funzione\",\"oggetto locale\",\"try con catch adatto?\"],\"righe\":[[\"**calcola**\",\"c\",\"no\"],[\"**main**\",\"m\",\"sì: catch invalid_argument\"]],\"toni\":{\"no\":\"grigio\"}},{\"titolo\":\"eccezione in volo\",\"righe\":[\"invalid_argument(\\\"x negativo\\\")\"]},{\"titolo\":\"uscita\",\"righe\":[\"+ m di main\",\"+ c di calcola\",\"+ t di leggi\",\"- t di leggi\"]}],\"prevedi\":{\"domanda\":\"`leggi` non ha un `try`. Che cosa compare ora nell'uscita?\",\"opzioni\":[{\"testo\":\"«- t di leggi»\",\"giusta\":true,\"perche\":\"Uscendo dal frame, gli oggetti locali vengono distrutti: è lo stack unwinding.\"},{\"testo\":\"Niente: gli oggetti locali si distruggono solo con il `return`\",\"giusta\":false,\"perche\":\"I distruttori partono anche quando si esce per un'eccezione: è proprio quello che rende sicuro RAII.\"},{\"testo\":\"«catturata: x negativo»\",\"giusta\":false,\"perche\":\"Il catch è in `main`: prima bisogna uscire da `leggi` e da `calcola`. Che cosa succede agli oggetti di un frame abbandonato?\"}]}},{\"nota\":\"Nemmeno `calcola` ha un try: la riga «calcola: r = …» **non viene eseguita**. Si distrugge `c`, il frame sparisce.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"int leggi(int x) {\",\"    Traccia t(\\\"t di leggi\\\");\",\"    if (x < 0) throw std::invalid_argument(\\\"x negativo\\\");\",\"    return x * 2;\",\"}\",\"int calcola(int x) {\",\"    Traccia c(\\\"c di calcola\\\");\",\"    int r = leggi(x);\",\"    std::cout << \\\"calcola: r = \\\" << r << \\\"\\\\n\\\";\",\"    return r + 1;\",\"}\",\"int main() {\",\"    Traccia m(\\\"m di main\\\");\",\"    try { std::cout << calcola(-5) << \\\"\\\\n\\\"; }\",\"    catch (const std::invalid_argument& e) {\",\"        std::cout << \\\"catturata: \\\" << e.what() << \\\"\\\\n\\\"; }\",\"    std::cout << \\\"fine main\\\\n\\\";\",\"}\"],\"evidenzia\":[7]},{\"titolo\":\"stack (in alto la chiamata attiva)\",\"intestazione\":[\"funzione\",\"oggetto locale\",\"try con catch adatto?\"],\"righe\":[[\"**main**\",\"m\",\"sì: catch invalid_argument\"]],\"toni\":{\"no\":\"grigio\"}},{\"titolo\":\"eccezione in volo\",\"righe\":[\"invalid_argument(\\\"x negativo\\\")\"]},{\"titolo\":\"uscita\",\"righe\":[\"+ m di main\",\"+ c di calcola\",\"+ t di leggi\",\"- t di leggi\",\"- c di calcola\"]}],\"prevedi\":{\"domanda\":\"Si risale in `calcola`, ferma su `int r = leggi(x);`. Che cosa succede?\",\"opzioni\":[{\"testo\":\"Nessun try: la stampa «calcola: r = …» è saltata, `c` viene distrutto\",\"giusta\":true,\"perche\":\"`leggi` non ha restituito niente, quindi `r` non riceve un valore e il resto di `calcola` è saltato.\"},{\"testo\":\"Si stampa «calcola: r = » e poi si esce\",\"giusta\":false,\"perche\":\"Per stampare servirebbe un valore di `r`, ma `leggi` non è tornata normalmente.\"},{\"testo\":\"`c` resta vivo fino alla fine di `main`\",\"giusta\":false,\"perche\":\"`c` è un oggetto locale di `calcola`: quando il suo frame viene abbandonato, muore.\"}]}},{\"nota\":\"In `main` c'è un `try` con `catch (const std::invalid_argument&)`: il tipo **corrisponde**. Parte il gestore; l'eccezione è gestita. La stampa di `calcola(-5)` non è mai avvenuta.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"int leggi(int x) {\",\"    Traccia t(\\\"t di leggi\\\");\",\"    if (x < 0) throw std::invalid_argument(\\\"x negativo\\\");\",\"    return x * 2;\",\"}\",\"int calcola(int x) {\",\"    Traccia c(\\\"c di calcola\\\");\",\"    int r = leggi(x);\",\"    std::cout << \\\"calcola: r = \\\" << r << \\\"\\\\n\\\";\",\"    return r + 1;\",\"}\",\"int main() {\",\"    Traccia m(\\\"m di main\\\");\",\"    try { std::cout << calcola(-5) << \\\"\\\\n\\\"; }\",\"    catch (const std::invalid_argument& e) {\",\"        std::cout << \\\"catturata: \\\" << e.what() << \\\"\\\\n\\\"; }\",\"    std::cout << \\\"fine main\\\\n\\\";\",\"}\"],\"evidenzia\":[15]},{\"titolo\":\"stack (in alto la chiamata attiva)\",\"intestazione\":[\"funzione\",\"oggetto locale\",\"try con catch adatto?\"],\"righe\":[[\"**main**\",\"m\",\"sì: catch invalid_argument\"]],\"toni\":{\"no\":\"grigio\"}},{\"titolo\":\"eccezione in volo\",\"righe\":[\"(nessuna)\"]},{\"titolo\":\"uscita\",\"righe\":[\"+ m di main\",\"+ c di calcola\",\"+ t di leggi\",\"- t di leggi\",\"- c di calcola\",\"catturata: x negativo\"]}]},{\"nota\":\"Dopo il `catch` il programma **continua normalmente**.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"int leggi(int x) {\",\"    Traccia t(\\\"t di leggi\\\");\",\"    if (x < 0) throw std::invalid_argument(\\\"x negativo\\\");\",\"    return x * 2;\",\"}\",\"int calcola(int x) {\",\"    Traccia c(\\\"c di calcola\\\");\",\"    int r = leggi(x);\",\"    std::cout << \\\"calcola: r = \\\" << r << \\\"\\\\n\\\";\",\"    return r + 1;\",\"}\",\"int main() {\",\"    Traccia m(\\\"m di main\\\");\",\"    try { std::cout << calcola(-5) << \\\"\\\\n\\\"; }\",\"    catch (const std::invalid_argument& e) {\",\"        std::cout << \\\"catturata: \\\" << e.what() << \\\"\\\\n\\\"; }\",\"    std::cout << \\\"fine main\\\\n\\\";\",\"}\"],\"evidenzia\":[16]},{\"titolo\":\"stack (in alto la chiamata attiva)\",\"intestazione\":[\"funzione\",\"oggetto locale\",\"try con catch adatto?\"],\"righe\":[[\"**main**\",\"m\",\"sì: catch invalid_argument\"]],\"toni\":{\"no\":\"grigio\"}},{\"titolo\":\"eccezione in volo\",\"righe\":[\"(nessuna)\"]},{\"titolo\":\"uscita\",\"righe\":[\"+ m di main\",\"+ c di calcola\",\"+ t di leggi\",\"- t di leggi\",\"- c di calcola\",\"catturata: x negativo\",\"fine main\"]}]},{\"nota\":\"Fine di `main`: si distrugge `m`. Il programma termina con successo.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"int leggi(int x) {\",\"    Traccia t(\\\"t di leggi\\\");\",\"    if (x < 0) throw std::invalid_argument(\\\"x negativo\\\");\",\"    return x * 2;\",\"}\",\"int calcola(int x) {\",\"    Traccia c(\\\"c di calcola\\\");\",\"    int r = leggi(x);\",\"    std::cout << \\\"calcola: r = \\\" << r << \\\"\\\\n\\\";\",\"    return r + 1;\",\"}\",\"int main() {\",\"    Traccia m(\\\"m di main\\\");\",\"    try { std::cout << calcola(-5) << \\\"\\\\n\\\"; }\",\"    catch (const std::invalid_argument& e) {\",\"        std::cout << \\\"catturata: \\\" << e.what() << \\\"\\\\n\\\"; }\",\"    std::cout << \\\"fine main\\\\n\\\";\",\"}\"],\"evidenzia\":[17]},{\"titolo\":\"stack (in alto la chiamata attiva)\",\"intestazione\":[\"funzione\",\"oggetto locale\",\"try con catch adatto?\"],\"righe\":[[\"(vuoto)\",\"\",\"\"]],\"toni\":{\"no\":\"grigio\"}},{\"titolo\":\"eccezione in volo\",\"righe\":[\"(nessuna)\"]},{\"titolo\":\"uscita\",\"righe\":[\"+ m di main\",\"+ c di calcola\",\"+ t di leggi\",\"- t di leggi\",\"- c di calcola\",\"catturata: x negativo\",\"fine main\",\"- m di main\"]}]}]}\n```\n\nRiassunto: lo stack e l'uscita.\n\n```text\n dopo la terza chiamata              dopo il throw, risalendo\n ┌───────────────────────┐\n │ leggi    t            │ ◄ throw   1. leggi: nessun try → ~t, via\n ├───────────────────────┤\n │ calcola  c            │           2. calcola: nessun try → ~c, via\n ├───────────────────────┤\n │ main     m   [try]    │           3. main: try con catch giusto\n └───────────────────────┘              → gestore, poi si continua\n```\n\n```text\n+ m di main\n+ c di calcola\n+ t di leggi\n- t di leggi\n- c di calcola\ncatturata: x negativo\nfine main\n- m di main\n```\nLa riga «calcola: r = …» e la stampa del risultato in `main` **non compaiono**: sono saltate."
+    },
+    {
+      "id": "prg.exc.s11",
+      "livello": "definizione",
+      "titolo": "Lanciare oggetti: MyException e runtime_error",
+      "testo": "In C++ si può lanciare un'eccezione di un **tipo primitivo** (`int`, `char`, `double`) o un **oggetto di classe**: preferibile, perché porta **più informazioni**.\n\n```cpp\n#include <iostream>\n#include <string>\nusing namespace std;\n\nclass MyException {\npublic:\n    string message;\n    MyException(string msg) : message(msg) {}\n};\n\nint main() {\n    try {\n        throw MyException(\"Errore personalizzato\");\n    } catch (MyException &e) {\n        cout << \"Eccezione: \" << e.message << endl;\n    }\n    return 0;\n}\n```\nRighe 5-9: una classe con un messaggio; riga 13: si lancia un **oggetto**, costruito sul posto; riga 14: il catch lo riceve **per riferimento** (`&e`).\n\n```text\nEccezione: Errore personalizzato\n```\nQuando un'eccezione viene lanciata, il flusso della funzione si interrompe **immediatamente**: il valore di ritorno dichiarato non viene mai prodotto, e il controllo passa al **primo `catch` compatibile**. Quindi:\n\n1. il **tipo di ritorno** della funzione **non influenza** il tipo dell'eccezione;\n2. il tipo dell'eccezione è determinato dall'**argomento passato a `throw`**;\n3. se non esiste un gestore compatibile l'eccezione si **propaga**; se nessuno la cattura, il programma termina con **`std::terminate()`**.\n\n```cpp\n#include <iostream>\n#include <stdexcept>\n#include <string>\n\nint compute(const std::string& s) {\n    if (s.empty()) {\n        throw std::runtime_error{\"input non valido\"};\n    }\n    return std::stoi(s);\n}\n\nint main() {\n    try {\n        int v = compute(\"\");\n        std::cout << v << \"\\n\";        // non arriva\n    } catch (const std::runtime_error& e) {\n        std::cerr << \"Errore: \" << e.what() << \"\\n\";\n    }\n}\n```\n`compute` restituisce un `int`, ma lancia un `std::runtime_error` (da `<stdexcept>`): sono cose indipendenti. `std::stoi` converte una stringa in `int`. Il catch scrive su `std::cerr`, lo **stream degli errori**:\n\n```text\nErrore: input non valido\n```"
+    },
+    {
+      "id": "prg.exc.s12",
+      "livello": "definizione",
+      "titolo": "Le garanzie: basic, strong, no-throw",
+      "testo": "Per la correttezza ogni funzione dovrebbe eseguire operazioni **atomiche**: completate **interamente**, oppure il sistema resta **nello stato precedente**. È la base delle **garanzie di eccezione**, tre livelli di sicurezza:\n\n- **basic guarantee**: le **invarianti** (le condizioni che devono sempre valere) sono mantenute e le risorse non si perdono, ma lo stato **può cambiare** (dati aggiornati a metà);\n- **strong guarantee**: se l'operazione fallisce, lo stato resta **invariato** (*rollback*);\n- **no-throw guarantee**: l'operazione **non lancia mai**, garantito da `noexcept` o documentato.\n\nUn esempio (scritto qui): aggiungere due numeri a un vettore, dove il secondo fa fallire l'operazione.\n\n```cpp\n#include <iostream>\n#include <stdexcept>\n#include <vector>\n\nvoid aggiungi(std::vector<int>& v, int x) {\n    if (x < 0) throw std::invalid_argument(\"negativo\");\n    v.push_back(x);\n}\n\n// basic: niente perdite, ma lo stato puo' restare a meta'\nvoid aggiungiDueBasic(std::vector<int>& v, int a, int b) {\n    aggiungi(v, a);\n    aggiungi(v, b);\n}\n\n// strong: lavora su una copia, poi scambia (swap non lancia)\nvoid aggiungiDueStrong(std::vector<int>& v, int a, int b) {\n    std::vector<int> copia = v;\n    aggiungi(copia, a);\n    aggiungi(copia, b);\n    v.swap(copia);\n}\n\nint main() {\n    std::vector<int> v1 = {1, 2}, v2 = {1, 2};\n    try { aggiungiDueBasic(v1, 3, -4); } catch (...) {}\n    try { aggiungiDueStrong(v2, 3, -4); } catch (...) {}\n    std::cout << \"basic: \" << v1.size()\n              << \", strong: \" << v2.size() << \"\\n\";\n    return 0;\n}\n```\n1. `aggiungiDueBasic` lavora direttamente su `v`: il 3 entra, poi il -4 lancia. Nessuna perdita, ma `v` è cambiato **a metà**;\n2. `aggiungiDueStrong` lavora su una **copia** e scambia solo alla fine (`swap` non lancia): se qualcosa fallisce, la copia viene distrutta e `v` resta com'era;\n3. `catch (...) {}` vuoto serve **solo all'esempio**: nella sezione 8 hai visto perché in un programma vero è da evitare.\n\n`v = {1, 2}`; aggiungo 3 e poi −4 (il secondo lancia):\n\n| garanzia | dopo `aggiungi(3)` | dopo l'eccezione | che cosa vuol dire |\n| --- | --- | --- | --- |\n| **basic** | `v = {1, 2, 3}` | `v = {1, 2, 3}` | stato cambiato **a metà**, nessuna perdita |\n| **strong** | `copia = {1, 2, 3}`, `v = {1, 2}` | `v = {1, 2}` (copia distrutta) | **rollback**: come prima |\n| **no-throw** | – | – | l'operazione **non lancia mai**: `noexcept` o documentata |\n\n```text\nbasic: 3, strong: 2\n```\n**Nota del docente.** Le eccezioni costano in **tabellazione** (le tabelle che il compilatore prepara per trovare i catch) e in **unwinding** quando vengono lanciate; se non vengono lanciate il costo è generalmente **basso**. Non usarle per controlli di flusso **frequenti**: percorsi «fast» senza eccezioni, e le eccezioni come *fail-fast* (fallire subito e in modo evidente)."
+    },
+    {
+      "id": "prg.exc.s13",
+      "livello": "definizione",
+      "titolo": "La gerarchia delle eccezioni standard",
+      "testo": "Le eccezioni standard sono una **gerarchia di classi** basata sull'ereditarietà ([[prg.ered]]). In cima c'è **`std::exception`**, con il metodo **virtuale `what()`**, che restituisce la descrizione testuale dell'errore. La struttura semplificata della dispensa (completa su cppreference):\n\n```text\n std::exception                  what() virtuale\n ├─ std::logic_error             errori «di logica», prevedibili\n │  ├─ std::invalid_argument\n │  ├─ std::domain_error\n │  ├─ std::length_error\n │  └─ std::out_of_range\n └─ std::runtime_error           errori visibili solo a run-time\n    ├─ std::overflow_error\n    ├─ std::underflow_error\n    ├─ std::range_error\n    └─ std::system_error\n```\nLa gerarchia permette di catturare **in modo polimorfico** ([[prg.poli]]): un `catch` su `std::exception` intercetta **qualsiasi** eccezione derivata; un `catch` più specifico (`std::out_of_range`) intercetta solo quel tipo e le sue derivate. Per questo i `catch` vanno ordinati **dal più specifico al più generico**.\n\n```cpp\n#include <iostream>\n#include <stdexcept>\n#include <vector>\n\nint getElement(const std::vector<int>& v, std::size_t idx) {\n    if (idx >= v.size()) {\n        throw std::out_of_range{\"Indice fuori dai limiti\"};\n    }\n    return v[idx];\n}\n\nint main() {\n    std::vector<int> data{1, 2, 3};\n    try {\n        int value = getElement(data, 10); // genera eccezione\n        std::cout << \"Valore: \" << value << \"\\n\";\n    } catch (const std::out_of_range& e) { // più specifico\n        std::cerr << \"[out_of_range] Errore: \" << e.what() << \"\\n\";\n    } catch (const std::exception& e) { // fallback polimorfico\n        std::cerr << \"[std::exception] Errore: \" << e.what() << \"\\n\";\n    }\n}\n```\n1. righe 5-10: indice fuori dal vettore → `out_of_range`; `std::size_t` è il tipo senza segno delle dimensioni;\n2. riga 15: l'indice 10 lancia; la riga 16 è saltata;\n3. riga 17: il catch **specifico** prende l'eccezione; quello su `std::exception` (fallback) **non parte**.\n\n```text\n[out_of_range] Errore: Indice fuori dai limiti\n```\nSi cattura per **riferimento costante** (`const &`): niente copie e niente *slicing* (sezione 16)."
+    },
+    {
+      "id": "prg.exc.s14",
+      "livello": "ragionamento",
+      "titolo": "L'ordine dei blocchi catch",
+      "testo": "`std::logic_error` e `std::runtime_error` sono **rami fratelli**: un `catch` su `logic_error` intercetta solo le eccezioni che derivano da `logic_error` (come `invalid_argument`), **non** quelle del ramo `runtime_error`. Un `catch` su `std::exception` le intercetta **tutte**. L'esempio della dispensa:\n\n```cpp\n#include <iostream>\n#include <stdexcept>\n\nvoid doLogic() {\n    // Errore \"logico\": input non valido\n    throw std::invalid_argument{\"parametro vuoto\"};\n}\n\nvoid doRuntime() {\n    // Errore \"di runtime\": condizione non prevedibile a priori\n    throw std::runtime_error{\"connessione persa\"};\n}\n\nint main() {\n    // Caso 1: eccezione del ramo logic_error\n    try {\n        doLogic();\n    } catch (const std::logic_error& e) {  // intercetta\n        std::cerr << \"[logic_error] \" << e.what() << \"\\n\";\n    } catch (const std::exception& e) {    // fallback\n        std::cerr << \"[exception] \" << e.what() << \"\\n\";\n    }\n\n    // Caso 2: eccezione del ramo runtime_error\n    try {\n        doRuntime();\n    } catch (const std::logic_error& e) {  // NON intercetta\n        std::cerr << \"[logic_error] \" << e.what() << \"\\n\";\n    } catch (const std::runtime_error& e) {  // intercetta\n        std::cerr << \"[runtime_error] \" << e.what() << \"\\n\";\n    } catch (const std::exception& e) {    // fallback\n        std::cerr << \"[exception] \" << e.what() << \"\\n\";\n    }\n}\n```\n```text\n[logic_error] parametro vuoto\n[runtime_error] connessione persa\n```\n1. caso 1: `invalid_argument` è un `logic_error`: lo prende il primo catch; il fallback non viene eseguito;\n2. caso 2: `runtime_error` **salta** il catch su `logic_error` (ramo diverso) e viene preso dal suo; senza quel catch lo avrebbe preso `std::exception`.\n\n**Nota del docente.** I catch sono valutati **in sequenza**: parte il **primo compatibile**. Con `catch (const std::exception&)` per primo, i blocchi più specifici dopo **non vengono mai raggiunti**, come in una catena di `if-else` in cui la condizione generica viene prima di quelle specifiche. Il compilatore se ne accorge:\n\n```text\nwarning: exception of type 'const\n  std::logic_error &' will be caught\n  by earlier handler [-Wexceptions]\n```\n\n### Prova tu: quale catch?\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.exc.x41\",\"titolo\":\"Quale catch prende l'eccezione?\",\"come_si_usa\":\"Il `try` ha tre catch, in quest'ordine: `invalid_argument`, `runtime_error`, `exception` (tutti per `const &`). Per ogni `throw` tocca chi lo prende.\",\"categorie\":[\"invalid_argument\",\"runtime_error\",\"exception\",\"nessuno: risale\"],\"cosa_osservare\":\"1. Un catch prende la sua classe **e tutte le derivate**, mai la classe base né i fratelli.\\n2. I catch si provano **dall'alto**: parte il primo compatibile, gli altri no.\\n3. `catch (const std::exception&)` prende solo la gerarchia standard: un `int` o una `std::string` lanciati risalgono lo stack.\",\"elementi\":[{\"testo\":\"`throw std::invalid_argument{\\\"vuoto\\\"};`\",\"in\":\"invalid_argument\",\"perche\":\"Il primo catch è proprio del suo tipo: lo prende subito.\"},{\"testo\":\"`throw std::runtime_error{\\\"rete\\\"};`\",\"in\":\"runtime_error\",\"perche\":\"Non è un `invalid_argument` (ramo diverso): il primo catch si salta, il secondo corrisponde.\"},{\"testo\":\"`throw ParametroVuoto{};` (una tua classe, derivata da `std::invalid_argument`)\",\"in\":\"invalid_argument\",\"perche\":\"Un catch prende la sua classe **e tutte le derivate**: `ParametroVuoto` è un `invalid_argument`.\"},{\"testo\":\"`throw std::range_error{\\\"fuori scala\\\"};`\",\"in\":\"runtime_error\",\"perche\":\"`range_error` deriva da `runtime_error`: il secondo catch la prende.\"},{\"testo\":\"`throw std::underflow_error{\\\"troppo piccolo\\\"};`\",\"in\":\"runtime_error\",\"perche\":\"`underflow_error` deriva da `runtime_error`: il secondo catch la prende.\"},{\"testo\":\"`throw std::string{\\\"errore\\\"};`\",\"in\":\"nessuno: risale\",\"perche\":\"`std::string` non deriva da `std::exception`: nemmeno l'ultimo catch la riconosce. Per prendere tutto servirebbe `catch (...)`.\"},{\"testo\":\"`throw std::length_error{\\\"troppo lungo\\\"};`\",\"in\":\"exception\",\"perche\":\"`length_error` e `invalid_argument` sono **fratelli**, figli di `logic_error`: il primo catch non la prende. Non è nemmeno un `runtime_error`: arriva al fallback.\",\"indizio\":\"`length_error` deriva da `invalid_argument`, o è sua sorella?\"},{\"testo\":\"`throw std::logic_error{\\\"stato non valido\\\"};`\",\"in\":\"exception\",\"perche\":\"`logic_error` è la **base** di `invalid_argument`, non una sua derivata: il catch su `invalid_argument` non la prende. La prende il fallback.\",\"indizio\":\"Un catch su una classe derivata prende anche la sua classe base?\"},{\"testo\":\"`throw 42;`\",\"in\":\"nessuno: risale\",\"perche\":\"Si può lanciare un `int`, ma non fa parte della gerarchia: nessun catch è compatibile. L'eccezione esce dal `try` e risale lo stack (se nessuno la prende: `std::terminate`).\",\"indizio\":\"`int` deriva da `std::exception`?\"}]}\n```"
+    },
+    {
+      "id": "prg.exc.s15",
+      "livello": "ragionamento",
+      "titolo": "Stack unwinding e RAII",
+      "testo": "Durante lo **stack unwinding** i distruttori degli oggetti automatici sono chiamati in **ordine inverso di costruzione**. Per questo è cruciale il pattern **RAII** (*Resource Acquisition Is Initialization*): ogni risorsa è legata alla vita di un oggetto, e il suo **distruttore** la rilascia (file, memoria, lock) **anche in presenza di eccezioni** ([[prg.smart]], [[prg.thr]]).\n\n```cpp\n#include <iostream>\n#include <memory>\n#include <mutex>\n#include <stdexcept>\n\nstd::mutex m;\n\nvoid f() {\n    std::lock_guard<std::mutex> guard(m);      // lock automatico\n    auto buf = std::make_unique<int[]>(1024);  // memoria automatica\n    // ...\n    throw std::runtime_error{\"errore di I/O\"};\n    // lock e memoria vengono rilasciati durante l'unwinding\n}\n\nint main() {\n    try {\n        f();\n    } catch (const std::exception& e) {\n        std::cout << \"catturata: \" << e.what() << \"\\n\";\n    }\n    if (m.try_lock()) {                        // il lock e' libero?\n        std::cout << \"mutex libero\\n\";\n        m.unlock();\n    }\n    return 0;\n}\n```\n1. riga 9: `lock_guard` blocca il mutex nel costruttore e lo sblocca nel distruttore;\n2. riga 10: `make_unique<int[]>(1024)` alloca 1024 interi; li libera il distruttore di `unique_ptr`;\n3. riga 12: il `throw`: si esce da `f`, `buf` e `guard` sono distrutti (prima `buf`, poi `guard`): memoria liberata, mutex sbloccato;\n4. riga 22: la prova: `try_lock()` riesce, quindi il mutex è libero. Senza RAII (un `lock()` e un `unlock()` a mano) l'`unlock` non sarebbe mai stato eseguito.\n\n```text\ncatturata: errore di I/O\nmutex libero\n```\n### Distruttori che lanciano\nSe un'eccezione viene lanciata **dentro un distruttore durante l'unwinding** di un'altra eccezione, il programma termina con `std::terminate`: due eccezioni in volo insieme non si possono gestire. Per questo i distruttori devono essere **no-throw**. L'esempio della dispensa:\n\n```cpp\nstruct File {\n    FILE* h{};\n    ~File() noexcept {            // garantire no-throw\n        if (h) std::fclose(h);    // errori gestiti dentro\n    }\n};\n```\n`FILE* h{}` inizializza il puntatore a `nullptr`; il distruttore chiude il file solo se è aperto, e non lancia mai."
+    },
+    {
+      "id": "prg.exc.s16",
+      "livello": "definizione",
+      "titolo": "Rilanciare: throw; contro throw e",
+      "testo": "Dentro un `catch` si può **rilanciare** l'eccezione corrente con **`throw;`**: mantiene il **tipo** e le informazioni originali. `throw e;` invece **fa una copia**, utile in alcune circostanze; ma se vuoi solo rilanciare, basta `throw;`.\n\n```cpp\ntry {\n    // ...\n} catch (const std::exception& e) {\n    // logging, cleanup\n    throw; // rilancia la stessa eccezione senza copiarla\n}\n```\n\nLa differenza si vede con una classe derivata. **Correzione alla dispensa**: lo *slicing* («affettare» via la parte derivata) con `throw e;` avviene **anche** quando `e` è catturata per **riferimento**, perché la copia usa il tipo **dichiarato** di `e`.\n\n```cpp\n#include <iostream>\n#include <stdexcept>\n\nstruct DbError : std::runtime_error {\n    DbError() : std::runtime_error(\"database giu'\") {}\n};\n\nvoid conThrowE() {\n    try { throw DbError(); }\n    catch (const std::runtime_error& e) {\n        throw e;          // copia del solo runtime_error\n    }\n}\nvoid conThrow() {\n    try { throw DbError(); }\n    catch (const std::runtime_error&) {\n        throw;            // rilancia la stessa eccezione\n    }\n}\n\nvoid prova(void (*f)()) {\n    try { f(); }\n    catch (const DbError&) { std::cout << \"DbError\\n\"; }\n    catch (const std::runtime_error&) {\n        std::cout << \"solo runtime_error\\n\";\n    }\n}\n\nint main() {\n    prova(conThrowE);\n    prova(conThrow);\n    return 0;\n}\n```\n\nLanciato un `DbError` (derivata da `runtime_error`), catturato con `catch (const std::runtime_error& e)`: `e` vede solo la «parte» `runtime_error`.\n\n| nel catch scrivi | che cosa viene lanciato | è ancora un `DbError`? |\n| --- | --- | --- |\n| `throw;` | l'oggetto **originale** | **sì** |\n| `throw e;` | una **copia** del tipo di `e`: un `runtime_error` | **no**: la parte `DbError` è «affettata» via (*slicing*) |\n\n```text\nsolo runtime_error\nDbError\n```\n1. `prova(conThrowE)`: arriva una **copia** di tipo `runtime_error`: il catch su `DbError` non la riconosce;\n2. `prova(conThrow)`: arriva l'oggetto originale, ancora un `DbError`."
+    },
+    {
+      "id": "prg.exc.s17",
+      "livello": "definizione",
+      "titolo": "Propagazione e il catch in main",
+      "testo": "Se un'eccezione non viene catturata nel blocco corrente, si **propaga lungo la catena delle chiamate** fino a un gestore appropriato. L'esempio della dispensa:\n\n```cpp\n#include <iostream>\n#include <stdexcept>\nusing namespace std;\n\nvoid funzione() {\n    throw runtime_error(\"Errore in funzione\");\n}\n\nint main() {\n    try {\n        funzione();\n    } catch (runtime_error &e) {\n        cout << \"Catturato: \" << e.what() << endl;\n    }\n    return 0;\n}\n```\n\n```text\nCatturato: Errore in funzione\n```\nSe nessun gestore viene trovato, l'eccezione arriva a `main()`; se nemmeno lì c'è un catch adatto, il programma termina con **`std::terminate()`**.\n\n**Best practice:** gestire l'eccezione al **livello più basso possibile**, cioè dove si ha il **contesto** per correggere o mitigare il problema; più in alto il contesto potrebbe mancare. Si gestisce con flussi alternativi: ripristinare lo stato, registrare l'errore, attuare un fallback.\n\nPerò ha senso che **`main()` abbia un catch generico**: se un'eccezione arriva fin lì, il programma è in una condizione **critica**, e si può almeno **segnalare** l'errore e **terminare in modo controllato**, senza comportamenti indefiniti.\n\n```cpp\n#include <cstdlib>\n#include <iostream>\n#include <stdexcept>\n\nvoid runApplication() {                 // il codice principale\n    throw std::length_error{\"troppi dati\"};\n}\n\nint main() {\n    try {\n        runApplication();\n    } catch (const std::exception& e) {\n        std::cerr << \"Errore critico: \" << e.what() << \"\\n\";\n        return EXIT_FAILURE;\n    } catch (...) {\n        std::cerr << \"Errore sconosciuto\\n\";\n        return EXIT_FAILURE;\n    }\n}\n```\n`runApplication` (qui lancia un `length_error`, per provarlo) è il codice principale. `EXIT_FAILURE` (da `<cstdlib>`) è il codice d'uscita che segnala un fallimento al sistema operativo. Sullo stream degli errori:\n\n```text\nErrore critico: troppi dati\n```\n`catch (...)` cattura qualsiasi eccezione ma **perde le informazioni sul tipo**: va usato solo per **cleanup** e **terminazione controllata**, come qui."
+    },
+    {
+      "id": "prg.exc.s18",
+      "livello": "definizione",
+      "titolo": "noexcept",
+      "testo": "**`noexcept`** specifica che una funzione **non lancerà eccezioni**; se succede, viene chiamato **`std::terminate`**. È fondamentale per le operazioni di **move** (spostamento) e per alcune **ottimizzazioni**: per esempio `std::vector`, quando cresce, sposta gli elementi invece di copiarli solo se il move è `noexcept`.\n\n```cpp\n#include <iostream>\n#include <utility>\n\nstruct Buffer {\n    // move no-throw => favorisce spostamento in container\n    Buffer(Buffer&&) noexcept = default;\n    Buffer& operator=(Buffer&&) noexcept = default;\n};\n\nvoid g() noexcept {\n    // ... non lanciare eccezioni\n}\n\nstatic_assert(noexcept(Buffer(std::declval<Buffer&&>())),\n              \"Move non noexcept\");\nstatic_assert(noexcept(g()), \"g non noexcept\");\n\nint main() {\n    std::cout << \"controlli superati in compilazione\\n\";\n    return 0;\n}\n```\nRighe 14-16: l'**operatore** `noexcept(espressione)` valuta **a compile-time** se l'espressione può lanciare (`true`/`false`); `std::declval<Buffer&&>()` finge di avere un `Buffer` da spostare, senza crearlo. È utile per SFINAE ([[prg.tmpl]]) e per scegliere tra implementazioni.\n\n### Propagazione e funzioni noexcept\nSe un'eccezione si propaga **attraverso** una funzione `noexcept`, l'unwinding non può continuare: viene invocato **subito** `std::terminate()`. È definito dallo standard per garantire la promessa. Quindi le funzioni `noexcept` non devono lanciare, e se chiamano codice che può lanciare devono **gestire internamente** (try-catch e fallback). L'esempio della dispensa:\n\n```cpp\n#include <iostream>\n#include <stdexcept>\n\nvoid f() noexcept {\n    throw std::runtime_error{\"errore\"}; // terminate()\n}\n\nint main() {\n    try {\n        f();\n    } catch (const std::exception& e) {\n        std::cerr << \"Errore: \" << e.what() << \"\\n\";\n        return 1;\n    } catch (...) {\n        std::cerr << \"Non verra' mai eseguito\\n\";\n    }\n}\n```\nIl compilatore avvisa già: `'f' has a non-throwing exception specification but can still throw`. Eseguendolo, **nessuno dei due catch** parte:\n\n```text\nlibc++abi: terminating due to uncaught\n  exception of type std::runtime_error:\n  errore\n```"
+    },
+    {
+      "id": "prg.exc.s19",
+      "livello": "definizione",
+      "titolo": "Alternative: optional ed expected",
+      "testo": "Un'alternativa alle eccezioni: **codici di errore** o **tipi** che rappresentano esplicitamente la possibilità di fallire.\n\n### std::optional\nUna funzione restituisce un `std::optional` che **contiene il risultato** se l'operazione riesce, ed è **vuoto** (`std::nullopt`) in caso di errore. Evita il costo delle eccezioni e rende esplicito il flusso, ma il chiamante deve **verificare** la presenza del valore. Adatto a errori **prevedibili** (convertire stringhe in numeri, cercare in una collezione); non per condizioni gravi.\n\n```cpp\n#include <iostream>\n#include <optional>\n#include <string>\n\nstd::optional<int> parseId(const std::string& s) {\n    try {\n        return std::stoi(s);\n    } catch (...) {\n        return std::nullopt; // nessuna eccezione propagata\n    }\n}\n\nint main() {\n    for (std::string input : {\"42\", \"abc\"}) {\n        if (auto id = parseId(input)) {\n            std::cout << \"id = \" << *id << \"\\n\";\n        } else {\n            std::cout << \"non valido: \" << input << \"\\n\";\n        }\n    }\n    return 0;\n}\n```\nRiga 15: `if (auto id = parseId(input))` è vero solo se l'`optional` contiene un valore; `*id` lo legge.\n\n```text\nid = 42\nnon valido: abc\n```\n### std::expected (C++23)\nModella il risultato di un'operazione che può fallire: un **valore** di tipo `T` **oppure** un **errore** di tipo `E`. Il fallimento diventa parte del **tipo**, quindi del **contratto** della funzione: il chiamante è costretto a considerare il ramo d'errore. Rispetto a `optional` porta **il motivo** dell'errore. Si controlla con `has_value()` (o `if (r)`), oppure con *and_then*, *transform*. Adatto ad API di basso livello e librerie; le eccezioni restano preferibili quando il fallimento è davvero **eccezionale**.\n\n```cpp\n#include <expected>\n#include <iostream>\n#include <string>\n\nenum class Err { Empty, NotNumber };\n\nstd::expected<int, Err> parsePositiveExp(const std::string& s) {\n    if (s.empty()) return std::unexpected(Err::Empty);\n    try {\n        int v = std::stoi(s);\n        if (v < 0) return std::unexpected(Err::NotNumber);\n        return v;\n    } catch (...) {\n        return std::unexpected(Err::NotNumber);\n    }\n}\n\nint main() {\n    for (std::string s : {\"\", \"42\", \"-1\", \"abc\", \"12abc\"}) {\n        auto r = parsePositiveExp(s);\n        if (r) {\n            std::cout << \"ok \" << *r << \"\\n\";\n        } else if (r.error() == Err::Empty) {\n            std::cout << \"errore Empty\\n\";\n        } else {\n            std::cout << \"errore NotNumber\\n\";\n        }\n    }\n    return 0;\n}\n```\n```text\nerrore Empty\nok 42\nerrore NotNumber\nerrore NotNumber\nok 12\n```\nDue osservazioni: «-1» dà `NotNumber`, ma è un numero (servirebbe un errore apposito); «12abc» dà 12, perché `std::stoi` legge le cifre iniziali e si ferma. Riepilogo:\n\n| strumento | come segnala il fallimento | quando |\n| --- | --- | --- |\n| **codice di ritorno** | `-1`, `nullptr`, `enum` | API di basso livello |\n| `std::optional<T>` | valore o «vuoto» | assenza **prevedibile** |\n| `std::expected<T,E>` | valore o errore di tipo `E` | errori attesi, **con il motivo** |\n| **eccezione** | `throw`: salta fuori dal flusso | condizioni **eccezionali** |\n| `assert` | termina il programma | **bug**, solo in sviluppo |\n\n"
+    },
+    {
+      "id": "prg.exc.s20",
+      "livello": "definizione",
+      "titolo": "L'attributo nodiscard e assert",
+      "testo": "### `[[nodiscard]]`\nIl qualificatore **`[[nodiscard]]`** (C++17) dice al compilatore che il **valore di ritorno** di una funzione **non deve essere ignorato**: importante quando il risultato indica successo o fallimento (`bool`, `std::optional`, `std::expected`). Ignorarlo può portare a comportamenti errati o vulnerabilità **silenziose**. Non impedisce la compilazione: genera un **warning**.\n\n```cpp\n#include <iostream>\n\n[[nodiscard]] bool salva() {\n    std::cout << \"salvataggio fallito\\n\";\n    return false;\n}\n\nint main() {\n    salva();                 // risultato ignorato: warning\n    return 0;\n}\n```\n```text\nwarning: ignoring return value of\n  function declared with 'nodiscard'\n  attribute [-Wunused-result]\n```\n\n### assert\n**`assert`** verifica le **invarianti** durante lo **sviluppo**: condizioni che devono essere sempre vere. Se l'espressione è falsa, il programma **termina subito** segnalando un errore logico. Viene **disabilitato** compilando con la macro **`NDEBUG`**, quindi non va usato per controlli di runtime o errori prevedibili. L'esempio della dispensa:\n\n```cpp\n#include <cassert>\n#include <iostream>\n\nint divide(int a, int b) {\n    // Non vogliamo dividere per 0\n    assert(b != 0 && \"Divisore nullo\");\n    return a / b;\n}\n\nint main() {\n    int x = 10;\n    int y = 2;\n\n    int result = divide(x, y);\n    std::cout << \"Risultato: \" << result;\n\n    y = 0;\n    // L'assert sara' generato a runtime\n    result = divide(x, y);\n\n    return 0;\n}\n```\nRiga 6: `b != 0 && \"Divisore nullo\"`: una stringa letterale vale sempre «vero», quindi il risultato dipende solo da `b != 0`; la stringa serve a comparire nel messaggio. Con `y = 0`:\n\n```text\nAssertion failed: b != 0 && \"Divisore\n  nullo\", file assert.cpp, line 6\n```\n\n**Attenzione:** nella prova qui la riga «Risultato: 5» **non compare**. La riga 15 non va a capo e non svuota il buffer; `assert` chiama `abort()`, che termina **senza** svuotarlo. Con `<< std::endl` la riga compare."
+    },
+    {
+      "id": "prg.exc.s21",
+      "livello": "definizione",
+      "titolo": "Linee guida finali",
+      "testo": "Le conclusioni della dispensa, in ordine:\n\n1. eccezioni **solo per condizioni non controllabili** (connessione persa, I/O), **non** per il flusso normale; per controlli locali o prevedibili, `if` e valori di ritorno;\n2. catturare per **riferimento costante** (`const &`): niente copie inutili né slicing;\n3. ordinare i catch **dal più specifico al più generico**;\n4. **mai lanciare nei distruttori**: gestire dentro e dichiararli `noexcept`;\n5. risorse con **RAII**, evitando `new` e `delete` espliciti;\n6. **documentare** quali funzioni possono lanciare; `noexcept` dove appropriato (move, distruttori);\n7. tipi di eccezione **informativi**, derivati da `std::exception`, con messaggi significativi in `what()`: identificatori, parametri, stato;\n8. considerare le **garanzie** (basic, strong, no-throw) e le strategie per uno stato coerente: RAII, temporanei, swap;\n9. pianificare **logging e diagnostica**; non catturare e **silenziare**: registrare e, quando serve, **rilanciare**.\n\nIl messaggio con il contesto, dall'esempio della dispensa:\n\n```cpp\n#include <iostream>\n#include <stdexcept>\n#include <string>\n\nvoid connect(const std::string& host, int port) {\n    // ...\n    throw std::runtime_error(\"connect failed: host=\" + host\n                 + \" port=\" + std::to_string(port));\n}\n\nint main() {\n    try {\n        connect(\"db.locale\", 5432);\n    } catch (const std::exception& e) {\n        std::cout << e.what() << \"\\n\";\n    }\n    return 0;\n}\n```\n\n```text\nconnect failed: host=db.locale port=5432\n```\n### Il try/catch «a template»\nIn alcuni contesti produttivi si mette un `try{} catch{}` **in ogni funzione**, come uno schema fisso, per evitare che un'eccezione non gestita termini il programma. Usato senza criterio **maschera i bug** e peggiora la leggibilità. La regola: catturare **solo dove si può fare qualcosa di significativo** (ripristino, fallback, logging) e lasciar propagare negli altri casi; un catch globale ha senso nei **punti di ingresso** (come `main`). Se una funzione non fa operazioni che possono fallire in modo incontrollato (I/O, allocazioni, dispositivi), gli errori si gestiscono con **controlli espliciti e valori di ritorno**: lì il try/catch è una **cattiva pratica**."
+    },
+    {
+      "id": "prg.exc.s22",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Usare le eccezioni per gli input sbagliati prevedibili**: è uno stato anomalo, basta un controllo.\n- **Credere che dopo il `throw` la funzione finisca normalmente**: il resto del `try` e il `return` sono saltati.\n- **Mettere `catch (const std::exception&)` per primo**: i catch specifici dopo non partono mai.\n- **Pensare che `catch (logic_error&)` prenda un `runtime_error`**: sono rami fratelli.\n- **Credere che `out_of_range` sia un `runtime_error`**: deriva da `logic_error`.\n- **Rilanciare con `throw e;`**: copia e slicing; per rilanciare si usa `throw;`.\n- **Catturare per valore**: copia e slicing; si cattura per `const &`.\n- **Lanciare da un distruttore o da una funzione `noexcept`**: `std::terminate`.\n- **Contare su `assert` in produzione**: con `NDEBUG` sparisce.\n- **`catch(...)` vuoto**: nasconde i bug."
+    },
+    {
+      "id": "prg.exc.s23",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Eccezione = segnalare e gestire a **runtime**, separando gestione e logica; errore (irreversibile) ≠ stato anomalo (controlli) ≠ eccezione.\n- SFT: **retry** (max tentativi, backoff), **fallback**, **graceful degradation**; catch semplici, specifici, con log.\n- `throw` interrompe; si risale lo stack con **unwinding** (distruttori, RAII) fino al primo `catch` compatibile; nessuno → `std::terminate`.\n- Gerarchia: `exception` → `logic_error` / `runtime_error`; catch dal più specifico, per `const &`; `throw;` per rilanciare.\n- Garanzie basic/strong/no-throw; `noexcept`; alternative: codici, `optional`, `expected`, `[[nodiscard]]`, `assert`."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.exc.t1",
+      "nome": "Trovare il catch che prende un'eccezione",
+      "quando": "Quando una domanda chiede quale blocco catch viene eseguito.",
+      "esempio": {
+        "testo": "`throw std::out_of_range{...}` con i catch `runtime_error`, `logic_error`, `exception`, in quest'ordine.",
+        "passi": [
+          "Scrivi la catena del tipo lanciato: out_of_range → logic_error → exception.",
+          "Prova i catch dall'alto: `runtime_error` non è nella catena, si salta.",
+          "`logic_error` è nella catena: è lui. I successivi non contano.",
+          "Se nessun catch è nella catena, l'eccezione esce dal try e risale lo stack."
+        ]
+      }
+    },
+    {
+      "id": "prg.exc.t2",
+      "nome": "Ricostruire l'uscita di un programma con eccezioni",
+      "quando": "Quando ci sono oggetti con distruttori che stampano e un throw in una funzione chiamata.",
+      "esempio": {
+        "testo": "`main` → `calcola` → `leggi`, il throw in `leggi`, il catch in `main`.",
+        "passi": [
+          "Segna le costruzioni nell'ordine delle chiamate.",
+          "Al throw salta tutto il resto di quella funzione.",
+          "Risalendo, distruggi gli oggetti di ogni funzione senza catch adatto, dal più recente.",
+          "Esegui il catch; poi continua dopo il try; alla fine distruggi gli oggetti di main."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.exc.e01",
+      "livello": "base",
+      "testo": "Come classifica il docente queste situazioni? (a) l'utente inserisce un'età fuori dal range previsto; (b) il file di configurazione non esiste; (c) dati essenziali del sistema sono corrotti.",
+      "suggerimento": "Errore = irreversibile; stato anomalo = imprevisto ma gestibile con controlli; eccezione = non anticipabile, serve una gestione dedicata.",
+      "passi": [
+        "(a) Prevedibile, si controlla con un `if`: **stato anomalo**.",
+        "(b) Non si può anticipare con un semplice controllo: **eccezione**.",
+        "(c) Il programma non può continuare in modo sicuro: **errore**."
+      ],
+      "soluzione": "(a) stato anomalo; (b) eccezione; (c) errore.",
+      "dopo_sezione": "prg.exc.s2",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) età fuori range",
+            "tipo": "scelta",
+            "opzioni": [
+              "errore",
+              "stato anomalo",
+              "eccezione"
+            ],
+            "accettate": [
+              "stato anomalo"
+            ],
+            "errori": {
+              "eccezione": "È prevedibile: per la dispensa si gestisce con controlli espliciti, non con un'eccezione."
+            }
+          },
+          {
+            "etichetta": "(b) file inesistente",
+            "tipo": "scelta",
+            "opzioni": [
+              "errore",
+              "stato anomalo",
+              "eccezione"
+            ],
+            "accettate": [
+              "eccezione"
+            ],
+            "errori": {
+              "stato anomalo": "Che il file non ci sia non si risolve con un controllo sul valore: è l'esempio di eccezione della dispensa."
+            }
+          },
+          {
+            "etichetta": "(c) dati essenziali corrotti",
+            "tipo": "scelta",
+            "opzioni": [
+              "errore",
+              "stato anomalo",
+              "eccezione"
+            ],
+            "accettate": [
+              "errore"
+            ],
+            "errori": {
+              "eccezione": "È irreversibile: il programma non può continuare in modo sicuro. È l'esempio di errore."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.exc.e02",
+      "livello": "base",
+      "testo": "Che cosa stampa?\n\n```cpp\n#include <iostream>\n\nint main() {\n    std::cout << \"A\\n\";\n    try {\n        std::cout << \"B\\n\";\n        throw 7;\n        std::cout << \"C\\n\";\n    } catch (int e) {\n        std::cout << \"D\" << e << \"\\n\";\n    }\n    std::cout << \"E\\n\";\n    return 0;\n}\n```",
+      "suggerimento": "Dopo `throw` il resto del `try` è saltato; dopo il `catch` si continua.",
+      "passi": [
+        "A e B sono stampate.",
+        "`throw 7`: C è saltata.",
+        "Il catch stampa D7; poi E."
+      ],
+      "soluzione": "```text\nA\nB\nD7\nE\n```",
+      "dopo_sezione": "prg.exc.s9",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quale lettera NON viene stampata?",
+            "tipo": "scelta",
+            "opzioni": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E"
+            ],
+            "accettate": [
+              "C"
+            ],
+            "errori": {
+              "e": "Dopo il catch il programma continua normalmente: E viene stampata."
+            }
+          },
+          {
+            "etichetta": "Righe stampate",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "5": "C non viene stampata: il throw salta il resto del try.",
+              "3": "Dopo il catch il programma prosegue: anche E viene stampata."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.exc.e03",
+      "livello": "medio",
+      "testo": "Retry con **massimo 4 tentativi**, attesa iniziale **100 ms** che **raddoppia** a ogni fallimento. (a) Se falliscono tutti e 4, quante attese ci sono e quanti ms si aspetta in tutto? (b) Se riesce il 3° tentativo, quanti ms si aspetta?",
+      "suggerimento": "Si aspetta solo **tra** un tentativo e il successivo: dopo l'ultimo tentativo fallito non si aspetta più.",
+      "passi": [
+        "(a) Attese dopo il 1°, 2°, 3° tentativo: 100, 200, 400. Sono 3, in tutto **700 ms**.",
+        "(b) Fallisce il 1° (attesa 100), il 2° (attesa 200), riesce il 3°: **300 ms**."
+      ],
+      "soluzione": "(a) 3 attese, 700 ms; (b) 300 ms.",
+      "dopo_sezione": "prg.exc.s5",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) numero di attese",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "4": "Dopo il 4° tentativo non si riprova: le attese stanno tra i tentativi."
+            }
+          },
+          {
+            "etichetta": "(a) attesa totale (ms)",
+            "tipo": "numero",
+            "accettate": [
+              700
+            ],
+            "errori": {
+              "1500": "Hai contato anche un'attesa di 800 ms dopo l'ultimo tentativo: non serve.",
+              "400": "Le attese si sommano: 100 + 200 + 400."
+            }
+          },
+          {
+            "etichetta": "(b) attesa totale (ms)",
+            "tipo": "numero",
+            "accettate": [
+              300
+            ],
+            "errori": {
+              "700": "Il 3° tentativo riesce: dopo non si aspetta più.",
+              "200": "Prima del 3° tentativo ci sono due attese: 100 e 200."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.exc.e04",
+      "livello": "medio",
+      "testo": "Come il programma della sezione 10 (stessi `Traccia` e `leggi`), ma ora `calcola` ha un suo `try`. Che cosa stampa?\n\n```cpp\nint calcola(int x) {\n    Traccia c(\"c di calcola\");\n    try {\n        return leggi(x) + 1;\n    } catch (const std::exception& e) {\n        std::cout << \"calcola: \" << e.what() << \"\\n\";\n        return -1;\n    }\n}\n\nint main() {\n    Traccia m(\"m di main\");\n    try {\n        std::cout << calcola(-5) << \"\\n\";\n    } catch (const std::invalid_argument& e) {\n        std::cout << \"catturata: \" << e.what() << \"\\n\";\n    }\n    std::cout << \"fine main\\n\";\n    return 0;\n}\n```",
+      "suggerimento": "L'eccezione si ferma al primo catch compatibile risalendo: `std::exception` prende anche `invalid_argument`.",
+      "passi": [
+        "+ m, + c, + t; il throw in `leggi` distrugge `t` («- t di leggi»).",
+        "In `calcola` c'è un catch su `std::exception`: lo prende, stampa «calcola: x negativo» e restituisce -1.",
+        "Uscendo **normalmente** da `calcola` si distrugge `c`.",
+        "`main` stampa -1; il suo catch **non** parte; poi «fine main» e «- m di main»."
+      ],
+      "soluzione": "```text\n+ m di main\n+ c di calcola\n+ t di leggi\n- t di leggi\ncalcola: x negativo\n- c di calcola\n-1\nfine main\n- m di main\n```",
+      "dopo_sezione": "prg.exc.s10",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Numero stampato da main",
+            "tipo": "numero",
+            "accettate": [
+              -1
+            ],
+            "errori": {
+              "10": "leggi non restituisce: il throw parte prima del return.",
+              "-9": "leggi lancia: il valore non viene mai calcolato; calcola restituisce -1 dal catch."
+            }
+          },
+          {
+            "etichetta": "Il catch di main viene eseguito?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "sì": "L'eccezione è già stata gestita in calcola: a main arriva un normale valore di ritorno."
+            }
+          },
+          {
+            "etichetta": "Che cosa viene stampato prima: «calcola: x negativo» o «- c di calcola»?",
+            "tipo": "scelta",
+            "opzioni": [
+              "calcola: x negativo",
+              "- c di calcola"
+            ],
+            "accettate": [
+              "calcola: x negativo"
+            ],
+            "errori": {
+              "- c di calcola": "c vive in calcola fino alla fine della funzione: il catch è dentro calcola, quindi c muore dopo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.exc.e05",
+      "livello": "medio",
+      "testo": "I catch sono, in quest'ordine: `std::runtime_error`, `std::logic_error`, `std::exception`. Chi prende (a) `std::out_of_range`? (b) `std::overflow_error`? (c) `std::bad_alloc` (lanciata da `new` quando manca memoria, che deriva **direttamente** da `std::exception`)?",
+      "suggerimento": "Scrivi la catena di ereditarietà di ognuna e prova i catch dall'alto.",
+      "passi": [
+        "(a) out_of_range → logic_error → exception: il primo catch (runtime_error) non va, il secondo sì: **logic_error**.",
+        "(b) overflow_error → runtime_error: **runtime_error**, il primo.",
+        "(c) bad_alloc → exception: né runtime_error né logic_error: **exception**."
+      ],
+      "soluzione": "(a) logic_error; (b) runtime_error; (c) exception.",
+      "dopo_sezione": "prg.exc.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) out_of_range",
+            "tipo": "scelta",
+            "opzioni": [
+              "runtime_error",
+              "logic_error",
+              "exception"
+            ],
+            "accettate": [
+              "logic_error"
+            ],
+            "errori": {
+              "runtime_error": "Fuori dai limiti sembra un problema di runtime, ma out_of_range deriva da logic_error."
+            }
+          },
+          {
+            "etichetta": "(b) overflow_error",
+            "tipo": "scelta",
+            "opzioni": [
+              "runtime_error",
+              "logic_error",
+              "exception"
+            ],
+            "accettate": [
+              "runtime_error"
+            ],
+            "errori": {
+              "logic_error": "overflow_error è nel ramo runtime_error, fratello di logic_error."
+            }
+          },
+          {
+            "etichetta": "(c) bad_alloc",
+            "tipo": "scelta",
+            "opzioni": [
+              "runtime_error",
+              "logic_error",
+              "exception"
+            ],
+            "accettate": [
+              "exception"
+            ],
+            "errori": {
+              "runtime_error": "bad_alloc deriva direttamente da std::exception, fuori dai due rami."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.exc.e06",
+      "livello": "base",
+      "testo": "Nella gerarchia standard, da quale classe deriva direttamente: (a) `std::domain_error`; (b) `std::system_error`; (c) `std::logic_error`?",
+      "suggerimento": "Due rami sotto `std::exception`: errori logici e di runtime.",
+      "passi": [
+        "(a) È un errore logico: **logic_error**.",
+        "(b) Errori del sistema, visibili solo a run-time: **runtime_error**.",
+        "(c) È uno dei due rami principali: **exception**."
+      ],
+      "soluzione": "(a) std::logic_error; (b) std::runtime_error; (c) std::exception.",
+      "dopo_sezione": "prg.exc.s13",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) domain_error",
+            "tipo": "scelta",
+            "opzioni": [
+              "std::exception",
+              "std::logic_error",
+              "std::runtime_error"
+            ],
+            "accettate": [
+              "std::logic_error"
+            ]
+          },
+          {
+            "etichetta": "(b) system_error",
+            "tipo": "scelta",
+            "opzioni": [
+              "std::exception",
+              "std::logic_error",
+              "std::runtime_error"
+            ],
+            "accettate": [
+              "std::runtime_error"
+            ],
+            "errori": {
+              "std::exception": "system_error sta nel ramo runtime_error (dispensa, Nota sulla gerarchia)."
+            }
+          },
+          {
+            "etichetta": "(c) logic_error",
+            "tipo": "scelta",
+            "opzioni": [
+              "std::exception",
+              "std::logic_error",
+              "std::runtime_error"
+            ],
+            "accettate": [
+              "std::exception"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.exc.e07",
+      "livello": "medio",
+      "testo": "Con `aggiungiDueBasic` e `aggiungiDueStrong` della sezione 12, che cosa stampa?\n\n```cpp\nint main() {\n    std::vector<int> a = {1, 2, 3}, b = {1, 2, 3}, c = {1, 2, 3};\n    try { aggiungiDueBasic(a, 4, -5); } catch (...) {}\n    try { aggiungiDueStrong(b, 4, -5); } catch (...) {}\n    try { aggiungiDueBasic(c, -4, 5); } catch (...) {}\n    std::cout << a.size() << \" \" << b.size() << \" \"\n              << c.size() << \"\\n\";\n    return 0;\n}\n```",
+      "suggerimento": "Basic lavora sul vettore vero e si ferma dove arriva il throw; strong lavora su una copia.",
+      "passi": [
+        "`a`: entra 4, poi -5 lancia: resta {1, 2, 3, 4}: **4**.",
+        "`b`: la copia riceve 4, poi -5 lancia: la copia è buttata, `b` resta di **3**.",
+        "`c`: -4 lancia **subito**, niente è entrato: **3**. Anche la basic, qui, lascia lo stato intatto."
+      ],
+      "soluzione": "```text\n4 3 3\n```",
+      "dopo_sezione": "prg.exc.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "a.size()",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "3": "Basic non annulla: il 4 è già entrato quando -5 lancia.",
+              "5": "-5 non entra: aggiungi lancia prima del push_back."
+            }
+          },
+          {
+            "etichetta": "b.size()",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "4": "Strong lavora su una copia: se fallisce, v resta com'era."
+            }
+          },
+          {
+            "etichetta": "c.size()",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "4": "Il primo numero (-4) lancia subito: niente entra, nemmeno il 5."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.exc.e08",
+      "livello": "difficile",
+      "testo": "Nel programma della sezione 16, cambia solo `prova`: ora il primo catch è `catch (const std::runtime_error&)` e il secondo `catch (const DbError&)`. Che cosa stampano `prova(conThrowE)` e `prova(conThrow)`? Il compilatore avvisa?",
+      "suggerimento": "Prima chiediti che tipo arriva; poi prova i catch nel nuovo ordine.",
+      "passi": [
+        "`conThrowE` lancia una copia `runtime_error`: la prende il primo catch.",
+        "`conThrow` rilancia il `DbError` originale: ma un `DbError` **è** un `runtime_error`, quindi lo prende ancora il primo catch.",
+        "Il catch su `DbError` non parte mai: il compilatore avvisa (`will be caught by earlier handler`)."
+      ],
+      "soluzione": "Tutte e due «solo runtime_error». Sì: il catch su DbError è irraggiungibile e c'è un warning.",
+      "dopo_sezione": "prg.exc.s16",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "prova(conThrowE)",
+            "tipo": "scelta",
+            "opzioni": [
+              "DbError",
+              "solo runtime_error"
+            ],
+            "accettate": [
+              "solo runtime_error"
+            ]
+          },
+          {
+            "etichetta": "prova(conThrow)",
+            "tipo": "scelta",
+            "opzioni": [
+              "DbError",
+              "solo runtime_error"
+            ],
+            "accettate": [
+              "solo runtime_error"
+            ],
+            "errori": {
+              "dberror": "L'oggetto è un DbError, ma il primo catch compatibile è quello su runtime_error, la sua base."
+            }
+          },
+          {
+            "etichetta": "Il compilatore avvisa?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "Sì"
+            ],
+            "errori": {
+              "no": "Un catch sulla base prima di quello sulla derivata rende il secondo irraggiungibile: clang lo segnala."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.exc.e09",
+      "livello": "difficile",
+      "testo": "Nel programma della sezione 18, `f()` è `noexcept` e lancia `std::runtime_error`. Che cosa succede? Quale catch di `main` parte?",
+      "suggerimento": "Che cosa garantisce `noexcept` se l'eccezione prova ad attraversarlo?",
+      "passi": [
+        "L'eccezione prova a uscire da una funzione `noexcept`: l'unwinding si ferma.",
+        "Lo standard chiama subito `std::terminate()`.",
+        "Nessuno dei due catch di `main` parte: il programma termina con un messaggio della libreria («terminating due to uncaught exception…»)."
+      ],
+      "soluzione": "Il programma termina con `std::terminate()`; nessun catch parte.",
+      "dopo_sezione": "prg.exc.s18",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Che cosa succede",
+            "tipo": "scelta",
+            "opzioni": [
+              "Stampa «Errore: errore» e restituisce 1",
+              "Stampa «Non verra' mai eseguito»",
+              "Viene chiamato std::terminate e il programma termina"
+            ],
+            "accettate": [
+              "Viene chiamato std::terminate e il programma termina"
+            ],
+            "errori": {
+              "stampa «errore: errore» e restituisce 1": "Il catch su std::exception sarebbe compatibile, ma l'eccezione non può uscire da f: noexcept la blocca chiamando terminate.",
+              "stampa «non verra' mai eseguito»": "Nemmeno catch(...) parte: terminate viene chiamato prima che l'eccezione arrivi a main."
+            }
+          },
+          {
+            "etichetta": "Quanti catch di main vengono eseguiti?",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ],
+            "errori": {
+              "1": "Con noexcept l'eccezione non arriva mai a main."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.exc.e10",
+      "livello": "difficile",
+      "testo": "Con `parsePositiveExp` della sezione 19, che cosa restituisce per (a) `\"12abc\"`, (b) `\"-1\"`, (c) `\"\"`?",
+      "suggerimento": "`std::stoi` legge le cifre iniziali e si ferma; i negativi danno `NotNumber`; la stringa vuota è controllata prima.",
+      "passi": [
+        "(a) `stoi(\"12abc\")` = 12, positivo: valore **12**.",
+        "(b) -1 < 0: errore **NotNumber**.",
+        "(c) `s.empty()`: errore **Empty**, prima di `stoi`."
+      ],
+      "soluzione": "(a) 12; (b) errore NotNumber; (c) errore Empty.",
+      "dopo_sezione": "prg.exc.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) \"12abc\"",
+            "tipo": "testo",
+            "accettate": [
+              "12"
+            ],
+            "errori": {
+              "notnumber": "std::stoi non controlla tutta la stringa: legge 12 e si ferma alla prima lettera, senza errore."
+            }
+          },
+          {
+            "etichetta": "(b) \"-1\"",
+            "tipo": "scelta",
+            "opzioni": [
+              "valore -1",
+              "errore Empty",
+              "errore NotNumber"
+            ],
+            "accettate": [
+              "errore NotNumber"
+            ],
+            "errori": {
+              "valore -1": "Il codice controlla v < 0 e restituisce unexpected(Err::NotNumber)."
+            }
+          },
+          {
+            "etichetta": "(c) \"\"",
+            "tipo": "scelta",
+            "opzioni": [
+              "valore 0",
+              "errore Empty",
+              "errore NotNumber"
+            ],
+            "accettate": [
+              "errore Empty"
+            ],
+            "errori": {
+              "errore notnumber": "La stringa vuota è controllata per prima: Err::Empty."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega la differenza tra errore, stato anomalo ed eccezione secondo il docente, con un esempio ciascuno, e perché gli input fuori range non si gestiscono con le eccezioni.",
+      "Spiega che cosa succede nello stack dal throw al catch (stack unwinding) e perché RAII garantisce il rilascio delle risorse.",
+      "Spiega perché i catch vanno ordinati dal più specifico al più generico e perché si cattura per riferimento costante."
+    ],
+    "quiz": [
+      {
+        "id": "prg.exc.q1",
+        "domanda": "Secondo la dispensa, qual è il principale vantaggio delle eccezioni?",
+        "opzioni": [
+          "Sono più veloci dei codici di errore",
+          "Separano la logica di gestione degli errori dalla logica principale del programma",
+          "Eliminano tutti gli errori di runtime",
+          "Sostituiscono le asserzioni"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il codice si concentra sul flusso normale e delega le anomalie ai blocchi try-catch. Non sono più veloci: hanno costi; e non eliminano gli errori."
+      },
+      {
+        "id": "prg.exc.q2",
+        "domanda": "Un input dell'utente fuori dal range atteso, per il docente, è:",
+        "opzioni": [
+          "Un errore, da gestire terminando il programma",
+          "Un'eccezione, da gestire con try/catch",
+          "Uno stato anomalo, da gestire con controlli espliciti e validazione",
+          "Un guasto hardware"
+        ],
+        "corretta": 2,
+        "spiegazione": "È prevedibile e gestibile sul posto: lanciare un'eccezione sarebbe eccessivo."
+      },
+      {
+        "id": "prg.exc.q3",
+        "domanda": "Che cos'è l'exponential backoff nella retry logic?",
+        "opzioni": [
+          "Ripetere il tentativo all'infinito",
+          "Un intervallo tra i tentativi che cresce (per esempio raddoppia)",
+          "Passare subito a un servizio secondario",
+          "Ridurre le funzionalità del sistema"
+        ],
+        "corretta": 1,
+        "spiegazione": "È la strategia di intervallo crescente, per non sovraccaricare il sistema. Il servizio secondario è un fallback; ridurre le funzionalità è graceful degradation."
+      },
+      {
+        "id": "prg.exc.q4",
+        "domanda": "Durante lo stack unwinding:",
+        "opzioni": [
+          "I distruttori degli oggetti automatici sono chiamati in ordine inverso di costruzione",
+          "Gli oggetti locali restano in memoria fino alla fine del programma",
+          "Vengono chiamati i costruttori di copia",
+          "Il programma termina subito"
+        ],
+        "corretta": 0,
+        "spiegazione": "Risalendo lo stack, ogni frame abbandonato distrugge i suoi oggetti, dal più recente: è ciò che rende utile RAII."
+      },
+      {
+        "id": "prg.exc.q5",
+        "domanda": "Un `catch (const std::logic_error&)` intercetta un `std::runtime_error`?",
+        "opzioni": [
+          "Sì, perché tutte le eccezioni standard sono compatibili",
+          "Sì, se è il primo catch",
+          "Solo se catturato per valore",
+          "No: logic_error e runtime_error sono rami fratelli"
+        ],
+        "corretta": 3,
+        "spiegazione": "Un catch prende la sua classe e le derivate. runtime_error non deriva da logic_error: serve un catch sul suo ramo o su std::exception."
+      },
+      {
+        "id": "prg.exc.q6",
+        "domanda": "Perché `catch (const std::exception&)` va messo per ultimo?",
+        "opzioni": [
+          "Perché è il più lento",
+          "Perché i catch sono valutati in sequenza e lui intercetta tutte le eccezioni derivate, rendendo irraggiungibili quelli dopo",
+          "Perché il compilatore non lo accetta altrove",
+          "Perché cattura solo le eccezioni non standard"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il primo catch compatibile vince: un catch generico prima degli specifici li rende inutili (e il compilatore avvisa)."
+      },
+      {
+        "id": "prg.exc.q7",
+        "domanda": "Che differenza c'è tra `throw;` e `throw e;` dentro un catch?",
+        "opzioni": [
+          "Nessuna",
+          "throw; rilancia l'eccezione originale; throw e; ne crea una copia del tipo di e, con possibile slicing",
+          "throw e; rilancia l'originale; throw; ne crea una nuova",
+          "throw; termina il programma"
+        ],
+        "corretta": 1,
+        "spiegazione": "throw; mantiene tipo e informazioni originali. throw e; copia il tipo dichiarato di e: una derivata perde la sua parte."
+      },
+      {
+        "id": "prg.exc.q8",
+        "domanda": "Che cosa succede se un'eccezione esce da una funzione `noexcept`?",
+        "opzioni": [
+          "Viene catturata dal catch(...) più vicino",
+          "Viene ignorata",
+          "Viene chiamato std::terminate()",
+          "Diventa un warning"
+        ],
+        "corretta": 2,
+        "spiegazione": "La promessa di non lanciare è garantita dallo standard: l'unwinding non continua e si chiama subito std::terminate()."
+      },
+      {
+        "id": "prg.exc.q9",
+        "domanda": "Quale garanzia assicura che, se l'operazione fallisce, lo stato resta quello di prima?",
+        "opzioni": [
+          "Basic guarantee",
+          "No-throw guarantee",
+          "Strong guarantee",
+          "Nessuna"
+        ],
+        "corretta": 2,
+        "spiegazione": "Strong = rollback. Basic mantiene le invarianti ma lo stato può cambiare a metà; no-throw = non lancia mai."
+      },
+      {
+        "id": "prg.exc.q10",
+        "domanda": "Che cosa fa la macro `NDEBUG` con `assert`?",
+        "opzioni": [
+          "Disabilita le assert",
+          "Le trasforma in eccezioni",
+          "Le rende più veloci",
+          "Stampa un messaggio di debug"
+        ],
+        "corretta": 0,
+        "spiegazione": "Con NDEBUG definita le assert spariscono: per questo non vanno usate per controlli di runtime o per errori prevedibili."
+      }
+    ]
+  }
+}

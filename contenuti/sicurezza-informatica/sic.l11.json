@@ -1,0 +1,473 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l11",
+  "titolo": "Lezione 11: Principi di controllo degli accessi",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 11",
+  "incerto": [
+    "Requisiti derivati: la dispensa ne elenca 18; in s3 ne nominiamo solo una parte.",
+    "Dispensa: «il diritto di scrittura include anche quello di lettura». Spesso è così, ma non è una regola universale (in UNIX, lezione 12, r e w sono bit separati).",
+    "Gli esempi delle regole nello strumento delle politiche (s10) e «ora, luogo» per l'ambiente in ABAC sono nostri."
+  ],
+  "prossimo_passo": "Leggi le sezioni 1-4 (definizioni, requisiti, soggetto e oggetto, classi) e prova l'esercizio sulle classi; poi lo strumento dei diritti (sezione 5), la richiesta di accesso (sezione 6) e le politiche (sezione 7); chiudi con le trappole della sezione 8 e il quiz.",
+  "mappa": "```text\n lezioni 8-10: autenticazione\n   «chi sei?»\n              │\n              ▼\n LEZIONE 11: controllo degli accessi\n   «che cosa puoi fare?»\n  · definizioni e requisiti (NIST)\n  · soggetto, oggetto, diritto\n  · autenticazione, autorizzazione,\n    audit\n  · 4 politiche: DAC, MAC, RBAC, ABAC\n              │\n     ┌────────┴────────┐\n     ▼                 ▼\n lezione 12: DAC   lezione 13: RBAC\n```",
+  "prerequisiti": [
+    {
+      "rif": "sic.l08",
+      "perche": "Autenticazione: è il passo che viene prima del controllo degli accessi."
+    },
+    {
+      "rif": "prg.proc.v2.s2",
+      "perche": "Programma e processo: il soggetto del controllo degli accessi è in generale un processo."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l11.g.controllo-accessi",
+      "termine": "controllo degli accessi",
+      "inglese": "access control",
+      "tipo": "ufficiale",
+      "docente": "NISTIR 7298: processo di concedere o negare richieste specifiche di ottenere o usare informazioni e servizi. RFC 4949: processo con cui l'uso del sistema è regolato da una policy di sicurezza e permesso solo a entità autorizzate.",
+      "spiegato_in": "sic.l11.s2"
+    },
+    {
+      "id": "sic.l11.g.privilegio-minimo",
+      "termine": "privilegio minimo",
+      "inglese": "least privilege",
+      "tipo": "ufficiale",
+      "docente": "Requisito derivato: impiego del principio del privilegio minimo, anche per le funzioni di sicurezza e gli account privilegiati.",
+      "nota": "Ognuno ha solo i diritti che gli servono.",
+      "spiegato_in": "sic.l11.s3"
+    },
+    {
+      "id": "sic.l11.g.separazione-compiti",
+      "termine": "separazione dei compiti",
+      "inglese": "separation of duties",
+      "tipo": "ufficiale",
+      "docente": "Separare i compiti degli individui per ridurre il rischio di attività malevola senza collusione.",
+      "spiegato_in": "sic.l11.s3"
+    },
+    {
+      "id": "sic.l11.g.soggetto",
+      "termine": "soggetto",
+      "inglese": "subject",
+      "tipo": "ufficiale",
+      "docente": "Entità in grado di accedere agli oggetti; in generale un processo, che eredita attributi e diritti dell'utente. Classi: owner, group, world.",
+      "spiegato_in": "sic.l11.s5"
+    },
+    {
+      "id": "sic.l11.g.oggetto",
+      "termine": "oggetto",
+      "inglese": "object",
+      "tipo": "ufficiale",
+      "docente": "Risorsa il cui accesso è controllato: entità che memorizza o trasmette informazioni (file, directory, registro, applicazione…).",
+      "spiegato_in": "sic.l11.s5"
+    },
+    {
+      "id": "sic.l11.g.diritto",
+      "termine": "diritto di accesso",
+      "inglese": "access right",
+      "tipo": "ufficiale",
+      "docente": "Modo in cui un soggetto può accedere a un oggetto: read, write, execute, delete, create, search.",
+      "spiegato_in": "sic.l11.s8"
+    },
+    {
+      "id": "sic.l11.g.audit",
+      "termine": "audit",
+      "tipo": "ufficiale",
+      "docente": "Monitoraggio indipendente e analisi dei log di sistema e delle attività, per verificare l'efficacia dei controlli e rilevare violazioni.",
+      "spiegato_in": "sic.l11.s9"
+    },
+    {
+      "id": "sic.l11.g.politiche",
+      "termine": "DAC, MAC, RBAC, ABAC",
+      "tipo": "ufficiale",
+      "docente": "Le quattro categorie di regole per il controllo degli accessi: discrezionale (identità), obbligatorio (etichette e autorizzazioni), basato sui ruoli, basato sugli attributi.",
+      "spiegato_in": "sic.l11.s10"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l11.s2",
+      "livello": "definizione",
+      "titolo": "Che cos'è il controllo degli accessi",
+      "testo": "Dopo «chi sei?» (autenticazione, lezioni 8-10) viene «**che cosa puoi fare?**»: il **controllo degli accessi**. Le lezioni 12 e 13 approfondiscono DAC e RBAC.\n\nDue definizioni del docente:\n\n1. **NISTIR 7298**: il processo di **concedere o negare** richieste specifiche di **ottenere e usare informazioni** e i relativi servizi di elaborazione;\n2. **RFC 4949**: il processo con cui l'**uso del sistema** è **regolato secondo una policy di sicurezza** ed è permesso **solo a entità autorizzate**."
+    },
+    {
+      "id": "sic.l11.s3",
+      "livello": "definizione",
+      "titolo": "Requisiti: 2 fondamentali, 18 derivati",
+      "testo": "Il **NIST SP 800-171** dà **due requisiti fondamentali**:\n\n1. **limitare l'accesso** ai sistemi agli **utenti autorizzati** e ai **processi che agiscono per conto** di utenti autorizzati;\n2. **limitare l'accesso** ai **tipi di transazioni e funzioni** che gli utenti autorizzati possono eseguire.\n\nDa questi derivano **18 requisiti derivati**. Tra gli altri: **separazione dei compiti** (un'operazione delicata è divisa tra più persone: per un abuso servirebbe la **collusione**, cioè l'accordo tra loro); **privilegio minimo** (ognuno ha solo i diritti che gli servono); account **senza privilegi** per le funzioni non di sicurezza; avvisi di **privacy** e sicurezza; limite ai **login falliti**; **blocco della sessione**; controllo di accesso **remoto**, **wireless** e **dispositivi mobili**."
+    },
+    {
+      "id": "sic.l11.s5",
+      "livello": "definizione",
+      "titolo": "Soggetto, oggetto, diritto di accesso",
+      "testo": "Gli **elementi di base** sono tre.\n\n- **Soggetto**: **entità in grado di accedere agli oggetti**. In generale è un **processo** ([[prg.proc.v2.s2]]): utenti e applicazioni accedono tramite un processo che li rappresenta e ne **eredita gli attributi**, diritti compresi. È **responsabile** delle sue azioni.\n- **Oggetto**: **risorsa il cui accesso è controllato**, che memorizza o trasmette informazioni: **file**, **directory**, **registro di sistema**, applicazione; nei sistemi più restrittivi anche bit, byte, registri, porte. Quanti tipi proteggere è un compromesso tra sicurezza e complessità, costo, facilità d'uso.\n- **Diritto di accesso**: il **modo** in cui un soggetto accede a un oggetto."
+    },
+    {
+      "id": "sic.l11.s6",
+      "livello": "definizione",
+      "titolo": "Tre classi di soggetto: owner, group, world",
+      "testo": "1. **owner**: il **creatore** della risorsa; per le risorse di sistema può essere l'**amministratore di sistema**, per quelle di un progetto l'amministratore o il **project leader**;\n2. **group**: un gruppo di utenti con dei diritti; **basta appartenere** al gruppo per averli. Un utente può stare in **più gruppi**;\n3. **world**: chi può accedere al sistema ma **non** è né owner né group.\n\nEsempio: file **voti.txt**, proprietaria **anna**, gruppo **docenti**.\n\n| chi chiede | è nel gruppo docenti? | classe |\n| --- | --- | --- |\n| anna | (è la proprietaria) | **owner** |\n| luca | sì | **group** |\n| marta | no | **world** |\n\nLe ritroverai con i permessi di UNIX nella [[sic.l12|lezione 12]]."
+    },
+    {
+      "id": "sic.l11.s8",
+      "livello": "definizione",
+      "titolo": "I sei diritti di accesso",
+      "testo": "1. **read**: **vedere tutte le informazioni** della risorsa; include **copiare** e **stampare**;\n2. **write**: **aggiungere, modificare e cancellare dati** della risorsa; per il docente include anche la lettura;\n3. **execute**: **eseguire** il programma;\n4. **delete**: **cancellare la risorsa** intera (write cancella dati **dentro** la risorsa);\n5. **create**: **creare** nuove risorse, per esempio file e cartelle;\n6. **search**: **elencare** i file di una directory o **cercarne** uno.\n\n```strumento\n{\"tipo\":\"collega\",\"id\":\"sic.l11.x1\",\"titolo\":\"I sei diritti di accesso\",\"istruzioni\":\"Tocca un diritto a sinistra, poi l'azione che richiede a destra. Attento: alcune azioni hanno il verbo di un altro diritto.\",\"coppie\":[{\"a\":\"read\",\"b\":\"copiare voti.txt su una chiavetta\"},{\"a\":\"write\",\"b\":\"svuotare voti.txt, lasciando il file al suo posto\"},{\"a\":\"execute\",\"b\":\"far partire calcola_media.py\"},{\"a\":\"delete\",\"b\":\"togliere dal disco la vecchia bozza dei voti\"},{\"a\":\"create\",\"b\":\"aggiungere la cartella appelli2026 dentro esami/\"},{\"a\":\"search\",\"b\":\"scoprire se in esami/ c'è un file chiamato voti.txt\"}]}\n```"
+    },
+    {
+      "id": "sic.l11.s9",
+      "livello": "ragionamento",
+      "titolo": "Autenticazione, autorizzazione, audit",
+      "testo": "L'accesso a una risorsa passa da **tre funzioni**:\n\n1. **autenticazione**: verifica che le **credenziali** dell'utente siano valide;\n2. **autorizzazione**: concede **diritti** di accesso alle risorse; il sistema decide se l'utente è **abbastanza fidato** per un compito. Viene **dopo** l'autenticazione: il **controllo degli accessi** fa da **mediatore** tra utente e risorse e, **a ogni richiesta**, interroga il **database delle autorizzazioni** (gestito dall'amministratore della sicurezza);\n3. **audit**: **monitoraggio indipendente** e **analisi dei log** di sistema e delle attività, per verificare che i controlli funzionino e **rilevare violazioni**; può **raccomandare cambiamenti** a controlli, regole e procedure.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l11.x2\",\"titolo\":\"Una richiesta di accesso, dall'inizio alla fine\",\"come_si_usa\":\"Premi **Passo successivo**: in alto la richiesta, al centro il database, in basso il registro di audit. Nei passi chiave scegli prima tu.\",\"cosa_osservare\":\"1. Prima l'**autenticazione** (chi sei), poi il **controllo degli accessi** (che cosa puoi fare).\\n2. L'audit **registra** anche gli accessi negati, ma non decide.\",\"passi\":[{\"nota\":\"Seguiamo le richieste di Luca e di Marta.\",\"pannelli\":[{\"titolo\":\"richiesta in corso\",\"intestazione\":[\"chi\",\"che cosa\",\"su che cosa\",\"decisione\"],\"righe\":[[\"–\",\"–\",\"–\",\"–\"]],\"toni\":{\"permesso\":\"verde\",\"negato\":\"rosso\",\"login riuscito\":\"verde\"}},{\"titolo\":\"database delle autorizzazioni\",\"intestazione\":[\"utente\",\"oggetto\",\"diritti\"],\"righe\":[[\"anna\",\"voti.txt\",\"read, write\"],[\"luca\",\"voti.txt\",\"read\"]]},{\"titolo\":\"registro di audit\",\"intestazione\":[\"chi\",\"che cosa\",\"esito\"],\"righe\":[[\"–\",\"–\",\"–\"]],\"toni\":{\"permesso\":\"verde\",\"negato\":\"rosso\",\"login riuscito\":\"verde\"}}]},{\"nota\":\"**Luca** si collega: l'**autenticazione** verifica le credenziali. Ora il sistema sa **chi è**, non che cosa può fare.\",\"pannelli\":[{\"titolo\":\"richiesta in corso\",\"intestazione\":[\"chi\",\"che cosa\",\"su che cosa\",\"decisione\"],\"righe\":[[\"luca\",\"login\",\"–\",\"login riuscito\"]],\"toni\":{\"permesso\":\"verde\",\"negato\":\"rosso\",\"login riuscito\":\"verde\"},\"celle\":[[0,3]]},{\"titolo\":\"database delle autorizzazioni\",\"intestazione\":[\"utente\",\"oggetto\",\"diritti\"],\"righe\":[[\"anna\",\"voti.txt\",\"read, write\"],[\"luca\",\"voti.txt\",\"read\"]]},{\"titolo\":\"registro di audit\",\"intestazione\":[\"chi\",\"che cosa\",\"esito\"],\"righe\":[[\"luca\",\"login\",\"login riuscito\"]],\"toni\":{\"permesso\":\"verde\",\"negato\":\"rosso\",\"login riuscito\":\"verde\"},\"celle\":[[0,2]]}]},{\"nota\":\"Luca chiede di **leggere** voti.txt. Il **controllo degli accessi** interroga il database: la riga contiene read? **permesso.**\",\"pannelli\":[{\"titolo\":\"richiesta in corso\",\"intestazione\":[\"chi\",\"che cosa\",\"su che cosa\",\"decisione\"],\"righe\":[[\"luca\",\"read\",\"voti.txt\",\"permesso\"]],\"toni\":{\"permesso\":\"verde\",\"negato\":\"rosso\",\"login riuscito\":\"verde\"},\"celle\":[[0,3]]},{\"titolo\":\"database delle autorizzazioni\",\"intestazione\":[\"utente\",\"oggetto\",\"diritti\"],\"righe\":[[\"anna\",\"voti.txt\",\"read, write\"],[\"luca\",\"voti.txt\",\"read\"]],\"evidenzia\":[1]},{\"titolo\":\"registro di audit\",\"intestazione\":[\"chi\",\"che cosa\",\"esito\"],\"righe\":[[\"luca\",\"login\",\"login riuscito\"],[\"luca\",\"read voti.txt\",\"permesso\"]],\"toni\":{\"permesso\":\"verde\",\"negato\":\"rosso\",\"login riuscito\":\"verde\"},\"celle\":[[1,2]]}]},{\"nota\":\"Luca chiede di **scrivere** voti.txt. La sua riga dice solo read: **negato**. Luca è autenticato, ma **non autorizzato** a scrivere.\",\"pannelli\":[{\"titolo\":\"richiesta in corso\",\"intestazione\":[\"chi\",\"che cosa\",\"su che cosa\",\"decisione\"],\"righe\":[[\"luca\",\"write\",\"voti.txt\",\"negato\"]],\"toni\":{\"permesso\":\"verde\",\"negato\":\"rosso\",\"login riuscito\":\"verde\"},\"celle\":[[0,3]]},{\"titolo\":\"database delle autorizzazioni\",\"intestazione\":[\"utente\",\"oggetto\",\"diritti\"],\"righe\":[[\"anna\",\"voti.txt\",\"read, write\"],[\"luca\",\"voti.txt\",\"read\"]],\"evidenzia\":[1]},{\"titolo\":\"registro di audit\",\"intestazione\":[\"chi\",\"che cosa\",\"esito\"],\"righe\":[[\"luca\",\"login\",\"login riuscito\"],[\"luca\",\"read voti.txt\",\"permesso\"],[\"luca\",\"write voti.txt\",\"negato\"]],\"toni\":{\"permesso\":\"verde\",\"negato\":\"rosso\",\"login riuscito\":\"verde\"},\"celle\":[[2,2]]}],\"prevedi\":{\"domanda\":\"Luca è autenticato e chiede di **scrivere** voti.txt. Che cosa decide il controllo degli accessi?\",\"opzioni\":[{\"testo\":\"Negato: nella sua riga c'è solo read\",\"giusta\":true,\"perche\":\"Autenticato vuol dire che il sistema sa chi è, non che può fare tutto: decide la riga del database.\"},{\"testo\":\"Permesso: ha fatto il login con credenziali valide\",\"giusta\":false,\"perche\":\"Il login risponde a «chi sei?». La domanda qui è «che cosa puoi fare?»: chi risponde?\"},{\"testo\":\"Permesso: chi può leggere un file può anche scriverlo\",\"giusta\":false,\"perche\":\"È il contrario: per il docente write **include** read, ma read non include write.\"}]}},{\"nota\":\"**Marta**, autenticata, chiede di leggere voti.txt; nel database non c'è la riga (marta, voti.txt): **negato**. Quello che il database non permette non è permesso (semplificazione nostra).\",\"pannelli\":[{\"titolo\":\"richiesta in corso\",\"intestazione\":[\"chi\",\"che cosa\",\"su che cosa\",\"decisione\"],\"righe\":[[\"marta\",\"read\",\"voti.txt\",\"negato\"]],\"toni\":{\"permesso\":\"verde\",\"negato\":\"rosso\",\"login riuscito\":\"verde\"},\"celle\":[[0,3]]},{\"titolo\":\"database delle autorizzazioni\",\"intestazione\":[\"utente\",\"oggetto\",\"diritti\"],\"righe\":[[\"anna\",\"voti.txt\",\"read, write\"],[\"luca\",\"voti.txt\",\"read\"]]},{\"titolo\":\"registro di audit\",\"intestazione\":[\"chi\",\"che cosa\",\"esito\"],\"righe\":[[\"luca\",\"login\",\"login riuscito\"],[\"luca\",\"read voti.txt\",\"permesso\"],[\"luca\",\"write voti.txt\",\"negato\"],[\"marta\",\"read voti.txt\",\"negato\"]],\"toni\":{\"permesso\":\"verde\",\"negato\":\"rosso\",\"login riuscito\":\"verde\"},\"celle\":[[3,2]]}],\"prevedi\":{\"domanda\":\"Marta chiede di leggere voti.txt. Nel database non c'è nessuna riga per lei. Che cosa succede?\",\"opzioni\":[{\"testo\":\"Negato: nessuna riga le dà il diritto read\",\"giusta\":true,\"perche\":\"Il database delle autorizzazioni elenca gli accessi permessi: senza una riga, nessun permesso.\"},{\"testo\":\"Permesso: nessuna regola glielo vieta\",\"giusta\":false,\"perche\":\"Il database non è un elenco di divieti: dice, per ogni utente, quale accesso è **permesso**.\"},{\"testo\":\"Il sistema le chiede di rifare il login\",\"giusta\":false,\"perche\":\"Marta è già autenticata: il problema non è chi è, ma che cosa può fare.\"}]}},{\"nota\":\"L'**audit** ha registrato tutto, **anche gli accessi negati**: serve a scoprire i tentativi di violazione. Non decide niente.\",\"pannelli\":[{\"titolo\":\"richiesta in corso\",\"intestazione\":[\"chi\",\"che cosa\",\"su che cosa\",\"decisione\"],\"righe\":[[\"–\",\"–\",\"–\",\"–\"]],\"toni\":{\"permesso\":\"verde\",\"negato\":\"rosso\",\"login riuscito\":\"verde\"}},{\"titolo\":\"database delle autorizzazioni\",\"intestazione\":[\"utente\",\"oggetto\",\"diritti\"],\"righe\":[[\"anna\",\"voti.txt\",\"read, write\"],[\"luca\",\"voti.txt\",\"read\"]]},{\"titolo\":\"registro di audit\",\"intestazione\":[\"chi\",\"che cosa\",\"esito\"],\"righe\":[[\"luca\",\"login\",\"login riuscito\"],[\"luca\",\"read voti.txt\",\"permesso\"],[\"luca\",\"write voti.txt\",\"negato\"],[\"marta\",\"read voti.txt\",\"negato\"]],\"toni\":{\"permesso\":\"verde\",\"negato\":\"rosso\",\"login riuscito\":\"verde\"}}]}]}\n```"
+    },
+    {
+      "id": "sic.l11.s10",
+      "livello": "definizione",
+      "titolo": "Quattro politiche: DAC, MAC, RBAC, ABAC",
+      "testo": "Le regole stanno nel **database delle autorizzazioni**. Quattro categorie:\n\n| politica | la decisione si basa su | chi ha l'accesso può concederlo ad altri? | quadro del docente |\n| --- | --- | --- | --- |\n| **DAC** (*Discretionary*) | **identità** di chi chiede e regole di accesso | **sì**, a sua discrezione: **discrezionale** | il più **tradizionale** e il **più usato** |\n| **MAC** (*Mandatory*) | confronto tra **etichette di sicurezza** delle risorse e **autorizzazioni di sicurezza** | **no**: **obbligatorio** | nato da requisiti **militari**; per sistemi **altamente fidati** (*trusted*) |\n| **RBAC** (*Role-Based*) | **ruoli** degli utenti | non è il criterio | recente, sempre più popolare |\n| **ABAC** (*Attribute-Based*) | **attributi** di utente, risorsa e **ambiente** (ora, luogo) | non è il criterio | recente, sempre più popolare |\n\nLe quattro politiche **non si escludono**: un meccanismo può **integrarne due o più**.\n\n### Prova tu: otto regole, quattro politiche\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l11.x40\",\"titolo\":\"DAC, MAC, RBAC o ABAC?\",\"come_si_usa\":\"Leggi la regola e tocca la politica: chiediti **su che cosa** si basa la decisione e **chi** può concedere l'accesso.\",\"cosa_osservare\":\"1. DAC e MAC si distinguono da **chi può concedere** l'accesso ad altri.\\n2. Una parola come «leader» o «cassiere» non basta a fare RBAC: conta su che cosa si decide.\",\"categorie\":[\"DAC\",\"MAC\",\"RBAC\",\"ABAC\"],\"elementi\":[{\"testo\":\"Sul PC di casa Anna dà al fratello il permesso di leggere la sua cartella Foto.\",\"in\":\"DAC\",\"perche\":\"Chi ha l'accesso lo concede ad altri **a sua discrezione**.\"},{\"testo\":\"In un sistema militare chi ha autorizzazione «riservato» non legge i documenti «segreto», e nemmeno l'autore del documento può fare eccezioni.\",\"in\":\"MAC\",\"perche\":\"Decide il confronto tra **etichetta** e **autorizzazione**; nessuno può concedere l'accesso per conto suo.\"},{\"testo\":\"Ogni nuovo assunto in contabilità riceve il ruolo «contabile», e con esso i permessi sulle fatture.\",\"in\":\"RBAC\",\"perche\":\"I permessi sono legati al **ruolo**, non alla persona.\"},{\"testo\":\"Le fatture si possono approvare solo dai computer della sede e solo nei giorni lavorativi.\",\"in\":\"ABAC\",\"perche\":\"Luogo e giorno sono attributi della **condizione dell'ambiente**.\"},{\"testo\":\"Il project leader, che ha creato il repository, aggiunge un collega tra chi può modificarlo.\",\"in\":\"DAC\",\"perche\":\"«Project leader» sembra un ruolo, ma qui decide il **proprietario** della risorsa, a sua discrezione.\",\"indizio\":\"Chi decide, e perché: per un ruolo o perché è lui ad avere l'accesso?\"},{\"testo\":\"Un analista con autorizzazione «top secret» vuole passare un rapporto «top secret» a un collega «segreto»: il sistema non lo permette.\",\"in\":\"MAC\",\"perche\":\"Anche chi ha l'accesso **non può** concederlo: è il senso di «obbligatorio».\",\"indizio\":\"Chi ha l'accesso può decidere di passarlo ad altri?\"},{\"testo\":\"Per cambiare i permessi di tutti i tecnici dell'azienda si modifica una sola regola, quella del ruolo «tecnico».\",\"in\":\"RBAC\",\"perche\":\"La regola è scritta per il **ruolo**: chi ha il ruolo riceve i permessi.\"},{\"testo\":\"Chi ha il ruolo di cassiere può aprire la cassa solo tra le 8 e le 20.\",\"in\":\"ABAC\",\"perche\":\"Il ruolo c'è, ma la decisione dipende anche dall'**ora**, un attributo dell'ambiente: il ruolo è solo uno degli attributi.\",\"indizio\":\"La decisione dipende solo dal ruolo?\"}]}\n```"
+    },
+    {
+      "id": "sic.l11.s14",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "- **Definizione RFC 4949**: uso del sistema **regolato da una policy**, solo per entità autorizzate. Non è l'autenticazione (conferma dell'identità) né l'audit (analisi dei log).\n- **Fondamentali** sono solo i due «limitare l'accesso» (agli utenti autorizzati; alle funzioni che possono eseguire). Separazione dei compiti, privilegio minimo, account senza privilegi, privacy sono **derivati**.\n- **Soggetto** = l'entità che accede (di solito un processo). **Oggetto** = la risorsa (un file). **Diritto** = il modo di accedere. Non scambiarli.\n- **Tre** classi di soggetto: owner, group, world.\n- **read** = vedere tutte le informazioni; **search** = elencare o cercare file; **write** ≠ **delete**.\n- **Autorizzazione dopo autenticazione**; l'audit registra e analizza, non decide.\n- **DAC**: chi ha l'accesso **può** concederlo. **MAC**: **non può**; sistemi **trusted**, origine militare. Le politiche si combinano."
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sic.l11.e02",
+      "livello": "base",
+      "dopo_sezione": "sic.l11.s6",
+      "testo": "Il file **progetto.doc** ha proprietario **marco** e gruppo **sviluppo**. **giulia** è nel gruppo sviluppo; **paolo** non è in nessun gruppo. Quale classe di soggetto si applica a ognuno?",
+      "suggerimento": "Prima chiediti se è il proprietario, poi se è nel gruppo del file.",
+      "passi": [
+        "marco ha creato il file: owner.",
+        "giulia appartiene al gruppo del file: group.",
+        "paolo non è né proprietario né nel gruppo: world."
+      ],
+      "soluzione": "marco: owner; giulia: group; paolo: world.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "marco",
+            "tipo": "scelta",
+            "opzioni": [
+              "owner",
+              "group",
+              "world"
+            ],
+            "accettate": [
+              "owner"
+            ]
+          },
+          {
+            "etichetta": "giulia",
+            "tipo": "scelta",
+            "opzioni": [
+              "owner",
+              "group",
+              "world"
+            ],
+            "accettate": [
+              "group"
+            ],
+            "errori": {
+              "world": "giulia è nel gruppo sviluppo, che è il gruppo del file."
+            }
+          },
+          {
+            "etichetta": "paolo",
+            "tipo": "scelta",
+            "opzioni": [
+              "owner",
+              "group",
+              "world"
+            ],
+            "accettate": [
+              "world"
+            ],
+            "errori": {
+              "group": "paolo non appartiene al gruppo del file: resta tutti gli altri."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l11.f01",
+      "livello": "difficile",
+      "titolo": "Il registro del server dei voti",
+      "testo": "Un server conserva il file `voti.txt` e la cartella `/registro`. Il database delle autorizzazioni contiene queste regole:\n\n| classe | diritti su `voti.txt` |\n| --- | --- |\n| owner (anna) | read, write, delete |\n| group (docenti) | write |\n| world (tutti gli altri) | nessuno |\n\n| classe | diritti su `/registro` |\n| --- | --- |\n| owner (segreteria) | read, delete, create, search |\n| group (tecnici) | search |\n| world (tutti gli altri) | nessuno |\n\nGruppi degli utenti: **anna** e **luca** sono in *docenti*; **sara** è in *tecnici* e in *docenti*; **marta** è solo in *tecnici*.\n\nIn un'ora il controllore degli accessi riceve queste cinque richieste. Ognuna arriva da un programma in esecuzione, avviato dall'utente indicato:\n\n| n. | programma (avviato da) | che cosa chiede |\n| --- | --- | --- |\n| 1 | `stampa` (sara) | stampare `voti.txt` |\n| 2 | `pulisci` (luca) | cancellare tutte le righe di `voti.txt`; il file resta, vuoto |\n| 3 | `archivia` (luca) | togliere `voti.txt` dal sistema |\n| 4 | `indice` (marta) | elencare i file di `/registro` |\n| 5 | `report` (marta) | leggere `voti.txt` per un riepilogo |\n\nUsa le definizioni della dispensa: le sei voci dei diritti ([[sic.l11.s8]]) e le tre classi di soggetto ([[sic.l11.s6]]).",
+      "suggerimento": "Per ogni richiesta fai tre passi in quest'ordine: con quali diritti agisce il programma? In quale classe cade quell'utente **per quell'oggetto**? Quale dei sei diritti serve, e la classe ce l'ha, anche **dentro** un altro diritto?",
+      "passi": [
+        "Il soggetto di ogni richiesta è il **processo**, che eredita i diritti dell'utente che lo ha avviato ([[sic.l11.s5]]). Quindi si ragiona sull'utente: sara, luca, marta.",
+        "Richiesta 1. Stampare rientra nel diritto **read** (la dispensa: read include copia e stampa). sara non è la proprietaria, ma è nel gruppo *docenti*, il gruppo del file: classe **group**. Che sia anche in *tecnici* non conta per questo file. Il group ha solo **write**, ma per il docente **write include read**: **permessa**.",
+        "Richiesta 2. Cancellare **dati dentro** la risorsa, lasciando la risorsa, è **write** (aggiungere, modificare, cancellare dati). luca è group, il group ha write: **permessa**.",
+        "Richiesta 3. Togliere **la risorsa** intera è **delete**, un diritto separato da write. Il group non ha delete: **negata**.",
+        "Richiesta 4. Elencare i file di una cartella è **search**. Per `/registro` il gruppo è *tecnici*: marta ci appartiene, quindi per questo oggetto è **group** (per `voti.txt` invece è world). Il group di `/registro` ha search: **permessa**.",
+        "Richiesta 5. Leggere è **read**. Per `voti.txt` marta non è proprietaria e non è in *docenti*: classe **world**, che non ha diritti: **negata**.",
+        "Totale: richieste 1, 2 e 4 permesse, cioè **3**."
+      ],
+      "soluzione": "Permesse **3** richieste (1, 2, 4). La 2 controlla **write** (svuotare il file non è delete). Per `/registro` marta è nel **group**, perché la classe dipende dal gruppo **dell'oggetto**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quante richieste sono permesse?",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "2": "Ricontrolla le richieste 1 e 2. Che cosa dice la dispensa sul rapporto tra write e read? E svuotare un file vuol dire cancellare la risorsa o i dati dentro di essa?",
+              "4": "Ricontrolla la richiesta 3: cancellare dati della risorsa e cancellare la risorsa sono due diritti diversi nella dispensa.",
+              "1": "Ricontrolla le classi: un utente in più gruppi, e la classe di marta che cambia da un oggetto all'altro."
+            }
+          },
+          {
+            "etichetta": "Richiesta 2: quale diritto si controlla?",
+            "tipo": "scelta",
+            "opzioni": [
+              "read",
+              "write",
+              "delete",
+              "create"
+            ],
+            "accettate": [
+              "write"
+            ],
+            "errori": {
+              "delete": "Il file resta, vuoto: si cancellano i dati dentro la risorsa, non la risorsa. Rileggi la differenza tra le due voci nella dispensa.",
+              "read": "La richiesta modifica il contenuto del file, non si limita a guardarlo.",
+              "create": "Nessuna risorsa nuova nasce: il file esiste già e resta lo stesso."
+            }
+          },
+          {
+            "etichetta": "Richiesta 4: classe di marta",
+            "tipo": "scelta",
+            "opzioni": [
+              "owner",
+              "group",
+              "world"
+            ],
+            "accettate": [
+              "group"
+            ],
+            "errori": {
+              "world": "marta non è in docenti, ma qui l'oggetto è /registro: a quale gruppo appartiene questa cartella?",
+              "owner": "La proprietaria di /registro è la segreteria, non marta."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l11.f02",
+      "livello": "difficile",
+      "titolo": "Dove sbaglia il collega",
+      "testo": "Stesso server dell'esercizio precedente (il gruppo *docenti* ha write su `voti.txt`). Un collega ricostruisce un incidente in cinque passi:\n\n1. marta ha visto luca digitare la password e alle 3 di notte entra nel sistema con nome utente e password di luca.\n2. L'autenticazione accetta: le credenziali sono valide.\n3. marta chiede di modificare `voti.txt`; il controllo degli accessi consulta il database delle autorizzazioni: luca è nel gruppo *docenti*, che ha write. Concede la scrittura.\n4. Quindi il controllo degli accessi ha sbagliato: doveva capire che dall'altra parte non c'era luca e negare la scrittura.\n5. L'audit, analizzando i log, può scoprire il fatto dopo, per esempio dall'orario insolito, e raccomandare di cambiare i controlli.\n\nRispondi alle tre domande. Per la terza ti servono la lezione 2 ([[sic.l02.s4]]) e la lezione 8 ([[sic.l08.s8]]).",
+      "suggerimento": "Per ogni funzione chiediti **su che cosa decide**: l'autenticazione decide chi sei, il controllo degli accessi decide che cosa può fare **l'identità che gli arriva**. Per la contromisura, ricordati che il controllo non deve solo bloccare: ha anche un terzo obiettivo.",
+      "passi": [
+        "Passo 2: l'autenticazione verifica che le credenziali siano **valide**, e quelle di luca lo sono. Il passo descrive bene che cosa succede.",
+        "Passo 3: il controllo degli accessi decide se **quella richiesta** è permessa per **l'identità autenticata**, interrogando il database delle autorizzazioni. Per luca la scrittura è permessa: ha fatto il suo lavoro.",
+        "Passo 4 (**sbagliato**): stabilire **chi** c'è dall'altra parte non è compito del controllo degli accessi ma dell'autenticazione, che viene **prima** ([[sic.l11.s9]]). Il controllo non ha modo di accorgersene: riceve «luca» e applica le regole di luca. La debolezza sta nell'autenticazione con un solo fattore che si può rubare.",
+        "Passo 5: l'audit **non blocca**, registra e analizza; può rilevare violazioni e raccomandare cambiamenti. Il passo è corretto.",
+        "Classificazione (lezione 2): entrare **fingendosi** un'entità autorizzata, con ID e password di un altro, è un **masquerade** (conseguenza: inganno). La modifica dei voti che segue sarebbe un altro attacco (falsificazione), ma la domanda riguarda l'ingresso.",
+        "Contromisura: con l'**autenticazione multifattore** la sola password rubata non basta, e marta si ferma al passo 2. Togliere write ai docenti fermerebbe anche luca, che deve scrivere: viola il terzo obiettivo del controllo degli accessi (permettere agli autorizzati di usare le risorse). L'audit più frequente scopre prima, ma non impedisce."
+      ],
+      "soluzione": "Sbaglia il passo **4**: il controllo degli accessi decide sull'identità che l'autenticazione gli consegna. L'ingresso di marta è un **masquerade**; l'avrebbe fermata l'**autenticazione multifattore**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quale passo è sbagliato?",
+            "tipo": "scelta",
+            "opzioni": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "accettate": [
+              "4"
+            ],
+            "errori": {
+              "2": "L'autenticazione verifica che le credenziali siano valide. Erano valide?",
+              "3": "Il controllo degli accessi ha ricevuto l'identità «luca». Con le regole del database, la scrittura per luca è permessa o no?",
+              "5": "Che cosa fa l'audit secondo la dispensa: blocca o registra e analizza?",
+              "1": "Il passo 1 descrive solo il fatto, non un ragionamento."
+            }
+          },
+          {
+            "etichetta": "Entrare come luca è (lezione 2)",
+            "tipo": "scelta",
+            "opzioni": [
+              "masquerade",
+              "falsificazione",
+              "ripudio",
+              "appropriazione indebita"
+            ],
+            "accettate": [
+              "masquerade"
+            ],
+            "errori": {
+              "falsificazione": "La falsificazione riguarda dati falsi o alterati. La domanda è sull'ingresso nel sistema, non sulla modifica dei voti.",
+              "ripudio": "Nel ripudio qualcuno nega di aver fatto un'azione. Qui qualcuno si presenta come un altro.",
+              "appropriazione indebita": "L'appropriazione è prendere il controllo di una risorsa (per esempio usare le macchine altrui). Qui il punto è l'identità usata per entrare."
+            }
+          },
+          {
+            "etichetta": "Quale contromisura ferma marta senza danneggiare luca?",
+            "tipo": "scelta",
+            "opzioni": [
+              "autenticazione multifattore",
+              "togliere write al gruppo docenti",
+              "audit ogni ora invece che ogni mese",
+              "passare da DAC a MAC"
+            ],
+            "accettate": [
+              "autenticazione multifattore"
+            ],
+            "errori": {
+              "togliere write al gruppo docenti": "Così anche luca non può più scrivere i voti. Quale obiettivo del controllo degli accessi viene violato?",
+              "audit ogni ora invece che ogni mese": "L'audit registra e analizza: scopre prima, ma l'accesso è già avvenuto.",
+              "passare da DAC a MAC": "Anche con il MAC il sistema confronta l'autorizzazione di «luca» con l'etichetta: il problema è che crede di parlare con luca."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega con un esempio la differenza tra autenticazione, autorizzazione e audit.",
+      "Perché il soggetto del controllo degli accessi è in generale un processo e non una persona? Che cosa eredita il processo?",
+      "Spiega da dove vengono i nomi «discrezionale» e «obbligatorio» (mandatory) di DAC e MAC."
+    ],
+    "quiz": [
+      {
+        "id": "sic.l11.q1",
+        "domanda": "Secondo la RFC 4949 riportata nella dispensa, il controllo degli accessi è:",
+        "opzioni": [
+          "il processo con cui l'uso del sistema è regolato secondo una policy di sicurezza ed è permesso solo a entità autorizzate",
+          "il processo con cui un utente dimostra la propria identità",
+          "l'analisi indipendente dei log di sistema",
+          "la cifratura dei dati memorizzati"
+        ],
+        "corretta": 0,
+        "spiegazione": "È la definizione della RFC 4949. Dimostrare l'identità è l'autenticazione; l'analisi dei log è l'audit; la cifratura è un'altra misura."
+      },
+      {
+        "id": "sic.l11.q2",
+        "domanda": "Quali sono gli elementi di base del controllo degli accessi?",
+        "opzioni": [
+          "utente, password, token",
+          "soggetto, oggetto, diritto di accesso",
+          "owner, group, world",
+          "lettura, scrittura, esecuzione"
+        ],
+        "corretta": 1,
+        "spiegazione": "Soggetto, oggetto e diritto di accesso. Owner, group e world sono le classi di soggetto; lettura, scrittura ed esecuzione sono solo alcuni diritti."
+      },
+      {
+        "id": "sic.l11.q3",
+        "domanda": "Perché, secondo la dispensa, il soggetto si può associare a un processo?",
+        "opzioni": [
+          "perché i processi non hanno mai diritti propri",
+          "perché utenti e applicazioni accedono agli oggetti tramite un processo che li rappresenta e ne eredita gli attributi",
+          "perché solo il sistema operativo può essere un soggetto",
+          "perché i processi sono oggetti"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il processo rappresenta l'utente o l'applicazione e ne eredita attributi e diritti. Non è vero che il soggetto sia solo il sistema operativo, né che i processi siano qui oggetti."
+      },
+      {
+        "id": "sic.l11.q4",
+        "domanda": "Nel modello di base, la classe «world» comprende:",
+        "opzioni": [
+          "il creatore della risorsa",
+          "gli utenti del gruppo della risorsa",
+          "chi può accedere al sistema ma non è né owner né nel group",
+          "solo l'amministratore di sistema"
+        ],
+        "corretta": 2,
+        "spiegazione": "World = tutti gli altri utenti del sistema. Il creatore è l'owner; gli utenti del gruppo sono il group; l'amministratore può essere owner delle risorse di sistema."
+      },
+      {
+        "id": "sic.l11.q5",
+        "domanda": "Quale diritto di accesso permette di elencare i file di una directory?",
+        "opzioni": [
+          "read",
+          "execute",
+          "create",
+          "search"
+        ],
+        "corretta": 3,
+        "spiegazione": "Search: elencare i file o cercarne uno. Read riguarda il contenuto della risorsa, execute l'esecuzione di un programma, create la creazione di risorse."
+      },
+      {
+        "id": "sic.l11.q6",
+        "domanda": "Quale funzione del contesto del controllo degli accessi consiste nel monitoraggio indipendente e nell'analisi dei log?",
+        "opzioni": [
+          "autenticazione",
+          "autorizzazione",
+          "audit",
+          "identificazione"
+        ],
+        "corretta": 2,
+        "spiegazione": "È l'audit, che può anche raccomandare cambiamenti. L'autenticazione verifica le credenziali; l'autorizzazione concede i permessi; l'identificazione è una parte dell'autenticazione."
+      },
+      {
+        "id": "sic.l11.q7",
+        "domanda": "Che cosa interroga la funzione di controllo degli accessi a ogni richiesta?",
+        "opzioni": [
+          "il database delle autorizzazioni",
+          "il file delle password",
+          "il registro di audit",
+          "il certificato dell'utente"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il database delle autorizzazioni dice, per ogni utente, quali accessi sono permessi su ogni risorsa. Il file delle password serve all'autenticazione; il registro di audit è scritto, non interrogato per decidere."
+      },
+      {
+        "id": "sic.l11.q8",
+        "domanda": "Perché il DAC si chiama «discrezionale»?",
+        "opzioni": [
+          "perché decide il sistema in base alle etichette",
+          "perché si basa sui ruoli degli utenti",
+          "perché considera la condizione dell'ambiente",
+          "perché un'entità che ha accesso a una risorsa può decidere autonomamente di concederlo ad altre entità"
+        ],
+        "corretta": 3,
+        "spiegazione": "Chi ha l'accesso lo concede a sua discrezione. Le etichette sono del MAC, i ruoli del RBAC, l'ambiente dell'ABAC."
+      },
+      {
+        "id": "sic.l11.q9",
+        "domanda": "Quale politica, secondo la dispensa, è nata da requisiti di sicurezza in ambiente militare?",
+        "opzioni": [
+          "DAC",
+          "MAC",
+          "RBAC",
+          "ABAC"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il MAC, adatto a sistemi altamente fidati. Il DAC è il più tradizionale e usato; RBAC e ABAC sono i più recenti."
+      },
+      {
+        "id": "sic.l11.q10",
+        "domanda": "Le quattro politiche di controllo degli accessi (DAC, MAC, RBAC, ABAC):",
+        "opzioni": [
+          "si escludono a vicenda: un sistema ne usa una sola",
+          "sono quattro nomi della stessa politica",
+          "non sono necessariamente esclusive: un meccanismo può integrarne due o più",
+          "si usano solo nei sistemi militari"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il docente dice che non sono necessariamente mutuamente esclusive e si possono combinare. Non sono la stessa politica, e solo il MAC è nato in ambito militare."
+      }
+    ]
+  }
+}

@@ -1,0 +1,721 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l29",
+  "titolo": "Lezione 29: SSL/TLS e HTTPS",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 29 («SSL/TLS e HTTPS»): 1. Secure Sockets Layer e Transport Layer Security, 2. Attacchi SSL/TLS, 3. HTTPS",
+  "incerto": [
+    "Dispensa: frammenti di «214 bytes». È 2^14 = 16.384 byte (esponente perso): corretto nel testo.",
+    "Dispensa: Random di «28 bit» aggiuntivi. Sono 28 byte (32 byte in tutto con il timestamp): corretto nel testo.",
+    "«change_chiper_spec» e «ChiperSpec» nella dispensa sono refusi di change_cipher_spec e CipherSpec; «server_done» nello standard si chiama server_hello_done. Segnalato nel testo.",
+    "La dispensa dice che i protocolli superiori di TLS sono tre (Handshake, Change Cipher Spec, Alert) e poi descrive anche Heartbeat: nel testo li ho presentati come tre più Heartbeat.",
+    "Heartbleed: la dispensa dice «64KB» come lunghezza massima; nell'esercizio ho usato 65.535 (2^16 - 1, il massimo di un campo di 16 bit), segnalato come approfondimento.",
+    "«Una buona parte dei browser implementa SSL e la maggior parte dei web server implementa TLS»: frase della dispensa poco chiara; nel testo ho scritto solo «browser e web server».",
+    "Porta 80 di HTTP e indirizzi IP visibili con HTTPS: deduzioni/approfondimenti segnalati nel testo.",
+    "Il programma C (c-l29/heartbleed.c) è compilato con zig cc -std=c11 -Wall -Wextra senza avvisi; uscita controllata."
+  ],
+  "prossimo_passo": "Leggi le sezioni fino all'Handshake, segui lo strumento delle quattro fasi, poi prova gli esercizi e01, e03 ed e04.",
+  "mappa": "Dopo la posta ([[sic.l28]]), un servizio di sicurezza **generale**: protegge qualsiasi applicazione che usa TCP. **Tre parti**:\n\n```text\n SSL/TLS e HTTPS\n ├─ 1. SSL e TLS\n │    ├─ due livelli sopra TCP\n │    ├─ connessione e sessione\n │    ├─ Record Protocol: 2 servizi, 5 passi\n │    ├─ Change Cipher Spec, Alert\n │    ├─ Handshake: 4 funzioni, 4 fasi\n │    └─ Heartbeat\n ├─ 2. Attacchi\n │    ├─ 3 categorie\n │    └─ Heartbleed (OpenSSL, 2014)\n └─ 3. HTTPS\n      ├─ porta 443, 5 elementi cifrati\n      └─ apertura e chiusura\n```\nDopo: la sicurezza **sotto** TCP, a livello IP (lezione 30, [[sic.l30]]).",
+  "prerequisiti": [
+    {
+      "rif": "prg.reti.v2.s18",
+      "perche": "Il modello TCP/IP: TLS sta sopra TCP e sotto l'applicazione."
+    },
+    {
+      "rif": "sic.l25",
+      "perche": "Il three-way handshake di TCP, che precede quello di TLS."
+    },
+    {
+      "rif": "sic.l04",
+      "perche": "Cifratura simmetrica (usata dal Record Protocol)."
+    },
+    {
+      "rif": "sic.l05",
+      "perche": "Il MAC per l'integrità."
+    },
+    {
+      "rif": "sic.l07",
+      "perche": "Certificati X.509 e PKI."
+    },
+    {
+      "rif": "sic.l19",
+      "perche": "Buffer overflow: Heartbleed è il suo fratello in lettura."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l29.g.tls",
+      "termine": "TLS",
+      "tipo": "ufficiale",
+      "docente": "Servizio ad uso generico, successore di SSL: due livelli di protocolli sopra TCP per una connessione affidabile e sicura end-to-end.",
+      "spiegato_in": "sic.l29.s1",
+      "inglese": "Transport Layer Security"
+    },
+    {
+      "id": "sic.l29.g.sessione",
+      "termine": "sessione TLS",
+      "tipo": "ufficiale",
+      "docente": "Associazione tra client e server creata dall'Handshake; definisce parametri crittografici condivisibili tra molte connessioni.",
+      "spiegato_in": "sic.l29.s2",
+      "inglese": "TLS session"
+    },
+    {
+      "id": "sic.l29.g.connessione",
+      "termine": "connessione TLS",
+      "tipo": "ufficiale",
+      "docente": "Trasporto che fornisce un tipo di servizio; peer-to-peer e transiente, associata a una sessione.",
+      "spiegato_in": "sic.l29.s2",
+      "inglese": "TLS connection"
+    },
+    {
+      "id": "sic.l29.g.record",
+      "termine": "Record Protocol",
+      "tipo": "ufficiale",
+      "docente": "Fornisce riservatezza e integrità a tutti i protocolli di livello superiore: frammenta, comprime, calcola il MAC, cifra, aggiunge un header.",
+      "spiegato_in": "sic.l29.s3",
+      "inglese": "TLS Record Protocol"
+    },
+    {
+      "id": "sic.l29.g.ccs",
+      "termine": "Change Cipher Spec Protocol",
+      "tipo": "ufficiale",
+      "docente": "Un solo messaggio di un byte di valore 1, che fa aggiornare la suite di algoritmi della connessione.",
+      "spiegato_in": "sic.l29.s4",
+      "inglese": "Change Cipher Spec Protocol"
+    },
+    {
+      "id": "sic.l29.g.alert",
+      "termine": "Alert Protocol",
+      "tipo": "ufficiale",
+      "docente": "Trasporta messaggi di allarme di due byte: gravità (warning o fatal) e codice.",
+      "spiegato_in": "sic.l29.s4",
+      "inglese": "Alert Protocol"
+    },
+    {
+      "id": "sic.l29.g.handshake",
+      "termine": "Handshake Protocol",
+      "tipo": "ufficiale",
+      "docente": "Il protocollo più complesso di TLS: autenticazione reciproca, algoritmi di cifratura e MAC, chiavi; quattro fasi.",
+      "spiegato_in": "sic.l29.s5",
+      "inglese": "Handshake Protocol"
+    },
+    {
+      "id": "sic.l29.g.ciphersuite",
+      "termine": "CipherSuite",
+      "tipo": "ufficiale",
+      "docente": "Lista delle combinazioni di algoritmi supportati dal client, in ordine decrescente di preferenza; ogni elemento definisce scambio chiavi e CipherSpec.",
+      "spiegato_in": "sic.l29.s5",
+      "inglese": "CipherSuite"
+    },
+    {
+      "id": "sic.l29.g.heartbeat",
+      "termine": "Heartbeat",
+      "tipo": "ufficiale",
+      "docente": "Protocollo sopra il Record con heartbeat_request e heartbeat_response; la risposta contiene lo stesso payload.",
+      "spiegato_in": "sic.l29.s7",
+      "inglese": "Heartbeat protocol"
+    },
+    {
+      "id": "sic.l29.g.heartbleed",
+      "termine": "Heartbleed",
+      "tipo": "uso_comune",
+      "docente": "Bug del 2014 nell'implementazione OpenSSL di Heartbeat: senza controllo della lunghezza, la risposta conteneva memoria del server.",
+      "spiegato_in": "sic.l29.s9",
+      "inglese": "Heartbleed"
+    },
+    {
+      "id": "sic.l29.g.https",
+      "termine": "HTTPS",
+      "tipo": "ufficiale",
+      "docente": "Combinazione di HTTP e SSL/TLS per la comunicazione sicura tra browser e web server; porta 443.",
+      "spiegato_in": "sic.l29.s10",
+      "inglese": "HTTP over TLS"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l29.s1",
+      "livello": "intuizione",
+      "titolo": "SSL e TLS: due livelli sopra TCP",
+      "testo": "**Definizione del docente.** Uno dei servizi di sicurezza più usati è il **Secure Sockets Layer (SSL)**, con il successivo standard Internet **Transport Layer Security (TLS)**. TLS è un servizio **ad uso generico** che implementa un insieme di protocolli basati su **TCP**.\n\nCi sono **due scelte di implementazione**:\n\n- TLS fa parte della **suite di protocolli**, ed è quindi **trasparente** alle applicazioni;\n- TLS è **integrato** in pacchetti specifici, per esempio i **browser** e i **web server**.\n\nTLS usa TCP per dare un servizio **affidabile e sicuro da un capo all'altro** (*end-to-end*). Non è **un** protocollo, ma **due livelli** di protocolli sopra TCP:\n\n```text\n ┌─────────┬────────┬───────┬─────────┬──────┐\n │Handshake│ Change │ Alert │Heartbeat│ HTTP │\n │         │ Cipher │       │         │      │\n │         │ Spec   │       │         │      │\n ├─────────┴────────┴───────┴─────────┴──────┤\n │          TLS Record Protocol              │\n ├───────────────────────────────────────────┤\n │                  TCP                      │\n ├───────────────────────────────────────────┤\n │                  IP                       │\n └───────────────────────────────────────────┘\n```\nIl **Record Protocol** dà i servizi di sicurezza **di base** a tutti i protocolli sopra; anche **HTTP** può lavorare sopra TLS e usarne i servizi. I protocolli di livello superiore definiti da TLS sono **Handshake**, **Change Cipher Spec** e **Alert** (la dispensa ne aggiunge poi un quarto, **Heartbeat**). Rispetto al modello TCP/IP di [[prg.reti.v2.s18]], TLS sta tra il trasporto e l'applicazione.\n\n### Che cosa fa ogni pezzo della pila\n\n| livello | protocollo | a che cosa serve |\n| --- | --- | --- |\n| sopra TLS | **HTTP** (e le altre applicazioni) | lavora sopra TLS e ne usa i servizi: è **HTTPS** (sezione 10) |\n| TLS, livello superiore | **Handshake** | autenticazione, scelta degli algoritmi, creazione delle chiavi (sezioni 5 e 6) |\n| TLS, livello superiore | **Change Cipher Spec** | un byte che fa passare agli algoritmi appena negoziati (sezione 4) |\n| TLS, livello superiore | **Alert** | messaggi di allarme di due byte (sezione 4) |\n| TLS, livello superiore | **Heartbeat** | «sei ancora vivo?», e tiene viva la connessione (sezione 7) |\n| TLS, livello base | **Record Protocol** | **riservatezza** e **integrità** per tutti i protocolli sopra (sezione 3) |\n| trasporto | **TCP** | trasporto affidabile, su cui TLS è progettato |\n| Internet | **IP** | instrada i pacchetti; TLS non lo tocca: gli indirizzi IP restano **in chiaro** |"
+    },
+    {
+      "id": "sic.l29.s2",
+      "livello": "definizione",
+      "titolo": "Connessione e sessione",
+      "testo": "Due concetti importanti di TLS, uno accanto all'altro:\n\n| | connessione | sessione |\n| --- | --- | --- |\n| che cos'è | un **trasporto** che fornisce un tipo di servizio adatto | un'**associazione** tra un client e un server |\n| relazione | **peer-to-peer** | **client-server** |\n| durata | **transiente** (dura poco) | serve **più connessioni** |\n| chi la crea | – | l'**Handshake Protocol** |\n| contiene | – | i **parametri di sicurezza crittografica** |\n| legame | ogni connessione è associata a **una** sessione | una sessione si può **condividere tra molte** connessioni |\n\n**Perché le sessioni?** Per **evitare il costo** di rinegoziare nuovi parametri di sicurezza a ogni connessione. Tra due peer si possono avere più connessioni sicure (per esempio con HTTP); sarebbero previste anche più connessioni **simultanee**, ma in pratica non si usa."
+    },
+    {
+      "id": "sic.l29.s3",
+      "livello": "definizione",
+      "titolo": "Il Record Protocol: due servizi e cinque passi",
+      "testo": "Il **Record Protocol** dà **due servizi** alle connessioni:\n\n- **Riservatezza**: l'Handshake definisce una **chiave segreta condivisa**, usata per la **cifratura simmetrica** dei dati ([[sic.l04]]).\n- **Integrità del messaggio**: l'Handshake definisce una chiave segreta condivisa usata per generare un **MAC** (*Message Authentication Code*, [[sic.l05]]).\n\n### Come funziona\n\n1. Ogni messaggio del livello superiore viene **frammentato** in blocchi di $2^{14}$ = **16.384 byte** o meno.\n2. Si applica, **facoltativamente**, una **compressione**.\n3. Si calcola il **MAC** sui dati compressi.\n4. Si **cifra** il messaggio **insieme al MAC**, con cifratura simmetrica.\n5. Si mette in testa un **header** con informazioni sulla **versione** e sulla **lunghezza**.\n\nIl risultato viaggia in un **segmento TCP**. Chi riceve fa il cammino inverso: **decifra**, **verifica**, **decomprime**, **riassembla** e **consegna**.\n\nAttenzione al testo della dispensa: scrive «blocchi di 214 bytes». È $2^{14}$ con l'esponente perso nell'impaginazione: 214 byte sarebbero blocchi minuscoli.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l29.x2\",\"titolo\":\"Il Record Protocol su un messaggio\",\"come_si_usa\":\"Premi **Passo successivo**: un messaggio di 20.000 byte attraversa i cinque passi del Record Protocol. Nei passi chiave prima scegli che cosa succederà.\",\"cosa_osservare\":\"1. Il MAC si calcola **prima** di cifrare, sui dati compressi, e viene cifrato **insieme** ai dati.\\n2. L'header si aggiunge dopo: resta **fuori** dalla cifratura.\\n3. Il destinatario rifà tutto al contrario: decifra, verifica, decomprime, riassembla, consegna.\",\"passi\":[{\"nota\":\"L'applicazione consegna al Record Protocol un messaggio di **20.000 byte**. Prima di ogni passo chiave ti chiedo che cosa succederà.\",\"pannelli\":[{\"titolo\":\"messaggio\",\"intestazione\":[\"dato\",\"byte\"],\"righe\":[[\"messaggio dell'applicazione\",\"20.000\"]]}]},{\"nota\":\"**1. Frammentazione** in blocchi di al massimo $2^{14}$ = 16.384 byte: 2 frammenti, l'ultimo di 3.616 byte. Seguiamo il frammento 1: gli altri fanno la stessa strada.\",\"pannelli\":[{\"titolo\":\"frammenti\",\"intestazione\":[\"dato\",\"byte\"],\"righe\":[[\"frammento 1\",\"16.384\"],[\"frammento 2\",\"3.616\"]],\"celle\":[[0,1],[1,1]]}],\"prevedi\":{\"domanda\":\"Il messaggio è di 20.000 byte. In quanti frammenti viene diviso?\",\"opzioni\":[{\"testo\":\"2: uno di 16.384 byte e uno di 3.616\",\"giusta\":true,\"perche\":\"$2^{14}$ = 16.384: un frammento pieno, e l'avanzo va nel secondo.\"},{\"testo\":\"1: il messaggio sta tutto in un frammento\",\"giusta\":false,\"perche\":\"Quanto fa $2^{14}$? Confrontalo con il messaggio.\"},{\"testo\":\"94 frammenti da 214 byte\",\"giusta\":false,\"perche\":\"È il refuso della dispensa: a «214» manca l'esponente. Blocchi di 214 byte sarebbero minuscoli.\"}]}},{\"nota\":\"**2. Compressione** (facoltativa) del frammento.\",\"pannelli\":[{\"titolo\":\"record del frammento 1\",\"intestazione\":[\"parte\",\"contenuto\",\"come viaggia\"],\"righe\":[[\"dati\",\"frammento 1 compresso\",\"–\"]],\"toni\":{\"cifrato\":\"verde\",\"in chiaro\":\"giallo\"},\"celle\":[[0,1]]}]},{\"nota\":\"**3. MAC** calcolato sui dati **compressi**, con la chiave segreta stabilita dall'Handshake. Non si è ancora cifrato niente.\",\"pannelli\":[{\"titolo\":\"record del frammento 1\",\"intestazione\":[\"parte\",\"contenuto\",\"come viaggia\"],\"righe\":[[\"dati\",\"frammento 1 compresso\",\"–\"],[\"MAC\",\"calcolato sui dati compressi, con la chiave stabilita dall'Handshake\",\"–\"]],\"toni\":{\"cifrato\":\"verde\",\"in chiaro\":\"giallo\"},\"evidenzia\":[1],\"celle\":[[1,1]]}],\"prevedi\":{\"domanda\":\"Il frammento è compresso. Che cosa succede adesso?\",\"opzioni\":[{\"testo\":\"Si calcola il MAC sui dati compressi; la cifratura viene dopo\",\"giusta\":true,\"perche\":\"Il MAC si calcola **prima** di cifrare, sui dati compressi: poi verrà cifrato insieme a loro.\"},{\"testo\":\"Si cifra il frammento, poi si calcola il MAC sui dati cifrati\",\"giusta\":false,\"perche\":\"È un ordine possibile in altri protocolli, ma non in questo: su quali dati lavora il terzo passo della sezione?\"},{\"testo\":\"Si cifra e basta: la cifratura protegge già l'integrità\",\"giusta\":false,\"perche\":\"La cifratura dà **riservatezza**. Chi altera i byte cifrati non viene scoperto da lei: quale dei due servizi del Record mancherebbe?\"}]}},{\"nota\":\"**4. Cifratura simmetrica** del frammento **insieme al MAC**: chi intercetta non vede né i dati né il MAC.\",\"pannelli\":[{\"titolo\":\"record del frammento 1\",\"intestazione\":[\"parte\",\"contenuto\",\"come viaggia\"],\"righe\":[[\"dati\",\"frammento 1 compresso\",\"cifrato\"],[\"MAC\",\"calcolato sui dati compressi\",\"cifrato\"]],\"toni\":{\"cifrato\":\"verde\",\"in chiaro\":\"giallo\"},\"celle\":[[0,2],[1,2]]}],\"prevedi\":{\"domanda\":\"Si cifra. Che cosa viene cifrato?\",\"opzioni\":[{\"testo\":\"Il frammento compresso e il MAC, insieme\",\"giusta\":true,\"perche\":\"La dispensa: si cifra il messaggio **insieme al MAC**.\"},{\"testo\":\"Solo il frammento: il MAC resta in chiaro accanto\",\"giusta\":false,\"perche\":\"Rileggi il passo 4 della sezione: il MAC viaggia da solo o con i dati?\"},{\"testo\":\"Solo il MAC\",\"giusta\":false,\"perche\":\"Così i dati viaggerebbero in chiaro: dov'è la riservatezza?\"}]}},{\"nota\":\"**5. Header** in testa, con **versione** e **lunghezza**. Viene aggiunto **dopo** la cifratura, quindi resta in chiaro: chi riceve lo legge per sapere che cosa arriva. Il record parte in un **segmento TCP**.\",\"pannelli\":[{\"titolo\":\"record del frammento 1, pronto per TCP\",\"intestazione\":[\"parte\",\"contenuto\",\"come viaggia\"],\"righe\":[[\"header\",\"versione, lunghezza\",\"in chiaro\"],[\"dati\",\"frammento 1 compresso\",\"cifrato\"],[\"MAC\",\"calcolato sui dati compressi\",\"cifrato\"]],\"toni\":{\"cifrato\":\"verde\",\"in chiaro\":\"giallo\"},\"evidenzia\":[0],\"celle\":[[0,1],[0,2]]}]},{\"nota\":\"**Dal destinatario** si fa il cammino **inverso**: si toglie per primo l'ultimo strato messo.\",\"pannelli\":[{\"titolo\":\"dal destinatario\",\"intestazione\":[\"ordine\",\"operazione\"],\"righe\":[[\"1\",\"**decifra** dati e MAC\"],[\"2\",\"**verifica** il MAC\"],[\"3\",\"**decomprime**\"],[\"4\",\"**riassembla** i frammenti\"],[\"5\",\"**consegna** all'applicazione\"]],\"celle\":[[0,1],[1,1],[2,1],[3,1],[4,1]]}],\"prevedi\":{\"domanda\":\"Il record arriva al destinatario. Qual è il primo passo dopo aver letto l'header?\",\"opzioni\":[{\"testo\":\"Decifrare dati e MAC\",\"giusta\":true,\"perche\":\"Il MAC è dentro la parte cifrata: prima va tolta la cifratura.\"},{\"testo\":\"Verificare il MAC\",\"giusta\":false,\"perche\":\"Il MAC è stato cifrato insieme ai dati: si può leggere prima di decifrare?\"},{\"testo\":\"Decomprimere\",\"giusta\":false,\"perche\":\"La compressione è stata fatta **prima** della cifratura: quale strato sta sopra?\"}]}}]}\n```"
+    },
+    {
+      "id": "sic.l29.s4",
+      "livello": "definizione",
+      "titolo": "Change Cipher Spec e Alert",
+      "testo": "Due protocolli piccoli, che usano il Record Protocol:\n\n```text\n Change Cipher Spec       Alert\n ┌───┐                    ┌──────────┬──────────┐\n │ 1 │                    │ gravità  │ codice   │\n └───┘                    │ warning  │ motivo   │\n 1 byte, valore 1         │ o fatal  │          │\n                          └──────────┴──────────┘\n                          2 byte\n```\n- **Change Cipher Spec**: un **solo messaggio** di **un solo byte**, con valore **1**. La sua unica funzione è far **aggiornare** la suite di algoritmi di cifratura della connessione, quando è stata (ri)negoziata dall'Handshake: da quel momento si usano i nuovi algoritmi.\n- **Alert**: trasporta **messaggi di allarme**, compressi e cifrati come tutto il resto. Ogni messaggio ha **due byte**: il **primo** dice la **gravità** (*warning*, avvertimento, oppure *fatal*, fatale); il **secondo** contiene un **codice** che indica il motivo."
+    },
+    {
+      "id": "sic.l29.s5",
+      "livello": "definizione",
+      "titolo": "Handshake: che cosa negozia",
+      "testo": "L'**Handshake** è il protocollo **più complesso** di TLS. Permette a client e server di:\n\n1. **autenticarsi a vicenda**, negoziando il metodo di autenticazione;\n2. negoziare un **algoritmo di cifratura**;\n3. negoziare un algoritmo per calcolare il **MAC**;\n4. stabilire le **chiavi segrete** per cifrare i dati dei record, negoziando il metodo per farlo.\n\nSi usa **prima** di trasmettere i dati delle applicazioni: finché non è finito, il Record Protocol non ha le chiavi per proteggere niente.\n\nIl parametro che lega tutto è la **CipherSuite**: una combinazione di algoritmi. Ogni elemento definisce un **algoritmo di scambio delle chiavi** e una **CipherSpec** (gli algoritmi di cifratura e di MAC)."
+    },
+    {
+      "id": "sic.l29.s6",
+      "livello": "ragionamento",
+      "titolo": "Handshake: le quattro fasi",
+      "testo": "L'Handshake ha **quattro fasi**.\n\n**Fase 1: si apre la connessione logica e si stabiliscono le specifiche di sicurezza.** Inizia il client con `client_hello`, che contiene:\n\n- **Versione**: la versione di TLS **più alta** che il client conosce;\n- **Random**: una struttura casuale del client, fatta di un **timestamp di 32 bit** e di **28 byte** generati da un generatore sicuro di numeri casuali;\n- **Session ID**: un identificatore di sessione a lunghezza variabile. **Non nullo**: il client vuole **aggiornare** i parametri di una connessione esistente o creare una **nuova connessione su questa sessione**. **Nullo**: vuole una **nuova connessione su una nuova sessione**;\n- **CipherSuite**: l'elenco delle combinazioni di algoritmi che il client supporta, in **ordine decrescente di preferenza**;\n- **Metodo di compressione**: l'elenco dei metodi supportati.\n\nPoi il client aspetta `server_hello`, con gli stessi parametri.\n\n**Fase 2**: dipende dall'algoritmo a chiave pubblica. In alcuni casi il server manda un **certificato**, altre informazioni sulla chiave e la **richiesta** di un certificato del client. L'ultimo messaggio è `server_done`.\n\n**Fase 3**: ricevuto `server_done`, il client **verifica** il certificato del server (se richiesto) e che i parametri di `server_hello` siano accettabili. Se è tutto a posto, manda uno o più messaggi, secondo il meccanismo a chiave pubblica usato.\n\n**Fase 4**: si **finalizza** la connessione sicura. Il client manda `change_cipher_spec` e rende attuale la CipherSpec in attesa; poi manda subito il messaggio di **fine** con il nuovo algoritmo e le nuove chiavi, che conferma che scambio delle chiavi e autenticazione sono riusciti. Il server risponde con il suo `change_cipher_spec` e il suo messaggio di fine.\n\nDue correzioni al testo: la dispensa scrive «28 bit» (sono **28 byte**) e «change_chiper_spec» (è `change_cipher_spec`). Inoltre nello standard il messaggio si chiama `server_hello_done`; la dispensa lo accorcia in `server_done`.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l29.x3\",\"titolo\":\"Le quattro fasi dell'Handshake\",\"come_si_usa\":\"Premi **Passo successivo**: i messaggi si accumulano nella tabella, le righe blu sono quelle nuove. Nei passi chiave prima scegli che cosa succederà.\",\"cosa_osservare\":\"1. Chi inizia è sempre il **client**.\\n2. Il certificato arriva dal server in **fase 2** e il client lo controlla in **fase 3**.\\n3. Il messaggio di fine è il primo protetto con le **nuove** chiavi: se arriva giusto, scambio e autenticazione sono riusciti.\\n4. I dati dell'applicazione partono solo **dopo** l'Handshake.\",\"passi\":[{\"nota\":\"**Fase 1**: si apre la connessione logica. Comincia il **client** con `client_hello`; il server risponde con `server_hello`.\",\"pannelli\":[{\"intestazione\":[\"fase\",\"chi\",\"messaggio\"],\"righe\":[[\"1\",\"client →\",\"`client_hello`: versione, Random, Session ID, CipherSuite, metodi di compressione\"],[\"1\",\"← server\",\"`server_hello`: gli stessi parametri, con le scelte del server\"]],\"toni\":{\"client →\":\"blu\",\"← server\":\"giallo\"},\"evidenzia\":[0,1]}]},{\"nota\":\"**Fase 2**: parla il **server**. Dipende dall'algoritmo a chiave pubblica: in alcuni casi manda il certificato, informazioni sulla chiave e la richiesta di un certificato del client. Chiude con `server_done`.\",\"pannelli\":[{\"intestazione\":[\"fase\",\"chi\",\"messaggio\"],\"righe\":[[\"1\",\"client →\",\"`client_hello`: versione, Random, Session ID, CipherSuite, metodi di compressione\"],[\"1\",\"← server\",\"`server_hello`: gli stessi parametri, con le scelte del server\"],[\"2\",\"← server\",\"certificato (in alcuni casi)\"],[\"2\",\"← server\",\"altre informazioni sulla chiave\"],[\"2\",\"← server\",\"richiesta di un certificato del client\"],[\"2\",\"← server\",\"`server_done`\"]],\"toni\":{\"client →\":\"blu\",\"← server\":\"giallo\"},\"evidenzia\":[2,3,4,5]}],\"prevedi\":{\"domanda\":\"Dopo `server_hello`, chi parla e che cosa manda?\",\"opzioni\":[{\"testo\":\"Il server: eventualmente il certificato e le informazioni sulla chiave, poi `server_done`\",\"giusta\":true,\"perche\":\"Fase 2 è del server: presenta la sua identità (se serve) e chiude con `server_done`.\"},{\"testo\":\"Il client: comincia a mandare i dati dell'applicazione\",\"giusta\":false,\"perche\":\"Le chiavi segrete non sono ancora stabilite: con che cosa li proteggerebbe il Record Protocol?\"},{\"testo\":\"Il server: `change_cipher_spec`\",\"giusta\":false,\"perche\":\"Il cambio di algoritmi chiude l'Handshake: a questo punto non si sono ancora scambiati le chiavi.\"}]}},{\"nota\":\"**Fase 3**: ricevuto `server_done`, il client **verifica** il certificato e i parametri; se è tutto a posto manda i messaggi per lo scambio della chiave, secondo il meccanismo a chiave pubblica usato.\",\"pannelli\":[{\"intestazione\":[\"fase\",\"chi\",\"messaggio\"],\"righe\":[[\"1\",\"client →\",\"`client_hello`: versione, Random, Session ID, CipherSuite, metodi di compressione\"],[\"1\",\"← server\",\"`server_hello`: gli stessi parametri, con le scelte del server\"],[\"2\",\"← server\",\"certificato (in alcuni casi)\"],[\"2\",\"← server\",\"altre informazioni sulla chiave\"],[\"2\",\"← server\",\"richiesta di un certificato del client\"],[\"2\",\"← server\",\"`server_done`\"],[\"3\",\"client\",\"verifica il certificato del server (se richiesto) e i parametri di `server_hello`\"],[\"3\",\"client →\",\"uno o più messaggi di scambio della chiave\"]],\"toni\":{\"client →\":\"blu\",\"← server\":\"giallo\"},\"evidenzia\":[6,7]}],\"prevedi\":{\"domanda\":\"Il client ha ricevuto `server_done`. Che cosa fa **prima** di mandare la chiave?\",\"opzioni\":[{\"testo\":\"Verifica il certificato del server (se richiesto) e che i parametri di `server_hello` siano accettabili\",\"giusta\":true,\"perche\":\"Il certificato arrivato in fase 2 serve solo se qualcuno lo controlla: lo fa il client, in fase 3.\"},{\"testo\":\"Niente: il certificato l'ha già verificato il server\",\"giusta\":false,\"perche\":\"Il server non verifica il proprio certificato: è l'altro capo che deve fidarsi. Chi è?\"},{\"testo\":\"Manda subito il messaggio di fine\",\"giusta\":false,\"perche\":\"Il messaggio di fine usa le **nuove** chiavi: esistono già?\"}]}},{\"nota\":\"**Fase 4**: si finalizza. Il client manda `change_cipher_spec` e subito dopo il messaggio di **fine**, il primo protetto con il nuovo algoritmo e le nuove chiavi: se arriva giusto, scambio e autenticazione sono riusciti. Il server fa lo stesso.\",\"pannelli\":[{\"intestazione\":[\"fase\",\"chi\",\"messaggio\"],\"righe\":[[\"1\",\"client →\",\"`client_hello`: versione, Random, Session ID, CipherSuite, metodi di compressione\"],[\"1\",\"← server\",\"`server_hello`: gli stessi parametri, con le scelte del server\"],[\"2\",\"← server\",\"certificato (in alcuni casi)\"],[\"2\",\"← server\",\"altre informazioni sulla chiave\"],[\"2\",\"← server\",\"richiesta di un certificato del client\"],[\"2\",\"← server\",\"`server_done`\"],[\"3\",\"client\",\"verifica il certificato del server (se richiesto) e i parametri di `server_hello`\"],[\"3\",\"client →\",\"uno o più messaggi di scambio della chiave\"],[\"4\",\"client →\",\"`change_cipher_spec`: si passa alla nuova CipherSpec\"],[\"4\",\"client →\",\"messaggio di **fine** (*finished*), già con le nuove chiavi\"],[\"4\",\"← server\",\"`change_cipher_spec`\"],[\"4\",\"← server\",\"messaggio di fine\"]],\"toni\":{\"client →\":\"blu\",\"← server\":\"giallo\"},\"evidenzia\":[8,9,10,11]}],\"prevedi\":{\"domanda\":\"Il client manda `change_cipher_spec` e poi il messaggio di fine. Come viaggia il messaggio di fine?\",\"opzioni\":[{\"testo\":\"Protetto con il nuovo algoritmo e le nuove chiavi\",\"giusta\":true,\"perche\":\"È il primo messaggio con la CipherSpec appena attivata: se l'altro lo legge giusto, la negoziazione ha funzionato.\"},{\"testo\":\"In chiaro, come tutto l'Handshake\",\"giusta\":false,\"perche\":\"`change_cipher_spec` è appena arrivato: che cosa ha cambiato per i messaggi successivi?\"},{\"testo\":\"Cifrato con la chiave pubblica del server\",\"giusta\":false,\"perche\":\"Il messaggio di fine usa ciò che si è appena negoziato: la CipherSpec con le chiavi segrete.\"}]}},{\"nota\":\"Ora partono i **dati dell'applicazione**, protetti dal Record Protocol.\",\"pannelli\":[{\"intestazione\":[\"fase\",\"chi\",\"messaggio\"],\"righe\":[[\"1\",\"client →\",\"`client_hello`: versione, Random, Session ID, CipherSuite, metodi di compressione\"],[\"1\",\"← server\",\"`server_hello`: gli stessi parametri, con le scelte del server\"],[\"2\",\"← server\",\"certificato (in alcuni casi)\"],[\"2\",\"← server\",\"altre informazioni sulla chiave\"],[\"2\",\"← server\",\"richiesta di un certificato del client\"],[\"2\",\"← server\",\"`server_done`\"],[\"3\",\"client\",\"verifica il certificato del server (se richiesto) e i parametri di `server_hello`\"],[\"3\",\"client →\",\"uno o più messaggi di scambio della chiave\"],[\"4\",\"client →\",\"`change_cipher_spec`: si passa alla nuova CipherSpec\"],[\"4\",\"client →\",\"messaggio di **fine** (*finished*), già con le nuove chiavi\"],[\"4\",\"← server\",\"`change_cipher_spec`\"],[\"4\",\"← server\",\"messaggio di fine\"],[\"dati\",\"client ⇄ server\",\"dati dell'applicazione, protetti dal Record Protocol\"]],\"toni\":{\"client →\":\"blu\",\"← server\":\"giallo\"},\"evidenzia\":[12]}]}]}\n```"
+    },
+    {
+      "id": "sic.l29.s7",
+      "livello": "definizione",
+      "titolo": "Heartbeat",
+      "testo": "Il protocollo **Heartbeat** («battito del cuore») lavora sopra il Record Protocol e ha **due messaggi**: `heartbeat_request` e `heartbeat_response`.\n\n- Si stabilisce nella **fase 1** dell'Handshake: ogni peer dice se lo supporta e se vuole **ricevere** richieste e rispondere, o solo **inviare** richieste.\n- Una `heartbeat_request` si può mandare **in ogni momento**, e chi la riceve deve rispondere **subito** con una `heartbeat_response`.\n\nLa richiesta contiene:\n\n- la **lunghezza del payload**;\n- il **payload**: contenuto casuale, **tra 16 byte e 64 KB**. La risposta deve contenere **esattamente lo stesso** payload;\n- il **padding**: contenuto casuale che permette al mittente di **esplorare la massima MTU** (la dimensione massima di un pacchetto sul percorso).\n\n### Due scopi\n\n1. **Assicurare** al mittente che il destinatario è **ancora vivo**, anche se da un po' non c'è attività sulla connessione TCP.\n2. **Tenere attiva** la connessione nei periodi di inattività, così un **firewall** che non accetta connessioni inattive (*idle*) non la chiude.\n\n### Perché il payload\n\nÈ stato pensato per **DTLS**, la versione di TLS **senza connessione** (sopra UDP, non TCP). Senza connessione i pacchetti si possono perdere, e il payload permette di **abbinare** ogni risposta alla sua richiesta. Per semplicità TLS e DTLS usano la stessa versione del protocollo, quindi il payload c'è in entrambi."
+    },
+    {
+      "id": "sic.l29.s8",
+      "livello": "definizione",
+      "titolo": "Tre categorie di attacchi",
+      "testo": "Contro SSL e TLS sono stati progettati **molti attacchi**, e le specifiche sono cambiate via via per contrastarli. La dispensa li raggruppa in **tre categorie**:\n\n- **Attacchi al protocollo di Handshake**: il primo, nel **1998**, sfruttava la **formattazione** e l'**implementazione** di **RSA**. Dopo le contromisure l'attacco è stato migliorato, per aggirarle e per essere più veloce.\n- **Attacchi ai protocolli di Record e di Applicazione**:\n- **BEAST** usa un attacco crittografico **chosen-plaintext** («testo in chiaro scelto»): l'attaccante prova a indovinare il testo in chiaro associato a un testo cifrato conosciuto.\n- **CRIME** permette di **recuperare il contenuto dei cookie** quando la connessione TLS usa la **compressione**.\n- **Attacchi alla PKI** (*Public Key Infrastructure*, l'infrastruttura dei certificati di [[sic.l07]]): colpiscono il controllo di **validità dei certificati X.509**. Per esempio, si è dimostrato che le **librerie** usate per SSL/TLS avevano vulnerabilità nell'implementazione della **validazione** dei certificati.\n\nPoi c'è il caso a parte di **Heartbleed**, un bug di **implementazione**: lo vediamo nella prossima sezione."
+    },
+    {
+      "id": "sic.l29.s9",
+      "livello": "ragionamento",
+      "titolo": "Heartbleed: il bug di OpenSSL",
+      "testo": "Nel **2014** è stato scoperto un bug in **OpenSSL**, l'implementazione open source di TLS, proprio nel protocollo Heartbeat. È una delle vulnerabilità **più pericolose** di TLS.\n\n### Che cosa faceva il software\n\n1. Legge la richiesta in arrivo e **alloca un buffer** grande abbastanza per header, payload e padding.\n2. **Sovrascrive** il buffer con il messaggio in arrivo.\n3. Cambia il **primo byte** per indicare il tipo di messaggio di **risposta**.\n4. Nella risposta mette il campo **lunghezza del payload** e il **payload**.\n\n### Il problema\n\nIl software **non controlla** la lunghezza. L'attaccante dichiara una lunghezza del payload pari al **massimo** ammesso, **64 KB**, ma manda un payload **minimo**, **16 byte**. Quasi tutti i 64 KB del buffer **non vengono sovrascritti**, e quello che c'era in memoria in quel momento viene **spedito** all'attaccante. Lì possono esserci **chiavi private**, dati di identificazione degli utenti, dati di **autenticazione**, **password**. Ripetendo l'attacco si leggono pezzi sempre nuovi della memoria.\n\nÈ il fratello del buffer overflow di [[sic.l19]]: qui il programma non **scrive** oltre i dati validi, ma **legge** oltre (*buffer over-read*).\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l29.x4\",\"titolo\":\"Heartbleed in piccolo\",\"come_si_usa\":\"Premi **Passo successivo**: in alto la richiesta, poi la memoria del server; le righe blu sono i byte copiati **oltre** il payload.\",\"cosa_osservare\":\"1. La risposta deve contenere lo **stesso** payload della richiesta.\\n2. Senza controllo il server si fida della lunghezza **dichiarata** e copia anche i byte **dopo** il payload: qui una password.\\n3. Basta **un controllo** (dichiarata contro reale) per chiudere il buco.\",\"passi\":[{\"nota\":\"Richiesta **onesta**: payload «CIA» (3 byte), lunghezza dichiarata **3**. Il server copia 3 byte: la risposta è **«CIA»**, lo stesso payload, come vuole il protocollo.\",\"pannelli\":[{\"titolo\":\"heartbeat_request\",\"intestazione\":[\"campo\",\"valore\"],\"righe\":[[\"lunghezza dichiarata\",\"3\"],[\"payload\",\"CIA (3 byte reali)\"],[\"controllo della lunghezza\",\"assente\"]]},{\"titolo\":\"memoria del server\",\"intestazione\":[\"byte\",\"contenuto\",\"che cos'è\",\"nella risposta?\"],\"righe\":[[\"0\",\"C\",\"payload\",\"sì\"],[\"1\",\"I\",\"payload\",\"sì\"],[\"2\",\"A\",\"payload\",\"sì\"],[\"3\",\"|\",\"altri dati\",\"\"],[\"4\",\"p\",\"altri dati\",\"\"],[\"5\",\"w\",\"altri dati\",\"\"],[\"6\",\"d\",\"altri dati\",\"\"],[\"7\",\"=\",\"altri dati\",\"\"],[\"8\",\"s\",\"altri dati\",\"\"],[\"9\",\"e\",\"altri dati\",\"\"],[\"10\",\"g\",\"altri dati\",\"\"],[\"11\",\"r\",\"altri dati\",\"\"],[\"12\",\"e\",\"altri dati\",\"\"],[\"13\",\"t\",\"altri dati\",\"\"],[\"14\",\"a\",\"altri dati\",\"\"]],\"toni\":{\"payload\":\"verde\",\"altri dati\":\"grigio\",\"sì\":\"verde\",\"sì: fuga di dati\":\"rosso\"}},{\"titolo\":\"heartbeat_response\",\"intestazione\":[\"risposta\"],\"righe\":[[\"risposta: CIA\"]]}]},{\"nota\":\"Richiesta **malevola**: lunghezza dichiarata **15**, payload sempre di 3 byte. Il server **non controlla**: copia 15 byte a partire dal payload, e nella risposta esce anche la **password** che stava subito dopo in memoria.\",\"pannelli\":[{\"titolo\":\"heartbeat_request\",\"intestazione\":[\"campo\",\"valore\"],\"righe\":[[\"lunghezza dichiarata\",\"15\"],[\"payload\",\"CIA (3 byte reali)\"],[\"controllo della lunghezza\",\"assente\"]]},{\"titolo\":\"memoria del server\",\"intestazione\":[\"byte\",\"contenuto\",\"che cos'è\",\"nella risposta?\"],\"righe\":[[\"0\",\"C\",\"payload\",\"sì\"],[\"1\",\"I\",\"payload\",\"sì\"],[\"2\",\"A\",\"payload\",\"sì\"],[\"3\",\"|\",\"altri dati\",\"sì: fuga di dati\"],[\"4\",\"p\",\"altri dati\",\"sì: fuga di dati\"],[\"5\",\"w\",\"altri dati\",\"sì: fuga di dati\"],[\"6\",\"d\",\"altri dati\",\"sì: fuga di dati\"],[\"7\",\"=\",\"altri dati\",\"sì: fuga di dati\"],[\"8\",\"s\",\"altri dati\",\"sì: fuga di dati\"],[\"9\",\"e\",\"altri dati\",\"sì: fuga di dati\"],[\"10\",\"g\",\"altri dati\",\"sì: fuga di dati\"],[\"11\",\"r\",\"altri dati\",\"sì: fuga di dati\"],[\"12\",\"e\",\"altri dati\",\"sì: fuga di dati\"],[\"13\",\"t\",\"altri dati\",\"sì: fuga di dati\"],[\"14\",\"a\",\"altri dati\",\"sì: fuga di dati\"]],\"toni\":{\"payload\":\"verde\",\"altri dati\":\"grigio\",\"sì\":\"verde\",\"sì: fuga di dati\":\"rosso\"},\"evidenzia\":[3,4,5,6,7,8,9,10,11,12,13,14]},{\"titolo\":\"heartbeat_response\",\"intestazione\":[\"risposta\"],\"righe\":[[\"risposta: CIA|pwd=segreta\"]],\"celle\":[[0,0]]}],\"prevedi\":{\"domanda\":\"La richiesta dichiara **15** byte, ma il payload vero è di 3. Il server non controlla. Che cosa risponde?\",\"opzioni\":[{\"testo\":\"«CIA|pwd=segreta»: 15 byte, anche quelli dopo il payload\",\"giusta\":true,\"perche\":\"Il server copia tanti byte quanti ne **dichiara** la richiesta: oltre ai 3 del payload, i 12 che seguono in memoria.\"},{\"testo\":\"«CIA»: manda solo i 3 byte veri\",\"giusta\":false,\"perche\":\"Per mandare solo i byte veri dovrebbe confrontare le due lunghezze. Quale numero usa per copiare?\"},{\"testo\":\"Va in errore e si blocca\",\"giusta\":false,\"perche\":\"La lettura resta dentro la memoria del processo: niente la ferma. È proprio questo che rende il bug silenzioso.\"},{\"testo\":\"Scarta la richiesta\",\"giusta\":false,\"perche\":\"Per scartarla servirebbe un controllo: c'è?\"}]}},{\"nota\":\"**Correzione**: prima di copiare, il server confronta la lunghezza dichiarata (15) con quella **reale** (3). 15 > 3: la richiesta viene **scartata**. Nessun byte esce. È il controllo che mancava a OpenSSL.\",\"pannelli\":[{\"titolo\":\"heartbeat_request\",\"intestazione\":[\"campo\",\"valore\"],\"righe\":[[\"lunghezza dichiarata\",\"15\"],[\"payload\",\"CIA (3 byte reali)\"],[\"controllo della lunghezza\",\"presente\"]]},{\"titolo\":\"memoria del server\",\"intestazione\":[\"byte\",\"contenuto\",\"che cos'è\",\"nella risposta?\"],\"righe\":[[\"0\",\"C\",\"payload\",\"\"],[\"1\",\"I\",\"payload\",\"\"],[\"2\",\"A\",\"payload\",\"\"],[\"3\",\"|\",\"altri dati\",\"\"],[\"4\",\"p\",\"altri dati\",\"\"],[\"5\",\"w\",\"altri dati\",\"\"],[\"6\",\"d\",\"altri dati\",\"\"],[\"7\",\"=\",\"altri dati\",\"\"],[\"8\",\"s\",\"altri dati\",\"\"],[\"9\",\"e\",\"altri dati\",\"\"],[\"10\",\"g\",\"altri dati\",\"\"],[\"11\",\"r\",\"altri dati\",\"\"],[\"12\",\"e\",\"altri dati\",\"\"],[\"13\",\"t\",\"altri dati\",\"\"],[\"14\",\"a\",\"altri dati\",\"\"]],\"toni\":{\"payload\":\"verde\",\"altri dati\":\"grigio\",\"sì\":\"verde\",\"sì: fuga di dati\":\"rosso\"}},{\"titolo\":\"heartbeat_response\",\"intestazione\":[\"risposta\"],\"righe\":[[\"scartata: nessun byte esce\"]],\"celle\":[[0,0]]}],\"prevedi\":{\"domanda\":\"Ora il server confronta la lunghezza dichiarata (15) con quella reale (3) prima di copiare. Che cosa succede?\",\"opzioni\":[{\"testo\":\"Scarta la richiesta: non esce nessun byte\",\"giusta\":true,\"perche\":\"Una richiesta che mente sulla lunghezza non riceve risposta: è la correzione dell'esempio in C.\"},{\"testo\":\"Risponde comunque con 15 byte\",\"giusta\":false,\"perche\":\"Il controllo serve proprio a non copiare oltre il payload: che cosa fa quando le lunghezze non tornano?\"},{\"testo\":\"Cifra la risposta, così la password non si legge\",\"giusta\":false,\"perche\":\"La risposta arriva proprio a chi l'ha chiesta, cioè all'attaccante: cifrarla per lui non nasconde niente.\"}]}}]}\n```\n\n### Lo stesso errore in C\n\nUn programma didattico, senza rete: la «memoria del server» è un array con il payload «CIA» e, subito dopo, una password. Tutto resta **dentro l'array**, quindi il programma è corretto in C; il bug è solo **logico**.\n\n```c\n#include <stdio.h>\n#include <string.h>\n\n/* memoria del server: il payload\n   (3 byte) e subito dopo altri dati */\nstatic const char memoria[] =\n    \"CIA|pwd=segreta\";\n\nstatic void rispondi(int dich, int reale,\n                     int controlla) {\n    char risp[32];\n    if (controlla && dich > reale) {\n        printf(\"scartata\\n\");\n        return;\n    }\n    memcpy(risp, memoria, (size_t)dich);\n    risp[dich] = '\\0';\n    printf(\"risposta: %s\\n\", risp);\n}\n\nint main(void) {\n    rispondi(3, 3, 0);  /* onesta */\n    rispondi(15, 3, 0); /* bug */\n    rispondi(15, 3, 1); /* corretto */\n    return 0;\n}\n```\n1. righe 6-7: la memoria: i primi 3 byte sono il payload, poi `|pwd=segreta`.\n2. riga 9: `dich` è la lunghezza **dichiarata** dalla richiesta, `reale` quella vera, `controlla` dice se fare il controllo.\n3. righe 12-15: il controllo che mancava a OpenSSL: se la lunghezza dichiarata supera quella reale, la richiesta si **scarta**.\n4. riga 16: `memcpy` copia **tanti byte quanti ne dichiara la richiesta**: è qui che esce la password.\n5. riga 17: aggiunge il terminatore per stampare la risposta come stringa.\n6. righe 22-24: una richiesta onesta, una con lunghezza falsa senza controllo, la stessa con il controllo.\n\n```text\nrisposta: CIA\nrisposta: CIA|pwd=segreta\nscartata\n```"
+    },
+    {
+      "id": "sic.l29.s10",
+      "livello": "definizione",
+      "titolo": "HTTPS",
+      "testo": "**Definizione del docente.** **HTTPS** è la combinazione di **HTTP** e **SSL** per una comunicazione sicura tra un **web browser** e un **web server**. È implementato in tutti i browser moderni; il suo uso dipende **dal server**, che deve supportarlo.\n\n- Per l'utente la differenza è che l'indirizzo inizia con `https://` invece che `http://`.\n- HTTPS usa la **porta 443**, che invoca SSL (HTTP normale usa la porta 80: approfondimento, non nella dispensa).\n- Usare SSL o TLS con HTTP **non cambia nulla di sostanziale**: in entrambi i casi si parla di HTTPS.\n\n### Che cosa viene cifrato\n\nCon HTTPS si cifrano **cinque elementi**:\n\n1. l'**URL** del documento richiesto;\n2. il **contenuto** del documento;\n3. il contenuto dei **form** del browser;\n4. i **cookie** inviati dal browser al server e dal server al browser;\n5. il contenuto dell'**header HTTP**.\n\nChe cosa **non** viene cifrato? Tutto ciò che sta **sotto** TLS nella pila: gli **indirizzi IP** e le **porte** (header IP e TCP). Chi osserva la rete sa **con quale server** parli, non **che cosa** gli chiedi. (Deduzione dalla pila della sezione 1.)"
+    },
+    {
+      "id": "sic.l29.s11",
+      "livello": "ragionamento",
+      "titolo": "Aprire e chiudere una connessione HTTPS",
+      "testo": "### Apertura\n\nIl programma che fa da **client HTTP** fa anche da **client TLS**:\n\n```text\n browser                              server\n 1 TCP: SYN, SYN+ACK, ACK  (porta 443)\n 2 TLS: client_hello ... finished   (Handshake)\n 3 HTTP: GET /pagina   ─── come dati TLS ──►\n         ◄── risposta ─── come dati TLS ───\n 4 chiusura: Connection: close, close_notify,\n             poi chiusura TCP\n```\n1. Il client apre la connessione verso la **porta** giusta (il three-way handshake di [[sic.l25]]).\n2. Manda `client_hello` e svolge l'**Handshake** TLS.\n3. Solo allora manda la prima **richiesta HTTP**: tutti i dati HTTP viaggiano come **dati di applicazione** di TLS. Per il resto è HTTP normale.\n\n### Chiusura\n\n- Client o server possono chiedere di chiudere con una riga speciale nel messaggio HTTP: `Connection: close`.\n- Chiudere HTTPS vuol dire che **TLS** chiude la connessione con il peer TLS, che a sua volta chiude la connessione **TCP**.\n- A livello TLS il modo migliore è mandare un messaggio `close_notify` con il protocollo **Alert**.\n- Dopo aver mandato `close_notify`, un'implementazione può chiudere **senza aspettare** il `close_notify` dell'altro: è una **chiusura incompleta**.\n\n### Quando la chiusura è sospetta\n\nIl client deve saper gestire una connessione TCP chiusa **senza** `close_notify` e **senza** `Connection: close`. Può essere un **errore di programmazione** del server o un **errore di comunicazione**, ma può anche essere il segno di un **attacco**: il client dovrebbe **segnalarlo** con un allarme."
+    },
+    {
+      "id": "sic.l29.s12",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **«TLS è un protocollo solo.»** No: sono **due livelli** di protocolli sopra TCP (Record sotto; Handshake, Change Cipher Spec, Alert, Heartbeat sopra).\n- **«Connessione e sessione sono la stessa cosa.»** La **sessione** porta i parametri crittografici e può servire **molte** connessioni; la **connessione** è transiente.\n- **«Il Record Protocol cifra e poi calcola il MAC.»** Nella dispensa l'ordine è: comprime, calcola il **MAC**, poi cifra **dati e MAC insieme**.\n- **«Frammenti di 214 byte.»** Sono $2^{14}$ = 16.384 byte.\n- **«Heartbleed è un difetto del protocollo Heartbeat.»** È un bug di **implementazione** in OpenSSL: mancava il controllo della lunghezza.\n- **«Con HTTPS nessuno sa quale sito visito.»** Il contenuto, l'URL, i cookie e gli header sono cifrati, ma gli **indirizzi IP** restano visibili.\n- **«Il Session ID nullo riprende una sessione.»** Al contrario: **nullo** = nuova sessione; **non nullo** = sessione esistente."
+    },
+    {
+      "id": "sic.l29.s13",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- **TLS** (dopo SSL): due livelli sopra **TCP**; connessione (transiente) e **sessione** (parametri condivisi, creata dall'Handshake).\n- **Record Protocol**: riservatezza e integrità; frammenti di $2^{14}$ byte, compressione, MAC, cifratura, header. **Change Cipher Spec**: 1 byte di valore 1. **Alert**: 2 byte (gravità, codice).\n- **Handshake**: 4 funzioni e 4 fasi (`client_hello`/`server_hello`; certificato e `server_done`; verifica e scambio chiave; `change_cipher_spec` e fine). **Heartbeat**: richiesta e risposta con lo stesso payload.\n- **Attacchi**: Handshake, Record/Applicazione (BEAST, CRIME), PKI; **Heartbleed** (2014) per un controllo di lunghezza mancante.\n- **HTTPS**: HTTP + SSL/TLS, porta **443**, 5 elementi cifrati; chiusura con `close_notify`."
+    }
+  ],
+  "tecniche": [],
+  "esercizi": [
+    {
+      "id": "sic.l29.e01",
+      "livello": "base",
+      "dopo_sezione": "sic.l29.s3",
+      "testo": "Il Record Protocol riceve un messaggio di **40.000 byte**. Frammenti di al massimo $2^{14}$ byte. (a) Quanti frammenti? (b) Quanto è lungo l'ultimo?",
+      "suggerimento": "$2^{14}$ = 16.384. Quante volte sta in 40.000, e quanto avanza?",
+      "passi": [
+        "$2 \\cdot 16.384 = 32.768$, che è meno di 40.000; $3 \\cdot 16.384$ è di più.",
+        "Quindi due frammenti pieni più uno: 3 frammenti.",
+        "L'ultimo: $40.000 - 32.768 = 7.232$ byte."
+      ],
+      "soluzione": "(a) **3** frammenti; (b) l'ultimo è di **7.232** byte.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Frammenti",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "187": "Hai usato 214 byte come nel refuso della dispensa: la dimensione è 2^14 = 16.384.",
+              "2": "Due frammenti pieni fanno 32.768 byte: ne restano altri."
+            }
+          },
+          {
+            "etichetta": "(b) Ultimo frammento (byte)",
+            "tipo": "numero",
+            "accettate": [
+              7232
+            ],
+            "errori": {
+              "16384": "L'ultimo frammento contiene solo quello che avanza."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l29.e02",
+      "livello": "medio",
+      "dopo_sezione": "sic.l29.s4",
+      "testo": "(a) Quanti byte ha un messaggio **Alert**? (b) Quale valore ha l'unico byte del messaggio **Change Cipher Spec**?",
+      "suggerimento": "Ripensa ai due riquadri della sezione.",
+      "passi": [
+        "(a) Due byte: gravità e codice.",
+        "(b) Un byte di valore 1."
+      ],
+      "soluzione": "(a) **2** byte; (b) valore **1**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Byte di un Alert",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ]
+          },
+          {
+            "etichetta": "(b) Valore del Change Cipher Spec",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l29.e03",
+      "livello": "medio",
+      "dopo_sezione": "sic.l29.s6",
+      "testo": "Il campo **Random** di `client_hello` è fatto di un timestamp di **32 bit** e di **28 byte** casuali. Quanti byte è lungo in tutto? E quanti bit?",
+      "suggerimento": "Prima porta il timestamp in byte.",
+      "passi": [
+        "Timestamp: 32 bit = 4 byte.",
+        "In tutto: 4 + 28 = 32 byte.",
+        "In bit: $32 \\cdot 8 = 256$."
+      ],
+      "soluzione": "**32** byte, cioè **256** bit.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Byte",
+            "tipo": "numero",
+            "accettate": [
+              32
+            ],
+            "errori": {
+              "60": "Hai sommato 32 + 28 mischiando bit e byte: il timestamp è 32 bit = 4 byte.",
+              "7.5": "La dispensa dice «28 bit», ma è un refuso: sono 28 byte."
+            }
+          },
+          {
+            "etichetta": "Bit",
+            "tipo": "numero",
+            "accettate": [
+              256
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l29.e04",
+      "livello": "base",
+      "dopo_sezione": "sic.l29.s6",
+      "testo": "Che cosa chiede il client con il **Session ID** di `client_hello`?\n\n(a) Session ID **nullo**.\n(b) Session ID **non nullo**.",
+      "suggerimento": "Nullo vuol dire che non si riferisce a nessuna sessione esistente.",
+      "passi": [
+        "(a) Nessuna sessione di riferimento: nuova connessione su una nuova sessione.",
+        "(b) Si riferisce a una sessione esistente: aggiornarne i parametri o aprire una nuova connessione su di essa."
+      ],
+      "soluzione": "(a) nuova connessione su **nuova** sessione; (b) sessione **esistente** (aggiornare o nuova connessione su di essa).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) nullo",
+            "tipo": "scelta",
+            "opzioni": [
+              "nuova sessione",
+              "sessione esistente"
+            ],
+            "accettate": [
+              "nuova sessione"
+            ]
+          },
+          {
+            "etichetta": "(b) non nullo",
+            "tipo": "scelta",
+            "opzioni": [
+              "nuova sessione",
+              "sessione esistente"
+            ],
+            "accettate": [
+              "sessione esistente"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l29.e05",
+      "livello": "base",
+      "dopo_sezione": "sic.l29.s8",
+      "testo": "A quale categoria di attacchi appartiene ognuno?\n\n(a) BEAST.\n(b) Il primo attacco del 1998, sulla formattazione di RSA.\n(c) Un errore di una libreria nella validazione dei certificati X.509.\n(d) CRIME.",
+      "suggerimento": "Tre categorie: Handshake, Record e Applicazione, PKI.",
+      "passi": [
+        "(a) BEAST: chosen-plaintext sui record: Record e Applicazione.",
+        "(b) RSA nell'Handshake: Handshake.",
+        "(c) Certificati: PKI.",
+        "(d) CRIME: cookie e compressione: Record e Applicazione."
+      ],
+      "soluzione": "(a) Record e Applicazione; (b) Handshake; (c) PKI; (d) Record e Applicazione.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Handshake",
+              "Record e Applicazione",
+              "PKI"
+            ],
+            "accettate": [
+              "Record e Applicazione"
+            ]
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Handshake",
+              "Record e Applicazione",
+              "PKI"
+            ],
+            "accettate": [
+              "Handshake"
+            ]
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Handshake",
+              "Record e Applicazione",
+              "PKI"
+            ],
+            "accettate": [
+              "PKI"
+            ]
+          },
+          {
+            "etichetta": "(d)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Handshake",
+              "Record e Applicazione",
+              "PKI"
+            ],
+            "accettate": [
+              "Record e Applicazione"
+            ],
+            "errori": {
+              "Handshake": "CRIME recupera i cookie dai dati compressi: colpisce i record, non l'Handshake."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l29.e06",
+      "livello": "difficile",
+      "dopo_sezione": "sic.l29.s9",
+      "testo": "Heartbleed. Il campo lunghezza del payload ha 16 bit, quindi il massimo dichiarabile è $2^{16} - 1 = 65.535$ byte (circa i 64 KB della dispensa). L'attaccante dichiara **65.535** e manda un payload di **16** byte. (a) Quanti byte di memoria **in più** riceve nella risposta? (b) Quale controllo avrebbe evitato il bug?",
+      "suggerimento": "La risposta copia la lunghezza dichiarata; i byte veri sono 16.",
+      "passi": [
+        "Il server copia 65.535 byte a partire dal payload.",
+        "Di questi, solo 16 sono il payload vero.",
+        "In più: $65.535 - 16 = 65.519$ byte di memoria che non dovevano uscire.",
+        "Controllo: confrontare la lunghezza dichiarata con quella reale del messaggio, e scartare se è più grande."
+      ],
+      "soluzione": "(a) **65.519** byte; (b) **scartare la richiesta se la lunghezza dichiarata supera quella reale**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Byte in più",
+            "tipo": "numero",
+            "accettate": [
+              65519
+            ],
+            "errori": {
+              "65535": "Una parte dei byte copiati è il payload vero (16 byte): toglili.",
+              "65520": "Il massimo è 2^16 - 1 = 65.535, non 65.536."
+            }
+          },
+          {
+            "etichetta": "(b) Controllo mancante",
+            "tipo": "scelta",
+            "opzioni": [
+              "cifrare il payload",
+              "confrontare la lunghezza dichiarata con quella reale",
+              "usare un payload più lungo",
+              "disattivare la compressione"
+            ],
+            "accettate": [
+              "confrontare la lunghezza dichiarata con quella reale"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l29.e07",
+      "livello": "medio",
+      "dopo_sezione": "sic.l29.s10",
+      "testo": "Con HTTPS, chi osserva il traffico in rete vede in chiaro questi elementi?\n\n(a) L'URL del documento richiesto.\n(b) I cookie.\n(c) L'indirizzo IP del server.\n(d) Il contenuto di un form compilato.",
+      "suggerimento": "Tutto ciò che sta sopra TLS è cifrato; ciò che sta sotto no.",
+      "passi": [
+        "(a) L'URL è nell'elenco dei 5 elementi cifrati.",
+        "(b) Anche i cookie.",
+        "(c) L'indirizzo IP sta nell'header IP, sotto TLS: resta in chiaro.",
+        "(d) I form sono cifrati."
+      ],
+      "soluzione": "(a) cifrato; (b) cifrato; (c) **in chiaro**; (d) cifrato.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) URL",
+            "tipo": "scelta",
+            "opzioni": [
+              "cifrato",
+              "in chiaro"
+            ],
+            "accettate": [
+              "cifrato"
+            ]
+          },
+          {
+            "etichetta": "(b) cookie",
+            "tipo": "scelta",
+            "opzioni": [
+              "cifrato",
+              "in chiaro"
+            ],
+            "accettate": [
+              "cifrato"
+            ]
+          },
+          {
+            "etichetta": "(c) IP del server",
+            "tipo": "scelta",
+            "opzioni": [
+              "cifrato",
+              "in chiaro"
+            ],
+            "accettate": [
+              "in chiaro"
+            ],
+            "errori": {
+              "cifrato": "TLS sta sopra TCP: l'header IP, con gli indirizzi, non passa dal Record Protocol."
+            }
+          },
+          {
+            "etichetta": "(d) form",
+            "tipo": "scelta",
+            "opzioni": [
+              "cifrato",
+              "in chiaro"
+            ],
+            "accettate": [
+              "cifrato"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l29.e08",
+      "livello": "difficile",
+      "dopo_sezione": "sic.l29.s11",
+      "testo": "Come classifichi ogni chiusura?\n\n(a) Il server manda `close_notify`, aspetta quello del client, poi si chiude TCP.\n(b) Il client manda `close_notify` e chiude subito, senza aspettare quello del server.\n(c) La connessione TCP si interrompe senza `close_notify` e senza `Connection: close`.",
+      "suggerimento": "Chi ha mandato close_notify? Qualcuno ha aspettato l'altro?",
+      "passi": [
+        "(a) Entrambi i close_notify, poi TCP: chiusura corretta.",
+        "(b) È permesso, ma è la chiusura incompleta descritta dalla dispensa.",
+        "(c) Nessun segnale di chiusura: può essere un errore, ma anche un attacco. Il client dovrebbe segnalarlo."
+      ],
+      "soluzione": "(a) chiusura corretta; (b) chiusura incompleta; (c) da segnalare: possibile attacco.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "chiusura corretta",
+              "chiusura incompleta",
+              "da segnalare: possibile attacco"
+            ],
+            "accettate": [
+              "chiusura corretta"
+            ]
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "chiusura corretta",
+              "chiusura incompleta",
+              "da segnalare: possibile attacco"
+            ],
+            "accettate": [
+              "chiusura incompleta"
+            ]
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "chiusura corretta",
+              "chiusura incompleta",
+              "da segnalare: possibile attacco"
+            ],
+            "accettate": [
+              "da segnalare: possibile attacco"
+            ],
+            "errori": {
+              "chiusura incompleta": "Nella chiusura incompleta almeno un close_notify c'è. Qui non c'è nessun segnale: va segnalato."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega i cinque passi del Record Protocol e perché il MAC si calcola prima di cifrare.",
+      "Spiega le quattro fasi dell'Handshake: chi manda che cosa e quando si comincia a usare le nuove chiavi.",
+      "Spiega come funzionava Heartbleed e quale controllo mancava."
+    ],
+    "quiz": [
+      {
+        "id": "sic.l29.q1",
+        "domanda": "Su quale protocollo di trasporto è progettato per lavorare TLS?",
+        "opzioni": [
+          "UDP",
+          "ICMP",
+          "TCP",
+          "IP"
+        ],
+        "corretta": 2,
+        "spiegazione": "TLS è progettato per **TCP**. La versione senza connessione, sopra UDP, è DTLS; ICMP e IP non sono protocolli di trasporto."
+      },
+      {
+        "id": "sic.l29.q2",
+        "domanda": "Quale differenza c'è tra connessione e sessione in TLS?",
+        "opzioni": [
+          "La sessione porta i parametri crittografici e può essere condivisa da molte connessioni",
+          "La sessione è transiente, la connessione condivide i parametri",
+          "Sono sinonimi",
+          "La connessione è creata dall'Handshake, la sessione dal Record"
+        ],
+        "corretta": 0,
+        "spiegazione": "La **sessione** (creata dall'Handshake) porta i parametri e serve molte connessioni; la connessione è transiente."
+      },
+      {
+        "id": "sic.l29.q3",
+        "domanda": "Quali due servizi dà il Record Protocol?",
+        "opzioni": [
+          "Autenticazione e non ripudio",
+          "Compressione e instradamento",
+          "Disponibilità e controllo accessi",
+          "Riservatezza e integrità del messaggio"
+        ],
+        "corretta": 3,
+        "spiegazione": "Riservatezza (cifratura simmetrica) e integrità (MAC), tutte e due con chiavi stabilite dall'Handshake."
+      },
+      {
+        "id": "sic.l29.q4",
+        "domanda": "Nel Record Protocol, in che ordine avvengono MAC e cifratura?",
+        "opzioni": [
+          "Prima la cifratura, poi il MAC sui dati cifrati",
+          "Prima il MAC sui dati compressi, poi la cifratura di dati e MAC insieme",
+          "Il MAC non si usa",
+          "Si cifra solo il MAC"
+        ],
+        "corretta": 1,
+        "spiegazione": "Ordine della dispensa: frammentazione, compressione, MAC, cifratura (di dati **e** MAC), header."
+      },
+      {
+        "id": "sic.l29.q5",
+        "domanda": "Che cosa contiene un messaggio del protocollo Alert?",
+        "opzioni": [
+          "Un byte di valore 1",
+          "Il payload dell'heartbeat",
+          "Il certificato del server",
+          "Due byte: gravità (warning o fatal) e codice del motivo"
+        ],
+        "corretta": 3,
+        "spiegazione": "Due byte. Il byte di valore 1 è il Change Cipher Spec."
+      },
+      {
+        "id": "sic.l29.q6",
+        "domanda": "In quale fase dell'Handshake il client verifica il certificato del server?",
+        "opzioni": [
+          "Fase 1",
+          "Fase 2",
+          "Fase 3",
+          "Fase 4"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il server lo manda in fase 2; il client lo verifica in fase 3, dopo `server_done`."
+      },
+      {
+        "id": "sic.l29.q7",
+        "domanda": "Quali sono i due scopi del protocollo Heartbeat?",
+        "opzioni": [
+          "Verificare che il peer sia vivo e tenere attiva la connessione nei periodi di inattività",
+          "Cifrare e comprimere i dati",
+          "Negoziare la CipherSuite e il MAC",
+          "Chiudere la connessione e notificare gli errori"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il negoziato è dell'Handshake, le chiusure e gli errori dell'Alert."
+      },
+      {
+        "id": "sic.l29.q8",
+        "domanda": "Perché Heartbleed rivelava il contenuto della memoria del server?",
+        "opzioni": [
+          "Perché il payload non era cifrato",
+          "Perché RSA era formattato male",
+          "Perché il software non controllava la lunghezza del payload dichiarata dalla richiesta",
+          "Perché il certificato X.509 era scaduto"
+        ],
+        "corretta": 2,
+        "spiegazione": "Mancava il controllo della lunghezza: il server copiava nella risposta tanti byte quanti ne dichiarava la richiesta."
+      },
+      {
+        "id": "sic.l29.q9",
+        "domanda": "Quale porta usa HTTPS?",
+        "opzioni": [
+          "80",
+          "443",
+          "25",
+          "1024"
+        ],
+        "corretta": 1,
+        "spiegazione": "443, secondo la dispensa. 80 è HTTP, 25 la posta (SMTP)."
+      },
+      {
+        "id": "sic.l29.q10",
+        "domanda": "Quale di questi elementi NON è cifrato da HTTPS?",
+        "opzioni": [
+          "L'URL del documento",
+          "I cookie",
+          "Il contenuto dell'header HTTP",
+          "L'indirizzo IP del server"
+        ],
+        "corretta": 3,
+        "spiegazione": "L'indirizzo IP sta nell'header IP, sotto TLS. Gli altri tre sono nell'elenco dei cinque elementi cifrati."
+      }
+    ]
+  }
+}

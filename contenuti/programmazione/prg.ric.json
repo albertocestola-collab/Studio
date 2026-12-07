@@ -1,0 +1,670 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.ric",
+  "titolo": "Ricerca lineare e binaria",
+  "fonte": "Dispensa prof. M. Bellone, modulo 3, lezione 7 («Algoritmi di ricerca: lineare, binaria»), paragrafi 1-4",
+  "incerto": [
+    "Didascalia del Codice 3: «UML code ricerca lineare», ma il codice è quello della ricerca **binaria**.",
+    "Dispensa: la ricerca in strutture non ordinate è «risolvibile in tempo lineare, ma non ottimale». Senza informazioni sui dati O(n) è il meglio possibile (ogni elemento va guardato); «non ottimale» va letto come «più lenta della binaria, quando i dati sono ordinati».",
+    "PlantUML delle due ricerche: usano `repeat ... repeat while` (controllo alla fine): con un array vuoto (n = 0) leggerebbero `A[0]`. I codici C usano un ciclo con il controllo all'inizio e non hanno il problema.",
+    "Nessun esempio numerico nella dispensa per le due ricerche: array, valori cercati e tracce sono nostri (verificati con i programmi).",
+    "La nota sui problemi NP (NP-completo, NP-difficile) è nella dispensa solo come nota a piè di pagina: qui è riassunta, senza approfondire."
+  ],
+  "prossimo_passo": "Leggi le sezioni fino a «Ricerca lineare passo passo» e prova gli esercizi e01 ed e02. Poi passa alla ricerca binaria.",
+  "mappa": "**Cercare** un elemento è l'altra operazione fondamentale sulle strutture dati del capitolo 3, accanto all'ordinamento.\n\n```text\n array, liste (prg.sd, prg.lista)\n       │\n       ▼\n RICERCA  ◄── sei qui\n   ├─ lineare: qualsiasi dato, O(n)\n   └─ binaria: solo dati ORDINATI, O(log n)\n                 ▲\n                 └── per questo si ordina\n                     (prg.ord, prg.ordav)\n       │\n       ▼\n grafi e alberi: la ricerca su di essi\n```",
+  "prerequisiti": [
+    {
+      "rif": "prg.ord",
+      "perche": "La notazione O e i casi migliore, medio, peggiore."
+    },
+    {
+      "rif": "prg.ordav",
+      "perche": "Ordinare costa O(n log n); log₂ n = quante volte si dimezza n."
+    },
+    {
+      "rif": "prg.sd",
+      "perche": "Array e indici: si cerca in un array."
+    },
+    {
+      "rif": "prg.tipi.s13",
+      "perche": "L'overflow degli int: serve per l'errore classico della ricerca binaria."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.ric.g.algoritmo-di-ricerca",
+      "termine": "algoritmo di ricerca",
+      "inglese": "search algorithm",
+      "tipo": "ufficiale",
+      "docente": "Una procedura sistematica per trovare un elemento specifico in una struttura dati (array, lista, database): determina se è presente e, in tal caso, ne restituisce la posizione.",
+      "spiegato_in": "prg.ric.s1"
+    },
+    {
+      "id": "prg.ric.g.ricerca-lineare",
+      "termine": "ricerca lineare (sequenziale)",
+      "inglese": "linear search",
+      "tipo": "ufficiale",
+      "docente": "Confronta ogni elemento della struttura, uno alla volta, con il valore cercato, fino a trovarlo o a esaurire gli elementi.",
+      "spiegato_in": "prg.ric.s5"
+    },
+    {
+      "id": "prg.ric.g.ricerca-binaria",
+      "termine": "ricerca binaria",
+      "inglese": "binary search",
+      "tipo": "ufficiale",
+      "docente": "Su dati ordinati: confronta il valore cercato con l'elemento centrale e continua nella metà sinistra o destra, dimezzando l'intervallo a ogni passo.",
+      "spiegato_in": "prg.ric.s10"
+    },
+    {
+      "id": "prg.ric.g.polinomiale",
+      "termine": "problemi facili e difficili",
+      "inglese": "tractable, intractable",
+      "tipo": "ufficiale",
+      "docente": "Facili: risolvibili in tempo polinomiale. Difficili: non si conoscono algoritmi polinomiali.",
+      "spiegato_in": "prg.ric.s3"
+    },
+    {
+      "id": "prg.ric.g.np-completo",
+      "termine": "problema NP-completo",
+      "inglese": "NP-complete",
+      "tipo": "ufficiale",
+      "docente": "Un problema decisionale che appartiene a NP (le soluzioni si verificano in tempo polinomiale) ed è NP-difficile (ogni problema in NP si riduce ad esso in tempo polinomiale).",
+      "nota": "NP = Nondeterministic Polynomial time.",
+      "spiegato_in": "prg.ric.s3"
+    },
+    {
+      "id": "prg.ric.g.specifica",
+      "termine": "specifica dell'algoritmo",
+      "inglese": "specification",
+      "tipo": "ufficiale",
+      "docente": "Che cosa deve fare l'algoritmo prima di scriverlo: input, che cosa restituisce, casi limite, comportamento in condizioni speciali (es. duplicati).",
+      "spiegato_in": "prg.ric.s9"
+    },
+    {
+      "id": "prg.ric.g.doxygen",
+      "termine": "Doxygen",
+      "inglese": "Doxygen",
+      "tipo": "uso_comune",
+      "docente": "Uno stile di documentazione del codice (commenti `/** ... */` con `@brief`, `@param`, `@return`) che rende espliciti i parametri.",
+      "spiegato_in": "prg.ric.s6"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.ric.s1",
+      "livello": "intuizione",
+      "titolo": "Che cos'è un algoritmo di ricerca",
+      "testo": "> Un **algoritmo di ricerca** è una procedura sistematica utilizzata per trovare un elemento specifico all'interno di una struttura dati, come un array, una lista o un database. L'obiettivo è determinare se l'elemento cercato è presente e, in tal caso, restituire la sua posizione.\n\nDue risposte, quindi: **c'è o non c'è**, e **dove**. In C la convenzione della dispensa è restituire l'**indice** se c'è, **-1** se non c'è (-1 non può essere un indice valido).\n\nSi usa ovunque: ricerca in archivi e database, verifica che un valore sia in una collezione, navigazione in strutture complesse come **grafi** e **alberi** ([[prg.graf]]).\n\nLa scelta dell'algoritmo dipende da tre fattori: la **dimensione** dei dati, la loro **struttura** e se sono **ordinati** o no."
+    },
+    {
+      "id": "prg.ric.s2",
+      "livello": "definizione",
+      "titolo": "Il problema in forma matematica",
+      "testo": "L'esempio della dispensa: dato un insieme $S$ di $n$ numeri interi, esiste un elemento $x$ tale che $x \\in S$?\n\nSe non sappiamo **niente** su come è fatto $S$ (né ordine né struttura), l'unico modo è confrontare $x$ con **ogni** elemento, uno alla volta: nel caso peggiore $n$ confronti, $O(n)$.\n\nPerché non si può fare meglio? Se ne salti anche uno solo, proprio quello potrebbe essere $x$. Senza informazioni, $O(n)$ è il **meglio possibile**. La dispensa la chiama una soluzione in tempo lineare «ma non ottimale»: va letto «più lenta di quello che si può fare **se i dati sono ordinati**», con la ricerca binaria."
+    },
+    {
+      "id": "prg.ric.s3",
+      "livello": "definizione",
+      "titolo": "Problemi facili e difficili",
+      "testo": "La dispensa allarga lo sguardo alla **teoria della complessità**:\n\n- problemi **facili**: risolvibili in **tempo polinomiale** ($O(n)$, $O(n^2)$, $O(n^3)$...);\n- problemi **difficili**: per loro **non si conoscono** algoritmi polinomiali.\n\nLa ricerca in strutture non ordinate è facile: tempo lineare. La ricerca diventa interessante dentro problemi più complessi: il **cammino minimo** in un grafo (algoritmo di **Dijkstra**), soluzioni di problemi **NP-completi**, la ricerca **euristica** in spazi enormi (giochi, intelligenza artificiale). Lì non si cerca un elemento, si esplora uno **spazio di possibilità** che cresce in modo esponenziale.\n\nLa nota della dispensa su **NP-completo**: un problema decisionale (risposta sì/no) che\n\n1. appartiene alla classe **NP**: una soluzione si **verifica** in tempo polinomiale;\n2. è **NP-difficile**: ogni altro problema in NP si può **ridurre** ad esso in tempo polinomiale.\n\nQuindi è tra i più difficili di NP: con un algoritmo polinomiale per uno solo di loro, **tutti** i problemi di NP diventerebbero polinomiali. NP sta per *Nondeterministic Polynomial time*."
+    },
+    {
+      "id": "prg.ric.s4",
+      "livello": "ragionamento",
+      "titolo": "Ordinare prima di cercare?",
+      "testo": "La ricerca binaria è $O(\\log n)$ per ricerca, ma vuole dati **ordinati**, e ordinare costa tipicamente $O(n \\log n)$ ([[prg.ordav]]).\n\n- Una **sola** ricerca: non conviene ordinare. $n \\log n$ è più di $n$.\n- **Molte** ricerche sullo stesso dataset: conviene ordinare **una volta** e poi usare la binaria.\n\nCon $n = 1000$ ($\\log_2 1000 \\approx 10$): ordinare costa circa 10 000 operazioni, ogni ricerca lineare fino a 1000, ogni binaria circa 10. Con $k$ ricerche: lineare $1000k$, ordina-e-binaria $10\\,000 + 10k$. Dalla **undicesima** ricerca conviene ordinare.\n\nL'esempio della dispensa: i **motori di ricerca web** (Google, Bing, DuckDuckGo) non fanno una ricerca lineare tra miliardi di pagine. Usano strutture dati complesse come gli **indici invertiti** (per ogni parola, l'elenco dei documenti che la contengono). Cercare una parola è polinomiale; ottimizzare la **pertinenza** e personalizzare i risultati può avvicinarsi a problemi **NP-difficili**."
+    },
+    {
+      "id": "prg.ric.s5",
+      "livello": "intuizione",
+      "titolo": "Ricerca lineare: l'idea",
+      "testo": "> La **ricerca lineare**, detta anche *ricerca sequenziale*, è il metodo più semplice per trovare un elemento in una struttura dati. Consiste nel confrontare ogni elemento della struttura, uno alla volta, con il valore cercato, fino a trovarlo o a esaurire gli elementi.\n\nÈ particolarmente utile quando i dati **non sono ordinati** o la struttura è **piccola**.\n\nIl PlantUML della dispensa (Codice 1), in sintesi:\n\n```text\n :Input: array A[], intero n, valore x;\n :inizializza i = 0;\n repeat\n   :confronta A[i] con x;\n   if (A[i] == x?) then (sì)\n     :restituisci i;   stop\n   endif\n   :incrementa i;\n repeat while (i < n)\n :restituisci -1;  (elemento non trovato)\n```\n\nDue uscite: `i` appena trova l'elemento, `-1` se arriva in fondo. Il `repeat ... repeat while` controlla `i < n` alla **fine**: con un array vuoto ($n = 0$) leggerebbe `A[0]`. Il codice C della prossima sezione controlla all'inizio, e non ha il problema."
+    },
+    {
+      "id": "prg.ric.s6",
+      "livello": "ragionamento",
+      "titolo": "Ricerca lineare in C, con Doxygen",
+      "testo": "Il Codice 2 della dispensa. Il commento iniziale è in stile **Doxygen**: `/** ... */` con `@brief` (a che cosa serve), `@param` (ogni parametro), `@return` (che cosa restituisce). Anche per un algoritmo semplice una buona documentazione migliora **leggibilità, manutenzione e riusabilità**.\n\n```c\n/**\n * @brief Cerca un elemento in un array usando la ricerca lineare.\n *\n * Scorre l'array elemento per elemento confrontando ciascun\n * valore con quello cercato.\n *\n * @param arr Array di interi in cui effettuare la ricerca.\n * @param size Dimensione dell'array.\n * @param target Valore da cercare.\n * @return Indice dell'elemento se trovato, -1 altrimenti.\n */\nint ricerca_lineare(int arr[], int size, int target) {\n    for (int i = 0; i < size; i++) {\n        if (arr[i] == target) {\n            return i; // elemento trovato\n        }\n    }\n    return -1; // elemento non trovato\n}\n```\n1. riga 12: `arr` è l'array, `size` quanti elementi ha, `target` il valore cercato.\n2. riga 13: `i` scorre le posizioni da 0 a `size - 1`.\n3. righe 14-16: al primo elemento uguale, `return i` **esce subito** dalla funzione, anche dal `for`.\n4. riga 18: si arriva qui solo se nessun elemento era uguale: `-1`.\n\nCon `int a[] = {7, 3, 9, 3, 5}`: `ricerca_lineare(a, 5, 3)` restituisce **1** (il primo 3), `ricerca_lineare(a, 5, 4)` restituisce **-1** (uscite vere nella sezione sui duplicati)."
+    },
+    {
+      "id": "prg.ric.s7",
+      "livello": "ragionamento",
+      "titolo": "Ricerca lineare passo passo",
+      "testo": "Un array con un valore ripetuto, `{4, 6, 9, 2, 9, 1}`, e due ricerche affiancate: 9 (c'è due volte) e 5 (non c'è). Prima di alcuni passi ti chiedo che cosa succederà.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.ric.x1\",\"titolo\":\"Ricerca lineare: un valore che c'è due volte e uno che non c'è\",\"come_si_usa\":\"Premi **Passo successivo**: le due colonne vanno avanti insieme, un giro del `for` alla volta. Il bordo verde è l'elemento appena confrontato; la riga sotto i valori raccoglie gli esiti.\",\"cosa_osservare\":\"1. A sinistra si ferma al **primo** 9 (posizione 2): il secondo 9 non viene nemmeno guardato.\\n2. A destra deve guardare **tutti** gli elementi prima di dire «non c'è»: è il caso peggiore.\",\"passi\":[{\"note\":[\"Cerco **9**.\",\"Cerco **5**.\"],\"colonne\":[[{\"titolo\":\"arr (cerco 9)\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\"],\"righe\":[[\"valore\",\"4\",\"6\",\"9\",\"2\",\"9\",\"1\"],[\"== 9?\",\"\",\"\",\"\",\"\",\"\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"–\",\"0\",\"–\"]]}],[{\"titolo\":\"arr (cerco 5)\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\"],\"righe\":[[\"valore\",\"4\",\"6\",\"9\",\"2\",\"9\",\"1\"],[\"== 5?\",\"\",\"\",\"\",\"\",\"\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"–\",\"0\",\"–\"]]}]]},{\"note\":[\"`i = 0`: `arr[0]` = 4 == 9? **no**, `i++`.\",\"`i = 0`: `arr[0]` = 4 == 5? **no**, `i++`.\"],\"colonne\":[[{\"titolo\":\"arr (cerco 9)\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\"],\"righe\":[[\"valore\",\"4\",\"6\",\"9\",\"2\",\"9\",\"1\"],[\"== 9?\",\"no\",\"\",\"\",\"\",\"\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[1,1]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"0\",\"1\",\"–\"]]}],[{\"titolo\":\"arr (cerco 5)\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\"],\"righe\":[[\"valore\",\"4\",\"6\",\"9\",\"2\",\"9\",\"1\"],[\"== 5?\",\"no\",\"\",\"\",\"\",\"\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[1,1]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"0\",\"1\",\"–\"]]}]]},{\"note\":[\"`i = 1`: `arr[1]` = 6 == 9? **no**, `i++`.\",\"`i = 1`: `arr[1]` = 6 == 5? **no**, `i++`.\"],\"colonne\":[[{\"titolo\":\"arr (cerco 9)\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\"],\"righe\":[[\"valore\",\"4\",\"6\",\"9\",\"2\",\"9\",\"1\"],[\"== 9?\",\"no\",\"no\",\"\",\"\",\"\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[1,2]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"1\",\"2\",\"–\"]]}],[{\"titolo\":\"arr (cerco 5)\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\"],\"righe\":[[\"valore\",\"4\",\"6\",\"9\",\"2\",\"9\",\"1\"],[\"== 5?\",\"no\",\"no\",\"\",\"\",\"\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[1,2]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"1\",\"2\",\"–\"]]}]]},{\"note\":[\"`i = 2`: `arr[2]` = 9 == 9? **sì**: `return 2`.\",\"`i = 2`: `arr[2]` = 9 == 5? **no**, `i++`.\"],\"colonne\":[[{\"titolo\":\"arr (cerco 9)\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\"],\"righe\":[[\"valore\",\"4\",\"6\",\"9\",\"2\",\"9\",\"1\"],[\"== 9?\",\"no\",\"no\",\"sì\",\"\",\"\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[1,3]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"2\",\"3\",\"2\"]]}],[{\"titolo\":\"arr (cerco 5)\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\"],\"righe\":[[\"valore\",\"4\",\"6\",\"9\",\"2\",\"9\",\"1\"],[\"== 5?\",\"no\",\"no\",\"no\",\"\",\"\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[1,3]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"2\",\"3\",\"–\"]]}]],\"prevedi\":{\"domanda\":\"Ricerca di 9: `i = 2`, `arr[2]` = 9 == 9. Che cosa succede al secondo 9, in posizione 4?\",\"opzioni\":[{\"testo\":\"Non viene guardato: `return 2` chiude subito la funzione\",\"giusta\":true,\"perche\":\"`return` esce dalla funzione e quindi anche dal `for`: il secondo 9 non viene mai confrontato.\"},{\"testo\":\"La funzione continua e alla fine restituisce 4, l'ultima occorrenza\",\"giusta\":false,\"perche\":\"Dopo un `return` la funzione è finita: il `for` non fa altri giri. Quale `return` incontra per primo?\"},{\"testo\":\"Restituisce tutte e due le posizioni, 2 e 4\",\"giusta\":false,\"perche\":\"Una funzione `int` restituisce un solo valore. Per tutte le posizioni serve la variante `tutte` della sezione sui duplicati.\"}]}},{\"note\":[\"(finito)\",\"`i = 3`: `arr[3]` = 2 == 5? **no**, `i++`.\"],\"colonne\":[[{\"titolo\":\"arr (cerco 9)\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\"],\"righe\":[[\"valore\",\"4\",\"6\",\"9\",\"2\",\"9\",\"1\"],[\"== 9?\",\"no\",\"no\",\"sì\",\"\",\"\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"2\",\"3\",\"2\"]]}],[{\"titolo\":\"arr (cerco 5)\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\"],\"righe\":[[\"valore\",\"4\",\"6\",\"9\",\"2\",\"9\",\"1\"],[\"== 5?\",\"no\",\"no\",\"no\",\"no\",\"\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[1,4]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"3\",\"4\",\"–\"]]}]]},{\"note\":[\"(finito)\",\"`i = 4`: `arr[4]` = 9 == 5? **no**, `i++`.\"],\"colonne\":[[{\"titolo\":\"arr (cerco 9)\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\"],\"righe\":[[\"valore\",\"4\",\"6\",\"9\",\"2\",\"9\",\"1\"],[\"== 9?\",\"no\",\"no\",\"sì\",\"\",\"\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"2\",\"3\",\"2\"]]}],[{\"titolo\":\"arr (cerco 5)\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\"],\"righe\":[[\"valore\",\"4\",\"6\",\"9\",\"2\",\"9\",\"1\"],[\"== 5?\",\"no\",\"no\",\"no\",\"no\",\"no\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[1,5]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"4\",\"5\",\"–\"]]}]]},{\"note\":[\"(finito)\",\"`i = 5`: `arr[5]` = 1 == 5? **no**, `i++`.\"],\"colonne\":[[{\"titolo\":\"arr (cerco 9)\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\"],\"righe\":[[\"valore\",\"4\",\"6\",\"9\",\"2\",\"9\",\"1\"],[\"== 9?\",\"no\",\"no\",\"sì\",\"\",\"\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"2\",\"3\",\"2\"]]}],[{\"titolo\":\"arr (cerco 5)\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\"],\"righe\":[[\"valore\",\"4\",\"6\",\"9\",\"2\",\"9\",\"1\"],[\"== 5?\",\"no\",\"no\",\"no\",\"no\",\"no\",\"no\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[1,6]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"5\",\"6\",\"–\"]]}]]},{\"note\":[\"(finito)\",\"`i = 6`: `i < size` è falso, il `for` finisce: `return -1`. Confronti: 6.\"],\"colonne\":[[{\"titolo\":\"arr (cerco 9)\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\"],\"righe\":[[\"valore\",\"4\",\"6\",\"9\",\"2\",\"9\",\"1\"],[\"== 9?\",\"no\",\"no\",\"sì\",\"\",\"\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"2\",\"3\",\"2\"]]}],[{\"titolo\":\"arr (cerco 5)\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\"],\"righe\":[[\"valore\",\"4\",\"6\",\"9\",\"2\",\"9\",\"1\"],[\"== 5?\",\"no\",\"no\",\"no\",\"no\",\"no\",\"no\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"6\",\"6\",\"-1\"]]}]],\"prevedi\":{\"domanda\":\"Ricerca di 5: tutti e 6 gli elementi sono diversi da 5. Che cosa restituisce, e dopo quanti confronti?\",\"opzioni\":[{\"testo\":\"-1, dopo 6 confronti\",\"giusta\":true,\"perche\":\"Il `for` arriva a `i = 6`, `i < size` è falso, e si arriva al `return -1` dopo il ciclo.\"},{\"testo\":\"-1, già dopo il primo confronto\",\"giusta\":false,\"perche\":\"Succederebbe con `return -1` dentro il ciclo, nell'`else`: è uno degli errori comuni. Dove sta il `return -1` nel Codice 2?\"},{\"testo\":\"6, il valore di `i` alla fine\",\"giusta\":false,\"perche\":\"Dopo il ciclo il codice non restituisce `i`: che cosa c'è scritto nel `return`?\"}]}}]}\n```\nIl primo `return` chiude la funzione: per un valore che c'è conta solo la **prima** occorrenza; per uno che non c'è servono **tutti** i confronti."
+    },
+    {
+      "id": "prg.ric.s8",
+      "livello": "ragionamento",
+      "titolo": "Quanto costa la ricerca lineare",
+      "testo": "Si contano i confronti `arr[i] == target`.\n\n- **Caso migliore**: l'elemento è il primo, 1 confronto: $O(1)$.\n- **Caso peggiore**: è l'ultimo o non c'è, $n$ confronti: $O(n)$.\n- **Caso medio**: se c'è, in media circa a metà, $n/2$ confronti; costanti a parte, resta $O(n)$: il tempo cresce **proporzionalmente** alla dimensione.\n\n**Spazio**: solo `i`, $O(1)$.\n\n**Punti di forza** (dispensa): estrema **semplicità**; funziona su **qualsiasi** struttura (array, liste, file), perché va solo avanti di uno; **non richiede dati ordinati**.\n\n**Limite**: **inefficiente su grandi dataset**: poco adatta quando le prestazioni sono critiche o i volumi grandi."
+    },
+    {
+      "id": "prg.ric.s9",
+      "livello": "ragionamento",
+      "titolo": "Duplicati e specifica dell'algoritmo",
+      "testo": "Se il valore compare più volte, che cosa deve fare la ricerca? Dipende dallo **scopo**. Tre varianti, dalla dispensa:\n\n1. **prima occorrenza**: la versione più semplice, il Codice 2. Efficiente e sufficiente se non interessano i duplicati.\n2. **tutte le posizioni**: continuare fino in fondo anche dopo il primo match, memorizzando o stampando ogni indice.\n3. **contare** quante volte compare: per analisi statistiche o per la frequenza di un valore.\n\nLe varianti 2 e 3 in C (non nella dispensa):\n\n```c\n// tutte le posizioni in cui compare target\nvoid tutte(int arr[], int size, int target) {\n    for (int i = 0; i < size; i++)\n        if (arr[i] == target)\n            printf(\"%d \", i);\n    printf(\"\\n\");\n}\n\n// quante volte compare target\nint conta(int arr[], int size, int target) {\n    int c = 0;\n    for (int i = 0; i < size; i++)\n        if (arr[i] == target)\n            c++;\n    return c;\n}\n```\nQui non c'è `return` nel ciclo: il `for` arriva sempre in fondo, quindi sono sempre $n$ confronti. Con un `main` che chiama, sull'array `{7, 3, 9, 3, 5}`, `ricerca_lineare` con 3 e con 4, poi `tutte` e `conta` con 3, l'uscita vera è:\n\n```text\n1\n-1\n1 3 \n2\n```\nIl punto della dispensa: queste scelte sono la **specifica dell'algoritmo**. Prima di scrivere codice si chiarisce: quali sono gli **input**, che cosa deve **restituire**, quali **casi limite** considerare (array vuoto, valore assente), come comportarsi in **condizioni speciali** (duplicati)."
+    },
+    {
+      "id": "prg.ric.s10",
+      "livello": "intuizione",
+      "titolo": "Ricerca binaria: l'idea",
+      "testo": "> La **ricerca binaria** può essere applicata solo su strutture dati **ordinate**. Senza ordinamento, il principio di divisione a metà non garantisce risultati corretti.\n\nA ogni passo si confronta il valore cercato con l'elemento **centrale** dell'intervallo:\n\n- se è uguale, trovato;\n- se l'elemento centrale è **più piccolo**, il valore (se c'è) sta per forza **a destra**: si scarta la metà sinistra;\n- se è **più grande**, sta **a sinistra**: si scarta la metà destra.\n\nSi ricomincia sulla metà rimasta. La ricerca termina quando l'elemento è trovato o non si può più dividere. Il «per forza» vale **solo perché l'array è ordinato**: è da qui che viene il requisito.\n\nIl PlantUML della dispensa (la didascalia dice «ricerca lineare», ma è la binaria):\n\n```text\n :inizializza inizio = 0, fine = n - 1;\n repeat\n   :calcola medio = (inizio + fine) / 2;\n   if (A[medio] == x?) then (sì)  restituisci medio\n   elseif (A[medio] < x?) then (sì)  inizio = medio + 1\n   else  fine = medio - 1\n repeat while (inizio <= fine)\n :restituisci -1 (elemento non trovato);\n```\n\nÈ divide-et-impera ([[prg.ordav]]) nella forma più semplice: si divide a metà, ma una delle due metà si **butta**."
+    },
+    {
+      "id": "prg.ric.s11",
+      "livello": "ragionamento",
+      "titolo": "Ricerca binaria in C, riga per riga",
+      "testo": "Il Codice 4 della dispensa (senza il commento Doxygen, simile a quello della lineare):\n\n```c\nint ricerca_binaria(int array[], int n, int x) {\n    int inizio = 0, fine = n - 1;\n    while (inizio <= fine) {\n        int medio = (inizio + fine) / 2;\n        if (array[medio] == x)\n            return medio;\n        else if (array[medio] < x)\n            inizio = medio + 1;\n        else\n            fine = medio - 1;\n    }\n    return -1; // elemento non trovato\n}\n```\n1. riga 2: l'intervallo di ricerca è `inizio..fine`, all'inizio tutto l'array.\n2. riga 3: si continua finché l'intervallo **non è vuoto** (`inizio <= fine`; con `inizio == fine` resta un elemento).\n3. riga 4: `medio`, divisione **intera**: `(0 + 9) / 2 = 4`.\n4. righe 5-6: trovato.\n5. righe 7-8: l'elemento centrale è più piccolo: si riparte da `medio + 1`. Il `+ 1` esclude `medio`, già controllato.\n6. righe 9-10: è più grande: si finisce a `medio - 1`.\n7. riga 12: l'intervallo è vuoto (`inizio > fine`): non c'è.\n\nCon l'array ordinato `{2, 5, 8, 12, 16, 23, 38, 56, 72, 91}`, cercando 23 e poi 50, l'uscita vera è:\n\n```text\n5\n-1\n```"
+    },
+    {
+      "id": "prg.ric.s12",
+      "livello": "ragionamento",
+      "titolo": "Ricerca binaria passo passo",
+      "testo": "Cercare 72 nell'array ordinato di 10 elementi:\n\n| giro | inizio | medio | fine | `array[medio]` | decisione |\n| ---: | ---: | ---: | ---: | ---: | --- |\n| 1 | 0 | 4 | 9 | 16 | < 72: `inizio = 5` |\n| 2 | 5 | 7 | 9 | 56 | < 72: `inizio = 8` |\n| 3 | 8 | 8 | 9 | 72 | == 72: **trovato** |\n\nTre giri. Gli elementi guardati sono solo 16, 56 e 72. Nello strumento, due ricerche affiancate: 12 (c'è) e 60 (non c'è).\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.ric.x2\",\"titolo\":\"Ricerca binaria: 12 (c'è) e 60 (non c'è)\",\"come_si_usa\":\"Premi **Passo successivo**: un giro del `while` per passo, nelle due colonne insieme. Nella colonna «stato»: I = inizio, M = medio (riga blu), F = fine; «fuori» le caselle già scartate.\",\"cosa_osservare\":\"1. A ogni giro l'intervallo tra I e F si **dimezza**.\\n2. 12 si trova in 4 giri; per dire che 60 non c'è ne bastano 3, non 10.\\n3. Alla fine della ricerca senza successo `inizio` ha superato `fine`.\",\"passi\":[{\"note\":[\"Cerco **12**. `inizio = 0`, `fine = n - 1 = 9`.\",\"Cerco **60**. `inizio = 0`, `fine = n - 1 = 9`.\"],\"colonne\":[[{\"titolo\":\"array (cerco 12)\",\"intestazione\":[\"casella\",\"valore\",\"stato\"],\"righe\":[[\"[0]\",\"2\",\"I\"],[\"[1]\",\"5\",\"in gioco\"],[\"[2]\",\"8\",\"in gioco\"],[\"[3]\",\"12\",\"in gioco\"],[\"[4]\",\"16\",\"in gioco\"],[\"[5]\",\"23\",\"in gioco\"],[\"[6]\",\"38\",\"in gioco\"],[\"[7]\",\"56\",\"in gioco\"],[\"[8]\",\"72\",\"in gioco\"],[\"[9]\",\"91\",\"F\"]],\"toni\":{\"fuori\":\"grigio\",\"trovato\":\"verde\",\"M\":\"blu\",\"I · M\":\"blu\",\"M · F\":\"blu\",\"I · M · F\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"inizio\",\"medio\",\"fine\",\"restituisce\"],\"righe\":[[\"0\",\"–\",\"9\",\"–\"]]}],[{\"titolo\":\"array (cerco 60)\",\"intestazione\":[\"casella\",\"valore\",\"stato\"],\"righe\":[[\"[0]\",\"2\",\"I\"],[\"[1]\",\"5\",\"in gioco\"],[\"[2]\",\"8\",\"in gioco\"],[\"[3]\",\"12\",\"in gioco\"],[\"[4]\",\"16\",\"in gioco\"],[\"[5]\",\"23\",\"in gioco\"],[\"[6]\",\"38\",\"in gioco\"],[\"[7]\",\"56\",\"in gioco\"],[\"[8]\",\"72\",\"in gioco\"],[\"[9]\",\"91\",\"F\"]],\"toni\":{\"fuori\":\"grigio\",\"trovato\":\"verde\",\"M\":\"blu\",\"I · M\":\"blu\",\"M · F\":\"blu\",\"I · M · F\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"inizio\",\"medio\",\"fine\",\"restituisce\"],\"righe\":[[\"0\",\"–\",\"9\",\"–\"]]}]]},{\"note\":[\"`medio = (0 + 9) / 2 = 4`: 16 > 12: si tiene la metà **sinistra**, `fine = 3`.\",\"`medio = (0 + 9) / 2 = 4`: 16 < 60: si tiene la metà **destra**, `inizio = 5`.\"],\"colonne\":[[{\"titolo\":\"array (cerco 12)\",\"intestazione\":[\"casella\",\"valore\",\"stato\"],\"righe\":[[\"[0]\",\"2\",\"I\"],[\"[1]\",\"5\",\"in gioco\"],[\"[2]\",\"8\",\"in gioco\"],[\"[3]\",\"12\",\"in gioco\"],[\"[4]\",\"16\",\"M\"],[\"[5]\",\"23\",\"in gioco\"],[\"[6]\",\"38\",\"in gioco\"],[\"[7]\",\"56\",\"in gioco\"],[\"[8]\",\"72\",\"in gioco\"],[\"[9]\",\"91\",\"F\"]],\"toni\":{\"fuori\":\"grigio\",\"trovato\":\"verde\",\"M\":\"blu\",\"I · M\":\"blu\",\"M · F\":\"blu\",\"I · M · F\":\"blu\"},\"evidenzia\":[4]},{\"titolo\":\"variabili\",\"intestazione\":[\"inizio\",\"medio\",\"fine\",\"restituisce\"],\"righe\":[[\"0\",\"4\",\"9\",\"–\"]]}],[{\"titolo\":\"array (cerco 60)\",\"intestazione\":[\"casella\",\"valore\",\"stato\"],\"righe\":[[\"[0]\",\"2\",\"I\"],[\"[1]\",\"5\",\"in gioco\"],[\"[2]\",\"8\",\"in gioco\"],[\"[3]\",\"12\",\"in gioco\"],[\"[4]\",\"16\",\"M\"],[\"[5]\",\"23\",\"in gioco\"],[\"[6]\",\"38\",\"in gioco\"],[\"[7]\",\"56\",\"in gioco\"],[\"[8]\",\"72\",\"in gioco\"],[\"[9]\",\"91\",\"F\"]],\"toni\":{\"fuori\":\"grigio\",\"trovato\":\"verde\",\"M\":\"blu\",\"I · M\":\"blu\",\"M · F\":\"blu\",\"I · M · F\":\"blu\"},\"evidenzia\":[4]},{\"titolo\":\"variabili\",\"intestazione\":[\"inizio\",\"medio\",\"fine\",\"restituisce\"],\"righe\":[[\"0\",\"4\",\"9\",\"–\"]]}]]},{\"note\":[\"`medio = (0 + 3) / 2 = 1`: 5 < 12: si tiene la metà **destra**, `inizio = 2`.\",\"`medio = (5 + 9) / 2 = 7`: 56 < 60: si tiene la metà **destra**, `inizio = 8`.\"],\"colonne\":[[{\"titolo\":\"array (cerco 12)\",\"intestazione\":[\"casella\",\"valore\",\"stato\"],\"righe\":[[\"[0]\",\"2\",\"I\"],[\"[1]\",\"5\",\"M\"],[\"[2]\",\"8\",\"in gioco\"],[\"[3]\",\"12\",\"F\"],[\"[4]\",\"16\",\"fuori\"],[\"[5]\",\"23\",\"fuori\"],[\"[6]\",\"38\",\"fuori\"],[\"[7]\",\"56\",\"fuori\"],[\"[8]\",\"72\",\"fuori\"],[\"[9]\",\"91\",\"fuori\"]],\"toni\":{\"fuori\":\"grigio\",\"trovato\":\"verde\",\"M\":\"blu\",\"I · M\":\"blu\",\"M · F\":\"blu\",\"I · M · F\":\"blu\"},\"evidenzia\":[1]},{\"titolo\":\"variabili\",\"intestazione\":[\"inizio\",\"medio\",\"fine\",\"restituisce\"],\"righe\":[[\"0\",\"1\",\"3\",\"–\"]]}],[{\"titolo\":\"array (cerco 60)\",\"intestazione\":[\"casella\",\"valore\",\"stato\"],\"righe\":[[\"[0]\",\"2\",\"fuori\"],[\"[1]\",\"5\",\"fuori\"],[\"[2]\",\"8\",\"fuori\"],[\"[3]\",\"12\",\"fuori\"],[\"[4]\",\"16\",\"fuori\"],[\"[5]\",\"23\",\"I\"],[\"[6]\",\"38\",\"in gioco\"],[\"[7]\",\"56\",\"M\"],[\"[8]\",\"72\",\"in gioco\"],[\"[9]\",\"91\",\"F\"]],\"toni\":{\"fuori\":\"grigio\",\"trovato\":\"verde\",\"M\":\"blu\",\"I · M\":\"blu\",\"M · F\":\"blu\",\"I · M · F\":\"blu\"},\"evidenzia\":[7]},{\"titolo\":\"variabili\",\"intestazione\":[\"inizio\",\"medio\",\"fine\",\"restituisce\"],\"righe\":[[\"5\",\"7\",\"9\",\"–\"]]}]],\"prevedi\":{\"domanda\":\"Giro 2 della ricerca di 12: `inizio = 0`, `fine = 3`. Quanto vale `medio`, e quale elemento si guarda?\",\"opzioni\":[{\"testo\":\"`medio = 1`: si guarda il 5\",\"giusta\":true,\"perche\":\"(0 + 3) / 2 = 1,5, ma tra due `int` il C fa la divisione **intera**: 1.\"},{\"testo\":\"`medio = 2`: si guarda l'8\",\"giusta\":false,\"perche\":\"In C la divisione tra interi non arrotonda: che cosa fa della parte decimale?\"},{\"testo\":\"`medio = 1,5`: si guardano il 5 e l'8\",\"giusta\":false,\"perche\":\"`medio` è un `int`, un indice: non esistono mezze caselle.\"}]}},{\"note\":[\"`medio = (2 + 3) / 2 = 2`: 8 < 12: si tiene la metà **destra**, `inizio = 3`.\",\"`medio = (8 + 9) / 2 = 8`: 72 > 60: si tiene la metà **sinistra**, `fine = 7`.\"],\"colonne\":[[{\"titolo\":\"array (cerco 12)\",\"intestazione\":[\"casella\",\"valore\",\"stato\"],\"righe\":[[\"[0]\",\"2\",\"fuori\"],[\"[1]\",\"5\",\"fuori\"],[\"[2]\",\"8\",\"I · M\"],[\"[3]\",\"12\",\"F\"],[\"[4]\",\"16\",\"fuori\"],[\"[5]\",\"23\",\"fuori\"],[\"[6]\",\"38\",\"fuori\"],[\"[7]\",\"56\",\"fuori\"],[\"[8]\",\"72\",\"fuori\"],[\"[9]\",\"91\",\"fuori\"]],\"toni\":{\"fuori\":\"grigio\",\"trovato\":\"verde\",\"M\":\"blu\",\"I · M\":\"blu\",\"M · F\":\"blu\",\"I · M · F\":\"blu\"},\"evidenzia\":[2]},{\"titolo\":\"variabili\",\"intestazione\":[\"inizio\",\"medio\",\"fine\",\"restituisce\"],\"righe\":[[\"2\",\"2\",\"3\",\"–\"]]}],[{\"titolo\":\"array (cerco 60)\",\"intestazione\":[\"casella\",\"valore\",\"stato\"],\"righe\":[[\"[0]\",\"2\",\"fuori\"],[\"[1]\",\"5\",\"fuori\"],[\"[2]\",\"8\",\"fuori\"],[\"[3]\",\"12\",\"fuori\"],[\"[4]\",\"16\",\"fuori\"],[\"[5]\",\"23\",\"fuori\"],[\"[6]\",\"38\",\"fuori\"],[\"[7]\",\"56\",\"fuori\"],[\"[8]\",\"72\",\"I · M\"],[\"[9]\",\"91\",\"F\"]],\"toni\":{\"fuori\":\"grigio\",\"trovato\":\"verde\",\"M\":\"blu\",\"I · M\":\"blu\",\"M · F\":\"blu\",\"I · M · F\":\"blu\"},\"evidenzia\":[8]},{\"titolo\":\"variabili\",\"intestazione\":[\"inizio\",\"medio\",\"fine\",\"restituisce\"],\"righe\":[[\"8\",\"8\",\"9\",\"–\"]]}]],\"prevedi\":{\"domanda\":\"Giro 3 della ricerca di 60: `inizio = 8`, `fine = 9`, `medio = 8`, e `array[8]` = 72 > 60. Che cosa cambia?\",\"opzioni\":[{\"testo\":\"`fine = 7`: ora `fine` è sotto `inizio`\",\"giusta\":true,\"perche\":\"72 > 60: il 60, se ci fosse, starebbe a sinistra di 72. `fine = medio - 1 = 7`: l'intervallo è vuoto.\"},{\"testo\":\"`fine = 8`\",\"giusta\":false,\"perche\":\"La casella 8 è appena stata controllata: il `- 1` la esclude. Perché tenerla?\"},{\"testo\":\"`inizio = 9`\",\"giusta\":false,\"perche\":\"72 è **più grande** di 60: il valore cercato starebbe a destra o a sinistra del 72?\"}]}},{\"note\":[\"`medio = (3 + 3) / 2 = 3`: 12 == 12: **trovato**, `return 3`.\",\"`inizio = 8` > `fine = 7`: non resta niente da guardare. `return -1`.\"],\"colonne\":[[{\"titolo\":\"array (cerco 12)\",\"intestazione\":[\"casella\",\"valore\",\"stato\"],\"righe\":[[\"[0]\",\"2\",\"fuori\"],[\"[1]\",\"5\",\"fuori\"],[\"[2]\",\"8\",\"fuori\"],[\"[3]\",\"12\",\"trovato\"],[\"[4]\",\"16\",\"fuori\"],[\"[5]\",\"23\",\"fuori\"],[\"[6]\",\"38\",\"fuori\"],[\"[7]\",\"56\",\"fuori\"],[\"[8]\",\"72\",\"fuori\"],[\"[9]\",\"91\",\"fuori\"]],\"toni\":{\"fuori\":\"grigio\",\"trovato\":\"verde\",\"M\":\"blu\",\"I · M\":\"blu\",\"M · F\":\"blu\",\"I · M · F\":\"blu\"},\"evidenzia\":[3]},{\"titolo\":\"variabili\",\"intestazione\":[\"inizio\",\"medio\",\"fine\",\"restituisce\"],\"righe\":[[\"3\",\"3\",\"3\",\"3\"]]}],[{\"titolo\":\"array (cerco 60)\",\"intestazione\":[\"casella\",\"valore\",\"stato\"],\"righe\":[[\"[0]\",\"2\",\"fuori\"],[\"[1]\",\"5\",\"fuori\"],[\"[2]\",\"8\",\"fuori\"],[\"[3]\",\"12\",\"fuori\"],[\"[4]\",\"16\",\"fuori\"],[\"[5]\",\"23\",\"fuori\"],[\"[6]\",\"38\",\"fuori\"],[\"[7]\",\"56\",\"fuori\"],[\"[8]\",\"72\",\"fuori\"],[\"[9]\",\"91\",\"fuori\"]],\"toni\":{\"fuori\":\"grigio\",\"trovato\":\"verde\",\"M\":\"blu\",\"I · M\":\"blu\",\"M · F\":\"blu\",\"I · M · F\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"inizio\",\"medio\",\"fine\",\"restituisce\"],\"righe\":[[\"8\",\"–\",\"7\",\"-1\"]]}]],\"prevedi\":{\"domanda\":\"Ricerca di 60: `inizio = 8`, `fine = 7`. Che cosa fa il programma?\",\"opzioni\":[{\"testo\":\"Esce dal ciclo e restituisce -1\",\"giusta\":true,\"perche\":\"La condizione è `inizio <= fine`: 8 <= 7 è falso, il `while` finisce, `return -1`.\"},{\"testo\":\"Fa un altro giro con `medio = 7`\",\"giusta\":false,\"perche\":\"Controlla la condizione del `while` con questi due valori: è vera?\"},{\"testo\":\"Restituisce 8, la posizione in cui andrebbe il 60\",\"giusta\":false,\"perche\":\"Questa funzione non dà posizioni d'inserimento: dopo il ciclo c'è un solo `return`. Quale?\"}]}}]}\n```\nCon 60 l'ultimo intervallo è `inizio = 8`, `fine = 9` (72 e 91); 72 > 60 porta `fine` a 7, sotto `inizio`: -1."
+    },
+    {
+      "id": "prg.ric.s13",
+      "livello": "ragionamento",
+      "titolo": "Quanti giri fa la ricerca binaria",
+      "testo": "A ogni giro l'intervallo si **dimezza**. Partendo da $n$ elementi, dopo $k$ giri ne restano circa $n / 2^k$; quando arriva a 1 elemento, al giro dopo si finisce. Il numero massimo di giri è $\\lfloor \\log_2 n \\rfloor + 1$ (la parte intera di $\\log_2 n$, più uno):\n\n| $n$ | binaria: giri al massimo | lineare: confronti nel caso peggiore |\n| ---: | ---: | ---: |\n| 10 | 4 | 10 |\n| 100 | 7 | 100 |\n| 10 000 | 14 | 10 000 |\n| 1 000 000 000 | 30 | 1 000 000 000 |\n\nPer questo la dispensa dice che, nel caso **peggiore e medio**, la ricerca binaria impiega un numero di operazioni proporzionale al logaritmo: $O(\\log n)$. Anche su insiemi molto grandi i confronti restano pochi.\n\n- **Caso migliore**: l'elemento è proprio al centro dell'intervallo iniziale: un giro, $O(1)$.\n- **Spazio**: la versione **iterativa** (con il ciclo, come il Codice 4) usa solo poche variabili: $O(1)$."
+    },
+    {
+      "id": "prg.ric.s14",
+      "livello": "ragionamento",
+      "titolo": "Lineare e binaria sullo stesso esempio",
+      "testo": "Stessa ricerca, 23 nell'array ordinato, con i due algoritmi: ogni passo è un confronto.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.ric.x3\",\"titolo\":\"Lo stesso array, la stessa ricerca, due algoritmi\",\"come_si_usa\":\"Premi **Passo successivo**. Ogni passo è un confronto con un elemento dell'array: a sinistra la ricerca lineare, a destra la binaria (I, M, F come nello strumento precedente).\",\"cosa_osservare\":\"1. La binaria trova 23 in **3** confronti, la lineare in **6**.\\n2. La binaria può farlo solo perché l'array è **ordinato**.\\n3. Con un miliardo di elementi: fino a un miliardo di confronti contro 30.\",\"passi\":[{\"note\":[\"Ricerca **lineare** di 23: dall'inizio, uno alla volta.\",\"Ricerca **binaria** di 23: dal centro, dimezzando.\"],\"colonne\":[[{\"titolo\":\"lineare\",\"intestazione\":[\"casella\",\"valore\",\"== 23?\"],\"righe\":[[\"[0]\",\"2\",\"\"],[\"[1]\",\"5\",\"\"],[\"[2]\",\"8\",\"\"],[\"[3]\",\"12\",\"\"],[\"[4]\",\"16\",\"\"],[\"[5]\",\"23\",\"\"],[\"[6]\",\"38\",\"\"],[\"[7]\",\"56\",\"\"],[\"[8]\",\"72\",\"\"],[\"[9]\",\"91\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"–\",\"0\",\"–\"]]}],[{\"titolo\":\"binaria\",\"intestazione\":[\"casella\",\"valore\",\"stato\"],\"righe\":[[\"[0]\",\"2\",\"I\"],[\"[1]\",\"5\",\"in gioco\"],[\"[2]\",\"8\",\"in gioco\"],[\"[3]\",\"12\",\"in gioco\"],[\"[4]\",\"16\",\"in gioco\"],[\"[5]\",\"23\",\"in gioco\"],[\"[6]\",\"38\",\"in gioco\"],[\"[7]\",\"56\",\"in gioco\"],[\"[8]\",\"72\",\"in gioco\"],[\"[9]\",\"91\",\"F\"]],\"toni\":{\"fuori\":\"grigio\",\"trovato\":\"verde\",\"M\":\"blu\",\"I · M\":\"blu\",\"M · F\":\"blu\",\"I · M · F\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"inizio\",\"medio\",\"fine\",\"restituisce\"],\"righe\":[[\"0\",\"–\",\"9\",\"–\"]]}]]},{\"note\":[\"`i = 0`: `arr[0]` = 2 == 23? **no**, `i++`.\",\"`medio = (0 + 9) / 2 = 4`: 16 < 23: si tiene la metà **destra**, `inizio = 5`.\"],\"colonne\":[[{\"titolo\":\"lineare\",\"intestazione\":[\"casella\",\"valore\",\"== 23?\"],\"righe\":[[\"[0]\",\"2\",\"no\"],[\"[1]\",\"5\",\"\"],[\"[2]\",\"8\",\"\"],[\"[3]\",\"12\",\"\"],[\"[4]\",\"16\",\"\"],[\"[5]\",\"23\",\"\"],[\"[6]\",\"38\",\"\"],[\"[7]\",\"56\",\"\"],[\"[8]\",\"72\",\"\"],[\"[9]\",\"91\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"evidenzia\":[0]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"0\",\"1\",\"–\"]]}],[{\"titolo\":\"binaria\",\"intestazione\":[\"casella\",\"valore\",\"stato\"],\"righe\":[[\"[0]\",\"2\",\"I\"],[\"[1]\",\"5\",\"in gioco\"],[\"[2]\",\"8\",\"in gioco\"],[\"[3]\",\"12\",\"in gioco\"],[\"[4]\",\"16\",\"M\"],[\"[5]\",\"23\",\"in gioco\"],[\"[6]\",\"38\",\"in gioco\"],[\"[7]\",\"56\",\"in gioco\"],[\"[8]\",\"72\",\"in gioco\"],[\"[9]\",\"91\",\"F\"]],\"toni\":{\"fuori\":\"grigio\",\"trovato\":\"verde\",\"M\":\"blu\",\"I · M\":\"blu\",\"M · F\":\"blu\",\"I · M · F\":\"blu\"},\"evidenzia\":[4]},{\"titolo\":\"variabili\",\"intestazione\":[\"inizio\",\"medio\",\"fine\",\"restituisce\"],\"righe\":[[\"0\",\"4\",\"9\",\"–\"]]}]]},{\"note\":[\"`i = 1`: `arr[1]` = 5 == 23? **no**, `i++`.\",\"`medio = (5 + 9) / 2 = 7`: 56 > 23: si tiene la metà **sinistra**, `fine = 6`.\"],\"colonne\":[[{\"titolo\":\"lineare\",\"intestazione\":[\"casella\",\"valore\",\"== 23?\"],\"righe\":[[\"[0]\",\"2\",\"no\"],[\"[1]\",\"5\",\"no\"],[\"[2]\",\"8\",\"\"],[\"[3]\",\"12\",\"\"],[\"[4]\",\"16\",\"\"],[\"[5]\",\"23\",\"\"],[\"[6]\",\"38\",\"\"],[\"[7]\",\"56\",\"\"],[\"[8]\",\"72\",\"\"],[\"[9]\",\"91\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"evidenzia\":[1]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"1\",\"2\",\"–\"]]}],[{\"titolo\":\"binaria\",\"intestazione\":[\"casella\",\"valore\",\"stato\"],\"righe\":[[\"[0]\",\"2\",\"fuori\"],[\"[1]\",\"5\",\"fuori\"],[\"[2]\",\"8\",\"fuori\"],[\"[3]\",\"12\",\"fuori\"],[\"[4]\",\"16\",\"fuori\"],[\"[5]\",\"23\",\"I\"],[\"[6]\",\"38\",\"in gioco\"],[\"[7]\",\"56\",\"M\"],[\"[8]\",\"72\",\"in gioco\"],[\"[9]\",\"91\",\"F\"]],\"toni\":{\"fuori\":\"grigio\",\"trovato\":\"verde\",\"M\":\"blu\",\"I · M\":\"blu\",\"M · F\":\"blu\",\"I · M · F\":\"blu\"},\"evidenzia\":[7]},{\"titolo\":\"variabili\",\"intestazione\":[\"inizio\",\"medio\",\"fine\",\"restituisce\"],\"righe\":[[\"5\",\"7\",\"9\",\"–\"]]}]]},{\"note\":[\"`i = 2`: `arr[2]` = 8 == 23? **no**, `i++`.\",\"`medio = (5 + 6) / 2 = 5`: 23 == 23: **trovato**, `return 5`.\"],\"colonne\":[[{\"titolo\":\"lineare\",\"intestazione\":[\"casella\",\"valore\",\"== 23?\"],\"righe\":[[\"[0]\",\"2\",\"no\"],[\"[1]\",\"5\",\"no\"],[\"[2]\",\"8\",\"no\"],[\"[3]\",\"12\",\"\"],[\"[4]\",\"16\",\"\"],[\"[5]\",\"23\",\"\"],[\"[6]\",\"38\",\"\"],[\"[7]\",\"56\",\"\"],[\"[8]\",\"72\",\"\"],[\"[9]\",\"91\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"evidenzia\":[2]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"2\",\"3\",\"–\"]]}],[{\"titolo\":\"binaria\",\"intestazione\":[\"casella\",\"valore\",\"stato\"],\"righe\":[[\"[0]\",\"2\",\"fuori\"],[\"[1]\",\"5\",\"fuori\"],[\"[2]\",\"8\",\"fuori\"],[\"[3]\",\"12\",\"fuori\"],[\"[4]\",\"16\",\"fuori\"],[\"[5]\",\"23\",\"trovato\"],[\"[6]\",\"38\",\"F\"],[\"[7]\",\"56\",\"fuori\"],[\"[8]\",\"72\",\"fuori\"],[\"[9]\",\"91\",\"fuori\"]],\"toni\":{\"fuori\":\"grigio\",\"trovato\":\"verde\",\"M\":\"blu\",\"I · M\":\"blu\",\"M · F\":\"blu\",\"I · M · F\":\"blu\"},\"evidenzia\":[5]},{\"titolo\":\"variabili\",\"intestazione\":[\"inizio\",\"medio\",\"fine\",\"restituisce\"],\"righe\":[[\"5\",\"5\",\"6\",\"5\"]]}]],\"prevedi\":{\"domanda\":\"Binaria: `inizio = 5`, `fine = 6`. Quale elemento guarda adesso?\",\"opzioni\":[{\"testo\":\"`array[5]` = 23: (5 + 6) / 2 = 5\",\"giusta\":true,\"perche\":\"Divisione intera: 11 / 2 = 5. E il 23 è proprio lì.\"},{\"testo\":\"`array[6]` = 38: (5 + 6) / 2 arrotondato per eccesso\",\"giusta\":false,\"perche\":\"Tra due `int` il C non arrotonda per eccesso: che cosa fa?\"},{\"testo\":\"Tutti e due, 23 e 38\",\"giusta\":false,\"perche\":\"Ogni giro guarda **un** solo elemento, quello in `medio`.\"}]}},{\"note\":[\"`i = 3`: `arr[3]` = 12 == 23? **no**, `i++`.\",\"(finito)\"],\"colonne\":[[{\"titolo\":\"lineare\",\"intestazione\":[\"casella\",\"valore\",\"== 23?\"],\"righe\":[[\"[0]\",\"2\",\"no\"],[\"[1]\",\"5\",\"no\"],[\"[2]\",\"8\",\"no\"],[\"[3]\",\"12\",\"no\"],[\"[4]\",\"16\",\"\"],[\"[5]\",\"23\",\"\"],[\"[6]\",\"38\",\"\"],[\"[7]\",\"56\",\"\"],[\"[8]\",\"72\",\"\"],[\"[9]\",\"91\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"evidenzia\":[3]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"3\",\"4\",\"–\"]]}],[{\"titolo\":\"binaria\",\"intestazione\":[\"casella\",\"valore\",\"stato\"],\"righe\":[[\"[0]\",\"2\",\"fuori\"],[\"[1]\",\"5\",\"fuori\"],[\"[2]\",\"8\",\"fuori\"],[\"[3]\",\"12\",\"fuori\"],[\"[4]\",\"16\",\"fuori\"],[\"[5]\",\"23\",\"trovato\"],[\"[6]\",\"38\",\"F\"],[\"[7]\",\"56\",\"fuori\"],[\"[8]\",\"72\",\"fuori\"],[\"[9]\",\"91\",\"fuori\"]],\"toni\":{\"fuori\":\"grigio\",\"trovato\":\"verde\",\"M\":\"blu\",\"I · M\":\"blu\",\"M · F\":\"blu\",\"I · M · F\":\"blu\"},\"evidenzia\":[5]},{\"titolo\":\"variabili\",\"intestazione\":[\"inizio\",\"medio\",\"fine\",\"restituisce\"],\"righe\":[[\"5\",\"5\",\"6\",\"5\"]]}]]},{\"note\":[\"`i = 4`: `arr[4]` = 16 == 23? **no**, `i++`.\",\"(finito)\"],\"colonne\":[[{\"titolo\":\"lineare\",\"intestazione\":[\"casella\",\"valore\",\"== 23?\"],\"righe\":[[\"[0]\",\"2\",\"no\"],[\"[1]\",\"5\",\"no\"],[\"[2]\",\"8\",\"no\"],[\"[3]\",\"12\",\"no\"],[\"[4]\",\"16\",\"no\"],[\"[5]\",\"23\",\"\"],[\"[6]\",\"38\",\"\"],[\"[7]\",\"56\",\"\"],[\"[8]\",\"72\",\"\"],[\"[9]\",\"91\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"evidenzia\":[4]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"4\",\"5\",\"–\"]]}],[{\"titolo\":\"binaria\",\"intestazione\":[\"casella\",\"valore\",\"stato\"],\"righe\":[[\"[0]\",\"2\",\"fuori\"],[\"[1]\",\"5\",\"fuori\"],[\"[2]\",\"8\",\"fuori\"],[\"[3]\",\"12\",\"fuori\"],[\"[4]\",\"16\",\"fuori\"],[\"[5]\",\"23\",\"trovato\"],[\"[6]\",\"38\",\"F\"],[\"[7]\",\"56\",\"fuori\"],[\"[8]\",\"72\",\"fuori\"],[\"[9]\",\"91\",\"fuori\"]],\"toni\":{\"fuori\":\"grigio\",\"trovato\":\"verde\",\"M\":\"blu\",\"I · M\":\"blu\",\"M · F\":\"blu\",\"I · M · F\":\"blu\"},\"evidenzia\":[5]},{\"titolo\":\"variabili\",\"intestazione\":[\"inizio\",\"medio\",\"fine\",\"restituisce\"],\"righe\":[[\"5\",\"5\",\"6\",\"5\"]]}]]},{\"note\":[\"`i = 5`: `arr[5]` = 23 == 23? **sì**: `return 5`.\",\"(finito)\"],\"colonne\":[[{\"titolo\":\"lineare\",\"intestazione\":[\"casella\",\"valore\",\"== 23?\"],\"righe\":[[\"[0]\",\"2\",\"no\"],[\"[1]\",\"5\",\"no\"],[\"[2]\",\"8\",\"no\"],[\"[3]\",\"12\",\"no\"],[\"[4]\",\"16\",\"no\"],[\"[5]\",\"23\",\"sì\"],[\"[6]\",\"38\",\"\"],[\"[7]\",\"56\",\"\"],[\"[8]\",\"72\",\"\"],[\"[9]\",\"91\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"evidenzia\":[5]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"confronti\",\"restituisce\"],\"righe\":[[\"5\",\"6\",\"5\"]]}],[{\"titolo\":\"binaria\",\"intestazione\":[\"casella\",\"valore\",\"stato\"],\"righe\":[[\"[0]\",\"2\",\"fuori\"],[\"[1]\",\"5\",\"fuori\"],[\"[2]\",\"8\",\"fuori\"],[\"[3]\",\"12\",\"fuori\"],[\"[4]\",\"16\",\"fuori\"],[\"[5]\",\"23\",\"trovato\"],[\"[6]\",\"38\",\"F\"],[\"[7]\",\"56\",\"fuori\"],[\"[8]\",\"72\",\"fuori\"],[\"[9]\",\"91\",\"fuori\"]],\"toni\":{\"fuori\":\"grigio\",\"trovato\":\"verde\",\"M\":\"blu\",\"I · M\":\"blu\",\"M · F\":\"blu\",\"I · M · F\":\"blu\"},\"evidenzia\":[5]},{\"titolo\":\"variabili\",\"intestazione\":[\"inizio\",\"medio\",\"fine\",\"restituisce\"],\"righe\":[[\"5\",\"5\",\"6\",\"5\"]]}]],\"prevedi\":{\"domanda\":\"La lineare è arrivata a `i = 5`, dove c'è il 23. Quanti confronti avrà fatto in tutto?\",\"opzioni\":[{\"testo\":\"6\",\"giusta\":true,\"perche\":\"Ha guardato `arr[0]`, `arr[1]`, …, `arr[5]`: sei elementi, sei confronti, contro i 3 della binaria.\"},{\"testo\":\"5, come l'indice\",\"giusta\":false,\"perche\":\"Gli indici partono da 0: quanti elementi ci sono da `arr[0]` ad `arr[5]`, estremi compresi?\"},{\"testo\":\"3, come la binaria\",\"giusta\":false,\"perche\":\"La lineare non salta niente: guarda gli elementi uno alla volta dall'inizio.\"}]}}]}\n```\n**Vantaggi della binaria** (dispensa): elevata efficienza, ideale per grandi dataset **ordinati**; la complessità logaritmica riduce drasticamente i confronti.\n\n**Svantaggi**: richiede dati ordinati (se non lo sono, serve un ordinamento preliminare, che può essere costoso); è **più complessa da implementare**, soprattutto nella versione **ricorsiva** (che si richiama sulla metà rimasta), ed è soggetta a errori nella gestione degli indici."
+    },
+    {
+      "id": "prg.ric.s15",
+      "livello": "definizione",
+      "titolo": "Il confronto della dispensa",
+      "testo": "La tabella conclusiva della dispensa:\n\n| caratteristica | ricerca lineare | ricerca binaria |\n| --- | --- | --- |\n| **struttura dati richiesta** | qualsiasi | ordinata |\n| **tempo** (medio e peggiore) | $O(n)$ | $O(\\log n)$ |\n| **tempo** (migliore) | $O(1)$ | $O(1)$ |\n| **spazio** | $O(1)$ | $O(1)$ |\n| **facilità di implementazione** | molto semplice | più complessa |\n| **efficienza su grandi dataset** | bassa | alta |\n\n- **Lineare**: dati **non ordinati**, dataset **piccolo**, quando servono una soluzione semplice e veloce da scrivere, quando non si controlla la struttura dei dati, o quando la rapidità di sviluppo conta più dell'efficienza.\n- **Binaria**: dataset **già ordinati**, soprattutto grandi, quando l'efficienza è un requisito fondamentale.\n\nSe si prevedono **più ricerche**, conviene **mantenere** i dati ordinati: ordinare l'array ogni volta prima di cercare annullerebbe il vantaggio. E, come per ogni algoritmo, conviene **documentare** il comportamento atteso: requisiti sui dati in ingresso e limiti dell'approccio.\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.ric.x40\",\"titolo\":\"Ricerca lineare, binaria, o prima ordinare?\",\"come_si_usa\":\"Leggi la situazione e tocca la scelta più conveniente.\",\"cosa_osservare\":\"1. La binaria vuole dati **ordinati rispetto a ciò che cerchi** e l'accesso diretto con l'indice.\\n2. Ordinare costa $O(n \\\\log n)$: conviene solo se le ricerche sono **molte**.\\n3. Pochi dati o una sola ricerca su dati non ordinati: la lineare basta.\",\"categorie\":[\"Lineare\",\"Binaria\",\"Ordina, poi binaria\"],\"elementi\":[{\"testo\":\"Un array di 8 numeri non ordinati, in cui cerchi un valore una volta sola.\",\"in\":\"Lineare\",\"perche\":\"Dati non ordinati, pochi, una ricerca: ordinare costerebbe più della ricerca stessa.\"},{\"testo\":\"Un array di 30 elementi non ordinati in cui si fanno 2 ricerche.\",\"in\":\"Lineare\",\"perche\":\"Con così pochi dati e poche ricerche, due scansioni costano meno di un ordinamento.\"},{\"testo\":\"Un registro di eventi salvato in ordine di orario; cerchi tutti gli eventi dell'utente «anna».\",\"in\":\"Lineare\",\"perche\":\"L'array è ordinato per **orario**, ma cerchi per **utente**: rispetto a quel campo i dati sono in ordine sparso.\",\"indizio\":\"L'array è ordinato, ma rispetto a quale campo? E tu cerchi per quale?\"},{\"testo\":\"Una lista concatenata di nodi ordinati per valore.\",\"in\":\"Lineare\",\"perche\":\"Per guardare l'elemento centrale la binaria salta a un indice, un accesso diretto che la lista non ha: arrivare al centro vorrebbe dire scorrere metà lista. La lineare va solo avanti di uno e funziona su qualsiasi struttura.\",\"indizio\":\"Per guardare l'elemento centrale la binaria salta a un indice: in una lista si può?\"},{\"testo\":\"Un dizionario di 100 000 parole in ordine alfabetico, consultato migliaia di volte.\",\"in\":\"Binaria\",\"perche\":\"I dati sono **già ordinati** e grandi: ogni ricerca costa circa 17 giri invece di fino a 100 000 confronti.\"},{\"testo\":\"Lo stesso registro in ordine di orario; cerchi l'evento delle 14:32.\",\"in\":\"Binaria\",\"perche\":\"Questa volta cerchi proprio per il campo con cui il registro è ordinato: la binaria funziona.\",\"indizio\":\"In che ordine sono salvati gli eventi, e che cosa cerchi?\"},{\"testo\":\"Un array **ordinato** di un milione di numeri, in cui si cerca un valore una volta sola.\",\"in\":\"Binaria\",\"perche\":\"L'ordinamento c'è già e non costa niente: una binaria fa al massimo 20 giri.\"},{\"testo\":\"Un array non ordinato di 50 000 codici prodotto, interrogato migliaia di volte al giorno.\",\"in\":\"Ordina, poi binaria\",\"perche\":\"Con molte ricerche sugli stessi dati conviene ordinare **una volta**, poi usare la binaria.\"},{\"testo\":\"Un array non ordinato di 1000 elementi, sul quale si faranno 500 ricerche.\",\"in\":\"Ordina, poi binaria\",\"perche\":\"Con il modello della sezione «Ordinare prima di cercare?»: 500 lineari costano fino a 500 000 operazioni, ordinare e fare 500 binarie circa 15 000.\"},{\"testo\":\"Una rubrica di 20 000 contatti caricata in ordine sparso all'avvio; l'app ci cerca un nome a ogni chiamata, tutto il giorno.\",\"in\":\"Ordina, poi binaria\",\"perche\":\"Molte ricerche sugli stessi dati: si ordina una volta all'avvio e poi si cerca con la binaria.\"}]}\n```\n\n### Verifica subito\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"prg.ric.x4\",\"domanda\":\"Applichi `ricerca_binaria` all'array **non ordinato** `[5, 9, 1, 7, 3, 8]` cercando 9 (che c'è, in posizione 1). Che cosa restituisce?\",\"opzioni\":[{\"testo\":\"1, perché il 9 è nell'array.\",\"giusta\":false,\"perche\":\"La binaria non guarda tutti gli elementi: guarda `array[2]` = 1 e deduce che il 9 sta **a destra**; poi `array[4]` = 3 e `array[5]` = 8, sempre «a destra». Il 9, che sta a sinistra, non viene mai confrontato.\"},{\"testo\":\"-1, anche se il 9 c'è.\",\"giusta\":true,\"perche\":\"Sì. Medio 2 (1 < 9: `inizio = 3`), medio 4 (3 < 9: `inizio = 5`), medio 5 (8 < 9: `inizio = 6`), `inizio > fine`: -1. Le deduzioni «sta a destra» valgono solo se l'array è ordinato: senza ordinamento la binaria dà **risultati sbagliati**, senza nessun errore visibile.\"},{\"testo\":\"Il programma si ferma con un errore.\",\"giusta\":false,\"perche\":\"Nessun errore: gli indici restano dentro l'array e il ciclo finisce. Il risultato è sbagliato **in silenzio**, ed è per questo che è pericoloso.\"}]}\n```"
+    },
+    {
+      "id": "prg.ric.s16",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "Tre errori classici della ricerca binaria, dalla dispensa:\n\n1. **Overflow nel calcolo di `medio`**: `(inizio + fine) / 2` sembra innocuo, ma con `inizio` e `fine` molto grandi la **somma** può superare il massimo di un `int` (2 147 483 647): overflow, comportamento indefinito ([[prg.tipi.s13]]). Rimedio (non scritto nella dispensa): `medio = inizio + (fine - inizio) / 2`, che non supera mai `fine`.\n2. **Condizioni di uscita imprecise**: per esempio `while (inizio < fine)` salta l'ultimo elemento; `inizio = medio` invece di `medio + 1` può non far mai restringere l'intervallo: **loop infinito**.\n3. **Dati non ordinati**: la binaria dà risultati **sbagliati in silenzio** (lo strumento qui sopra).\n\nPer la lineare:\n\n- **mettere `return -1` dentro il ciclo** (nell'`else`): la funzione si fermerebbe al primo elemento diverso;\n- **dimenticare i duplicati** nella specifica: la versione base restituisce solo la **prima** occorrenza."
+    },
+    {
+      "id": "prg.ric.s17",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Ricerca: c'è? dove? (indice o -1). Scelta secondo dimensione, struttura, ordinamento.\n- Lineare (sequenziale): uno alla volta; $O(1)$ migliore, $O(n)$ medio e peggiore; qualsiasi struttura; duplicati: prima, tutte, conta.\n- Binaria: solo dati ordinati; `inizio`, `medio`, `fine`, si dimezza; $O(1)$ migliore, $O(\\log n)$ medio e peggiore; spazio $O(1)$.\n- Ordinare ($O(n \\log n)$) conviene se le ricerche sono molte. Attenti a overflow, condizioni d'uscita, dati non ordinati."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.ric.t1",
+      "nome": "Tracciare una ricerca binaria",
+      "quando": "Quando una domanda chiede quali elementi vengono confrontati o che cosa restituisce la ricerca.",
+      "esempio": {
+        "testo": "Cercare 23 in `[2, 5, 8, 12, 16, 23, 38, 56, 72, 91]`.",
+        "passi": [
+          "Scrivi gli indici sotto l'array e una tabella: giro, inizio, medio, fine, decisione.",
+          "Calcola `medio` con la divisione **intera**: `(0 + 9) / 2 = 4`.",
+          "Confronta `array[medio]` con il valore: minore → `inizio = medio + 1`; maggiore → `fine = medio - 1`. Qui: 16 < 23 → inizio 5; medio 7, 56 > 23 → fine 6; medio 5: trovato.",
+          "Fermati quando trovi, o quando `inizio > fine` (restituisci -1)."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.ric.e01",
+      "livello": "base",
+      "testo": "Ricerca lineare (Codice 2) in `[7, 3, 9, 3, 5]` cercando 3. Che cosa restituisce? Quanti confronti `arr[i] == target` fa?",
+      "suggerimento": "Si ferma al primo elemento uguale.",
+      "passi": [
+        "`i = 0`: 7 ≠ 3. `i = 1`: 3 == 3, `return 1`."
+      ],
+      "soluzione": "Restituisce 1, con 2 confronti.",
+      "dopo_sezione": "prg.ric.s7",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Valore restituito",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "3": "Si ferma alla prima occorrenza: il secondo 3 non viene guardato.",
+              "2": "Gli indici partono da 0: il 3 è nella seconda casella, indice 1."
+            }
+          },
+          {
+            "etichetta": "Confronti",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ric.e02",
+      "livello": "base",
+      "testo": "Stessa funzione, stesso array, cercando 4. Che cosa restituisce? Quanti confronti? È il caso migliore, medio o peggiore?",
+      "suggerimento": "Il 4 non c'è.",
+      "passi": [
+        "Nessun elemento è uguale: il `for` arriva in fondo, 5 confronti.",
+        "`return -1`. Guardare tutti gli elementi è il caso peggiore."
+      ],
+      "soluzione": "-1, 5 confronti, caso peggiore.",
+      "dopo_sezione": "prg.ric.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Valore restituito",
+            "tipo": "numero",
+            "accettate": [
+              -1
+            ],
+            "errori": {
+              "0": "Se non lo trova restituisce -1: 0 sarebbe un indice valido."
+            }
+          },
+          {
+            "etichetta": "Confronti",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ]
+          },
+          {
+            "etichetta": "Caso",
+            "tipo": "scelta",
+            "opzioni": [
+              "migliore",
+              "medio",
+              "peggiore"
+            ],
+            "accettate": [
+              "peggiore"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ric.e03",
+      "livello": "base",
+      "testo": "Ricerca binaria (Codice 4) in `[2, 5, 8, 12, 16, 23, 38, 56, 72, 91]` cercando 23. Quali valori assume `medio`, in ordine? Che cosa restituisce?",
+      "suggerimento": "`medio = (inizio + fine) / 2`, divisione intera.",
+      "passi": [
+        "Giro 1: inizio 0, fine 9, medio 4: 16 < 23 → inizio 5.",
+        "Giro 2: medio (5 + 9) / 2 = 7: 56 > 23 → fine 6.",
+        "Giro 3: medio (5 + 6) / 2 = 5: 23, trovato."
+      ],
+      "soluzione": "`medio` = 4, 7, 5; restituisce 5.",
+      "dopo_sezione": "prg.ric.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Valori di medio",
+            "tipo": "testo",
+            "formato": "numeri separati da virgole: 1, 2, 3",
+            "accettate": [
+              "4,7,5",
+              "475",
+              "[4,7,5]"
+            ],
+            "errori": {
+              "4,6,5": "Dopo il primo giro inizio = 5 e fine = 9: (5 + 9) / 2 = 7.",
+              "5,7,6": "Il primo medio è (0 + 9) / 2 = 4: la divisione intera tronca."
+            }
+          },
+          {
+            "etichetta": "Valore restituito",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "23": "Si restituisce l'indice, non il valore."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ric.e04",
+      "livello": "medio",
+      "testo": "Stessa ricerca binaria, cercando 50 (che non c'è). Quali valori assume `medio`? Quanto valgono `inizio` e `fine` quando il ciclo finisce?",
+      "suggerimento": "Continua finché `inizio <= fine`.",
+      "passi": [
+        "medio 4 (16 < 50 → inizio 5); medio 7 (56 > 50 → fine 6); medio 5 (23 < 50 → inizio 6); medio 6 (38 < 50 → inizio 7).",
+        "Ora inizio 7 > fine 6: il ciclo finisce, `return -1`."
+      ],
+      "soluzione": "`medio` = 4, 7, 5, 6; alla fine `inizio = 7`, `fine = 6`; restituisce -1.",
+      "dopo_sezione": "prg.ric.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Valori di medio",
+            "tipo": "testo",
+            "formato": "numeri separati da virgole: 1, 2, 3",
+            "accettate": [
+              "4,7,5,6",
+              "4756",
+              "[4,7,5,6]"
+            ]
+          },
+          {
+            "etichetta": "inizio finale",
+            "tipo": "numero",
+            "accettate": [
+              7
+            ]
+          },
+          {
+            "etichetta": "fine finale",
+            "tipo": "numero",
+            "accettate": [
+              6
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ric.e05",
+      "livello": "medio",
+      "testo": "Al massimo quanti giri fa la ricerca binaria con $n = 1000$? E con $n = 1\\,000\\,000$? E la lineare, nel caso peggiore, con un milione?",
+      "suggerimento": "Giri massimi: $\\lfloor \\log_2 n \\rfloor + 1$. $2^{10} = 1024$, $2^{20} \\approx$ un milione.",
+      "passi": [
+        "$2^9 = 512 \\le 1000 < 1024$: $\\lfloor \\log_2 1000 \\rfloor = 9$, giri 10.",
+        "$2^{19} = 524\\,288 \\le 10^6 < 2^{20}$: giri 20.",
+        "Lineare: un milione."
+      ],
+      "soluzione": "10 giri; 20 giri; la lineare un milione di confronti.",
+      "dopo_sezione": "prg.ric.s13",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Giri con n = 1000",
+            "tipo": "numero",
+            "accettate": [
+              10
+            ],
+            "errori": {
+              "9": "Dopo 9 dimezzamenti resta un elemento, che va ancora confrontato: + 1.",
+              "500": "500 sarebbe la ricerca lineare in media."
+            }
+          },
+          {
+            "etichetta": "Giri con n = 1 000 000",
+            "tipo": "numero",
+            "accettate": [
+              20
+            ]
+          },
+          {
+            "etichetta": "Lineare, caso peggiore, n = 1 000 000",
+            "tipo": "numero",
+            "accettate": [
+              1000000
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ric.e06",
+      "livello": "medio",
+      "testo": "Usando le funzioni `tutte` e `conta` della sezione sui duplicati sull'array `{4, 8, 4, 4, 1, 8}`: che cosa stampa `tutte(a, 6, 4)`? Che cosa restituisce `conta(a, 6, 8)`?",
+      "suggerimento": "`tutte` stampa gli indici separati da spazi; `conta` conta.",
+      "passi": [
+        "Il 4 è nelle posizioni 0, 2, 3.",
+        "L'8 compare 2 volte (posizioni 1 e 5)."
+      ],
+      "soluzione": "`tutte` stampa `0 2 3`; `conta` restituisce 2.",
+      "dopo_sezione": "prg.ric.s9",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Indici stampati da tutte",
+            "tipo": "testo",
+            "formato": "indici separati da virgole",
+            "accettate": [
+              "0,2,3",
+              "023",
+              "[0,2,3]"
+            ],
+            "errori": {
+              "1,3,4": "Gli indici partono da 0."
+            }
+          },
+          {
+            "etichetta": "conta(a, 6, 8)",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ric.e07",
+      "livello": "difficile",
+      "testo": "Applichi `ricerca_binaria` all'array **non ordinato** `[9, 2, 7, 4, 1, 8]` (n = 6) cercando 2. Quali valori assume `medio`? Che cosa restituisce?",
+      "suggerimento": "Esegui il codice alla lettera, anche se l'array non è ordinato.",
+      "passi": [
+        "Giro 1: medio (0 + 5) / 2 = 2: 7 > 2 → fine 1.",
+        "Giro 2: medio (0 + 1) / 2 = 0: 9 > 2 → fine -1.",
+        "inizio 0 > fine -1: `return -1`, anche se il 2 è in posizione 1."
+      ],
+      "soluzione": "`medio` = 2, 0; restituisce -1 (sbagliato: il 2 c'è).",
+      "dopo_sezione": "prg.ric.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Valori di medio",
+            "tipo": "testo",
+            "formato": "numeri separati da virgole: 1, 2, 3",
+            "accettate": [
+              "2,0",
+              "20",
+              "[2,0]"
+            ]
+          },
+          {
+            "etichetta": "Valore restituito",
+            "tipo": "numero",
+            "accettate": [
+              -1
+            ],
+            "errori": {
+              "1": "Il codice non guarda mai la posizione 1: le deduzioni «sta a sinistra» valgono solo su dati ordinati."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ric.e08",
+      "livello": "difficile",
+      "testo": "Con `int` a 32 bit, `inizio = 1 500 000 000` e `fine = 2 000 000 000`. La somma `inizio + fine` sta in un `int`? Quanto vale `medio` con la formula sicura `inizio + (fine - inizio) / 2`?",
+      "suggerimento": "Il massimo di un `int` a 32 bit è 2 147 483 647.",
+      "passi": [
+        "Somma: 3 500 000 000 > 2 147 483 647: **overflow**, comportamento indefinito.",
+        "Formula sicura: `fine - inizio = 500 000 000`, diviso 2 = 250 000 000, più `inizio`: 1 750 000 000. Nessun valore intermedio supera `fine`."
+      ],
+      "soluzione": "No, la somma va in overflow; `medio = 1 750 000 000`.",
+      "dopo_sezione": "prg.ric.s16",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "La somma sta in un int?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ]
+          },
+          {
+            "etichetta": "medio con la formula sicura",
+            "tipo": "numero",
+            "accettate": [
+              1750000000
+            ],
+            "errori": {
+              "3500000000": "Questa è la somma, che non sta in un int; e medio è la metà dell'intervallo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ric.e09",
+      "livello": "difficile",
+      "testo": "Array di $n = 1000$ elementi non ordinati. Costi (modello della sezione «Ordinare prima di cercare?»): ordinare 10 000 operazioni, una ricerca lineare 1000 (caso peggiore), una binaria 10. Con $k$ ricerche, da quale $k$ conviene ordinare e poi usare la binaria?",
+      "suggerimento": "Confronta $1000k$ con $10\\,000 + 10k$.",
+      "passi": [
+        "Conviene ordinare quando $1000k > 10\\,000 + 10k$, cioè $990k > 10\\,000$.",
+        "$k > 10{,}1$: il primo intero è 11.",
+        "Con 10 ricerche: 10 000 contro 10 100, conviene ancora la lineare."
+      ],
+      "soluzione": "Da 11 ricerche in su.",
+      "dopo_sezione": "prg.ric.s4",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Numero minimo di ricerche",
+            "tipo": "numero",
+            "accettate": [
+              11
+            ],
+            "errori": {
+              "10": "Con 10 ricerche: lineare 10 000, ordina e binaria 10 000 + 100 = 10 100. Non ancora.",
+              "1": "Una sola ricerca: ordinare costa più di guardare tutto."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega perché la ricerca binaria funziona solo su dati ordinati, con un esempio in cui su dati non ordinati sbaglia.",
+      "Spiega perché la ricerca binaria fa al massimo circa log₂ n giri, e quanti ne servono per un milione di elementi.",
+      "Spiega quando conviene ordinare i dati prima di cercare e quando no."
+    ],
+    "quiz": [
+      {
+        "id": "prg.ric.q1",
+        "domanda": "Quale requisito ha la ricerca **binaria**?",
+        "opzioni": [
+          "L'array deve avere un numero pari di elementi",
+          "I dati devono essere ordinati",
+          "I dati devono essere in una lista collegata",
+          "Nessuno"
+        ],
+        "corretta": 1,
+        "spiegazione": "Senza ordinamento la scelta «metà destra o sinistra» non è garantita: risultati sbagliati."
+      },
+      {
+        "id": "prg.ric.q2",
+        "domanda": "Complessità della ricerca **lineare** nel caso peggiore?",
+        "opzioni": [
+          "O(1)",
+          "O(log n)",
+          "O(n)",
+          "O(n²)"
+        ],
+        "corretta": 2,
+        "spiegazione": "Nel caso peggiore (ultimo o assente) confronta tutti gli n elementi."
+      },
+      {
+        "id": "prg.ric.q3",
+        "domanda": "Complessità della ricerca **binaria** nel caso medio e peggiore?",
+        "opzioni": [
+          "O(log n)",
+          "O(n)",
+          "O(n log n)",
+          "O(1)"
+        ],
+        "corretta": 0,
+        "spiegazione": "L'intervallo si dimezza a ogni giro: circa log₂ n giri. O(n log n) è il costo di ordinare."
+      },
+      {
+        "id": "prg.ric.q4",
+        "domanda": "Qual è il **caso migliore** della ricerca binaria?",
+        "opzioni": [
+          "O(log n)",
+          "O(1), se l'elemento è proprio al centro",
+          "O(n)"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il primo confronto è con l'elemento centrale: se è quello, un solo giro."
+      },
+      {
+        "id": "prg.ric.q5",
+        "domanda": "Un problema **NP-completo** è...",
+        "opzioni": [
+          "Un problema che nessun computer può risolvere",
+          "Un problema che si risolve in tempo lineare",
+          "Un problema di ricerca su array non ordinati",
+          "Un problema in NP e NP-difficile: le soluzioni si verificano in tempo polinomiale e ogni problema di NP si riduce ad esso"
+        ],
+        "corretta": 3,
+        "spiegazione": "È la definizione della nota della dispensa. Si può risolvere, ma non si conoscono algoritmi polinomiali."
+      },
+      {
+        "id": "prg.ric.q6",
+        "domanda": "Su quali strutture funziona la ricerca **lineare**?",
+        "opzioni": [
+          "Solo su array ordinati",
+          "Solo su array",
+          "Su qualsiasi struttura: array, liste, file",
+          "Solo su alberi"
+        ],
+        "corretta": 2,
+        "spiegazione": "Va solo avanti di un elemento alla volta: non serve saltare a un indice né l'ordinamento."
+      },
+      {
+        "id": "prg.ric.q7",
+        "domanda": "Qual è il calcolo di `medio` che evita l'overflow?",
+        "opzioni": [
+          "`(inizio + fine) / 2`",
+          "`(inizio - fine) / 2`",
+          "`fine / 2`",
+          "`inizio + (fine - inizio) / 2`"
+        ],
+        "corretta": 3,
+        "spiegazione": "La differenza fine − inizio è piccola anche con indici grandi; la somma inizio + fine può superare il massimo di un int."
+      },
+      {
+        "id": "prg.ric.q8",
+        "domanda": "Devi fare **una sola** ricerca in un array **non ordinato** di un milione di elementi. Che cosa conviene?",
+        "opzioni": [
+          "La ricerca lineare",
+          "Ordinare e poi usare la binaria",
+          "La binaria direttamente"
+        ],
+        "corretta": 0,
+        "spiegazione": "Ordinare costa O(n log n), più di una ricerca lineare O(n). La binaria su dati non ordinati sbaglia."
+      },
+      {
+        "id": "prg.ric.q9",
+        "domanda": "Ricerca binaria in un array ordinato di **1000** elementi: al massimo quanti giri del ciclo?",
+        "opzioni": [
+          "500",
+          "1000",
+          "10",
+          "100"
+        ],
+        "corretta": 2,
+        "spiegazione": "2⁹ = 512 ≤ 1000 < 1024 = 2¹⁰: ⌊log₂ 1000⌋ + 1 = 10. 1000 è la lineare nel caso peggiore, 500 la lineare in media."
+      }
+    ]
+  }
+}

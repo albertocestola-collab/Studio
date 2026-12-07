@@ -1,0 +1,1298 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.cintro",
+  "titolo": "Introduzione al linguaggio C: storia, compilatore, IDE",
+  "fonte": "Dispensa M2 L3 (prof. R. Pietrini), «Introduzione al C: storia, compilatore, IDE», paragrafi 1, 1.1-1.4, 2, 2.1-2.4, 3, 3.1",
+  "incerto": [
+    "La dispensa scrive «debugger (ad esempio gcc precedentemente installato)»: svista, gcc è il compilatore, il debugger è gdb. Corretto nel testo.",
+    "Hello world della dispensa senza «return 0;»: dal C99 è lecito (main restituisce 0 da solo); qui lo aggiungiamo, come in tutto il corso. Nell'analisi la dispensa scrive «Ciao Mondo! \\n» con uno spazio in più: usiamo il listato.",
+    "Il «Codice 1» è intitolato «compilazione e linking», ma con -c il linker non parte: fa solo la compilazione.",
+    "Nome di funzione sbagliato: lo trova il linker con le regole vecchie (-std=c89, «undefined symbol»); con C99 e successivi lo segnala già il compilatore. Mostriamo entrambi.",
+    "Messaggi veri di zig cc (Clang) su Windows; gcc li scrive simili ma non identici. Su Windows i file oggetto sono spesso .obj."
+  ],
+  "prossimo_passo": "Leggi le sezioni da «Le sei fasi» a «Un vero errore di compilazione», poi prova l'esercizio e04. Poi leggi «Hello world riga per riga» e prova e02.",
+  "sezioni": [
+    {
+      "id": "prg.cintro.s1",
+      "livello": "intuizione",
+      "titolo": "Dal testo al programma che gira",
+      "testo": "Un programma C nasce come **testo** in un file. La CPU però capisce solo il **linguaggio macchina** in binario (visto in *La CPU*).\n\nIl C è un **linguaggio compilato** (visto in *Tipologie di linguaggi di programmazione*): il **compilatore** traduce tutto il testo **prima** dell'esecuzione e produce un file **eseguibile**.\n\nQui vedi: da dove viene il C; gli **strumenti** che trasformano il testo in programma; le **sei fasi** e gli **errori**; gli **stream** di input e output; il primo programma, **Hello world**, riga per riga."
+    },
+    {
+      "id": "prg.cintro.s2",
+      "livello": "definizione",
+      "titolo": "Dagli antenati al C",
+      "testo": "**BCPL** (*Basic Combined Programming Language*): **1967**, **Martin Richards**, Università di **Cambridge**. Pensato per scrivere **sistemi operativi e compilatori**; semplice e **minimalista**; gestione unificata dei tipi e **puntatori** semplici (un puntatore contiene un indirizzo di memoria: capitolo 5).\n\n**B**: **1970**, **Ken Thompson**, **Bell Laboratories**. È il «ponte» tra BCPL e C; con B nascono le **prime versioni di UNIX**.\n\n**C**: **Dennis Ritchie**, **Bell Laboratories**, prima implementazione nel **1972**. Supera i limiti di B nei **tipi di dati** e nell'**efficienza**, con un **sistema di tipi più ricco**. Doveva unire:\n\n1. l'**efficienza** dell'assembly;\n2. la **portabilità** dei linguaggi di alto livello;\n3. la **semplicità sintattica** per sistemi complessi;\n4. il **controllo diretto dell'hardware** quando serve.\n\nFine anni '70: **«C tradizionale»**. **1978**: il libro *The C Programming Language* di **Kernighan e Ritchie**, detto **«K&R»**. UNIX, prima in **assembly**, viene **riscritto in C**: un sistema operativo efficiente in un linguaggio di alto livello."
+    },
+    {
+      "id": "prg.cintro.s3",
+      "livello": "definizione",
+      "titolo": "La standardizzazione",
+      "testo": "Il C si diffonde e nascono **versioni simili ma incompatibili**: serve uno **standard**, una definizione ufficiale uguale per tutti.\n\n**1983**: l'**ANSI** (*American National Standards Institute*) istituisce il comitato **X3J11**, per «una definizione non ambigua e indipendente dalla macchina». Le quattro **sfide**: **compatibilità** con il codice esistente, **portabilità** su diverse architetture, **completezza** (definire comportamenti prima non specificati), **estensibilità** per il futuro.\n\n**1989**: approvato dall'ANSI, poi dall'**ISO**: è lo **«Standard C»** o **«ANSI C»**.\n\nTutte le date del capitolo, dagli antenati agli standard di oggi (le date sono da sapere per il test):\n\n| anno | che cosa succede | chi, dove |\n| --- | --- | --- |\n| **1967** | nasce **BCPL** | Martin Richards, Cambridge |\n| **1970** | nasce **B**, ponte tra BCPL e C; con B le prime versioni di UNIX | Ken Thompson, Bell Labs |\n| **1972** | prima implementazione del **C** | Dennis Ritchie, Bell Labs |\n| **1978** | libro *The C Programming Language* (**K&R**) | Kernighan e Ritchie |\n| **1983** | l'ANSI istituisce il comitato **X3J11** | ANSI |\n| **1989** | standard approvato dall'ANSI, poi dall'ISO: «**Standard C**» o «**ANSI C**» | ANSI, ISO |\n| **1999** | **C99** | – |\n| **2011** | **C11** | – |\n| **2018** | **C18** | – |\n| **2023** | **C23**, nome formale ISO/IEC 9899:2024 | – |\n\nLe novità di ogni standard dopo il 1989:\n\n- **C99**: nuovi tipi, funzioni inline, commenti `//` in stile C++;\n- **C11**: multithreading (thread: *Processi, thread e concorrenza*), analisi statica, nuove funzioni;\n- **C18**: correzioni di bug e chiarimenti di C11;\n- **C23**: attributi, nuovi tipi, memoria, matematica, programmazione generica, sicurezza."
+    },
+    {
+      "id": "prg.cintro.s4",
+      "livello": "definizione",
+      "titolo": "Portabilità e prestazioni",
+      "testo": "**Portabile**: scrivi il codice una volta e lo usi su macchine diverse. Quattro fattori: **astrazione dell'hardware**, **standardizzazione** (ANSI/ISO), **compilatori multipli** (uno per quasi ogni architettura), **libreria standard** uguale ovunque.\n\nIl C è vicino al linguaggio macchina e produce codice veloce. Lo trovi in:\n\n- **sistemi operativi**: **Linux** (interamente in C), **Windows** (porzioni), **Android** (kernel), **macOS** (Objective-C, un'estensione del C);\n- **sistemi real-time**, «**mission-critical**»: servono **determinismo** (tempi prevedibili), **affidabilità**, **prestazioni**. Esempio: il **controllo del traffico aereo**;\n- **sistemi di comunicazione**: router, telecomunicazioni, protocolli di rete, streaming."
+    },
+    {
+      "id": "prg.cintro.s5",
+      "livello": "definizione",
+      "titolo": "Funzioni, libreria standard e building-block",
+      "testo": "Un programma C è fatto di **funzioni**: blocchi di codice con un nome che svolgono un compito (le studierai in *Funzioni, operatori e precedenza*). Imparare il C vuol dire imparare il **linguaggio** e la **libreria standard**, una raccolta di funzioni pronte: **prestazioni**, **portabilità**, **affidabilità**, **standardizzazione**.\n\n- `printf`, `scanf` (`stdio.h`): input/output;\n- `malloc`, `free` (`stdlib.h`): memoria;\n- `strlen`, `strcpy` (`string.h`): stringhe.\n\n**Approccio building-block** («a mattoncini»): usi funzioni della libreria standard, di librerie **open-source**, **create da te**, **di terze parti**. La dispensa confronta le due scelte:\n\n| approccio | vantaggi | svantaggi |\n| --- | --- | --- |\n| **funzioni proprie** | controllo completo, conoscenza dettagliata | tempo di sviluppo, testing, debugging |\n| **librerie esistenti** | risparmio di tempo, codice testato e ottimizzato | dipendenze esterne, meno controllo |\n\nNon «**reinventare la ruota**»: è il **riutilizzo del software** (*software reuse*)."
+    },
+    {
+      "id": "prg.cintro.s6",
+      "livello": "definizione",
+      "titolo": "L'ambiente di sviluppo: editor e IDE",
+      "testo": "- **Editor di testo**, per scrivere il sorgente: **Vim**, **Emacs**, **Notepad++**, **Visual Studio Code**.\n- **IDE** (*Integrated Development Environment*): editor più evidenziazione della sintassi, completamento automatico, gestione dei progetti, debug. Esempi: **Code::Blocks**, **Eclipse CDT**, **Visual Studio**, **Dev-C++**.\n\nL'ambiente comprende anche il **linguaggio C** (sintassi rigorosa, regole semantiche precise; variabili, `if`, `for`, `while`, funzioni, strutture dati), la **libreria standard** e quattro programmi: **preprocessore**, **compilatore**, **linker**, **debugger**."
+    },
+    {
+      "id": "prg.cintro.s7",
+      "livello": "definizione",
+      "titolo": "Preprocessore e compilatore",
+      "testo": "**Preprocessore**: lavora sul testo **prima** della compilazione ed esegue le **direttive**, le righe che iniziano con `#`:\n\n- `#include`: inserisce un file **header** (`.h`, informazioni sulle funzioni);\n- `#define`: definisce una **macro**, un nome sostituito da un testo;\n- `#ifdef`, `#ifndef`: **compilazione condizionale** (compila una parte solo se un nome è, o non è, definito).\n\nIl risultato è un sorgente **«espanso»**, ancora testo.\n\n**Compilatore**: traduce il sorgente preprocessato in **codice oggetto** (linguaggio macchina) o direttamente in eseguibile, con **controlli sintattici e semantici**. Esempi: **GCC**, **Clang**, **MSVC**.\n\nCon `gcc -c programma.c` nasce `programma.o`: codice oggetto **non ancora eseguibile**, perché manca il **collegamento** con altri file oggetto e librerie. **Senza** `-c`, gcc fa anche il linking."
+    },
+    {
+      "id": "prg.cintro.s8",
+      "livello": "ragionamento",
+      "titolo": "Cosa fa davvero il preprocessore",
+      "testo": "Un file vero, `prepro.c`:\n\n```c\n#define ANNI 3\n// un commento\nint main(void) {\n    int durata = ANNI; /* altro */\n    return durata - ANNI;\n}\n```\nL'opzione `-E` ferma il compilatore dopo il preprocessore e mostra il testo espanso (`-P` toglie righe di servizio). Uscita vera di `cc -E -P prepro.c`:\n\n```text\nint main(void) {\n    int durata = 3;\n    return durata - 3;\n}\n```\nLe due versioni una accanto all'altra, riga per riga:\n\n| `prepro.c` (lo scrivi tu) | dopo il preprocessore |\n| --- | --- |\n| `#define ANNI 3` | (**sparita**) |\n| `// un commento` | (**sparita**) |\n| `int main(void) {` | `int main(void) {` |\n| `int durata = ANNI; /* altro */` | `int durata = 3;` |\n| `return durata - ANNI;` | `return durata - 3;` |\n| `}` | `}` |\n\n- la riga `#define` è **sparita**: era un ordine per il preprocessore;\n- ogni `ANNI` è **sostituito** dal testo `3`;\n- i **commenti** sono **rimossi**.\n\nE `#include <stdio.h>`? Su Hello world, `-E -P` dà **più di mille righe**: tutto `stdio.h` copiato al posto della direttiva. Il compilatore riceve quel testo.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.cintro.x20\",\"titolo\":\"Il preprocessore al lavoro, riga per riga\",\"come_si_usa\":\"Premi **Passo successivo**: in blu la riga che il preprocessore sta leggendo, al centro le macro che ha imparato, sotto il testo per il compilatore. In tre punti prima scegli che cosa passerà.\",\"cosa_osservare\":\"1. Le righe `#define` e i commenti **non arrivano** al compilatore.\\n2. `BASE * ALTEZZA` diventa `4 * 3`: è una **sostituzione di testo**, il conto lo farà il programma quando gira.\\n3. Una **variabile** (`area`) non si tocca: solo i nomi definiti con `#define` cambiano.\\n4. Il risultato è lo stesso che dà davvero `cc -E -P`.\",\"passi\":[{\"nota\":\"Il preprocessore legge il file **riga per riga**, prima del compilatore. Lavora solo sul **testo**: non calcola niente.\",\"pannelli\":[{\"titolo\":\"prepro2.c (lo scrivi tu)\",\"righe\":[\"1  #define BASE 4\",\"2  #define ALTEZZA 3\",\"3  // area di un rettangolo\",\"4  int main(void) {\",\"5      int area = BASE * ALTEZZA; /* conto */\",\"6      return area - BASE;\",\"7  }\"]},{\"titolo\":\"le macro che conosce\",\"intestazione\":[\"nome\",\"diventa\"],\"righe\":[[\"(nessuna)\",\"\"]]},{\"titolo\":\"testo per il compilatore\",\"righe\":[\"(ancora niente)\"]}]},{\"nota\":\"`#define`: un ordine per il preprocessore. Si ricorda che **BASE** va sostituito con **4**. La riga non passa al compilatore.\",\"pannelli\":[{\"titolo\":\"prepro2.c (lo scrivi tu)\",\"righe\":[\"1  #define BASE 4\",\"2  #define ALTEZZA 3\",\"3  // area di un rettangolo\",\"4  int main(void) {\",\"5      int area = BASE * ALTEZZA; /* conto */\",\"6      return area - BASE;\",\"7  }\"],\"evidenzia\":[0]},{\"titolo\":\"le macro che conosce\",\"intestazione\":[\"nome\",\"diventa\"],\"righe\":[[\"`BASE`\",\"`4`\"]],\"celle\":[[0,0],[0,1]]},{\"titolo\":\"testo per il compilatore\",\"righe\":[\"(ancora niente)\"]}],\"prevedi\":{\"domanda\":\"Il preprocessore legge la riga 1, `#define BASE 4`. Che cosa passa al compilatore?\",\"opzioni\":[{\"testo\":\"Niente\",\"giusta\":true,\"perche\":\"`#define` è un ordine per il preprocessore: lo esegue (si ricorda la macro) e la riga sparisce.\"},{\"testo\":\"La riga `#define BASE 4` così com'è\",\"giusta\":false,\"perche\":\"Il compilatore non sa che cosa farsene delle righe con `#`: chi le esegue, e quando?\"},{\"testo\":\"`int BASE = 4;`\",\"giusta\":false,\"perche\":\"Una macro non è una variabile: non occupa memoria e non ha un tipo. È un nome da sostituire con un testo.\"}]}},{\"nota\":\"`#define`: un ordine per il preprocessore. Si ricorda che **ALTEZZA** va sostituito con **3**. La riga non passa al compilatore.\",\"pannelli\":[{\"titolo\":\"prepro2.c (lo scrivi tu)\",\"righe\":[\"1  #define BASE 4\",\"2  #define ALTEZZA 3\",\"3  // area di un rettangolo\",\"4  int main(void) {\",\"5      int area = BASE * ALTEZZA; /* conto */\",\"6      return area - BASE;\",\"7  }\"],\"evidenzia\":[1]},{\"titolo\":\"le macro che conosce\",\"intestazione\":[\"nome\",\"diventa\"],\"righe\":[[\"`BASE`\",\"`4`\"],[\"`ALTEZZA`\",\"`3`\"]],\"celle\":[[1,0],[1,1]]},{\"titolo\":\"testo per il compilatore\",\"righe\":[\"(ancora niente)\"]}]},{\"nota\":\"Un commento: viene **tolto**. Al compilatore non arriva niente.\",\"pannelli\":[{\"titolo\":\"prepro2.c (lo scrivi tu)\",\"righe\":[\"1  #define BASE 4\",\"2  #define ALTEZZA 3\",\"3  // area di un rettangolo\",\"4  int main(void) {\",\"5      int area = BASE * ALTEZZA; /* conto */\",\"6      return area - BASE;\",\"7  }\"],\"evidenzia\":[2]},{\"titolo\":\"le macro che conosce\",\"intestazione\":[\"nome\",\"diventa\"],\"righe\":[[\"`BASE`\",\"`4`\"],[\"`ALTEZZA`\",\"`3`\"]]},{\"titolo\":\"testo per il compilatore\",\"righe\":[\"(ancora niente)\"]}]},{\"nota\":\"La riga passa al compilatore così com'è.\",\"pannelli\":[{\"titolo\":\"prepro2.c (lo scrivi tu)\",\"righe\":[\"1  #define BASE 4\",\"2  #define ALTEZZA 3\",\"3  // area di un rettangolo\",\"4  int main(void) {\",\"5      int area = BASE * ALTEZZA; /* conto */\",\"6      return area - BASE;\",\"7  }\"],\"evidenzia\":[3]},{\"titolo\":\"le macro che conosce\",\"intestazione\":[\"nome\",\"diventa\"],\"righe\":[[\"`BASE`\",\"`4`\"],[\"`ALTEZZA`\",\"`3`\"]]},{\"titolo\":\"testo per il compilatore\",\"righe\":[\"int main(void) {\"],\"cambiate\":[0]}]},{\"nota\":\"La riga passa al compilatore: ogni `BASE` diventa `4` e ogni `ALTEZZA` diventa `3`; il commento sparisce.\",\"pannelli\":[{\"titolo\":\"prepro2.c (lo scrivi tu)\",\"righe\":[\"1  #define BASE 4\",\"2  #define ALTEZZA 3\",\"3  // area di un rettangolo\",\"4  int main(void) {\",\"5      int area = BASE * ALTEZZA; /* conto */\",\"6      return area - BASE;\",\"7  }\"],\"evidenzia\":[4]},{\"titolo\":\"le macro che conosce\",\"intestazione\":[\"nome\",\"diventa\"],\"righe\":[[\"`BASE`\",\"`4`\"],[\"`ALTEZZA`\",\"`3`\"]]},{\"titolo\":\"testo per il compilatore\",\"righe\":[\"int main(void) {\",\"    int area = 4 * 3;\"],\"cambiate\":[1]}],\"prevedi\":{\"domanda\":\"Riga 5: `int area = BASE * ALTEZZA; /* conto */`. Che cosa passa al compilatore?\",\"opzioni\":[{\"testo\":\"`int area = 4 * 3;`\",\"giusta\":true,\"perche\":\"Sostituisce i nomi con il loro testo e toglie il commento. Il conto 4 × 3 lo farà il programma quando gira.\"},{\"testo\":\"`int area = 12;`\",\"giusta\":false,\"perche\":\"Il preprocessore lavora solo sul **testo**: sostituisce, non calcola. Chi fa la moltiplicazione?\"},{\"testo\":\"`int area = 4 * 3; /* conto */`\",\"giusta\":false,\"perche\":\"La sostituzione è giusta, ma manca un altro lavoro del preprocessore: che fine fanno i commenti?\"},{\"testo\":\"`int area = BASE * ALTEZZA;`\",\"giusta\":false,\"perche\":\"Le macro si sostituiscono qui, prima della compilazione: il compilatore non vedrà mai i nomi BASE e ALTEZZA.\"}]}},{\"nota\":\"La riga passa al compilatore: ogni `BASE` diventa `4`.\",\"pannelli\":[{\"titolo\":\"prepro2.c (lo scrivi tu)\",\"righe\":[\"1  #define BASE 4\",\"2  #define ALTEZZA 3\",\"3  // area di un rettangolo\",\"4  int main(void) {\",\"5      int area = BASE * ALTEZZA; /* conto */\",\"6      return area - BASE;\",\"7  }\"],\"evidenzia\":[5]},{\"titolo\":\"le macro che conosce\",\"intestazione\":[\"nome\",\"diventa\"],\"righe\":[[\"`BASE`\",\"`4`\"],[\"`ALTEZZA`\",\"`3`\"]]},{\"titolo\":\"testo per il compilatore\",\"righe\":[\"int main(void) {\",\"    int area = 4 * 3;\",\"    return area - 4;\"],\"cambiate\":[2]}],\"prevedi\":{\"domanda\":\"Riga 6: `return area - BASE;`. Che cosa passa al compilatore?\",\"opzioni\":[{\"testo\":\"`return area - 4;`\",\"giusta\":true,\"perche\":\"BASE è una macro e diventa 4; `area` è una variabile vera e resta com'è.\"},{\"testo\":\"`return 12 - 4;`\",\"giusta\":false,\"perche\":\"`area` non è una macro: è una variabile, e il suo valore esiste solo quando il programma gira.\"},{\"testo\":\"`return 8;`\",\"giusta\":false,\"perche\":\"Il preprocessore non calcola niente, e `area` non è nemmeno una macro.\"}]}},{\"nota\":\"La riga passa al compilatore così com'è.\",\"pannelli\":[{\"titolo\":\"prepro2.c (lo scrivi tu)\",\"righe\":[\"1  #define BASE 4\",\"2  #define ALTEZZA 3\",\"3  // area di un rettangolo\",\"4  int main(void) {\",\"5      int area = BASE * ALTEZZA; /* conto */\",\"6      return area - BASE;\",\"7  }\"],\"evidenzia\":[6]},{\"titolo\":\"le macro che conosce\",\"intestazione\":[\"nome\",\"diventa\"],\"righe\":[[\"`BASE`\",\"`4`\"],[\"`ALTEZZA`\",\"`3`\"]]},{\"titolo\":\"testo per il compilatore\",\"righe\":[\"int main(void) {\",\"    int area = 4 * 3;\",\"    return area - 4;\",\"}\"],\"cambiate\":[3]}]},{\"nota\":\"Fine. Il compilatore riceve solo il testo a destra: niente `#define`, niente commenti, i **numeri** al posto dei nomi.\",\"pannelli\":[{\"titolo\":\"prepro2.c (lo scrivi tu)\",\"righe\":[\"1  #define BASE 4\",\"2  #define ALTEZZA 3\",\"3  // area di un rettangolo\",\"4  int main(void) {\",\"5      int area = BASE * ALTEZZA; /* conto */\",\"6      return area - BASE;\",\"7  }\"]},{\"titolo\":\"le macro che conosce\",\"intestazione\":[\"nome\",\"diventa\"],\"righe\":[[\"`BASE`\",\"`4`\"],[\"`ALTEZZA`\",\"`3`\"]]},{\"titolo\":\"testo per il compilatore\",\"righe\":[\"int main(void) {\",\"    int area = 4 * 3;\",\"    return area - 4;\",\"}\"]}]}]}\n```"
+    },
+    {
+      "id": "prg.cintro.s9",
+      "livello": "definizione",
+      "titolo": "Linker e debugger",
+      "testo": "**Linker** (collegatore): unisce i **moduli oggetto** prodotti dal compilatore e le **librerie** in un **unico eseguibile**. **Risolve i riferimenti**: se `main.c` usa una funzione scritta in `funzioni.c`, il linker collega la chiamata al codice giusto.\n\n```text\ngcc -c main.c\ngcc -c funzioni.c\ngcc main.o funzioni.o -o programma\n```\n\nChe cosa succede, con una funzione `doppio` (inventata per l'esempio) scritta in `funzioni.c` e usata in `main.c`:\n\n```text\n main.c                              funzioni.c\n ┌───────────────────────────┐       ┌───────────────────────────┐\n │ int main(void) {          │       │ int doppio(int n) {       │\n │     ... doppio(21) ...    │       │     return 2 * n;         │\n │ }                         │       │ }                         │\n └───────────────────────────┘       └───────────────────────────┘\n       │ gcc -c main.c                     │ gcc -c funzioni.c\n       ▼                                   ▼\n main.o                              funzioni.o\n codice di main; la chiamata         codice di doppio\n a doppio è un «buco»: dov'è?\n       │                                   │\n       └─────────────────┬─────────────────┘\n                         │  + librerie (per esempio printf)\n                         ▼  linker: gcc main.o funzioni.o -o programma\n programma: la chiamata a doppio ora porta al codice di doppio\n```\nIl compilatore traduce **un file alla volta**: mentre traduce `main.c` non sa dove sia il codice di `doppio`, e lascia un «buco» con il suo nome. Il **linker** guarda tutti i file oggetto insieme e riempie il buco: questo vuol dire **risolvere i riferimenti**.\n\nSenza `-o`, ogni sorgente dà un oggetto **con lo stesso nome** (`main.c` → `main.o`).\n\n**Debugger**: strumento per trovare e correggere gli errori (**bug**): esecuzione **passo-passo**, **ispezione delle variabili**, **breakpoint** (punti di arresto), analisi del flusso. Esempi: **GDB**, **LLDB**, i debugger degli IDE. Si compila con `gcc -g programma.c -o programma` e si avvia con `gdb ./programma`."
+    },
+    {
+      "id": "prg.cintro.s10",
+      "livello": "definizione",
+      "titolo": "Le opzioni di gcc",
+      "testo": "Un'**opzione** (*flag*) è una parola con il trattino che cambia il comportamento del comando.\n\n- `-c`: **solo compilazione**, produce il `.o`, niente linking;\n- `-o nome`: dà il **nome al file prodotto**;\n- `-g`: aggiunge le **informazioni di debug** (quale istruzione macchina viene da quale riga), per gdb;\n- `-Wall`: attiva i **warning** più comuni;\n- `-std=c18`: sceglie lo **standard** (qui C18).\n\nEsempio della dispensa: `gcc -std=c18 -c programma.c -o programma.o`. Prova vera:\n\n```text\ncc -c hello.c -o hello.o\ncc hello.o -o hello\n./hello      → Ciao Mondo!\n./hello.o    → errore: «cannot execute binary file»\n```\n\nIl sistema operativo **rifiuta** il file oggetto: manca il codice di `printf`, che aggiunge il linker."
+    },
+    {
+      "id": "prg.cintro.s11",
+      "livello": "ragionamento",
+      "titolo": "Le sei fasi dello sviluppo",
+      "testo": "Le **sei fasi**: **creazione**, **preprocessamento**, **compilazione**, **collegamento** (linking), **caricamento**, **esecuzione**.\n\nLe seguiamo su un file vero, `ciao.c`: è l'Hello world che leggerai riga per riga più avanti. Ogni riga è uno strumento che riceve il prodotto della riga prima e lo trasforma; tra parentesi, il comando gcc che lo fa partire.\n\n| fase | chi la svolge | riceve | produce (con `ciao.c`) |\n| --- | --- | --- | --- |\n| **1** creazione | editor | il testo che scrivi | `ciao.c`: il **sorgente**, testo |\n| **2** preprocessamento | preprocessore | `ciao.c` | sorgente «**espanso**», ancora testo: tutto `stdio.h` al posto di `#include`, niente commenti |\n| **3** compilazione: `gcc -c ciao.c` | compilatore | il testo espanso | `ciao.o`: **codice oggetto**, non ancora eseguibile (la chiamata a `printf` è un «buco») |\n| **4** linking: `gcc ciao.o -o ciao` | linker | `ciao.o` + libreria standard | `ciao` (su Windows `ciao.exe`): **eseguibile**, su disco |\n| **5** caricamento: `./ciao` | loader del sistema operativo | l'eseguibile | il programma copiato in **RAM** |\n| **6** esecuzione | CPU | il programma in RAM | sullo schermo: `Ciao Mondo!` |\n\nNota il «buco» in `ciao.o`: il compilatore sa che `main` chiama `printf`, ma il codice di `printf` sta nella libreria. Per questo `ciao.o` **non si può avviare**: ci pensa il linker, nella fase 4.\n\n**Fase 1, creazione**: scrivi il programma nell'**editor** e lo salvi su disco con estensione **`.c`**.\n\n**Fase 2, preprocessamento**: inclusione degli header (`#include`), sostituzione delle macro (`#define`), compilazione condizionale (`#ifdef`, `#ifndef`), **rimozione dei commenti**.\n\n**Fase 3, compilazione**: traduzione in **codice oggetto**. Se ci sono errori, il compilatore scrive **messaggi** che indicano dove correggere."
+    },
+    {
+      "id": "prg.cintro.s12",
+      "livello": "definizione",
+      "titolo": "Gli errori di compilazione",
+      "testo": "Tre tipi (sintassi e semantica le hai viste in *Tipologie di linguaggi di programmazione*):\n\n- **errori di sintassi**: violano le regole grammaticali. Esempio: il **punto e virgola mancante** alla fine di un'istruzione;\n- **errori semantici**: costrutti scritti bene ma usati in modo scorretto. Esempio: `a+b=c`: a sinistra di `=` ci vuole una variabile, non un calcolo;\n- **warning** (avvisi): **potenziali problemi** che **non impediscono** la compilazione. In gcc si abilitano con **`-Wall`**.\n\nCon un **errore** il file **non viene prodotto**; con un **warning** sì, ma forse hai sbagliato qualcosa."
+    },
+    {
+      "id": "prg.cintro.s13",
+      "livello": "ragionamento",
+      "titolo": "Un vero errore di compilazione",
+      "testo": "Manca il `;` alla riga 4:\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"Ciao Mondo!\\n\")\n    return 0;\n}\n```\nIl compilatore risponde:\n```text\npunto.c:4:28: error: expected ';' after expression\n    4 |     printf(\"Ciao Mondo!\\n\")\n      |                            ^\n      |                            ;\n1 error generated.\n```\nLa prima riga, `punto.c:4:28: error: expected ';' after expression`, smontata pezzo per pezzo:\n\n| pezzo | che cosa dice |\n| --- | --- |\n| `punto.c` | il **file** |\n| `4` | la **riga** 4 |\n| `28` | la **colonna** 28: il carattere numero 28 della riga |\n| `error` | il **tipo**: error, quindi **nessun eseguibile** |\n| `expected ';' after expression` | la **descrizione**: «mi aspettavo `;` dopo l'espressione» |\n\nQuindi: vai nel **file** `punto.c`, alla **riga 4**, **colonna 28**; `error` vuol dire **nessun eseguibile**. Sotto, il compilatore ripete la riga, mette il segno `^` nel punto esatto (la colonna 28, subito dopo la parentesi chiusa) e suggerisce il `;` che manca.\n\nErrore semantico, `a + b = c;`:\n```text\nsemantico.c:3:11: error: expression is not assignable\n    3 |     a + b = c;\n      |     ~~~~~ ^\n1 error generated.\n```\n«L'espressione non è assegnabile»: `a + b` è un valore calcolato, non una casella.\n\nWarning: dichiaro `int x;` e non lo uso. Senza `-Wall` nessun messaggio; con `-Wall`:\n```text\navviso.c:4:9: warning: unused variable 'x' [-Wunused-variable]\n    4 |     int x;\n      |         ^\n1 warning generated.\n```\nL'eseguibile nasce lo stesso e stampa `Ciao`."
+    },
+    {
+      "id": "prg.cintro.s14",
+      "livello": "definizione",
+      "titolo": "Linking, caricamento ed esecuzione",
+      "testo": "**Fase 4, linking**: il linker riceve i file oggetto (`.o`), **risolve i riferimenti esterni** alle funzioni, collega le **librerie statiche e dinamiche**, produce l'**eseguibile**.\n\n- **Librerie statiche** (`.a`): **incorporate** nell'eseguibile;\n- **librerie dinamiche** (`.so`, `.dll`): **caricate a runtime**, mentre il programma gira.\n\n**Fase 5, caricamento**: il **loader** (caricatore) del sistema operativo:\n\n1. legge l'eseguibile dal disco;\n2. alloca spazio in memoria;\n3. carica codice e dati;\n4. carica le librerie dinamiche;\n5. imposta l'ambiente di esecuzione;\n6. trasferisce il controllo al **punto di ingresso**.\n\n**Fase 6, esecuzione** (`./programma`): la CPU legge, decodifica ed esegue un'istruzione alla volta (vedi *La CPU*), gestisce l'I/O, aggiorna registri e memoria fino al termine."
+    },
+    {
+      "id": "prg.cintro.s15",
+      "livello": "definizione",
+      "titolo": "Errori di runtime e come gestirli",
+      "testo": "Gli errori **durante l'esecuzione** sono **errori di runtime** (o **di execution-time**).\n\n**Fatali**, il programma si **ferma subito**: **divisione per zero**; **accesso a memoria non valida** (**segmentation fault**: il sistema operativo blocca chi tocca memoria non sua); **stack overflow** (si riempie lo **stack**, la memoria delle chiamate di funzione: *Librerie e raccolte di funzioni*).\n\n**Non fatali**, il programma **continua**: risultati numerici incorretti, perdita di precisione, comportamenti imprevisti non critici.\n\n**Strategie**:\n\n1. **prevenzione**: controlli preventivi nel codice;\n2. **rilevamento**: valori di ritorno e codici di errore;\n3. **gestione**: recovery e fallback (soluzione di riserva);\n4. **logging**: registrare gli errori per il debugging."
+    },
+    {
+      "id": "prg.cintro.s16",
+      "livello": "definizione",
+      "titolo": "Gli stream standard",
+      "testo": "Uno **stream** è un **flusso ordinato di dati**, letto o scritto **in sequenza**: tastiera, schermo e file si trattano **allo stesso modo**.\n\n- **stdin** (*standard input*): di solito la **tastiera**; reindirizzabile **da** file o programmi;\n- **stdout** (*standard output*): di solito lo **schermo**, per l'output normale; reindirizzabile **verso** file o programmi;\n- **stderr** (*standard error*): lo **schermo**, per i **messaggi di errore**; **resta sullo schermo anche quando stdout è reindirizzato**.\n\nDi solito, senza reindirizzamenti, i tre stream sono collegati così:\n\n```text\n                           ┌─────────────┐\n tastiera ──► stdin ─────► │             │ ── stdout ──► schermo\n              scanf legge  │  programma  │    printf scrive qui\n              da qui       │             │ ── stderr ──► schermo\n                           └─────────────┘    fprintf(stderr, ...)\n                                              scrive qui\n```\n`printf` scrive su stdout, `scanf` legge da stdin. `fprintf(stderr, ...)` è come `printf` ma scrive su stderr (la ritroverai in *Scrittura e lettura da file*)."
+    },
+    {
+      "id": "prg.cintro.s17",
+      "livello": "ragionamento",
+      "titolo": "Il reindirizzamento in pratica",
+      "testo": "Lo ripetiamo perché ora tocca ai tuoi programmi: in *Introduzione ai sistemi operativi* hai visto la **redirezione** `>`, `<` e la **pipe** `|`. Ecco che cosa spostano: gli stream.\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"Risultato: 42\\n\");\n    fprintf(stderr, \"Attenzione!\\n\");\n    return 0;\n}\n```\nIn un terminale vedi entrambe le righe:\n```text\nRisultato: 42\nAttenzione!\n```\nI comandi della dispensa:\n\n```text\n./programma > output.txt\n./programma < input.txt\n./programma < input.txt > output.txt\n./programma 2> errori.txt\n./programma < input.txt > output.txt 2> errori.txt\n```\n\n`<` fa arrivare stdin da un file, `>` manda stdout in un file, `2>` reindirizza lo stream numero 2, cioè stderr. Ecco dove va ogni stream con ciascun comando:\n\n| dopo `./programma` scrivi... | stdin da | stdout in | stderr in |\n| --- | --- | --- | --- |\n| (niente) | tastiera | schermo | schermo |\n| `> output.txt` | tastiera | **output.txt** | schermo |\n| `< input.txt` | **input.txt** | schermo | schermo |\n| `< input.txt > output.txt` | **input.txt** | **output.txt** | schermo |\n| `2> errori.txt` | tastiera | schermo | **errori.txt** |\n| `< input.txt > output.txt 2> errori.txt` | **input.txt** | **output.txt** | **errori.txt** |\n\nProva vera con `./flussi > output.txt`: sullo schermo resta `Attenzione!`, il file contiene `Risultato: 42`. Prima e dopo, a confronto:\n\n```text\n ./flussi                  (nessun reindirizzamento)\n ┌──────────┐\n │          │ ── stdout ──► schermo       Risultato: 42\n │  flussi  │\n │          │ ── stderr ──► schermo       Attenzione!\n └──────────┘\n\n ./flussi > output.txt     (> sposta solo stdout)\n ┌──────────┐\n │          │ ── stdout ──► output.txt    il file contiene: Risultato: 42\n │  flussi  │\n │          │ ── stderr ──► schermo       sullo schermo: Attenzione!\n └──────────┘\n```\nUsi: **salvare l'output** con gli errori visibili, **pipe** tra programmi, **elaborazione batch** (lavori in serie, senza utente), **logging**.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.cintro.x22\",\"titolo\":\"Dove va ogni riga: quattro comandi\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo lancia `flussi` con un comando diverso. Prima scegli che cosa succederà, poi guarda la tabella (bordo verde = cambiato rispetto a nessun reindirizzamento).\",\"cosa_osservare\":\"1. `>` tocca **solo** stdout, `2>` **solo** stderr.\\n2. L'avviso su stderr resta visibile anche quando il risultato va in un file: è proprio il motivo per cui esistono due stream di uscita.\\n3. Le prove sono vere: il programma è stato eseguito con ogni comando.\",\"passi\":[{\"nota\":\"Nessun reindirizzamento: stdout e stderr vanno **tutti e due sullo schermo**.\",\"pannelli\":[{\"titolo\":\"il comando\",\"righe\":[\"./flussi\",\" \",\"stdout → schermo\",\"stderr → schermo\"],\"evidenzia\":[0]},{\"titolo\":\"dove finiscono le due righe\",\"intestazione\":[\"\",\"contenuto\"],\"righe\":[[\"**schermo**\",\"`Risultato: 42`, `Attenzione!`\"],[\"**output.txt**\",\"(il file non c'è)\"],[\"**errori.txt**\",\"(il file non c'è)\"]]}]},{\"nota\":\"`>` sposta **solo stdout** nel file. stderr resta sullo schermo: vedi l'avviso anche se il risultato è nel file.\",\"pannelli\":[{\"titolo\":\"il comando\",\"righe\":[\"./flussi > output.txt\",\" \",\"stdout → output.txt\",\"stderr → schermo\"],\"evidenzia\":[0]},{\"titolo\":\"dove finiscono le due righe\",\"intestazione\":[\"\",\"contenuto\"],\"righe\":[[\"**schermo**\",\"`Attenzione!`\"],[\"**output.txt**\",\"`Risultato: 42`\"],[\"**errori.txt**\",\"(il file non c'è)\"]],\"celle\":[[0,1],[1,1]]}],\"prevedi\":{\"domanda\":\"`./flussi > output.txt`. Che cosa resta sullo schermo?\",\"opzioni\":[{\"testo\":\"Solo `Attenzione!`\",\"giusta\":true,\"perche\":\"`>` sposta solo stdout, dove scrive `printf`. L'avviso è su stderr e resta sullo schermo.\"},{\"testo\":\"Niente: tutto va nel file\",\"giusta\":false,\"perche\":\"Il programma ha **due** stream di uscita. Quale dei due sposta `>`?\"},{\"testo\":\"Tutte e due le righe, e in più il file\",\"giusta\":false,\"perche\":\"`>` non fa una copia: **sposta** lo stream. Una riga mandata nel file non arriva anche allo schermo.\"}]}},{\"nota\":\"`2>` sposta lo stream numero **2**, cioè **stderr**. Sullo schermo resta il risultato.\",\"pannelli\":[{\"titolo\":\"il comando\",\"righe\":[\"./flussi 2> errori.txt\",\" \",\"stdout → schermo\",\"stderr → errori.txt\"],\"evidenzia\":[0]},{\"titolo\":\"dove finiscono le due righe\",\"intestazione\":[\"\",\"contenuto\"],\"righe\":[[\"**schermo**\",\"`Risultato: 42`\"],[\"**output.txt**\",\"(il file non c'è)\"],[\"**errori.txt**\",\"`Attenzione!`\"]],\"celle\":[[0,1],[2,1]]}],\"prevedi\":{\"domanda\":\"`./flussi 2> errori.txt`. Che cosa contiene `errori.txt`?\",\"opzioni\":[{\"testo\":\"`Attenzione!`\",\"giusta\":true,\"perche\":\"Il 2 è il numero di stderr: si sposta solo la riga scritta con `fprintf(stderr, ...)`.\"},{\"testo\":\"`Risultato: 42`\",\"giusta\":false,\"perche\":\"Il numero davanti a `>` dice quale stream spostare. stdout è l'1: il 2 qual è?\"},{\"testo\":\"Tutte e due le righe\",\"giusta\":false,\"perche\":\"`2>` sposta un solo stream. Che cosa vuol dire il 2?\"}]}},{\"nota\":\"Tutti e due spostati: lo schermo resta **vuoto**, ogni riga è nel suo file.\",\"pannelli\":[{\"titolo\":\"il comando\",\"righe\":[\"./flussi > output.txt 2> errori.txt\",\" \",\"stdout → output.txt\",\"stderr → errori.txt\"],\"evidenzia\":[0]},{\"titolo\":\"dove finiscono le due righe\",\"intestazione\":[\"\",\"contenuto\"],\"righe\":[[\"**schermo**\",\"(vuoto)\"],[\"**output.txt**\",\"`Risultato: 42`\"],[\"**errori.txt**\",\"`Attenzione!`\"]],\"celle\":[[0,1],[1,1],[2,1]]}],\"prevedi\":{\"domanda\":\"`./flussi > output.txt 2> errori.txt`. Che cosa resta sullo schermo?\",\"opzioni\":[{\"testo\":\"Niente\",\"giusta\":true,\"perche\":\"stdout va in `output.txt`, stderr in `errori.txt`: allo schermo non arriva nessuna delle due righe.\"},{\"testo\":\"`Attenzione!`\",\"giusta\":false,\"perche\":\"Era così con il solo `>`. Qui c'è anche `2>`: dove va adesso stderr?\"},{\"testo\":\"Un messaggio d'errore, perché ci sono due reindirizzamenti\",\"giusta\":false,\"perche\":\"Si possono combinare: ognuno sposta il suo stream (ultima riga della tabella sopra).\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.cintro.s18",
+      "livello": "ragionamento",
+      "titolo": "Hello world riga per riga",
+      "testo": "```c\n// Un primo programma in C.\n#include <stdio.h>\n\n// main inizia l'esecuzione\nint main(void) {\n    printf(\"Ciao Mondo!\\n\");\n    return 0;\n} // fine della funzione main\n```\n1. riga 1: **commento**: da `//` a fine riga il compilatore ignora tutto. Serve a te, per documentare. Su più righe si usa `/* ... */`.\n2. riga 2: **direttiva del preprocessore** (inizia con `#`): include l'header di input/output standard `<stdio.h>`, che dice al compilatore come usare correttamente `printf`.\n3. riga 3: vuota. Righe vuote, spazi e tabulazioni sono **spazi bianchi**: aiutano la lettura, il compilatore li ignora.\n4. riga 4: un altro commento.\n5. riga 5: le parentesi dicono che `main` è una **funzione**; ogni programma ne ha una, ed è **da lì che parte l'esecuzione**. `int`: `main` **«restituisce»** un intero. `void`: **non riceve parametri** (informazioni in ingresso). `{` apre il **corpo**.\n6. riga 6: un'**istruzione**: la **chiamata** a `printf` con il suo **argomento**, la stringa tra virgolette. Ogni istruzione **termina con `;`**.\n7. riga 7: `return 0;` termina `main` e restituisce **0** al sistema operativo: «tutto bene».\n8. riga 8: `}` chiude il corpo; quando l'esecuzione arriva qui, il programma termina.\n\n```text\nCiao Mondo!\n```\n`\\n` **non** compare sullo schermo: vediamo perché."
+    },
+    {
+      "id": "prg.cintro.s19",
+      "livello": "definizione",
+      "titolo": "Sequenze di escape e più printf",
+      "testo": "In una stringa il **backslash** `\\` è un **carattere di escape**: con il carattere dopo forma una **sequenza di escape**, che ha un significato speciale.\n\n- `\\n`: cursore all'**inizio della riga successiva**;\n- `\\t`: cursore al prossimo **tab** orizzontale;\n- `\\\\`: un **backslash**;\n- `\\\"`: le **virgolette doppie** (senza `\\` chiuderebbero la stringa).\n\nOgni `printf` **riprende da dove si era fermato** il precedente:\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"Ciao \");\n    printf(\"Mondo!\\n\");\n    return 0;\n}\n```\n1. riga 4: stampa `Ciao` e uno spazio; senza `\\n` il cursore resta lì;\n2. riga 5: stampa `Mondo!` subito dopo, poi va a capo.\n\n```text\nCiao Mondo!\n```\nIl cursore passo per passo:\n\n| dopo | sullo schermo | il cursore |\n| --- | --- | --- |\n| `printf(\"Ciao \");` | `Ciao ` | resta **dopo lo spazio**, sulla stessa riga |\n| `printf(\"Mondo!\\n\");` | `Ciao Mondo!` | `Mondo!` continua sulla stessa riga, poi `\\n` porta il cursore **all'inizio della riga sotto** |\n\nUn solo `printf` può stampare **più righe**:\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"Ciao\\nMondo!\\n\");\n    return 0;\n}\n```\n1. riga 4: `Ciao`, a capo, `Mondo!`, a capo.\n\n```text\nCiao\nMondo!\n```\n**Indentazione**: il corpo di una funzione si rientra di un livello (es. **quattro spazi**): non serve al compilatore, ma mostra la struttura."
+    },
+    {
+      "id": "prg.cintro.s20",
+      "livello": "ragionamento",
+      "titolo": "Chi trova un printf scritto male",
+      "testo": "`printf` e `scanf` **non fanno parte del linguaggio C**: sono funzioni di **libreria**. Il compilatore lascia nel codice oggetto solo un «posto» per la **chiamata**; il **linker** trova `printf` nelle librerie e completa il programma, che diventa **eseguibile**.\n\nPer questo la dispensa dice: un nome scritto male, come `prinft`, lo scopre il **linker**. Provato davvero:\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    prinft(\"Ciao\\n\");\n    return 0;\n}\n```\nCon le regole del vecchio C (`-std=c89`) la compilazione passa e si ferma il linker:\n\n```text\nlld-link: error: undefined symbol: prinft\n```\n\n«Simbolo non definito»: nessuna libreria contiene `prinft`. Ecco che cosa cerca il linker:\n\n```text\n errato.o (dal compilatore)              libreria standard\n ┌──────────────────────────────┐        ┌─────────────────────────┐\n │ codice di main               │        │ printf   ← c'è          │\n │ chiamata a prinft: «dov'è?»  │ ─────► │ scanf                   │\n └──────────────────────────────┘ cerca  │ ...                     │\n                                  prinft │ prinft   non c'è!       │\n                                         └─────────────────────────┘\n risultato: «undefined symbol: prinft», nessun eseguibile\n```\n\nCon lo standard C11 il compilatore moderno si accorge **prima** (la riga vera è molto lunga: qui va a capo dopo il `;`):\n\n```text\nerrato.c:4:5: error: call to undeclared function 'prinft';\n  ISO C99 and later do not support implicit function declarations\n```\n\nLa seconda parte dice: «dal C99 in poi le dichiarazioni implicite di funzione non sono ammesse». Dal C99 una funzione va **dichiarata** prima dell'uso (lo vedrai in *Librerie e raccolte di funzioni*), e `stdio.h` dichiara `printf`, non `prinft`.\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.cintro.x40\",\"titolo\":\"Chi lo fa, o chi se ne accorge?\",\"come_si_usa\":\"Leggi che cosa succede e tocca lo strumento che lo fa, o che trova il problema.\",\"categorie\":[\"preprocessore\",\"compilatore\",\"linker\",\"sistema operativo\"],\"elementi\":[{\"testo\":\"`#define LATO 5`: in tutto il file ogni `LATO` diventa `5`.\",\"in\":\"preprocessore\",\"perche\":\"Sostituire le macro è il lavoro della fase 2, sul testo, prima che il compilatore veda qualsiasi cosa.\"},{\"testo\":\"Manca il `;` dopo `printf(...)`: compare `expected ';'` e non nasce nessun file.\",\"in\":\"compilatore\",\"perche\":\"È un errore di sintassi: lo trova il compilatore (fase 3) mentre traduce, e senza traduzione non c'è file oggetto.\"},{\"testo\":\"`gcc main.o funzioni.o -o programma`: la chiamata a `doppio` in `main.o` arriva al codice di `doppio`.\",\"in\":\"linker\",\"perche\":\"Unire più file oggetto e riempire i «buchi» delle chiamate è **risolvere i riferimenti**: fase 4.\"},{\"testo\":\"Scrivi `./ciao`: il programma viene copiato dal disco in RAM.\",\"in\":\"sistema operativo\",\"perche\":\"È il **loader** del sistema operativo (fase 5): legge l'eseguibile, alloca memoria, passa il controllo al punto di ingresso.\"},{\"testo\":\"Il commento `/* da finire */` non arriva al compilatore.\",\"in\":\"preprocessore\",\"perche\":\"Togliere i commenti fa parte del preprocessamento (fase 2): il compilatore riceve un testo che non li contiene più.\",\"indizio\":\"Il compilatore li salta, o qualcuno li ha già tolti prima che arrivassero a lui?\"},{\"testo\":\"Con `-std=c11`, `prinft(\\\"Ciao\\\\n\\\");` dà `call to undeclared function 'prinft'`.\",\"in\":\"compilatore\",\"perche\":\"Con le regole del vecchio C se ne accorgerebbe il linker; dal C99 una funzione va dichiarata prima dell'uso, e il compilatore si ferma **prima** (sezione [[prg.cintro.s20]]).\",\"indizio\":\"Guarda lo standard scelto: dal C99 una funzione non dichiarata è già un errore per chi?\"},{\"testo\":\"`main.c` chiama `stampaTotale()`, che è dichiarata ma non è scritta in nessun file: `undefined symbol: stampaTotale`.\",\"in\":\"linker\",\"perche\":\"La dichiarazione basta al compilatore, che traduce un file alla volta e lascia il «buco». Solo il linker, cercando il codice in tutti i file oggetto e nelle librerie, scopre che non c'è.\",\"indizio\":\"Il compilatore traduce un file alla volta: può sapere se il codice di `stampaTotale` esiste da qualche parte?\"},{\"testo\":\"Provi ad avviare `./hello.o` e ottieni `cannot execute binary file`.\",\"in\":\"sistema operativo\",\"perche\":\"A rifiutare il file è il **sistema operativo**, quando provi ad avviarlo: un file oggetto non è eseguibile. Il linker non c'entra, perché non è mai stato chiamato.\",\"indizio\":\"Chi prova ad avviare il file? Il linker è stato usato?\"}],\"cosa_osservare\":\"1. Il preprocessore lavora solo sul **testo**: macro, `#include`, commenti.\\n2. Il compilatore vede **un file alla volta**: trova gli errori di sintassi e le funzioni non dichiarate, ma non sa se il codice di una funzione esiste in un altro file.\\n3. Il linker vede **tutti** i file oggetto e le librerie: scopre i simboli che mancano.\\n4. Il sistema operativo entra in gioco solo quando **avvii** un file.\"}\n```"
+    },
+    {
+      "id": "prg.cintro.s21",
+      "livello": "definizione",
+      "titolo": "VS Code, TDM-GCC e i breakpoint",
+      "testo": "**Visual Studio Code** è un **editor** gratuito di Microsoft, adattabile con le **estensioni**. L'estensione **C/C++** di Microsoft aggiunge evidenziazione della sintassi, completamento intelligente (**IntelliSense**) e controllo degli errori, su Windows, Linux e macOS.\n\nL'estensione **non contiene** compilatore né debugger. Su Windows la dispensa propone **TDM-GCC**: una distribuzione di **GCC** (*GNU Compiler Collection*) per Windows, con GCC, G++ e **GDB**; rispetto a **MinGW** e **MinGW-w64** è più facile da installare.\n\nIl pulsante in alto a destra offre **Esegui file C/C++** (`Ciao Mondo!` compare nel **terminale integrato**) e **Debug file C/C++**, che usa **gdb**. La dispensa scrive «debugger (ad esempio gcc)»: svista, gcc è il **compilatore**.\n\nUn **breakpoint** è un punto in cui il debugger **ferma l'esecuzione**: clicchi **a sinistra del numero di riga** e compare un **pallino rosso**.\n```text\n        riga\n          5      int main(void) {\n  (*)  ►  6          printf(\"Ciao Mondo!\\n\");   ← evidenziata: il programma è\n          7          return 0;                    fermo qui, la riga 6 non è\n          8      }                                ancora stata eseguita\n\n  (*) = il pallino rosso del breakpoint, a sinistra del numero di riga\n   ►  = la prossima istruzione da eseguire\n```\nIl programma si ferma **prima** della riga evidenziata. Dalla **barra di debug** prosegui fino al prossimo breakpoint o **avanzi di una istruzione**; a sinistra il pannello **Variabili** mostra i valori in memoria. Serve a scovare errori logici e di runtime."
+    },
+    {
+      "id": "prg.cintro.s22",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Dimenticare il `;`**: a volte l'errore è segnalato sulla riga **dopo**. Guarda anche sopra.\n- **Ignorare i warning**: spesso indicano un errore vero. Compila sempre con `-Wall`.\n- **Confondere `-c` e `-o`**: `-c` ferma al file oggetto; `-o` dà solo il nome al file.\n- **Avviare il file `.o`**: non è eseguibile, manca il linking.\n- **Dire che gcc è il debugger**: gcc **compila**, gdb **fa il debug**.\n- **Pensare che stderr finisca nel file con `>`**: `>` sposta solo stdout; per stderr serve `2>`.\n- **Scrivere `/n` invece di `\\n`**: viene stampato `/n`, senza andare a capo."
+    },
+    {
+      "id": "prg.cintro.s23",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- BCPL 1967 → B 1970 → C 1972 → K&R 1978 → X3J11 1983 → ANSI C 1989 → C99, C11, C18, C23.\n- Sei fasi: `.c` → preprocessore → compilatore (`-c`) → `.o` → linker → eseguibile → loader → CPU.\n- Errori: sintassi, semantici, warning (`-Wall`); runtime fatali e non fatali.\n- stdin, stdout, stderr; `<`, `>`, `2>`; debugger gdb con breakpoint."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.cintro.t1",
+      "nome": "Leggere un messaggio di errore del compilatore",
+      "quando": "Quando la compilazione fallisce o compare un warning.",
+      "esempio": {
+        "testo": "Messaggio: `punto.c:4:28: error: expected ';' after expression`.",
+        "passi": [
+          "File, riga, colonna: `punto.c`, riga 4, carattere 28. Ti dicono dove guardare.",
+          "`error` blocca l'eseguibile, `warning` no: così sai se il programma esiste.",
+          "Traduci la descrizione: «mi aspettavo `;` dopo l'espressione». È la causa.",
+          "Correggi **il primo errore** e ricompila: i successivi sono spesso sue conseguenze."
+        ]
+      }
+    },
+    {
+      "id": "prg.cintro.t2",
+      "nome": "Seguire un file lungo le sei fasi",
+      "quando": "Quando una domanda chiede chi produce un file o in quale fase nasce un errore.",
+      "esempio": {
+        "testo": "Che cosa succede a `ciao.c` con `gcc -c ciao.c` e poi `gcc ciao.o -o ciao`?",
+        "passi": [
+          "Fase 1: `ciao.c` è già scritto nell'editor.",
+          "Fasi 2 e 3: preprocessore (righe `#`, commenti) e compilatore; per `-c` si ferma e scrive `ciao.o`.",
+          "Fase 4: il secondo comando non ha `-c`: il linker unisce `ciao.o` e librerie nell'eseguibile `ciao` (nome dato da `-o`).",
+          "Fasi 5 e 6 solo con `./ciao`: il loader lo carica in RAM, la CPU lo esegue."
+        ]
+      }
+    },
+    {
+      "id": "prg.cintro.t3",
+      "nome": "Prevedere l'uscita di printf",
+      "quando": "Quando un esercizio chiede che cosa compare sullo schermo.",
+      "esempio": {
+        "testo": "`printf(\"A\\tB\\n\"); printf(\"C\");`",
+        "passi": [
+          "Immagina un cursore che parte in alto a sinistra.",
+          "Scrivi i caratteri normali uno dopo l'altro: `A`.",
+          "Applica ogni sequenza di escape: `\\t` sposta al prossimo tab, poi `B`; `\\n` va all'inizio della riga sotto.",
+          "Il printf successivo continua **dove è rimasto** il cursore: `C` all'inizio della seconda riga.",
+          "Risultato: `A`, spazio fino al tab, `B`; sotto, `C`. Sullo schermo, colonna per colonna:\n\n```text\n colonna   1 2 3 4 5 6 7 8 9\n riga 1    A · · · · · · · B\n riga 2    C\n\n · = spazio messo da \\t: di solito i tab sono ogni 8 colonne,\n quindi B finisce alla colonna 9\n```"
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.cintro.e01",
+      "livello": "base",
+      "testo": "Metti in ordine le sei fasi e scrivi accanto a ciascuna lo strumento che la svolge: caricamento, compilazione, creazione, esecuzione, linking, preprocessamento.",
+      "suggerimento": "Pensa al percorso: testo → testo espanso → oggetto → eseguibile → memoria.",
+      "passi": [
+        "Si parte dal testo: creazione, con l'editor.",
+        "Prima della traduzione si espandono le righe `#`: preprocessamento, preprocessore.",
+        "Poi la traduzione in codice oggetto: compilazione, compilatore.",
+        "Oggetto più librerie: linking, linker. Poi il programma va in RAM: caricamento, loader. Infine esecuzione, CPU."
+      ],
+      "soluzione": "1 creazione (editor), 2 preprocessamento (preprocessore), 3 compilazione (compilatore), 4 linking (linker), 5 caricamento (loader), 6 esecuzione (CPU).",
+      "dopo_sezione": "prg.cintro.s11",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Fase 1",
+            "tipo": "scelta",
+            "opzioni": [
+              "caricamento",
+              "compilazione",
+              "creazione",
+              "esecuzione",
+              "linking",
+              "preprocessamento"
+            ],
+            "accettate": [
+              "creazione"
+            ]
+          },
+          {
+            "etichetta": "Fase 2",
+            "tipo": "scelta",
+            "opzioni": [
+              "caricamento",
+              "compilazione",
+              "creazione",
+              "esecuzione",
+              "linking",
+              "preprocessamento"
+            ],
+            "accettate": [
+              "preprocessamento"
+            ],
+            "errori": {
+              "compilazione": "Prima della compilazione c'è il preprocessore: esegue le righe con # e toglie i commenti."
+            }
+          },
+          {
+            "etichetta": "Fase 3",
+            "tipo": "scelta",
+            "opzioni": [
+              "caricamento",
+              "compilazione",
+              "creazione",
+              "esecuzione",
+              "linking",
+              "preprocessamento"
+            ],
+            "accettate": [
+              "compilazione"
+            ]
+          },
+          {
+            "etichetta": "Fase 4",
+            "tipo": "scelta",
+            "opzioni": [
+              "caricamento",
+              "compilazione",
+              "creazione",
+              "esecuzione",
+              "linking",
+              "preprocessamento"
+            ],
+            "accettate": [
+              "linking"
+            ],
+            "errori": {
+              "caricamento": "Prima di caricare il programma in memoria serve un eseguibile: lo fa il linker."
+            }
+          },
+          {
+            "etichetta": "Fase 5",
+            "tipo": "scelta",
+            "opzioni": [
+              "caricamento",
+              "compilazione",
+              "creazione",
+              "esecuzione",
+              "linking",
+              "preprocessamento"
+            ],
+            "accettate": [
+              "caricamento"
+            ]
+          },
+          {
+            "etichetta": "Fase 6",
+            "tipo": "scelta",
+            "opzioni": [
+              "caricamento",
+              "compilazione",
+              "creazione",
+              "esecuzione",
+              "linking",
+              "preprocessamento"
+            ],
+            "accettate": [
+              "esecuzione"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cintro.e02",
+      "livello": "base",
+      "testo": "Che cosa stampa questo programma? Scrivi l'uscita esatta, riga per riga.\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"Uno \");\n    printf(\"due\\ntre\");\n    printf(\"\\nquattro\\n\");\n    return 0;\n}\n```",
+      "suggerimento": "Segui il cursore: ogni printf riparte dove si è fermato il precedente.",
+      "passi": [
+        "`Uno ` lascia il cursore dopo lo spazio.",
+        "`due` continua sulla stessa riga; `\\n` va a capo; `tre` inizia la seconda riga, senza andare a capo.",
+        "Il terzo printf inizia con `\\n`: chiude la riga di `tre`; poi `quattro` e a capo."
+      ],
+      "soluzione": "```text\nUno due\ntre\nquattro\n```",
+      "dopo_sezione": "prg.cintro.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Riga 1",
+            "tipo": "testo",
+            "accettate": [
+              "Uno due"
+            ],
+            "errori": {
+              "uno": "printf(\"Uno \") non va a capo: «due» continua sulla stessa riga."
+            }
+          },
+          {
+            "etichetta": "Riga 2",
+            "tipo": "testo",
+            "accettate": [
+              "tre"
+            ],
+            "errori": {
+              "due": "«due» sta sulla riga 1: il primo \\n arriva subito dopo «due»."
+            }
+          },
+          {
+            "etichetta": "Riga 3",
+            "tipo": "testo",
+            "accettate": [
+              "quattro"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cintro.e03",
+      "livello": "base",
+      "testo": "Abbina ogni anno all'evento: 1967, 1970, 1972, 1978, 1983, 1989.",
+      "suggerimento": "Segui la catena BCPL → B → C, poi il libro e lo standard.",
+      "passi": [
+        "1967 BCPL (Richards, Cambridge); 1970 B (Thompson, Bell Labs).",
+        "1972 C (Ritchie, Bell Labs); 1978 libro K&R.",
+        "1983 l'ANSI istituisce X3J11; 1989 standard approvato (ANSI, poi ISO)."
+      ],
+      "soluzione": "1967 BCPL, 1970 B, 1972 C, 1978 K&R, 1983 comitato X3J11, 1989 «ANSI C».",
+      "dopo_sezione": "prg.cintro.s3",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1967",
+            "tipo": "scelta",
+            "opzioni": [
+              "BCPL",
+              "B",
+              "prima implementazione del C",
+              "libro K&R",
+              "comitato ANSI X3J11",
+              "standard ANSI C"
+            ],
+            "accettate": [
+              "BCPL"
+            ]
+          },
+          {
+            "etichetta": "1970",
+            "tipo": "scelta",
+            "opzioni": [
+              "BCPL",
+              "B",
+              "prima implementazione del C",
+              "libro K&R",
+              "comitato ANSI X3J11",
+              "standard ANSI C"
+            ],
+            "accettate": [
+              "B"
+            ],
+            "errori": {
+              "BCPL": "BCPL è del 1967; nel 1970 Ken Thompson crea B."
+            }
+          },
+          {
+            "etichetta": "1972",
+            "tipo": "scelta",
+            "opzioni": [
+              "BCPL",
+              "B",
+              "prima implementazione del C",
+              "libro K&R",
+              "comitato ANSI X3J11",
+              "standard ANSI C"
+            ],
+            "accettate": [
+              "prima implementazione del C"
+            ]
+          },
+          {
+            "etichetta": "1978",
+            "tipo": "scelta",
+            "opzioni": [
+              "BCPL",
+              "B",
+              "prima implementazione del C",
+              "libro K&R",
+              "comitato ANSI X3J11",
+              "standard ANSI C"
+            ],
+            "accettate": [
+              "libro K&R"
+            ]
+          },
+          {
+            "etichetta": "1983",
+            "tipo": "scelta",
+            "opzioni": [
+              "BCPL",
+              "B",
+              "prima implementazione del C",
+              "libro K&R",
+              "comitato ANSI X3J11",
+              "standard ANSI C"
+            ],
+            "accettate": [
+              "comitato ANSI X3J11"
+            ],
+            "errori": {
+              "standard ANSI C": "Nel 1983 l'ANSI istituisce il comitato; lo standard arriva nel 1989."
+            }
+          },
+          {
+            "etichetta": "1989",
+            "tipo": "scelta",
+            "opzioni": [
+              "BCPL",
+              "B",
+              "prima implementazione del C",
+              "libro K&R",
+              "comitato ANSI X3J11",
+              "standard ANSI C"
+            ],
+            "accettate": [
+              "standard ANSI C"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cintro.e04",
+      "livello": "medio",
+      "testo": "Compili con `-Wall` questo programma. Che messaggi ottieni, di che tipo, su quali righe? Correggilo e ricompila: cambia qualcosa?\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int voto = 28;\n    printf(\"Esame superato\\n\")\n    return 0;\n}\n```",
+      "suggerimento": "Ci sono due problemi, ma il compilatore non li mostra insieme.",
+      "passi": [
+        "Riga 5: manca il `;`: errore di sintassi (`e04.c:5:31: error: expected ';' after expression`). Nessun eseguibile.",
+        "Sorpresa: il warning su `voto` **non compare ancora**: con un errore il compilatore si ferma prima di finire i controlli.",
+        "Aggiungi il `;` e ricompila: compare `warning: unused variable 'voto'` (riga 4); l'eseguibile stampa `Esame superato`.",
+        "Togli la riga di `voto`: nessun messaggio."
+      ],
+      "soluzione": "Prima: un errore di sintassi (riga 5). Poi: un warning (riga 4). Versione pulita:\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"Esame superato\\n\");\n    return 0;\n}\n```\n\n```text\nEsame superato\n```",
+      "dopo_sezione": "prg.cintro.s13",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Su quale riga è l'errore?",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "4": "Il ; manca alla fine della riga 5, quella della printf.",
+              "6": "Il compilatore se ne accorge davanti a return, ma il ; manca alla fine della riga 5."
+            }
+          },
+          {
+            "etichetta": "Di che tipo è?",
+            "tipo": "scelta",
+            "opzioni": [
+              "errore di sintassi",
+              "errore semantico",
+              "warning"
+            ],
+            "accettate": [
+              "errore di sintassi"
+            ],
+            "errori": {
+              "warning": "Senza ; il file non si compila: è un errore, non un avviso."
+            }
+          },
+          {
+            "etichetta": "Aggiunto il ;, su quale riga arriva un warning?",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "5": "La riga 5 ora è giusta: il warning riguarda voto, dichiarata e mai usata."
+            }
+          },
+          {
+            "etichetta": "Di che cosa si lamenta il warning?",
+            "tipo": "scelta",
+            "opzioni": [
+              "variabile mai usata",
+              "manca return",
+              "formato sbagliato"
+            ],
+            "accettate": [
+              "variabile mai usata"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cintro.e05",
+      "livello": "medio",
+      "testo": "Scrivi un programma che stampi esattamente queste due righe (tra `Nome:` e `\"Anna\"` c'è una tabulazione):\n\n```text\nNome:   \"Anna\"\nCartella: C:\\corsi\n```",
+      "suggerimento": "Virgolette e backslash dentro una stringa vanno scritti con una sequenza di escape.",
+      "passi": [
+        "La tabulazione si scrive `\\t`.",
+        "Le virgolette dentro la stringa diventano `\\\"`, se no chiuderebbero la stringa.",
+        "Il backslash di `C:\\corsi` diventa `\\\\`.",
+        "Ogni riga finisce con `\\n`."
+      ],
+      "soluzione": "```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"Nome:\\t\\\"Anna\\\"\\n\");\n    printf(\"Cartella: C:\\\\corsi\\n\");\n    return 0;\n}\n```\n\nL'uscita vera è quella richiesta (la tabulazione appare come spazi fino alla colonna 8).",
+      "dopo_sezione": "prg.cintro.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "La sequenza di escape per la tabulazione",
+            "tipo": "testo",
+            "accettate": [
+              "\\t"
+            ],
+            "formato": "due caratteri",
+            "errori": {
+              "/t": "La barra giusta è quella rovesciata: \\."
+            }
+          },
+          {
+            "etichetta": "La sequenza per stampare le virgolette \"",
+            "tipo": "testo",
+            "accettate": [
+              "\\\""
+            ],
+            "errori": {
+              "\"": "Le virgolette da sole chiudono la stringa: servono la barra rovesciata e le virgolette."
+            }
+          },
+          {
+            "etichetta": "La sequenza per stampare una barra rovesciata",
+            "tipo": "testo",
+            "accettate": [
+              "\\\\"
+            ],
+            "errori": {
+              "\\": "Una barra sola apre una sequenza di escape (\\c non esiste): per stamparla ne servono due."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cintro.e06",
+      "livello": "medio",
+      "testo": "Hai `main.c` e `funzioni.c`. Scrivi i comandi gcc per: compilare separatamente i due file con i warning e le informazioni di debug, collegarli in un eseguibile `programma`, avviarlo nel debugger.",
+      "suggerimento": "Prima due compilazioni con `-c`, poi un linking con `-o`.",
+      "passi": [
+        "Compilazione con warning e debug: `gcc -Wall -g -c main.c` e `gcc -Wall -g -c funzioni.c`. Nascono `main.o` e `funzioni.o`.",
+        "Linking: `gcc main.o funzioni.o -o programma`. Senza `-c`, gcc chiama il linker.",
+        "Debugger: `gdb ./programma`."
+      ],
+      "soluzione": "`gcc -Wall -g -c main.c`, `gcc -Wall -g -c funzioni.c`, `gcc main.o funzioni.o -o programma`, `gdb ./programma`.",
+      "dopo_sezione": "prg.cintro.s10",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Comando per compilare main.c (warning e debug, niente linking)",
+            "tipo": "testo",
+            "accettate": [
+              "gcc -Wall -c -g main.c",
+              "gcc -Wall -c main.c -g",
+              "gcc -Wall -g -c main.c",
+              "gcc -Wall -g main.c -c",
+              "gcc -Wall main.c -c -g",
+              "gcc -Wall main.c -g -c",
+              "gcc -c -Wall -g main.c",
+              "gcc -c -Wall main.c -g",
+              "gcc -c -g -Wall main.c",
+              "gcc -c -g main.c -Wall",
+              "gcc -c main.c -Wall -g",
+              "gcc -c main.c -g -Wall",
+              "gcc -g -Wall -c main.c",
+              "gcc -g -Wall main.c -c",
+              "gcc -g -c -Wall main.c",
+              "gcc -g -c main.c -Wall",
+              "gcc -g main.c -Wall -c",
+              "gcc -g main.c -c -Wall",
+              "gcc main.c -Wall -c -g",
+              "gcc main.c -Wall -g -c",
+              "gcc main.c -c -Wall -g",
+              "gcc main.c -c -g -Wall",
+              "gcc main.c -g -Wall -c",
+              "gcc main.c -g -c -Wall",
+              "gcc -Wall -c -g -o main.o main.c",
+              "gcc -Wall -c -g main.c -o main.o",
+              "gcc -Wall -c -o main.o -g main.c",
+              "gcc -Wall -c -o main.o main.c -g",
+              "gcc -Wall -c main.c -g -o main.o",
+              "gcc -Wall -c main.c -o main.o -g",
+              "gcc -Wall -g -c -o main.o main.c",
+              "gcc -Wall -g -c main.c -o main.o",
+              "gcc -Wall -g -o main.o -c main.c",
+              "gcc -Wall -g -o main.o main.c -c",
+              "gcc -Wall -g main.c -c -o main.o",
+              "gcc -Wall -g main.c -o main.o -c",
+              "gcc -Wall -o main.o -c -g main.c",
+              "gcc -Wall -o main.o -c main.c -g",
+              "gcc -Wall -o main.o -g -c main.c",
+              "gcc -Wall -o main.o -g main.c -c",
+              "gcc -Wall -o main.o main.c -c -g",
+              "gcc -Wall -o main.o main.c -g -c",
+              "gcc -Wall main.c -c -g -o main.o",
+              "gcc -Wall main.c -c -o main.o -g",
+              "gcc -Wall main.c -g -c -o main.o",
+              "gcc -Wall main.c -g -o main.o -c",
+              "gcc -Wall main.c -o main.o -c -g",
+              "gcc -Wall main.c -o main.o -g -c",
+              "gcc -c -Wall -g -o main.o main.c",
+              "gcc -c -Wall -g main.c -o main.o",
+              "gcc -c -Wall -o main.o -g main.c",
+              "gcc -c -Wall -o main.o main.c -g",
+              "gcc -c -Wall main.c -g -o main.o",
+              "gcc -c -Wall main.c -o main.o -g",
+              "gcc -c -g -Wall -o main.o main.c",
+              "gcc -c -g -Wall main.c -o main.o",
+              "gcc -c -g -o main.o -Wall main.c",
+              "gcc -c -g -o main.o main.c -Wall",
+              "gcc -c -g main.c -Wall -o main.o",
+              "gcc -c -g main.c -o main.o -Wall",
+              "gcc -c -o main.o -Wall -g main.c",
+              "gcc -c -o main.o -Wall main.c -g",
+              "gcc -c -o main.o -g -Wall main.c",
+              "gcc -c -o main.o -g main.c -Wall",
+              "gcc -c -o main.o main.c -Wall -g",
+              "gcc -c -o main.o main.c -g -Wall",
+              "gcc -c main.c -Wall -g -o main.o",
+              "gcc -c main.c -Wall -o main.o -g",
+              "gcc -c main.c -g -Wall -o main.o",
+              "gcc -c main.c -g -o main.o -Wall",
+              "gcc -c main.c -o main.o -Wall -g",
+              "gcc -c main.c -o main.o -g -Wall",
+              "gcc -g -Wall -c -o main.o main.c",
+              "gcc -g -Wall -c main.c -o main.o",
+              "gcc -g -Wall -o main.o -c main.c",
+              "gcc -g -Wall -o main.o main.c -c",
+              "gcc -g -Wall main.c -c -o main.o",
+              "gcc -g -Wall main.c -o main.o -c",
+              "gcc -g -c -Wall -o main.o main.c",
+              "gcc -g -c -Wall main.c -o main.o",
+              "gcc -g -c -o main.o -Wall main.c",
+              "gcc -g -c -o main.o main.c -Wall",
+              "gcc -g -c main.c -Wall -o main.o",
+              "gcc -g -c main.c -o main.o -Wall",
+              "gcc -g -o main.o -Wall -c main.c",
+              "gcc -g -o main.o -Wall main.c -c",
+              "gcc -g -o main.o -c -Wall main.c",
+              "gcc -g -o main.o -c main.c -Wall",
+              "gcc -g -o main.o main.c -Wall -c",
+              "gcc -g -o main.o main.c -c -Wall",
+              "gcc -g main.c -Wall -c -o main.o",
+              "gcc -g main.c -Wall -o main.o -c",
+              "gcc -g main.c -c -Wall -o main.o",
+              "gcc -g main.c -c -o main.o -Wall",
+              "gcc -g main.c -o main.o -Wall -c",
+              "gcc -g main.c -o main.o -c -Wall",
+              "gcc -o main.o -Wall -c -g main.c",
+              "gcc -o main.o -Wall -c main.c -g",
+              "gcc -o main.o -Wall -g -c main.c",
+              "gcc -o main.o -Wall -g main.c -c",
+              "gcc -o main.o -Wall main.c -c -g",
+              "gcc -o main.o -Wall main.c -g -c",
+              "gcc -o main.o -c -Wall -g main.c",
+              "gcc -o main.o -c -Wall main.c -g",
+              "gcc -o main.o -c -g -Wall main.c",
+              "gcc -o main.o -c -g main.c -Wall",
+              "gcc -o main.o -c main.c -Wall -g",
+              "gcc -o main.o -c main.c -g -Wall",
+              "gcc -o main.o -g -Wall -c main.c",
+              "gcc -o main.o -g -Wall main.c -c",
+              "gcc -o main.o -g -c -Wall main.c",
+              "gcc -o main.o -g -c main.c -Wall",
+              "gcc -o main.o -g main.c -Wall -c",
+              "gcc -o main.o -g main.c -c -Wall",
+              "gcc -o main.o main.c -Wall -c -g",
+              "gcc -o main.o main.c -Wall -g -c",
+              "gcc -o main.o main.c -c -Wall -g",
+              "gcc -o main.o main.c -c -g -Wall",
+              "gcc -o main.o main.c -g -Wall -c",
+              "gcc -o main.o main.c -g -c -Wall",
+              "gcc main.c -Wall -c -g -o main.o",
+              "gcc main.c -Wall -c -o main.o -g",
+              "gcc main.c -Wall -g -c -o main.o",
+              "gcc main.c -Wall -g -o main.o -c",
+              "gcc main.c -Wall -o main.o -c -g",
+              "gcc main.c -Wall -o main.o -g -c",
+              "gcc main.c -c -Wall -g -o main.o",
+              "gcc main.c -c -Wall -o main.o -g",
+              "gcc main.c -c -g -Wall -o main.o",
+              "gcc main.c -c -g -o main.o -Wall",
+              "gcc main.c -c -o main.o -Wall -g",
+              "gcc main.c -c -o main.o -g -Wall",
+              "gcc main.c -g -Wall -c -o main.o",
+              "gcc main.c -g -Wall -o main.o -c",
+              "gcc main.c -g -c -Wall -o main.o",
+              "gcc main.c -g -c -o main.o -Wall",
+              "gcc main.c -g -o main.o -Wall -c",
+              "gcc main.c -g -o main.o -c -Wall",
+              "gcc main.c -o main.o -Wall -c -g",
+              "gcc main.c -o main.o -Wall -g -c",
+              "gcc main.c -o main.o -c -Wall -g",
+              "gcc main.c -o main.o -c -g -Wall",
+              "gcc main.c -o main.o -g -Wall -c",
+              "gcc main.c -o main.o -g -c -Wall"
+            ],
+            "formato": "gcc ...",
+            "errori": {
+              "gcc -Wall -g main.c": "Senza -c gcc prova anche a collegare, e da solo main.c non basta: serve -c.",
+              "gcc -Wall -c main.c": "Manca l'opzione per le informazioni di debug, -g.",
+              "gcc -g -c main.c": "Manca l'opzione per i warning, -Wall."
+            }
+          },
+          {
+            "etichetta": "Comando per compilare funzioni.c",
+            "tipo": "testo",
+            "accettate": [
+              "gcc -Wall -c -g funzioni.c",
+              "gcc -Wall -c funzioni.c -g",
+              "gcc -Wall -g -c funzioni.c",
+              "gcc -Wall -g funzioni.c -c",
+              "gcc -Wall funzioni.c -c -g",
+              "gcc -Wall funzioni.c -g -c",
+              "gcc -c -Wall -g funzioni.c",
+              "gcc -c -Wall funzioni.c -g",
+              "gcc -c -g -Wall funzioni.c",
+              "gcc -c -g funzioni.c -Wall",
+              "gcc -c funzioni.c -Wall -g",
+              "gcc -c funzioni.c -g -Wall",
+              "gcc -g -Wall -c funzioni.c",
+              "gcc -g -Wall funzioni.c -c",
+              "gcc -g -c -Wall funzioni.c",
+              "gcc -g -c funzioni.c -Wall",
+              "gcc -g funzioni.c -Wall -c",
+              "gcc -g funzioni.c -c -Wall",
+              "gcc funzioni.c -Wall -c -g",
+              "gcc funzioni.c -Wall -g -c",
+              "gcc funzioni.c -c -Wall -g",
+              "gcc funzioni.c -c -g -Wall",
+              "gcc funzioni.c -g -Wall -c",
+              "gcc funzioni.c -g -c -Wall",
+              "gcc -Wall -c -g -o funzioni.o funzioni.c",
+              "gcc -Wall -c -g funzioni.c -o funzioni.o",
+              "gcc -Wall -c -o funzioni.o -g funzioni.c",
+              "gcc -Wall -c -o funzioni.o funzioni.c -g",
+              "gcc -Wall -c funzioni.c -g -o funzioni.o",
+              "gcc -Wall -c funzioni.c -o funzioni.o -g",
+              "gcc -Wall -g -c -o funzioni.o funzioni.c",
+              "gcc -Wall -g -c funzioni.c -o funzioni.o",
+              "gcc -Wall -g -o funzioni.o -c funzioni.c",
+              "gcc -Wall -g -o funzioni.o funzioni.c -c",
+              "gcc -Wall -g funzioni.c -c -o funzioni.o",
+              "gcc -Wall -g funzioni.c -o funzioni.o -c",
+              "gcc -Wall -o funzioni.o -c -g funzioni.c",
+              "gcc -Wall -o funzioni.o -c funzioni.c -g",
+              "gcc -Wall -o funzioni.o -g -c funzioni.c",
+              "gcc -Wall -o funzioni.o -g funzioni.c -c",
+              "gcc -Wall -o funzioni.o funzioni.c -c -g",
+              "gcc -Wall -o funzioni.o funzioni.c -g -c",
+              "gcc -Wall funzioni.c -c -g -o funzioni.o",
+              "gcc -Wall funzioni.c -c -o funzioni.o -g",
+              "gcc -Wall funzioni.c -g -c -o funzioni.o",
+              "gcc -Wall funzioni.c -g -o funzioni.o -c",
+              "gcc -Wall funzioni.c -o funzioni.o -c -g",
+              "gcc -Wall funzioni.c -o funzioni.o -g -c",
+              "gcc -c -Wall -g -o funzioni.o funzioni.c",
+              "gcc -c -Wall -g funzioni.c -o funzioni.o",
+              "gcc -c -Wall -o funzioni.o -g funzioni.c",
+              "gcc -c -Wall -o funzioni.o funzioni.c -g",
+              "gcc -c -Wall funzioni.c -g -o funzioni.o",
+              "gcc -c -Wall funzioni.c -o funzioni.o -g",
+              "gcc -c -g -Wall -o funzioni.o funzioni.c",
+              "gcc -c -g -Wall funzioni.c -o funzioni.o",
+              "gcc -c -g -o funzioni.o -Wall funzioni.c",
+              "gcc -c -g -o funzioni.o funzioni.c -Wall",
+              "gcc -c -g funzioni.c -Wall -o funzioni.o",
+              "gcc -c -g funzioni.c -o funzioni.o -Wall",
+              "gcc -c -o funzioni.o -Wall -g funzioni.c",
+              "gcc -c -o funzioni.o -Wall funzioni.c -g",
+              "gcc -c -o funzioni.o -g -Wall funzioni.c",
+              "gcc -c -o funzioni.o -g funzioni.c -Wall",
+              "gcc -c -o funzioni.o funzioni.c -Wall -g",
+              "gcc -c -o funzioni.o funzioni.c -g -Wall",
+              "gcc -c funzioni.c -Wall -g -o funzioni.o",
+              "gcc -c funzioni.c -Wall -o funzioni.o -g",
+              "gcc -c funzioni.c -g -Wall -o funzioni.o",
+              "gcc -c funzioni.c -g -o funzioni.o -Wall",
+              "gcc -c funzioni.c -o funzioni.o -Wall -g",
+              "gcc -c funzioni.c -o funzioni.o -g -Wall",
+              "gcc -g -Wall -c -o funzioni.o funzioni.c",
+              "gcc -g -Wall -c funzioni.c -o funzioni.o",
+              "gcc -g -Wall -o funzioni.o -c funzioni.c",
+              "gcc -g -Wall -o funzioni.o funzioni.c -c",
+              "gcc -g -Wall funzioni.c -c -o funzioni.o",
+              "gcc -g -Wall funzioni.c -o funzioni.o -c",
+              "gcc -g -c -Wall -o funzioni.o funzioni.c",
+              "gcc -g -c -Wall funzioni.c -o funzioni.o",
+              "gcc -g -c -o funzioni.o -Wall funzioni.c",
+              "gcc -g -c -o funzioni.o funzioni.c -Wall",
+              "gcc -g -c funzioni.c -Wall -o funzioni.o",
+              "gcc -g -c funzioni.c -o funzioni.o -Wall",
+              "gcc -g -o funzioni.o -Wall -c funzioni.c",
+              "gcc -g -o funzioni.o -Wall funzioni.c -c",
+              "gcc -g -o funzioni.o -c -Wall funzioni.c",
+              "gcc -g -o funzioni.o -c funzioni.c -Wall",
+              "gcc -g -o funzioni.o funzioni.c -Wall -c",
+              "gcc -g -o funzioni.o funzioni.c -c -Wall",
+              "gcc -g funzioni.c -Wall -c -o funzioni.o",
+              "gcc -g funzioni.c -Wall -o funzioni.o -c",
+              "gcc -g funzioni.c -c -Wall -o funzioni.o",
+              "gcc -g funzioni.c -c -o funzioni.o -Wall",
+              "gcc -g funzioni.c -o funzioni.o -Wall -c",
+              "gcc -g funzioni.c -o funzioni.o -c -Wall",
+              "gcc -o funzioni.o -Wall -c -g funzioni.c",
+              "gcc -o funzioni.o -Wall -c funzioni.c -g",
+              "gcc -o funzioni.o -Wall -g -c funzioni.c",
+              "gcc -o funzioni.o -Wall -g funzioni.c -c",
+              "gcc -o funzioni.o -Wall funzioni.c -c -g",
+              "gcc -o funzioni.o -Wall funzioni.c -g -c",
+              "gcc -o funzioni.o -c -Wall -g funzioni.c",
+              "gcc -o funzioni.o -c -Wall funzioni.c -g",
+              "gcc -o funzioni.o -c -g -Wall funzioni.c",
+              "gcc -o funzioni.o -c -g funzioni.c -Wall",
+              "gcc -o funzioni.o -c funzioni.c -Wall -g",
+              "gcc -o funzioni.o -c funzioni.c -g -Wall",
+              "gcc -o funzioni.o -g -Wall -c funzioni.c",
+              "gcc -o funzioni.o -g -Wall funzioni.c -c",
+              "gcc -o funzioni.o -g -c -Wall funzioni.c",
+              "gcc -o funzioni.o -g -c funzioni.c -Wall",
+              "gcc -o funzioni.o -g funzioni.c -Wall -c",
+              "gcc -o funzioni.o -g funzioni.c -c -Wall",
+              "gcc -o funzioni.o funzioni.c -Wall -c -g",
+              "gcc -o funzioni.o funzioni.c -Wall -g -c",
+              "gcc -o funzioni.o funzioni.c -c -Wall -g",
+              "gcc -o funzioni.o funzioni.c -c -g -Wall",
+              "gcc -o funzioni.o funzioni.c -g -Wall -c",
+              "gcc -o funzioni.o funzioni.c -g -c -Wall",
+              "gcc funzioni.c -Wall -c -g -o funzioni.o",
+              "gcc funzioni.c -Wall -c -o funzioni.o -g",
+              "gcc funzioni.c -Wall -g -c -o funzioni.o",
+              "gcc funzioni.c -Wall -g -o funzioni.o -c",
+              "gcc funzioni.c -Wall -o funzioni.o -c -g",
+              "gcc funzioni.c -Wall -o funzioni.o -g -c",
+              "gcc funzioni.c -c -Wall -g -o funzioni.o",
+              "gcc funzioni.c -c -Wall -o funzioni.o -g",
+              "gcc funzioni.c -c -g -Wall -o funzioni.o",
+              "gcc funzioni.c -c -g -o funzioni.o -Wall",
+              "gcc funzioni.c -c -o funzioni.o -Wall -g",
+              "gcc funzioni.c -c -o funzioni.o -g -Wall",
+              "gcc funzioni.c -g -Wall -c -o funzioni.o",
+              "gcc funzioni.c -g -Wall -o funzioni.o -c",
+              "gcc funzioni.c -g -c -Wall -o funzioni.o",
+              "gcc funzioni.c -g -c -o funzioni.o -Wall",
+              "gcc funzioni.c -g -o funzioni.o -Wall -c",
+              "gcc funzioni.c -g -o funzioni.o -c -Wall",
+              "gcc funzioni.c -o funzioni.o -Wall -c -g",
+              "gcc funzioni.c -o funzioni.o -Wall -g -c",
+              "gcc funzioni.c -o funzioni.o -c -Wall -g",
+              "gcc funzioni.c -o funzioni.o -c -g -Wall",
+              "gcc funzioni.c -o funzioni.o -g -Wall -c",
+              "gcc funzioni.c -o funzioni.o -g -c -Wall"
+            ],
+            "formato": "gcc ..."
+          },
+          {
+            "etichetta": "Comando per collegarli nell'eseguibile programma",
+            "tipo": "testo",
+            "accettate": [
+              "gcc -o programma funzioni.o main.o",
+              "gcc -o programma main.o funzioni.o",
+              "gcc funzioni.o -o programma main.o",
+              "gcc funzioni.o main.o -o programma",
+              "gcc main.o -o programma funzioni.o",
+              "gcc main.o funzioni.o -o programma",
+              "gcc -g -o programma funzioni.o main.o",
+              "gcc -g -o programma main.o funzioni.o",
+              "gcc -g funzioni.o -o programma main.o",
+              "gcc -g funzioni.o main.o -o programma",
+              "gcc -g main.o -o programma funzioni.o",
+              "gcc -g main.o funzioni.o -o programma",
+              "gcc -o programma -g funzioni.o main.o",
+              "gcc -o programma -g main.o funzioni.o",
+              "gcc -o programma funzioni.o -g main.o",
+              "gcc -o programma funzioni.o main.o -g",
+              "gcc -o programma main.o -g funzioni.o",
+              "gcc -o programma main.o funzioni.o -g",
+              "gcc funzioni.o -g -o programma main.o",
+              "gcc funzioni.o -g main.o -o programma",
+              "gcc funzioni.o -o programma -g main.o",
+              "gcc funzioni.o -o programma main.o -g",
+              "gcc funzioni.o main.o -g -o programma",
+              "gcc funzioni.o main.o -o programma -g",
+              "gcc main.o -g -o programma funzioni.o",
+              "gcc main.o -g funzioni.o -o programma",
+              "gcc main.o -o programma -g funzioni.o",
+              "gcc main.o -o programma funzioni.o -g",
+              "gcc main.o funzioni.o -g -o programma",
+              "gcc main.o funzioni.o -o programma -g"
+            ],
+            "formato": "gcc ...",
+            "errori": {
+              "gcc main.o funzioni.o": "Senza -o programma l'eseguibile si chiama a.out (a.exe su Windows)."
+            }
+          },
+          {
+            "etichetta": "Comando per avviarlo nel debugger",
+            "tipo": "testo",
+            "accettate": [
+              "gdb ./programma",
+              "gdb programma",
+              "gdb programma.exe",
+              "gdb ./programma.exe"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cintro.e07",
+      "livello": "difficile",
+      "testo": "Classifica ogni problema: errore di sintassi, errore semantico, warning, errore del linker, errore di runtime fatale o non fatale.\n(a) manca `;`. (b) `a + b = c;`. (c) variabile dichiarata e mai usata, con `-Wall`. (d) `prinft` compilato con `-std=c89`. (e) il programma divide per zero mentre gira. (f) il programma stampa una media sbagliata e continua.",
+      "suggerimento": "Chiediti: chi se ne accorge (compilatore, linker, CPU) e il programma si ferma o no?",
+      "passi": [
+        "(a) regola grammaticale violata: sintassi. (b) scritto bene ma senza senso: semantico. (c) il file nasce lo stesso: warning.",
+        "(d) la compilazione passa, ma nessuna libreria ha `prinft`: linker («undefined symbol»).",
+        "(e) si ferma mentre gira: runtime fatale. (f) continua sbagliando: runtime non fatale."
+      ],
+      "soluzione": "(a) sintassi, (b) semantico, (c) warning, (d) linker, (e) runtime fatale, (f) runtime non fatale.",
+      "dopo_sezione": "prg.cintro.s20",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) manca ;",
+            "tipo": "scelta",
+            "opzioni": [
+              "errore di sintassi",
+              "errore semantico",
+              "warning",
+              "errore del linker",
+              "runtime fatale",
+              "runtime non fatale"
+            ],
+            "accettate": [
+              "errore di sintassi"
+            ]
+          },
+          {
+            "etichetta": "(b) a + b = c;",
+            "tipo": "scelta",
+            "opzioni": [
+              "errore di sintassi",
+              "errore semantico",
+              "warning",
+              "errore del linker",
+              "runtime fatale",
+              "runtime non fatale"
+            ],
+            "accettate": [
+              "errore semantico"
+            ],
+            "errori": {
+              "errore di sintassi": "La frase è scritta con simboli validi: il problema è che a sinistra di = serve una variabile, non un calcolo."
+            }
+          },
+          {
+            "etichetta": "(c) variabile mai usata, con -Wall",
+            "tipo": "scelta",
+            "opzioni": [
+              "errore di sintassi",
+              "errore semantico",
+              "warning",
+              "errore del linker",
+              "runtime fatale",
+              "runtime non fatale"
+            ],
+            "accettate": [
+              "warning"
+            ]
+          },
+          {
+            "etichetta": "(d) prinft con -std=c89",
+            "tipo": "scelta",
+            "opzioni": [
+              "errore di sintassi",
+              "errore semantico",
+              "warning",
+              "errore del linker",
+              "runtime fatale",
+              "runtime non fatale"
+            ],
+            "accettate": [
+              "errore del linker"
+            ],
+            "errori": {
+              "errore di sintassi": "Con le regole del C89 il compilatore accetta la chiamata: è il linker che non trova prinft in nessuna libreria."
+            }
+          },
+          {
+            "etichetta": "(e) divide per zero mentre gira",
+            "tipo": "scelta",
+            "opzioni": [
+              "errore di sintassi",
+              "errore semantico",
+              "warning",
+              "errore del linker",
+              "runtime fatale",
+              "runtime non fatale"
+            ],
+            "accettate": [
+              "runtime fatale"
+            ],
+            "errori": {
+              "runtime non fatale": "La divisione per zero ferma il programma: è fatale."
+            }
+          },
+          {
+            "etichetta": "(f) stampa una media sbagliata e continua",
+            "tipo": "scelta",
+            "opzioni": [
+              "errore di sintassi",
+              "errore semantico",
+              "warning",
+              "errore del linker",
+              "runtime fatale",
+              "runtime non fatale"
+            ],
+            "accettate": [
+              "runtime non fatale"
+            ],
+            "errori": {
+              "runtime fatale": "Il programma non si ferma: continua, con un risultato sbagliato."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cintro.e08",
+      "livello": "difficile",
+      "testo": "Il programma `prog` è questo:\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"Totale: 10\\n\");\n    fprintf(stderr, \"Manca un dato\\n\");\n    return 0;\n}\n```\n\nDopo ciascun comando, che cosa vedi sullo schermo e che cosa contiene ogni file?\n(a) `./prog > out.txt`\n(b) `./prog 2> err.txt`\n(c) `./prog > out.txt 2> err.txt`",
+      "suggerimento": "`>` sposta solo stdout, `2>` solo stderr.",
+      "passi": [
+        "`printf` scrive su stdout, `fprintf(stderr, ...)` su stderr.",
+        "(a) stdout va nel file, stderr resta sullo schermo.",
+        "(b) stderr va nel file, stdout resta sullo schermo.",
+        "(c) entrambi spostati: lo schermo resta vuoto."
+      ],
+      "soluzione": "(a) schermo: `Manca un dato`; out.txt: `Totale: 10`. (b) schermo: `Totale: 10`; err.txt: `Manca un dato`. (c) schermo vuoto; i due file come sopra.",
+      "dopo_sezione": "prg.cintro.s17",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) sullo schermo",
+            "tipo": "scelta",
+            "opzioni": [
+              "Totale: 10",
+              "Manca un dato",
+              "tutte e due le righe",
+              "niente"
+            ],
+            "accettate": [
+              "Manca un dato"
+            ],
+            "errori": {
+              "niente": "> sposta solo stdout: stderr resta sullo schermo.",
+              "Totale: 10": "Totale: 10 esce da stdout, che > manda nel file."
+            }
+          },
+          {
+            "etichetta": "(a) dentro out.txt",
+            "tipo": "scelta",
+            "opzioni": [
+              "Totale: 10",
+              "Manca un dato",
+              "tutte e due le righe",
+              "niente"
+            ],
+            "accettate": [
+              "Totale: 10"
+            ]
+          },
+          {
+            "etichetta": "(b) sullo schermo",
+            "tipo": "scelta",
+            "opzioni": [
+              "Totale: 10",
+              "Manca un dato",
+              "tutte e due le righe",
+              "niente"
+            ],
+            "accettate": [
+              "Totale: 10"
+            ],
+            "errori": {
+              "Manca un dato": "2> sposta lo stream numero 2, cioè stderr: sullo schermo resta stdout."
+            }
+          },
+          {
+            "etichetta": "(b) dentro err.txt",
+            "tipo": "scelta",
+            "opzioni": [
+              "Totale: 10",
+              "Manca un dato",
+              "tutte e due le righe",
+              "niente"
+            ],
+            "accettate": [
+              "Manca un dato"
+            ]
+          },
+          {
+            "etichetta": "(c) sullo schermo",
+            "tipo": "scelta",
+            "opzioni": [
+              "Totale: 10",
+              "Manca un dato",
+              "tutte e due le righe",
+              "niente"
+            ],
+            "accettate": [
+              "niente"
+            ],
+            "errori": {
+              "Manca un dato": "Con 2> err.txt anche stderr va nel file: sullo schermo non resta nulla."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Racconta il viaggio di un file .c fino alla scritta sullo schermo: quali strumenti intervengono, in che ordine, e che cosa produce ciascuno.",
+      "Spiega la differenza tra errore di sintassi, errore semantico e warning, con un esempio per ciascuno.",
+      "Spiega a che cosa servono stdin, stdout e stderr, e perché stderr resta sullo schermo quando reindirizzi l'output."
+    ],
+    "quiz": [
+      {
+        "id": "prg.cintro.q1",
+        "domanda": "Chi ha sviluppato il linguaggio C, e quando fu implementato per la prima volta?",
+        "opzioni": [
+          "Ken Thompson, nel 1970",
+          "Martin Richards, nel 1967",
+          "Dennis Ritchie, nel 1972",
+          "Kernighan e Ritchie, nel 1978"
+        ],
+        "corretta": 2,
+        "spiegazione": "Ritchie, Bell Labs, 1972. Thompson creò B (1970), Richards BCPL (1967); nel 1978 Kernighan e Ritchie pubblicarono il libro K&R."
+      },
+      {
+        "id": "prg.cintro.q2",
+        "domanda": "Che cosa istituì l'ANSI nel 1983?",
+        "opzioni": [
+          "Il comitato tecnico X3J11, per una definizione non ambigua del C",
+          "Lo standard C99",
+          "Il linguaggio B"
+        ],
+        "corretta": 0,
+        "spiegazione": "Nel 1983 nasce X3J11; lo standard arriva nel 1989. C99 è del 1999; B è di Thompson, 1970."
+      },
+      {
+        "id": "prg.cintro.q3",
+        "domanda": "Come si chiama formalmente lo standard C23?",
+        "opzioni": [
+          "ANSI X3J11",
+          "ISO/IEC 9899:2024",
+          "C18 revisione 2",
+          "K&R seconda edizione"
+        ],
+        "corretta": 1,
+        "spiegazione": "C23 è ISO/IEC 9899:2024. X3J11 è il comitato del 1983; C18 è uno standard precedente; K&R è un libro."
+      },
+      {
+        "id": "prg.cintro.q4",
+        "domanda": "Qual è l'ordine corretto delle sei fasi?",
+        "opzioni": [
+          "Creazione, compilazione, preprocessamento, linking, esecuzione, caricamento",
+          "Creazione, preprocessamento, compilazione, linking, caricamento, esecuzione",
+          "Preprocessamento, creazione, compilazione, caricamento, linking, esecuzione"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il preprocessore lavora prima del compilatore; il linker produce l'eseguibile, che il loader carica prima che la CPU lo esegua."
+      },
+      {
+        "id": "prg.cintro.q5",
+        "domanda": "Che cosa produce `gcc -c programma.c`?",
+        "opzioni": [
+          "Un eseguibile pronto da avviare",
+          "Il sorgente espanso dal preprocessore",
+          "Un file oggetto programma.o, non ancora eseguibile"
+        ],
+        "corretta": 2,
+        "spiegazione": "Con -c gcc si ferma alla compilazione: manca il linking. Senza -c produrrebbe l'eseguibile; il testo espanso si vede con -E."
+      },
+      {
+        "id": "prg.cintro.q6",
+        "domanda": "Secondo la dispensa, `a+b=c` è un esempio di:",
+        "opzioni": [
+          "errore di sintassi",
+          "warning",
+          "errore di runtime",
+          "errore semantico"
+        ],
+        "corretta": 3,
+        "spiegazione": "Parole corrette usate in modo scorretto: semantico. Sintassi è il ; mancante; il warning non blocca; il runtime avviene mentre il programma gira."
+      },
+      {
+        "id": "prg.cintro.q7",
+        "domanda": "Quale stream resta collegato allo schermo quando stdout è reindirizzato su file?",
+        "opzioni": [
+          "stderr",
+          "stdin",
+          "nessuno"
+        ],
+        "corretta": 0,
+        "spiegazione": "stderr è pensato per i messaggi di errore e resta visibile. stdin è l'input (tastiera), non va allo schermo."
+      },
+      {
+        "id": "prg.cintro.q8",
+        "domanda": "Come collega il linker le librerie dinamiche (.so, .dll)?",
+        "opzioni": [
+          "Le incorpora nell'eseguibile",
+          "Le fa caricare a runtime",
+          "Le trasforma in file .c"
+        ],
+        "corretta": 1,
+        "spiegazione": "Le dinamiche sono caricate durante l'esecuzione (dal loader). Incorporate nell'eseguibile sono le statiche (.a)."
+      },
+      {
+        "id": "prg.cintro.q9",
+        "domanda": "Secondo la dispensa, chi individua un nome di funzione di libreria scritto male, come `prinft`?",
+        "opzioni": [
+          "Il preprocessore",
+          "Il loader",
+          "Il linker"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il linker cerca la funzione nelle librerie e non la trova. Preprocessore e loader non controllano i nomi delle funzioni."
+      },
+      {
+        "id": "prg.cintro.q10",
+        "domanda": "Quale di questi è un debugger?",
+        "opzioni": [
+          "GDB",
+          "GCC",
+          "MSVC",
+          "TDM-GCC"
+        ],
+        "corretta": 0,
+        "spiegazione": "GDB (e LLDB) sono debugger. GCC e MSVC sono compilatori; TDM-GCC è una distribuzione di GCC per Windows."
+      }
+    ]
+  }
+}

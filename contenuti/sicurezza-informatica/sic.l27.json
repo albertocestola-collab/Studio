@@ -1,0 +1,809 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l27",
+  "titolo": "Lezione 27: Intrusion Detection Systems",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 27 («Intrusion Detection System»): 1. Intruder, 2. Rilevamento intrusione, 3. HIDS, NIDS e IDS ibridi",
+  "incerto": [
+    "«Tassi di rilevamento tra il 95% e il 99%, comportando così un tasso di falsi positivi inferiore al 5%»: il «comportando» non regge, perché rilevamento e falsi positivi sono misure indipendenti. Nel testo li ho riportati come due dati separati (e c'è una voce negli errori comuni).",
+    "«Determinare con un altro grado di confidenza» nella dispensa va letto «con un alto grado di confidenza»: corretto nel testo.",
+    "Bibliografia della dispensa: «NIST SP 800-41, Computer Security Incident Handling Guide» ha il numero sbagliato (la guida sulla gestione degli incidenti è la SP 800-61; la 800-41 è quella sui firewall citata nella lezione 26). Non incide sul contenuto.",
+    "Punteggi di anomalia, numeri della base-rate fallacy e istanti dei messaggi negli esercizi sono inventati; i concetti sono della dispensa.",
+    "La descrizione «statistica» con l'esempio dei file aperti all'ora è una mia spiegazione semplificata, segnalata nel testo."
+  ],
+  "prossimo_passo": "Leggi fino a «La base-rate fallacy», usa lo strumento della soglia, poi prova gli esercizi e03 ed e04.",
+  "mappa": "Il firewall ([[sic.l26]]) decide che cosa passa; l'**IDS** osserva che cosa succede e dà l'allarme. La dispensa ha **tre parti**:\n\n```text\n Intrusion Detection System\n ├─ 1. Intruder\n │    ├─ 4 categorie (motivazione)\n │    ├─ 3 livelli di abilità\n │    └─ 6 fasi di un attacco\n ├─ 2. Rilevamento intrusione\n │    ├─ 3 componenti: sensori, analizzatore,\n │    │  interfaccia utente\n │    ├─ HIDS, NIDS, distribuiti o ibridi\n │    ├─ falsi positivi e negativi,\n │    │  base-rate fallacy\n │    └─ anomalia  contro  signature/euristica\n └─ 3. HIDS, NIDS e IDS ibridi\n      ├─ HIDS: 4 fonti di dati\n      ├─ NIDS: sensori in linea o passivi,\n      │  4 posizioni\n      └─ IDS distribuiti: la soglia\n```",
+  "prerequisiti": [
+    {
+      "rif": "sic.l26",
+      "perche": "Firewall, DMZ e i limiti del firewall: l'IDS li completa."
+    },
+    {
+      "rif": "sic.l18",
+      "perche": "Signature ed euristiche degli antivirus: stesso principio."
+    },
+    {
+      "rif": "sic.l17",
+      "perche": "Backdoor e rootkit, che compaiono nelle fasi di un attacco."
+    },
+    {
+      "rif": "prg.so.v2.s12",
+      "perche": "Che cos'è una system call: è la fonte preferita degli HIDS."
+    },
+    {
+      "rif": "sic.l05",
+      "perche": "Hash e checksum: servono per il controllo dei file."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l27.g.intrusione",
+      "termine": "intrusione",
+      "tipo": "ufficiale",
+      "docente": "L'atto di eludere i meccanismi di sicurezza di un sistema.",
+      "spiegato_in": "sic.l27.s4",
+      "inglese": "intrusion"
+    },
+    {
+      "id": "sic.l27.g.rilevamento",
+      "termine": "rilevamento di intrusione",
+      "tipo": "ufficiale",
+      "docente": "Funzione hardware o software che raccoglie informazioni da diverse aree di un computer o di una rete e le analizza per identificare possibili intrusioni.",
+      "spiegato_in": "sic.l27.s4",
+      "inglese": "intrusion detection"
+    },
+    {
+      "id": "sic.l27.g.ids",
+      "termine": "IDS",
+      "tipo": "ufficiale",
+      "docente": "Sistema di rilevamento delle intrusioni, composto da tre componenti logiche: sensori, analizzatore, interfaccia utente.",
+      "spiegato_in": "sic.l27.s4",
+      "inglese": "Intrusion Detection System"
+    },
+    {
+      "id": "sic.l27.g.hids",
+      "termine": "HIDS",
+      "tipo": "ufficiale",
+      "docente": "Monitora le caratteristiche e gli eventi di un singolo host (identificatori di processo, system call).",
+      "spiegato_in": "sic.l27.s5",
+      "inglese": "Host-based IDS"
+    },
+    {
+      "id": "sic.l27.g.nids",
+      "termine": "NIDS",
+      "tipo": "ufficiale",
+      "docente": "Monitora il traffico di rete di segmenti o dispositivi e analizza i protocolli di rete, trasporto e applicazione.",
+      "spiegato_in": "sic.l27.s5",
+      "inglese": "Network-based IDS"
+    },
+    {
+      "id": "sic.l27.g.falso-positivo",
+      "termine": "falso positivo",
+      "tipo": "ufficiale",
+      "docente": "Un utente autorizzato identificato come intruso.",
+      "spiegato_in": "sic.l27.s6",
+      "inglese": "false positive"
+    },
+    {
+      "id": "sic.l27.g.falso-negativo",
+      "termine": "falso negativo",
+      "tipo": "ufficiale",
+      "docente": "Un intruso identificato come utente autorizzato.",
+      "spiegato_in": "sic.l27.s6",
+      "inglese": "false negative"
+    },
+    {
+      "id": "sic.l27.g.base-rate",
+      "termine": "base-rate fallacy",
+      "tipo": "ufficiale",
+      "docente": "Se le intrusioni vere sono poche rispetto agli utenti legittimi, il tasso di falsi allarmi è alto a meno che il test sia estremamente discriminante.",
+      "spiegato_in": "sic.l27.s7",
+      "inglese": "base-rate fallacy"
+    },
+    {
+      "id": "sic.l27.g.anomalia",
+      "termine": "rilevamento di anomalie",
+      "tipo": "ufficiale",
+      "docente": "Si raccoglie il comportamento degli utenti legittimi e si confronta il comportamento attuale per decidere se è legittimo o di un intruso.",
+      "spiegato_in": "sic.l27.s8",
+      "inglese": "anomaly detection"
+    },
+    {
+      "id": "sic.l27.g.signature",
+      "termine": "rilevamento basato su signature",
+      "tipo": "ufficiale",
+      "docente": "Si confrontano i comportamenti in atto con pattern di dati conosciuti di intrusi; identifica solo attacchi conosciuti.",
+      "spiegato_in": "sic.l27.s8",
+      "inglese": "signature detection"
+    },
+    {
+      "id": "sic.l27.g.in-linea",
+      "termine": "sensore in linea / passivo",
+      "tipo": "ufficiale",
+      "docente": "In linea: tutto il traffico monitorato passa attraverso il sensore, che può bloccare. Passivo: monitora una copia del traffico, senza aggiungere ritardo.",
+      "spiegato_in": "sic.l27.s12",
+      "inglese": "inline sensor / passive sensor"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l27.s1",
+      "livello": "intuizione",
+      "titolo": "Firewall e IDS: due compiti diversi",
+      "testo": "Il firewall **filtra**: decide quali pacchetti passano. Ma un attacco può passare lo stesso: dentro una connessione permessa, da un portatile infettato, da un dipendente (i limiti di [[sic.l26]]). Serve un secondo strumento che **osservi** e **dia l'allarme**: l'**IDS** (*Intrusion Detection System*, sistema di rilevamento delle intrusioni).\n\n| | firewall | IDS |\n| --- | --- | --- |\n| compito | **filtrare** | **rilevare** e notificare |\n| domanda | «questo pacchetto può passare?» | «sta succedendo un'intrusione?» |\n| errore tipico | un pacchetto sbagliato passa | **falso positivo**, **falso negativo** |\n\nPer costruire una buona difesa conviene prima capire **chi** attacca e **come**: è la prima parte della dispensa."
+    },
+    {
+      "id": "sic.l27.s2",
+      "livello": "definizione",
+      "titolo": "Chi attacca: quattro categorie e tre livelli",
+      "testo": "Una delle minacce principali è l'**hacking** da parte di un **intruso** (*intruder*), detto anche **hacker** o **cracker**. Capire le **motivazioni** aiuta a progettare la difesa. La dispensa classifica gli intrusi in **quattro categorie** (i crimini informatici li hai visti in [[sic.l03]]):\n\n- **Cyber criminals**: singoli o membri di gruppi criminali organizzati; vogliono una **ricompensa finanziaria**. Furto d'identità, di credenziali finanziarie, spionaggio, furto e sequestro di dati.\n- **Attivisti**: individui **dall'interno** del sistema o gruppi **dall'esterno**, con motivazioni **sociali o politiche**. Vogliono **pubblicizzare** la loro causa: interruzione dei siti, attacchi **DoS**, furto e diffusione di dati per colpire la **reputazione**.\n- **Organizzazioni sponsorizzate dallo stato**: hacker che fanno **spionaggio** o **sabotaggio** pagati dai governi. Attacchi **specifici** e **persistenti** per lunghi periodi.\n- **Altri**: motivati dalla **sfida tecnica** o dalla **reputazione**. Molti **scoprono nuove vulnerabilità**.\n\n### Tre livelli di abilità\n\nTrasversali alle categorie:\n\n- **Apprendista**: abilità minima, usa **software già esistente**.\n- **Intermedio**: abilità moderata, sa **modificare gli strumenti** per sfruttare nuove vulnerabilità.\n- **Avanzato**: abilità elevata, **scopre nuove categorie** di vulnerabilità e scrive strumenti di attacco molto potenti."
+    },
+    {
+      "id": "sic.l27.s3",
+      "livello": "ragionamento",
+      "titolo": "Le sei fasi di un attacco",
+      "testo": "Le tecniche degli intrusi **cambiano di continuo**, per trovare nuove debolezze ed evitare rilevamento e contromisure. Ma le **fasi** di preparazione seguono metodologie comuni. Una sequenza tipica: un attacco di **phishing**, poi l'installazione di un **malware** che ruba le credenziali di login, infine la **corruzione** del sistema.\n\nLe **sei fasi** della dispensa, in ordine:\n\n1. **Acquisizione dell'obiettivo e raccolta di informazioni**: sceglie il sistema e ne studia le caratteristiche con informazioni **pubbliche**.\n2. **Accesso iniziale**: entra sfruttando una **vulnerabilità**, **indovinando le credenziali** di un servizio remoto, o installando un **malware** con **social engineering** o con un attacco **drive-by-download** (il malware l'hai visto da [[sic.l14]]).\n3. **Ottenimento privilegi**: aumenta i propri privilegi nel sistema.\n4. **Raccolta informazioni o sfruttamento del sistema**: legge o modifica informazioni sensibili, o raggiunge **altri sistemi**.\n5. **Mantenimento dell'accesso**: installa **backdoor** o altro software maligno per rientrare in seguito ([[sic.l17]]).\n6. **Eliminazione delle tracce**: disabilita o modifica i **log**, usa **rootkit** per nascondere file e codice.\n\n### Prova tu: dieci azioni, sei fasi\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l27.x40\",\"titolo\":\"In quale fase dell'attacco siamo?\",\"come_si_usa\":\"Leggi l'azione dell'intruso e tocca la fase giusta.\",\"cosa_osservare\":\"1. Accesso iniziale = **entrare** la prima volta; ottenimento privilegi = **salire** quando si è già dentro.\\n2. Passare ad **altri sistemi** da uno già conquistato è sfruttamento (fase 4), non un nuovo accesso iniziale.\\n3. Fase 5 o 6? Conta **a che cosa serve** quello che installa: rientrare (backdoor, account nascosto) o nascondersi (rootkit, log disattivati).\",\"categorie\":[\"1 raccolta informazioni\",\"2 accesso iniziale\",\"3 ottenimento privilegi\",\"4 sfruttamento\",\"5 mantenimento accesso\",\"6 eliminazione tracce\"],\"elementi\":[{\"testo\":\"Consulta i registri pubblici dei domini per sapere quali server ha l'azienda.\",\"in\":\"1 raccolta informazioni\",\"perche\":\"Sceglie l'obiettivo e lo studia con informazioni **pubbliche**, prima di toccarlo: fase 1.\"},{\"testo\":\"Manda a un impiegato una finta fattura con un allegato che installa un malware.\",\"in\":\"2 accesso iniziale\",\"perche\":\"È il modo per **entrare**: un malware installato con il social engineering. Fase 2.\"},{\"testo\":\"Prova in automatico migliaia di password sul servizio di accesso remoto dell'azienda.\",\"in\":\"2 accesso iniziale\",\"perche\":\"Indovinare le credenziali di un servizio remoto è uno dei modi di **entrare**: fase 2. Non è raccolta di informazioni: sta già cercando di accedere.\",\"indizio\":\"Sta solo studiando l'obiettivo, o sta cercando di entrarci?\"},{\"testo\":\"Già dentro come utente normale, trova in un file di configurazione la password dell'amministratore e la usa.\",\"in\":\"3 ottenimento privilegi\",\"perche\":\"È già dentro: usa la password per **salire** di privilegi. Fase 3, anche se «trova un'informazione».\",\"indizio\":\"È già nel sistema? Che cosa ottiene usando quella password?\"},{\"testo\":\"Cambia gli IBAN delle fatture nel gestionale dell'azienda.\",\"in\":\"4 sfruttamento\",\"perche\":\"**Modifica** informazioni sensibili: è lo sfruttamento del sistema, fase 4.\"},{\"testo\":\"Dal server conquistato si collega ad altri server della stessa rete.\",\"in\":\"4 sfruttamento\",\"perche\":\"Raggiungere **altri sistemi** partendo da uno già suo fa parte della fase 4. Il primo ingresso c'è già stato.\",\"indizio\":\"È il primo ingresso nell'azienda, o parte da un sistema che controlla già?\"},{\"testo\":\"Crea un account amministratore nascosto, da usare se la falla viene chiusa.\",\"in\":\"5 mantenimento accesso\",\"perche\":\"I privilegi li ha già: l'account nuovo serve a **rientrare** in seguito. Fase 5.\",\"indizio\":\"Ha già i privilegi di amministratore? A che cosa serve l'account nuovo?\"},{\"testo\":\"Programma il malware perché si riavvii da solo a ogni accensione del server.\",\"in\":\"5 mantenimento accesso\",\"perche\":\"Serve a restare dentro anche dopo un riavvio: **mantenere** l'accesso, fase 5.\"},{\"testo\":\"Installa un rootkit che nasconde i suoi processi e i suoi file.\",\"in\":\"6 eliminazione tracce\",\"perche\":\"Il rootkit qui serve a **non farsi vedere**: eliminazione delle tracce, fase 6.\",\"indizio\":\"Il software installato serve a rientrare o a nascondersi?\"},{\"testo\":\"Disattiva il servizio che scrive i log di sistema.\",\"in\":\"6 eliminazione tracce\",\"perche\":\"Disabilitare i log cancella le prove: fase 6.\"}]}\n```"
+    },
+    {
+      "id": "sic.l27.s4",
+      "livello": "definizione",
+      "titolo": "Intrusione, rilevamento e le tre componenti",
+      "testo": "**Definizioni del docente.**\n\n- Un'**intrusione** è l'atto di **eludere i meccanismi di sicurezza** di un sistema.\n- Il **rilevamento di intrusione** è una funzione, **hardware o software**, che **raccoglie informazioni** da diverse aree di un computer o di una rete e le **analizza** per identificare possibili intrusioni.\n\nUn **IDS** è composto da **tre componenti logiche**. I dati passano dall'una all'altra, dall'alto in basso:\n\n| componente | che cosa fa | in dettaglio |\n| --- | --- | --- |\n| **sensori** | **acquisiscono** i dati e li mandano all'analizzatore | l'input è qualsiasi parte del sistema che possa contenere l'**evidenza** di un'intrusione: **pacchetti di rete**, **log di sistema**, **tracce di system call** |\n| **analizzatore** | **decide** se c'è stata un'intrusione e produce una **notifica**, eventualmente con le prove | riceve input da uno o più sensori o da altri analizzatori; può suggerire le **azioni** da intraprendere e salvare gli input per **analisi future** |\n| **interfaccia utente** | permette di **vedere l'output** | e di **controllare** il comportamento del sistema |\n\nNella forma più semplice: **un sensore e un analizzatore**. Nei sistemi sofisticati: **molti sensori** che mandano dati a un'**unità centrale**, con l'interfaccia **distribuita**."
+    },
+    {
+      "id": "sic.l27.s5",
+      "livello": "definizione",
+      "titolo": "HIDS, NIDS e IDS ibridi",
+      "testo": "Gli IDS si classificano in base alla **natura dei dati** che analizzano:\n\n| classe | che cosa monitora | che cosa analizza |\n| --- | --- | --- |\n| **HIDS** (*host-based*) | **un singolo host** e i suoi eventi | caratteristiche dell'host, come gli **identificatori di processo** e le **system call** |\n| **NIDS** (*network-based*) | il **traffico di rete** di segmenti o dispositivi | i protocolli di **rete**, **trasporto** e **applicazione** |\n| **distribuiti o ibridi** | **molti sensori**, spesso sia host-based sia network-based | un'**unità centrale** combina le informazioni, identifica e risponde in modo efficace |\n\nLa system call (la chiamata di sistema) l'hai vista in [[prg.so.v2.s12]]."
+    },
+    {
+      "id": "sic.l27.s6",
+      "livello": "ragionamento",
+      "titolo": "Falsi positivi e falsi negativi",
+      "testo": "Il rilevamento si basa su un'**assunzione**: il comportamento di un intruso **differisce** da quello di un utente legittimo in un modo che si può **quantificare**, cioè misurare con un numero.\n\nLe due popolazioni però **non sono separate del tutto**: i comportamenti si **sovrappongono**. Qualunque analisi produce quindi due tipi di errore:\n\n- **falso positivo**: un utente **autorizzato** viene identificato come **intruso** (falso allarme);\n- **falso negativo**: un **intruso** viene identificato come utente **autorizzato** (attacco non visto).\n\nL'IDS ideale ha **alte prestazioni di rilevamento** (tanti attacchi trovati) e un **basso tasso di falsi allarmi**.\n\n### Un esempio con i numeri\n\nDieci sessioni, ognuna con un **punteggio di anomalia** da 0 a 100 (numeri inventati): l'IDS dà l'allarme se il punteggio **raggiunge o supera** una **soglia**. Legittimi: 12, 25, 31, 40, 58, 63. Intrusi: 55, 70, 82, 91.\n\nLe quattro combinazioni possibili, per ogni sessione:\n\n| | l'IDS dà l'allarme | l'IDS tace |\n| --- | --- | --- |\n| **intruso** | vero positivo | **falso negativo**: attacco non visto |\n| **legittimo** | **falso positivo**: falso allarme | vero negativo |\n\n### Guardalo succedere: la soglia sale\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l27.x2\",\"titolo\":\"Spostare la soglia: falsi positivi e falsi negativi\",\"come_si_usa\":\"Premi **Passo successivo**: la soglia sale da 30 a 95. Prima di ogni passo scegli che cosa succederà; le righe blu sono le sessioni il cui esito è appena cambiato.\",\"cosa_osservare\":\"1. Alzando la soglia i falsi positivi **calano** e i falsi negativi **crescono**: un errore si scambia con l'altro.\\n2. I punteggi di legittimi e intrusi si **sovrappongono** (55, 58, 63): nessuna soglia ha zero errori.\\n3. «Nessun allarme» non vuol dire «nessun errore»: gli intrusi non visti sono falsi negativi.\\n4. Scegliere la soglia vuol dire scegliere quale errore pesa di più.\",\"passi\":[{\"nota\":\"Dieci sessioni ordinate per punteggio di anomalia; la soglia parte **bassa** (30). Verde: l'IDS ha ragione; giallo: **falso positivo** (falso allarme); rosso: **falso negativo** (intruso non visto). Prima di ogni passo ti chiedo che cosa succederà.\",\"pannelli\":[{\"titolo\":\"allarme se punteggio ≥ 30\",\"intestazione\":[\"sessione\",\"chi è\",\"punteggio\",\"allarme?\",\"esito\"],\"righe\":[[\"L1\",\"legittimo\",\"12\",\"no\",\"vero negativo\"],[\"L2\",\"legittimo\",\"25\",\"no\",\"vero negativo\"],[\"L3\",\"legittimo\",\"31\",\"sì\",\"falso positivo\"],[\"L4\",\"legittimo\",\"40\",\"sì\",\"falso positivo\"],[\"I1\",\"intruso\",\"55\",\"sì\",\"vero positivo\"],[\"L5\",\"legittimo\",\"58\",\"sì\",\"falso positivo\"],[\"L6\",\"legittimo\",\"63\",\"sì\",\"falso positivo\"],[\"I2\",\"intruso\",\"70\",\"sì\",\"vero positivo\"],[\"I3\",\"intruso\",\"82\",\"sì\",\"vero positivo\"],[\"I4\",\"intruso\",\"91\",\"sì\",\"vero positivo\"]],\"toni\":{\"vero positivo\":\"verde\",\"vero negativo\":\"verde\",\"falso positivo\":\"giallo\",\"falso negativo\":\"rosso\",\"sì\":\"blu\",\"no\":\"grigio\"}},{\"titolo\":\"conteggio\",\"intestazione\":[\"veri positivi\",\"falsi positivi\",\"falsi negativi\",\"veri negativi\"],\"righe\":[[\"4\",\"4\",\"0\",\"2\"]]}]},{\"nota\":\"Soglia **56**: 31 e 40 non danno più l'allarme (falsi positivi da 4 a 2), ma l'intruso con **55** ora sfugge. Un errore è sceso, l'altro è salito.\",\"pannelli\":[{\"titolo\":\"allarme se punteggio ≥ 56\",\"intestazione\":[\"sessione\",\"chi è\",\"punteggio\",\"allarme?\",\"esito\"],\"righe\":[[\"L1\",\"legittimo\",\"12\",\"no\",\"vero negativo\"],[\"L2\",\"legittimo\",\"25\",\"no\",\"vero negativo\"],[\"L3\",\"legittimo\",\"31\",\"no\",\"vero negativo\"],[\"L4\",\"legittimo\",\"40\",\"no\",\"vero negativo\"],[\"I1\",\"intruso\",\"55\",\"no\",\"falso negativo\"],[\"L5\",\"legittimo\",\"58\",\"sì\",\"falso positivo\"],[\"L6\",\"legittimo\",\"63\",\"sì\",\"falso positivo\"],[\"I2\",\"intruso\",\"70\",\"sì\",\"vero positivo\"],[\"I3\",\"intruso\",\"82\",\"sì\",\"vero positivo\"],[\"I4\",\"intruso\",\"91\",\"sì\",\"vero positivo\"]],\"toni\":{\"vero positivo\":\"verde\",\"vero negativo\":\"verde\",\"falso positivo\":\"giallo\",\"falso negativo\":\"rosso\",\"sì\":\"blu\",\"no\":\"grigio\"},\"evidenzia\":[2,3,4],\"celle\":[[2,3],[2,4],[3,3],[3,4],[4,3],[4,4]]},{\"titolo\":\"conteggio\",\"intestazione\":[\"veri positivi\",\"falsi positivi\",\"falsi negativi\",\"veri negativi\"],\"righe\":[[\"3\",\"2\",\"1\",\"4\"]],\"celle\":[[0,0],[0,1],[0,2],[0,3]]}],\"prevedi\":{\"domanda\":\"La soglia sale da **30 a 56**. Che cosa succede agli errori?\",\"opzioni\":[{\"testo\":\"I falsi positivi scendono da 4 a 2, ma compare un falso negativo\",\"giusta\":true,\"perche\":\"31 e 40 restano sotto la soglia: due falsi allarmi in meno. Ma anche l'intruso con **55** resta sotto: non dà più l'allarme.\"},{\"testo\":\"Scendono solo i falsi positivi; gli intrusi restano tutti presi\",\"giusta\":false,\"perche\":\"Guarda il punteggio più basso tra gli intrusi: è sopra o sotto la nuova soglia?\"},{\"testo\":\"Scendono tutti e due i tipi di errore\",\"giusta\":false,\"perche\":\"Alzare la soglia **toglie** allarmi, non ne aggiunge. Un intruso che perde l'allarme diventa che cosa?\"},{\"testo\":\"Non cambia niente: 56 è ancora una soglia bassa\",\"giusta\":false,\"perche\":\"Conta quanti punteggi stanno tra 30 e 56: ogni sessione in quella fascia perde l'allarme.\"}]}},{\"nota\":\"Soglia **65**: spariscono gli ultimi falsi positivi (58 e 63). Il falso negativo (55) resta: i punteggi di legittimi e intrusi si **sovrappongono** tra 55 e 63, e nessuna soglia li separa del tutto.\",\"pannelli\":[{\"titolo\":\"allarme se punteggio ≥ 65\",\"intestazione\":[\"sessione\",\"chi è\",\"punteggio\",\"allarme?\",\"esito\"],\"righe\":[[\"L1\",\"legittimo\",\"12\",\"no\",\"vero negativo\"],[\"L2\",\"legittimo\",\"25\",\"no\",\"vero negativo\"],[\"L3\",\"legittimo\",\"31\",\"no\",\"vero negativo\"],[\"L4\",\"legittimo\",\"40\",\"no\",\"vero negativo\"],[\"I1\",\"intruso\",\"55\",\"no\",\"falso negativo\"],[\"L5\",\"legittimo\",\"58\",\"no\",\"vero negativo\"],[\"L6\",\"legittimo\",\"63\",\"no\",\"vero negativo\"],[\"I2\",\"intruso\",\"70\",\"sì\",\"vero positivo\"],[\"I3\",\"intruso\",\"82\",\"sì\",\"vero positivo\"],[\"I4\",\"intruso\",\"91\",\"sì\",\"vero positivo\"]],\"toni\":{\"vero positivo\":\"verde\",\"vero negativo\":\"verde\",\"falso positivo\":\"giallo\",\"falso negativo\":\"rosso\",\"sì\":\"blu\",\"no\":\"grigio\"},\"evidenzia\":[5,6],\"celle\":[[5,3],[5,4],[6,3],[6,4]]},{\"titolo\":\"conteggio\",\"intestazione\":[\"veri positivi\",\"falsi positivi\",\"falsi negativi\",\"veri negativi\"],\"righe\":[[\"3\",\"0\",\"1\",\"6\"]],\"celle\":[[0,1],[0,3]]}],\"prevedi\":{\"domanda\":\"Da **56 a 65**. Quali errori restano?\",\"opzioni\":[{\"testo\":\"Zero falsi positivi, un falso negativo (l'intruso con 55)\",\"giusta\":true,\"perche\":\"58 e 63 non danno più l'allarme: spariscono gli ultimi falsi allarmi. L'intruso con 55 era già sotto la soglia e lo resta.\"},{\"testo\":\"Zero errori: questa è la soglia perfetta\",\"giusta\":false,\"perche\":\"Guarda l'intruso con **55**: con soglia 65 dà l'allarme? Un intruso non visto è un errore anche se non fa rumore.\"},{\"testo\":\"Si aggiunge un falso negativo: l'intruso con 70\",\"giusta\":false,\"perche\":\"Confronta 70 con 65: è sopra o sotto la soglia?\"},{\"testo\":\"L'intruso con 55 torna a dare l'allarme\",\"giusta\":false,\"perche\":\"Alzare la soglia non fa mai **tornare** un allarme: chi era sotto resta sotto.\"}]}},{\"nota\":\"Soglia **95**: nessun allarme. Zero falsi positivi, ma **tutti** gli intrusi sono falsi negativi. Scegliere la soglia vuol dire scegliere quale errore pesa di più.\",\"pannelli\":[{\"titolo\":\"allarme se punteggio ≥ 95\",\"intestazione\":[\"sessione\",\"chi è\",\"punteggio\",\"allarme?\",\"esito\"],\"righe\":[[\"L1\",\"legittimo\",\"12\",\"no\",\"vero negativo\"],[\"L2\",\"legittimo\",\"25\",\"no\",\"vero negativo\"],[\"L3\",\"legittimo\",\"31\",\"no\",\"vero negativo\"],[\"L4\",\"legittimo\",\"40\",\"no\",\"vero negativo\"],[\"I1\",\"intruso\",\"55\",\"no\",\"falso negativo\"],[\"L5\",\"legittimo\",\"58\",\"no\",\"vero negativo\"],[\"L6\",\"legittimo\",\"63\",\"no\",\"vero negativo\"],[\"I2\",\"intruso\",\"70\",\"no\",\"falso negativo\"],[\"I3\",\"intruso\",\"82\",\"no\",\"falso negativo\"],[\"I4\",\"intruso\",\"91\",\"no\",\"falso negativo\"]],\"toni\":{\"vero positivo\":\"verde\",\"vero negativo\":\"verde\",\"falso positivo\":\"giallo\",\"falso negativo\":\"rosso\",\"sì\":\"blu\",\"no\":\"grigio\"},\"evidenzia\":[7,8,9],\"celle\":[[7,3],[7,4],[8,3],[8,4],[9,3],[9,4]]},{\"titolo\":\"conteggio\",\"intestazione\":[\"veri positivi\",\"falsi positivi\",\"falsi negativi\",\"veri negativi\"],\"righe\":[[\"0\",\"0\",\"4\",\"6\"]],\"celle\":[[0,0],[0,2]]}],\"prevedi\":{\"domanda\":\"Ultimo passo: soglia **95**, nessuna sessione arriva così in alto. Com'è l'IDS?\",\"opzioni\":[{\"testo\":\"Nessun falso allarme, ma tutti e 4 gli intrusi sfuggono\",\"giusta\":true,\"perche\":\"Senza allarmi non ci sono falsi positivi, ma ogni intruso diventa un falso negativo. È l'IDS che non rileva niente.\"},{\"testo\":\"Perfetto: zero allarmi vuol dire zero errori\",\"giusta\":false,\"perche\":\"Un intruso che passa senza allarme **è** un errore: come si chiama? Conta quanti intrusi ci sono.\"},{\"testo\":\"Tutti diventano falsi positivi\",\"giusta\":false,\"perche\":\"Il falso positivo è un **allarme** sbagliato. Qui gli allarmi ci sono?\"}]}}]}\n```"
+    },
+    {
+      "id": "sic.l27.s7",
+      "livello": "ragionamento",
+      "titolo": "La base-rate fallacy",
+      "testo": "**Definizione del docente.** Se il numero di **intrusioni vere** è **basso** rispetto al numero di utenti legittimi, allora il **tasso di falsi allarmi** è alto, a meno che il test sia **estremamente discriminante**. È la **base-rate fallacy** (fallacia del tasso di base). Secondo studi recenti, gli IDS attuali **non l'hanno ancora superata**.\n\n### Perché succede\n\nIl **tasso di base** è quanto è frequente l'evento che cerchi. Se le intrusioni sono rarissime, anche una piccola percentuale di errori sui **tantissimi** eventi legittimi produce **più allarmi falsi che veri**. Facciamo i conti:\n\n\n| voce | conto | risultato |\n| --- | --- | --- |\n| eventi osservati | | 1.000.000 |\n| di cui intrusioni | | 100 |\n| di cui legittimi | 1.000.000 − 100 | 999.900 |\n| **allarmi veri** (l'IDS rileva il 99% delle intrusioni) | 99% di 100 | **99** |\n| **allarmi falsi** (l'IDS sbaglia sull'1% dei legittimi) | 1% di 999.900 | **9.999** |\n| allarmi in tutto | 99 + 9.999 | 10.098 |\n| quanti allarmi sono veri | 99 / 10.098 | **≈ 0,98%** |\n\nUn IDS che «sbaglia solo l'1% delle volte» produce allarmi **veri meno di una volta su cento**. Chi li legge finisce per ignorarli. È il motivo per cui la dispensa dice che serve un test **estremamente** discriminante."
+    },
+    {
+      "id": "sic.l27.s8",
+      "livello": "definizione",
+      "titolo": "Due approcci: anomalia e signature",
+      "testo": "Gli IDS si classificano anche in base al **modo** in cui rilevano le intrusioni. Due approcci:\n\n- **Rilevamento di anomalie**: si raccolgono dati sul comportamento degli **utenti legittimi** per un certo periodo; poi si analizza il comportamento **attuale** per decidere, con un **alto grado di confidenza**, se è legittimo o di un intruso.\n- **Rilevamento basato su signature o euristica**: si usa un insieme di **pattern conosciuti** di comportamenti di intrusi, o di **regole di attacco**, e li si confronta con il comportamento in atto. Questo approccio può identificare **solo attacchi conosciuti**, per cui esistono pattern o regole.\n\n| | anomalia | signature/euristica |\n| --- | --- | --- |\n| confronta con | il **modello** del comportamento **legittimo** | **pattern** o **regole** di attacchi noti |\n| un attacco **nuovo**, mai visto | **può** accorgersene, se si allontana dal modello | **non** lo vede: nessun pattern corrisponde |"
+    },
+    {
+      "id": "sic.l27.s9",
+      "livello": "definizione",
+      "titolo": "Anomalia: addestramento e tre classificatori",
+      "testo": "L'approccio ad **anomalia** procede in due tempi:\n\n1. **Addestramento** (*training*): si raccolgono ed elaborano i dati delle **operazioni normali** del sistema monitorato e si costruisce un **modello** del comportamento legittimo.\n2. **Rilevamento**: il comportamento in atto viene osservato e **confrontato con il modello**, per classificarlo come **legittimo** o **anomalo**.\n\nLa classificazione può essere di **tre tipi**:\n\n- **Statistica**: analizza il comportamento con modelli di **regressione univariata** o **multivariata**, o con un modello di **serie temporali** (*time series*) delle metriche osservate. In parole semplici: si misura qualcosa (per esempio, quanti file apre un utente all'ora) e si controlla quanto il valore di oggi si allontana da quelli di sempre.\n- **Basata su conoscenza**: un **sistema esperto** classifica il comportamento secondo un insieme di **regole** che modellano il comportamento **legittimo**.\n- **Machine learning**: un modello di **classificazione automatica** ricavato dai dati di addestramento, anche con tecniche di **data mining**."
+    },
+    {
+      "id": "sic.l27.s10",
+      "livello": "definizione",
+      "titolo": "Signature ed euristiche: pregi e difetti",
+      "testo": "Le tecniche basate su **signature o euristiche** osservano gli eventi del sistema e applicano un insieme di **pattern** o di **regole** che caratterizzano i dati, per decidere sul comportamento dell'utente. È lo stesso principio degli antivirus di [[sic.l18]].\n\n### Signature\n\nCercano corrispondenze tra un **grande insieme di pattern** conosciuti e i dati del sistema o in transito sulla rete. Le signature devono essere **abbastanza grandi** da tenere basso il tasso di falsi allarmi, ma devono comunque rilevare **gran parte** dei comportamenti sospetti.\n\n- **Pregi**: costo **basso** in tempo e risorse; metodo ormai **largamente accettato**.\n- **Difetti**: grande sforzo per individuare continuamente nuove criticità e **scrivere nuove signature**; non rileva gli attacchi **senza signature registrata**.\n\n### Euristiche\n\nUsano **regole** per identificare metodi di intrusione **conosciuti** o che sfruttano **debolezze conosciute**. Le regole possono segnalare un comportamento sospetto **anche quando rientra nei margini dell'uso normale**. Di solito sono **specifiche** per la macchina e per il sistema operativo."
+    },
+    {
+      "id": "sic.l27.s11",
+      "livello": "definizione",
+      "titolo": "HIDS: le quattro fonti di dati",
+      "testo": "Gli **HIDS** aggiungono un livello di sicurezza ai sistemi **vulnerabili** o importanti, come i **server database** o **amministrativi**. Possono a volte fermare un attacco prima del danno, ma il loro scopo principale è **rilevare**, **registrare** gli eventi sospetti e **notificare** gli amministratori.\n\nIl **vantaggio principale**: rilevano intrusioni **interne ed esterne**, cosa che non tutti gli IDS sanno fare. Possono usare anomalie, signature o euristiche.\n\n### I dati che usano\n\n- **Tracciamento delle system call**: si registrano le **sequenze** di system call dei processi. È la **fonte preferita** per gli HIDS.\n- **Audit**: quasi tutti i sistemi operativi moderni raccolgono già informazioni sull'attività degli utenti. Vantaggio: nessun software in più. Svantaggio: i log potrebbero **non contenere** le informazioni utili, o averle in forma scomoda.\n- **Checksum dei file**: si controllano **periodicamente** alcuni file critici confrontando un checksum crittografico (un hash, [[sic.l05]]) con quello degli originali. Svantaggi: i checksum vanno **generati e protetti**, ed è difficile controllare **tutti** i file.\n- **Registro accessi**: tipico di **Windows**: si monitorano gli accessi al **registro di sistema**, per il traffico di informazioni importanti tra i programmi e il registro.\n\n### Anomalie, system call e machine learning\n\nQuasi tutti gli HIDS ad anomalia sono nati per **UNIX**, dove i dati sono facili da acquisire, e si basano sulle **system call**. Le sequenze vengono analizzate con modelli di apprendimento: **HMM** (*Hidden Markov Model*), **ANN** (*Artificial Neural Network*), **SVM** (*Support Vector Machine*), **ELM** (*Extreme Learning Machine*). Secondo la dispensa, tassi di rilevamento tra il **95% e il 99%**, con falsi positivi **sotto il 5%**.\n\nGli HIDS a **signature o euristica** sono molto diffusi soprattutto negli **antivirus**, anche sui dispositivi mobili, nei servizi email e nei firewall: efficienti con i malware **conosciuti**, falliscono con gli attacchi che non trovano nel loro database."
+    },
+    {
+      "id": "sic.l27.s12",
+      "livello": "definizione",
+      "titolo": "NIDS: componenti e sensori",
+      "testo": "Un **NIDS** monitora il traffico in **punti specifici** di una rete o di reti interconnesse. Esamina i pacchetti **uno a uno**, **in tempo reale**, a livello di **rete**, **trasporto** o **applicazione**. Sta nel **perimetro** di difesa, spesso associato a un **firewall** o integrato in esso, e controlla soprattutto il traffico **in entrata**.\n\n**Un problema crescente**: il traffico viaggia sempre più **cifrato**, quindi il NIDS non vede il contenuto e funziona meno bene di una volta. Resta importante, ma **non può lavorare da solo**.\n\nUn NIDS è composto da:\n\n- un certo numero di **sensori** che monitorano il traffico;\n- uno o più **server** per le funzioni di **gestione**;\n- una o più **console** per l'interfaccia utente.\n\nL'analisi può avvenire sul **sensore**, sul **server** di gestione o su **entrambi**.\n\n### Sensori in linea o passivi\n\n```text\n IN LINEA: il traffico attraversa il sensore\n ──────► [sensore] ──────►\n\n PASSIVO: il traffico va dritto, il sensore ne riceve una copia\n ─────────────┬──────────►\n              │ copia\n              ▼\n          [sensore]\n```\n\n| sensore | dove passa il traffico | può bloccare? | ritardo |\n| --- | --- | --- | --- |\n| **in linea** | **attraverso** il sensore, inserito nel segmento di rete (autonomo, o insieme a un firewall o a uno switch) | **sì**: blocca l'attacco subito dopo averlo rilevato, rilevamento **e** prevenzione | sta sul percorso di ogni pacchetto |\n| **passivo** | **non** lo attraversa: il sensore, collegato al mezzo di trasmissione (per esempio un **cavo in fibra ottica**), ne monitora una **copia** | **no** | nessuno: per la **latenza** è più efficiente |"
+    },
+    {
+      "id": "sic.l27.s13",
+      "livello": "definizione",
+      "titolo": "Dove mettere i sensori NIDS",
+      "testo": "La dispensa descrive **quattro posizioni** per i sensori, ognuna con i suoi vantaggi (DMZ e firewall li hai visti in [[sic.l26]]):\n\n```text\n Internet\n    │   ◄ 2: fuori dal firewall esterno\n [firewall esterno]\n    │   ◄ 1: dentro il firewall esterno\n DMZ: web, FTP...\n    │   ◄ 3: davanti ai server interni\n server interni (database)\n [firewall interno]\n    │   ◄ 4: tra workstation e firewall interno\n workstation\n```\n\n| posizione | dove sta | vantaggi |\n| --- | --- | --- |\n| **1** | **dentro** il firewall esterno (la scelta più comune) | vede gli attacchi dal mondo esterno che superano il filtro; mette in luce problemi delle **regole del firewall**; vede attacchi a **web server** o **server FTP**; anche se l'attacco non è riconosciuto, può notare **anomalie nel traffico in uscita** da un server compromesso |\n| **2** | **fuori** dal firewall esterno, tra Internet e il firewall | vede tutto il traffico **non ancora filtrato**: registra il **numero** e i **tipi** di attacco che partono da Internet e mirano alla rete interna |\n| **3** | davanti ai **server interni** (per esempio i database) | monitora un **grande carico** di traffico, quindi più possibilità di rilevare attacchi; rileva attività non autorizzate di **utenti autorizzati** dentro il perimetro |\n| **4** | tra le **workstation** e il firewall interno | rileva gli attacchi a **sistemi e risorse critiche**; permette di concentrarsi sulle risorse limitate considerate di **grande valore** |\n\nLa regola da ricordare: più il sensore è **fuori**, più traffico vede (anche quello che il firewall fermerà); più è **dentro**, più si concentra sulle risorse di valore e sulle minacce interne.\n\n### Prova tu: otto scopi, quattro posizioni\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l27.x41\",\"titolo\":\"Dove metti il sensore per questo scopo?\",\"come_si_usa\":\"Leggi che cosa vuoi ottenere e tocca la posizione del sensore NIDS (i numeri sono quelli della tabella).\",\"cosa_osservare\":\"1. **Fuori** dal firewall esterno vedi tutto, anche ciò che il filtro fermerà: utile per contare e classificare gli attacchi.\\n2. **Dentro** il firewall esterno vedi solo ciò che è passato: utile per giudicare le regole e sorvegliare i server pubblici.\\n3. Più **dentro** la rete: minacce di utenti autorizzati (3) e risorse critiche di grande valore (4).\",\"categorie\":[\"1: dentro il firewall esterno\",\"2: fuori dal firewall esterno\",\"3: davanti ai server interni\",\"4: tra workstation e firewall interno\"],\"elementi\":[{\"testo\":\"Vuoi sapere quali tipi di attacco partono da Internet contro la tua rete, per decidere su quali difese investire.\",\"in\":\"2: fuori dal firewall esterno\",\"perche\":\"Il numero e i tipi di attacco da Internet si registrano **prima** del filtro, dove arriva tutto il traffico: posizione 2.\"},{\"testo\":\"Vuoi vedere gli attacchi al web server, compresi quelli che il firewall esterno fermerà prima che arrivino.\",\"in\":\"2: fuori dal firewall esterno\",\"perche\":\"Gli attacchi fermati dal firewall non arrivano mai dentro: per vederli il sensore deve stare **fuori**. Posizione 2.\",\"indizio\":\"Un attacco fermato dal firewall arriva mai dietro il firewall?\"},{\"testo\":\"Vuoi controllare se le regole del firewall esterno lasciano passare qualcosa che dovrebbero bloccare.\",\"in\":\"1: dentro il firewall esterno\",\"perche\":\"Per vedere che cosa il firewall **lascia passare** il sensore deve stare **dopo** il filtro: posizione 1.\",\"indizio\":\"Per giudicare il filtro, guardi il traffico prima o dopo il filtro?\"},{\"testo\":\"Il server FTP pubblico forse è stato compromesso: vuoi notare traffico strano in uscita da lui.\",\"in\":\"1: dentro il firewall esterno\",\"perche\":\"La posizione 1 vede i server pubblici (web, FTP) e, anche senza riconoscere l'attacco, le **anomalie nel traffico in uscita** da un server compromesso.\"},{\"testo\":\"Sospetti che un impiegato, con il suo account valido, interroghi il database dei clienti senza motivo.\",\"in\":\"3: davanti ai server interni\",\"perche\":\"Attività non autorizzate di **utenti autorizzati**, dentro il perimetro, verso i server interni: posizione 3.\",\"indizio\":\"Dove passa il traffico che va verso il database?\"},{\"testo\":\"Vuoi il punto della rete interna dove passa più traffico, per avere più occasioni di vedere un attacco.\",\"in\":\"3: davanti ai server interni\",\"perche\":\"La posizione 3 monitora un **grande carico** di traffico: più possibilità di rilevare attacchi.\"},{\"testo\":\"Il reparto ricerca ha poche workstation con progetti di grande valore: vuoi concentrare lì la sorveglianza.\",\"in\":\"4: tra workstation e firewall interno\",\"perche\":\"Concentrarsi su risorse limitate considerate di **grande valore** è il vantaggio della posizione 4.\"},{\"testo\":\"Vuoi rilevare gli attacchi ai sistemi critici dell'amministrazione, che stanno dietro il firewall interno.\",\"in\":\"4: tra workstation e firewall interno\",\"perche\":\"Sistemi e risorse **critiche** dietro il firewall interno: posizione 4. La 3 sta davanti ai server, non tra le workstation.\",\"indizio\":\"Il sensore deve stare davanti ai server interni o vicino alle risorse critiche dietro il firewall interno?\"}]}\n```"
+    },
+    {
+      "id": "sic.l27.s14",
+      "livello": "ragionamento",
+      "titolo": "IDS distribuiti: la soglia",
+      "testo": "Negli ultimi anni gli IDS che comunicano tra loro sono diventati **sistemi distribuiti** che **cooperano** per identificare le intrusioni e adattarsi agli attacchi che cambiano. Combinano **HIDS e NIDS** per coordinare rilevamento e difesa.\n\n### Il meccanismo\n\n1. Su ogni **nodo locale** c'è un **rilevatore di anomalie** sempre all'erta.\n2. Quando rileva qualcosa, il nodo **informa le altre macchine**, sotto forma di **probabilità** che la rete sia sotto attacco.\n3. Una macchina che riceve **abbastanza messaggi** da **superare una soglia** assume di essere **sotto attacco**.\n4. Risponde **localmente** per difendersi e/o **notifica** un sistema centrale.\n\n```text\n nodo A ─ «anomalia» ─┐\n nodo B ─ «anomalia» ─┼──► nodo X: 3 messaggi\n nodo C ─ «anomalia» ─┘    soglia superata?\n                           sì → «sono sotto attacco»\n                                difesa locale e/o\n                                notifica centrale\n```\nCosì non ci si affida solo alle difese del **perimetro**: **ogni terminale** e **ogni dispositivo** è un sensore potenziale, e i sensori si scambiano informazioni per **validare** lo stato della rete."
+    },
+    {
+      "id": "sic.l27.s15",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **«Falso positivo = intruso non visto.»** È il contrario: il falso positivo è un **legittimo** scambiato per intruso (falso allarme); l'intruso non visto è un **falso negativo**.\n- **«Un IDS con l'1% di errori dà allarmi affidabili al 99%.»** No: con intrusioni rare quasi tutti gli allarmi sono **falsi** (base-rate fallacy).\n- **«Le signature trovano anche gli attacchi nuovi.»** No: solo quelli **conosciuti**. Per i nuovi serve l'**anomalia**.\n- **«Il sensore passivo può bloccare l'attacco.»** No: vede solo una **copia** del traffico. Bloccare può solo il sensore **in linea**.\n- **«Un HIDS guarda il traffico di tutta la rete.»** No: guarda **un singolo host** (system call, audit, checksum, registro). Il traffico è il lavoro del **NIDS**.\n- **«Il tasso di rilevamento del 95-99% implica pochi falsi positivi.»** Sono due misure **diverse**: una conta gli intrusi trovati, l'altra i legittimi scambiati per intrusi. Bisogna dichiararle **entrambe**."
+    },
+    {
+      "id": "sic.l27.s16",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- **Intrusi**: 4 categorie (cyber criminals, attivisti, sponsorizzati dallo stato, altri), 3 livelli (apprendista, intermedio, avanzato), **6 fasi** di attacco.\n- **IDS**: 3 componenti (sensori, analizzatore, interfaccia utente); HIDS, NIDS, distribuiti o ibridi.\n- **Errori**: falsi positivi e falsi negativi; **base-rate fallacy** con intrusioni rare.\n- **Approcci**: anomalia (statistica, conoscenza, machine learning) e signature/euristica (solo attacchi noti).\n- **HIDS**: system call, audit, checksum, registro. **NIDS**: sensori in linea o passivi, 4 posizioni. **Distribuiti**: messaggi tra nodi e soglia."
+    }
+  ],
+  "tecniche": [],
+  "esercizi": [
+    {
+      "id": "sic.l27.e01",
+      "livello": "base",
+      "dopo_sezione": "sic.l27.s2",
+      "testo": "Classifica ogni intruso.\n\n(a) Un gruppo organizzato ruba credenziali bancarie per rivenderle.\n(b) Un gruppo blocca con un DoS il sito di un'azienda per protestare contro le sue scelte ambientali.\n(c) Un gruppo pagato da un governo spia per anni i sistemi di un ministero straniero.\n(d) Livello di abilità di chi lancia un attacco solo con uno strumento già pronto, senza modificarlo.",
+      "suggerimento": "Per (a)-(c) guarda la **motivazione**; per (d) che cosa sa fare con gli strumenti.",
+      "passi": [
+        "(a) Guadagno economico: cyber criminals.",
+        "(b) Motivazione politica o sociale, pubblicità della causa: attivisti.",
+        "(c) Pagati da un governo, attacchi persistenti: sponsorizzati dallo stato.",
+        "(d) Usa software esistente senza modificarlo: apprendista."
+      ],
+      "soluzione": "(a) cyber criminals; (b) attivisti; (c) sponsorizzati dallo stato; (d) apprendista.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "cyber criminals",
+              "attivisti",
+              "sponsorizzati dallo stato",
+              "altri"
+            ],
+            "accettate": [
+              "cyber criminals"
+            ]
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "cyber criminals",
+              "attivisti",
+              "sponsorizzati dallo stato",
+              "altri"
+            ],
+            "accettate": [
+              "attivisti"
+            ]
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "cyber criminals",
+              "attivisti",
+              "sponsorizzati dallo stato",
+              "altri"
+            ],
+            "accettate": [
+              "sponsorizzati dallo stato"
+            ],
+            "errori": {
+              "cyber criminals": "Lo spionaggio c'è anche tra i cyber criminals, ma qui l'attacco è pagato da un governo e dura anni."
+            }
+          },
+          {
+            "etichetta": "(d) Abilità",
+            "tipo": "scelta",
+            "opzioni": [
+              "apprendista",
+              "intermedio",
+              "avanzato"
+            ],
+            "accettate": [
+              "apprendista"
+            ],
+            "errori": {
+              "intermedio": "L'intermedio sa modificare gli strumenti; qui li usa così come sono."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l27.e02",
+      "livello": "base",
+      "dopo_sezione": "sic.l27.s3",
+      "testo": "In quale fase dell'attacco rientra ogni azione?\n\n(a) Cerca su Internet i nomi e gli indirizzi email dei dipendenti.\n(b) Installa una backdoor per poter rientrare anche se la password viene cambiata.\n(c) Cancella dai log le righe che mostrano il suo accesso.\n(d) Sfrutta un errore del sistema per passare da utente normale ad amministratore.",
+      "suggerimento": "Ripercorri le sei fasi in ordine: prima, dentro, più in alto, usare, restare, sparire.",
+      "passi": [
+        "(a) Informazioni pubbliche sull'obiettivo: raccolta informazioni (fase 1).",
+        "(b) Rientrare in seguito: mantenimento dell'accesso (fase 5).",
+        "(c) Nascondere le prove: eliminazione delle tracce (fase 6).",
+        "(d) Più privilegi: ottenimento privilegi (fase 3)."
+      ],
+      "soluzione": "(a) raccolta informazioni; (b) mantenimento accesso; (c) eliminazione tracce; (d) ottenimento privilegi.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "raccolta informazioni",
+              "accesso iniziale",
+              "ottenimento privilegi",
+              "sfruttamento",
+              "mantenimento accesso",
+              "eliminazione tracce"
+            ],
+            "accettate": [
+              "raccolta informazioni"
+            ]
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "raccolta informazioni",
+              "accesso iniziale",
+              "ottenimento privilegi",
+              "sfruttamento",
+              "mantenimento accesso",
+              "eliminazione tracce"
+            ],
+            "accettate": [
+              "mantenimento accesso"
+            ],
+            "errori": {
+              "accesso iniziale": "L'accesso c'è già: la backdoor serve a rientrare dopo, cioè a mantenerlo."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "raccolta informazioni",
+              "accesso iniziale",
+              "ottenimento privilegi",
+              "sfruttamento",
+              "mantenimento accesso",
+              "eliminazione tracce"
+            ],
+            "accettate": [
+              "eliminazione tracce"
+            ]
+          },
+          {
+            "etichetta": "(d)",
+            "tipo": "scelta",
+            "opzioni": [
+              "raccolta informazioni",
+              "accesso iniziale",
+              "ottenimento privilegi",
+              "sfruttamento",
+              "mantenimento accesso",
+              "eliminazione tracce"
+            ],
+            "accettate": [
+              "ottenimento privilegi"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l27.e03",
+      "livello": "medio",
+      "dopo_sezione": "sic.l27.s6",
+      "testo": "Usa le dieci sessioni dello strumento (legittimi: 12, 25, 31, 40, 58, 63; intrusi: 55, 70, 82, 91). L'allarme scatta se il punteggio è **maggiore o uguale** alla soglia. Quanti falsi positivi e quanti falsi negativi con soglia **50**? E con soglia **75**?",
+      "suggerimento": "Falso positivo: legittimo con punteggio ≥ soglia. Falso negativo: intruso con punteggio < soglia.",
+      "passi": [
+        "Soglia 50: legittimi ≥ 50 sono 58 e 63, quindi 2 falsi positivi; intrusi < 50 nessuno, quindi 0 falsi negativi.",
+        "Soglia 75: legittimi ≥ 75 nessuno, quindi 0 falsi positivi; intrusi < 75 sono 55 e 70, quindi 2 falsi negativi."
+      ],
+      "soluzione": "Soglia 50: **2** falsi positivi, **0** falsi negativi. Soglia 75: **0** falsi positivi, **2** falsi negativi. Alzare la soglia sposta gli errori da un tipo all'altro.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Soglia 50: falsi positivi",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "0": "Guarda i legittimi: 58 e 63 superano 50, quindi danno un falso allarme."
+            }
+          },
+          {
+            "etichetta": "Soglia 50: falsi negativi",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ]
+          },
+          {
+            "etichetta": "Soglia 75: falsi positivi",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ]
+          },
+          {
+            "etichetta": "Soglia 75: falsi negativi",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Gli intrusi sotto 75 sono due: 55 e 70."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l27.e04",
+      "livello": "difficile",
+      "dopo_sezione": "sic.l27.s7",
+      "testo": "Un IDS osserva **1.000.000** di eventi, di cui **100** sono intrusioni. Rileva il **99%** delle intrusioni e dà un falso allarme sull'**1%** degli eventi legittimi. (a) Quanti falsi allarmi produce? (b) Che percentuale degli allarmi è vera (due decimali)?",
+      "suggerimento": "Prima trova quanti eventi sono legittimi, poi applica le due percentuali.",
+      "passi": [
+        "Legittimi: $1.000.000 - 100 = 999.900$.",
+        "Falsi allarmi: 1% di 999.900 = 9.999.",
+        "Allarmi veri: 99% di 100 = 99. Allarmi in tutto: 99 + 9.999 = 10.098.",
+        "Quota vera: $99 / 10.098 \\approx 0{,}0098$, cioè circa **0,98%**."
+      ],
+      "soluzione": "(a) **9.999** falsi allarmi; (b) circa **0,98%**: meno di un allarme su cento è un'intrusione vera. È la base-rate fallacy.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Falsi allarmi",
+            "tipo": "numero",
+            "accettate": [
+              9999
+            ],
+            "errori": {
+              "10000": "L'1% va calcolato sui legittimi (999.900), non su tutti gli eventi.",
+              "1": "L'1% è dei legittimi, che sono quasi un milione."
+            }
+          },
+          {
+            "etichetta": "(b) Allarmi veri (%)",
+            "tipo": "numero",
+            "accettate": [
+              0.98
+            ],
+            "tolleranza": 0.01,
+            "errori": {
+              "99": "Il 99% è il tasso di rilevamento, non la quota di allarmi veri: dividi 99 per tutti gli allarmi.",
+              "1": "Ci sei vicino ma con troppa approssimazione: calcola 99 / 10.098 · 100 con due decimali."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l27.e05",
+      "livello": "medio",
+      "dopo_sezione": "sic.l27.s10",
+      "testo": "Quale approccio di rilevamento descrive ogni frase?\n\n(a) Dopo un periodo di addestramento sul comportamento normale, segnala ciò che se ne allontana.\n(b) Confronta il traffico con un database di pattern di attacchi conosciuti.\n(c) Una regola specifica per il sistema operativo segnala un comportamento sospetto anche se rientra nei margini dell'uso normale.",
+      "suggerimento": "Chi conosce il «normale»? Chi conosce gli attacchi? Chi usa regole?",
+      "passi": [
+        "(a) Modello del comportamento legittimo: anomalia.",
+        "(b) Pattern conosciuti: signature.",
+        "(c) Regole su metodi di intrusione noti, specifiche per macchina e sistema operativo: euristica."
+      ],
+      "soluzione": "(a) anomalia; (b) signature; (c) euristica.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "anomalia",
+              "signature",
+              "euristica"
+            ],
+            "accettate": [
+              "anomalia"
+            ]
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "anomalia",
+              "signature",
+              "euristica"
+            ],
+            "accettate": [
+              "signature"
+            ]
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "anomalia",
+              "signature",
+              "euristica"
+            ],
+            "accettate": [
+              "euristica"
+            ],
+            "errori": {
+              "anomalia": "L'anomalia confronta con un modello addestrato, non con regole scritte per un sistema operativo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l27.e06",
+      "livello": "medio",
+      "dopo_sezione": "sic.l27.s11",
+      "testo": "Quale fonte di dati di un HIDS rileva ogni evento?\n\n(a) Il programma di login del sistema è stato sostituito con una versione modificata.\n(b) Il processo del web server, che di solito legge file e risponde, comincia a chiedere al kernel di avviare nuovi programmi.\n(c) Un programma su Windows modifica le chiavi che fanno partire i programmi all'avvio.",
+      "suggerimento": "Un file cambiato, una sequenza di richieste al kernel, il registro di Windows.",
+      "passi": [
+        "(a) Il contenuto di un file critico è cambiato: lo vede il confronto dei checksum.",
+        "(b) Cambia la sequenza di richieste al kernel: tracciamento delle system call.",
+        "(c) Accesso al registro di sistema: registro accessi."
+      ],
+      "soluzione": "(a) checksum dei file; (b) tracciamento delle system call; (c) registro accessi.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "system call",
+              "audit",
+              "checksum dei file",
+              "registro accessi"
+            ],
+            "accettate": [
+              "checksum dei file"
+            ]
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "system call",
+              "audit",
+              "checksum dei file",
+              "registro accessi"
+            ],
+            "accettate": [
+              "system call"
+            ]
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "system call",
+              "audit",
+              "checksum dei file",
+              "registro accessi"
+            ],
+            "accettate": [
+              "registro accessi"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l27.e07",
+      "livello": "base",
+      "dopo_sezione": "sic.l27.s13",
+      "testo": "Scegli modalità o posizione del sensore NIDS.\n\n(a) Vuoi che il sensore **blocchi** l'attacco appena lo rileva.\n(b) Vuoi che il sensore **non aggiunga ritardo** ai pacchetti.\n(c) Vuoi contare **tutti** gli attacchi da Internet, anche quelli che il firewall fermerà.",
+      "suggerimento": "(a)-(b): in linea o passivo. (c): il sensore deve vedere il traffico prima del filtro.",
+      "passi": [
+        "(a) Bloccare richiede che il traffico passi attraverso il sensore: in linea.",
+        "(b) Il passivo lavora su una copia: nessun ritardo.",
+        "(c) Il traffico non ancora filtrato si vede solo fuori dal firewall esterno."
+      ],
+      "soluzione": "(a) in linea; (b) passivo; (c) fuori dal firewall esterno.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "in linea",
+              "passivo"
+            ],
+            "accettate": [
+              "in linea"
+            ]
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "in linea",
+              "passivo"
+            ],
+            "accettate": [
+              "passivo"
+            ]
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "dentro il firewall esterno",
+              "fuori dal firewall esterno",
+              "davanti ai server interni"
+            ],
+            "accettate": [
+              "fuori dal firewall esterno"
+            ],
+            "errori": {
+              "dentro il firewall esterno": "Dentro il firewall vedi solo ciò che il firewall ha lasciato passare."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l27.e08",
+      "livello": "difficile",
+      "dopo_sezione": "sic.l27.s14",
+      "testo": "In un IDS distribuito, la macchina X assume di essere sotto attacco quando i messaggi di anomalia ricevuti **superano 3**. I messaggi arrivano agli istanti t = 2, 5, 9, 11, 14 secondi. (a) A che istante X si considera sotto attacco? (b) E se la soglia fosse «superare 4»?",
+      "suggerimento": "«Superare 3» vuol dire arrivare a 4 messaggi.",
+      "passi": [
+        "(a) Il 4° messaggio è quello che supera 3: arriva a t = 11.",
+        "(b) Superare 4 vuol dire 5 messaggi: il 5° arriva a t = 14."
+      ],
+      "soluzione": "(a) **t = 11 s**; (b) **t = 14 s**. Una soglia più alta dà meno falsi allarmi ma reagisce più tardi.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Istante (s)",
+            "tipo": "numero",
+            "accettate": [
+              11
+            ],
+            "errori": {
+              "9": "A t = 9 i messaggi sono 3: non superano ancora 3.",
+              "14": "Questo è il 5° messaggio: per superare 3 ne bastano 4."
+            }
+          },
+          {
+            "etichetta": "(b) Istante (s)",
+            "tipo": "numero",
+            "accettate": [
+              14
+            ],
+            "errori": {
+              "11": "Con «superare 4» servono 5 messaggi."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega la differenza tra falso positivo e falso negativo, e perché alzare la soglia di un IDS riduce uno e aumenta l'altro.",
+      "Spiega con un esempio numerico la base-rate fallacy.",
+      "Spiega la differenza tra rilevamento di anomalie e rilevamento basato su signature, con un pregio e un difetto per ciascuno."
+    ],
+    "quiz": [
+      {
+        "id": "sic.l27.q1",
+        "domanda": "Secondo la dispensa, che cos'è un'intrusione?",
+        "opzioni": [
+          "Qualsiasi pacchetto bloccato dal firewall",
+          "Un attacco DoS distribuito",
+          "L'atto di eludere i meccanismi di sicurezza di un sistema",
+          "Un accesso con password sbagliata"
+        ],
+        "corretta": 2,
+        "spiegazione": "È la definizione del docente. Un pacchetto bloccato è un'intrusione **fallita**, un DoS colpisce la disponibilità, una password sbagliata può essere un semplice errore."
+      },
+      {
+        "id": "sic.l27.q2",
+        "domanda": "Quali sono le tre componenti logiche di un IDS?",
+        "opzioni": [
+          "Sensori, analizzatore, interfaccia utente",
+          "Firewall, router, switch",
+          "Sensori, signature, antivirus",
+          "HIDS, NIDS, ibridi"
+        ],
+        "corretta": 0,
+        "spiegazione": "HIDS, NIDS e ibridi sono **classi** di IDS, non componenti; firewall e router sono altri dispositivi."
+      },
+      {
+        "id": "sic.l27.q3",
+        "domanda": "Che cos'è un falso positivo?",
+        "opzioni": [
+          "Un intruso identificato come utente autorizzato",
+          "Un allarme vero",
+          "Un attacco bloccato dal firewall",
+          "Un utente autorizzato identificato come intruso"
+        ],
+        "corretta": 3,
+        "spiegazione": "Falso **allarme**: il legittimo scambiato per intruso. Il caso opposto è il falso negativo."
+      },
+      {
+        "id": "sic.l27.q4",
+        "domanda": "Che cosa afferma la base-rate fallacy?",
+        "opzioni": [
+          "Le signature non rilevano gli attacchi nuovi",
+          "Se le intrusioni sono rare, il tasso di falsi allarmi è alto a meno che il test sia estremamente discriminante",
+          "Il sensore passivo è più veloce di quello in linea",
+          "Gli HIDS rilevano solo intrusioni esterne"
+        ],
+        "corretta": 1,
+        "spiegazione": "Con un tasso di base basso, anche pochi errori sui tantissimi legittimi superano gli allarmi veri. Le altre frasi parlano d'altro, e quella sugli HIDS è falsa: rilevano intrusioni interne ed esterne."
+      },
+      {
+        "id": "sic.l27.q5",
+        "domanda": "Qual è il limite principale dell'approccio basato su signature?",
+        "opzioni": [
+          "Ha un costo molto alto in tempo e risorse",
+          "Funziona solo su UNIX",
+          "Richiede una fase di addestramento",
+          "Non rileva gli attacchi per cui non esiste una signature registrata"
+        ],
+        "corretta": 3,
+        "spiegazione": "Il costo è **basso** (è un pregio); l'addestramento è dell'anomalia; UNIX riguarda gli HIDS ad anomalia."
+      },
+      {
+        "id": "sic.l27.q6",
+        "domanda": "Quale NON è una delle tre classificazioni del rilevamento di anomalie?",
+        "opzioni": [
+          "Statistica",
+          "Basata su signature",
+          "Machine learning",
+          "Basata su conoscenza"
+        ],
+        "corretta": 1,
+        "spiegazione": "Le signature sono l'**altro** approccio. Le tre dell'anomalia sono statistica, conoscenza (sistema esperto), machine learning."
+      },
+      {
+        "id": "sic.l27.q7",
+        "domanda": "Quale fonte di dati è la preferita per gli HIDS secondo la dispensa?",
+        "opzioni": [
+          "Il tracciamento delle system call",
+          "I pacchetti di rete in transito",
+          "Il registro di Windows",
+          "I checksum di tutti i file"
+        ],
+        "corretta": 0,
+        "spiegazione": "Le **sequenze di system call** sono la sorgente preferita. I pacchetti di rete sono del NIDS; registro e checksum sono altre fonti, con i loro limiti."
+      },
+      {
+        "id": "sic.l27.q8",
+        "domanda": "Qual è il vantaggio principale di un HIDS?",
+        "opzioni": [
+          "Vede tutto il traffico della rete",
+          "Non produce mai falsi positivi",
+          "Può rilevare intrusioni interne ed esterne",
+          "Non ha bisogno di dati"
+        ],
+        "corretta": 2,
+        "spiegazione": "La dispensa lo dice esplicitamente. Il traffico di rete lo vede il NIDS; nessun IDS è senza falsi positivi."
+      },
+      {
+        "id": "sic.l27.q9",
+        "domanda": "Perché si usa un sensore NIDS in linea?",
+        "opzioni": [
+          "Perché non aggiunge ritardo",
+          "Per bloccare l'attacco subito dopo averlo rilevato",
+          "Perché lavora su una copia del traffico",
+          "Per leggere il traffico cifrato"
+        ],
+        "corretta": 1,
+        "spiegazione": "In linea = rilevamento **e** prevenzione. Le prime due sono caratteristiche del sensore **passivo**; il traffico cifrato resta un problema per entrambi."
+      },
+      {
+        "id": "sic.l27.q10",
+        "domanda": "Che cosa rende difficile il lavoro dei NIDS oggi?",
+        "opzioni": [
+          "Gli intrusi non usano più la rete",
+          "I firewall sono stati aboliti",
+          "Le system call sono troppo poche",
+          "Il traffico è sempre più cifrato"
+        ],
+        "corretta": 3,
+        "spiegazione": "Con il traffico cifrato il NIDS non vede il contenuto: per questo non può lavorare da solo."
+      }
+    ]
+  }
+}

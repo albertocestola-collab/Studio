@@ -1,0 +1,787 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.io",
+  "titolo": "Input/output",
+  "fonte": "Dispensa M2 L6 (prof. R. Pietrini), «Input/output», paragrafi 1, 2.1-2.6, 3.1-3.5",
+  "incerto": [
+    "Precisione degli interi: la dispensa dice che gli zeri si aggiungono solo se la precisione «ha uno zero iniziale o un punto decimale», altrimenti spazi. Confuso: %.4d aggiunge sempre zeri. Nel testo la regola standard, verificata.",
+    "«%e, %E e %g arrotondano, ma %f no»: vale solo per 1234567.89 (2 decimali); anche %f arrotonda (%9.3f → 123.457 nella dispensa stessa).",
+    "La dispensa cita «righe 10-11» per hd e ld e «riga 14» per -455 con %u: nel listato sono 9-10 e 13.",
+    "%p: la dispensa mostra 0x7ffff6eb911c (Linux); su Windows esce senza 0x. Formato definito dall'implementazione.",
+    "%Lf non è stato eseguito: con il compilatore di prova su Windows stampa 0.000000 (runtime Microsoft); con -D__USE_MINGW_ANSI_STDIO=1 stampa 1.500000.",
+    "Listati adattati al telefono (barre | invece di \\t, prompt corti, righe spezzate). Il perché di & e degli array in scanf il docente non lo spiega: qui in breve."
+  ],
+  "prossimo_passo": "Leggi da «La stringa di controllo del formato» a «I flag» e prova gli esercizi e01 ed e02. Poi la parte su scanf, la tecnica «Scegliere lo specificatore giusto» e l'esercizio e07.",
+  "sezioni": [
+    {
+      "id": "prg.io.s1",
+      "livello": "intuizione",
+      "titolo": "Gli stream: da dove arrivano i dati",
+      "testo": "**Input/output** (I/O): le operazioni con cui un programma comunica con l'esterno. Qui studi a fondo `printf` (scrive) e `scanf` (legge), in `<stdio.h>`. L'I/O avviene con **stream**: **sequenze di byte**, che arrivano uno dopo l'altro, in fila.\n\nUn esempio concreto: scrivi `42` e premi Invio; poi il programma stampa `Ciao`. Ogni carattere è un byte:\n\n```text\n INPUT    tastiera  ──►  '4'  '2'  '\\n'  ──►  memoria centrale\n          (o un'unità a stato solido, una connessione di rete...)\n\n OUTPUT   memoria centrale  ──►  'C'  'i'  'a'  'o'  ──►  schermo\n          (o una stampante, un'unità a stato solido, la rete...)\n```\n\nIn **input** i byte vanno **da un dispositivo verso la memoria**; in **output** **dalla memoria verso un dispositivo**. `'\\n'` è il carattere «a capo» che nasce quando premi Invio: lo ritroverai con `scanf`.\n\nLo ripetiamo da *Introduzione al linguaggio C*: all'avvio il programma ha **tre stream** già aperti:\n\n```text\n                          ┌───────────────┐\n tastiera ──► stdin  ───► │               │ ──► stdout ──► schermo\n              (standard   │  programma    │     (standard output)\n              input)      │               │ ──► stderr ──► schermo\n                          └───────────────┘     (standard error)\n```\n\n`scanf` legge da stdin, `printf` scrive su stdout. Il sistema operativo può **reindirizzare** gli stream verso altri dispositivi (`>` e `<`, visti in *Introduzione ai sistemi operativi*)."
+    },
+    {
+      "id": "prg.io.s2",
+      "livello": "definizione",
+      "titolo": "La stringa di controllo del formato",
+      "testo": "La forma di `printf` è:\n\n```c\nprintf(format-control-string, other-arguments);\n```\n\nLa **stringa di controllo del formato** contiene **specificatori di conversione**, **flag**, **ampiezze di campo**, **precisioni** e **caratteri letterali**. Con il `%` formano le **specifiche di conversione**: ognuna **inizia con %** e **finisce con uno specificatore**. Gli *other-arguments* sono i valori, uno per specifica.\n\n### Come printf abbina specifiche e valori\n\nUn esempio inventato, provato compilando:\n\n```c\nprintf(\"x = %d, y = %.2f\\n\", 7, 3.14159);\n```\n\n| pezzo del formato | che cos'è | che cosa fa `printf` | stampa |\n| --- | --- | --- | --- |\n| «x = » | letterale | lo copia così com'è | «x = » |\n| `%d` | **1ª specifica** | prende il 1° valore, 7 | «7» |\n| «, y = » | letterale | lo copia così com'è | «, y = » |\n| `%.2f` | **2ª specifica** | prende il 2° valore, 3.14159, con 2 decimali | «3.14» |\n| `\\n` | letterale | va a capo | |\n\nSullo schermo: `x = 7, y = 3.14`\n\n`printf` legge il formato da sinistra a destra: i **letterali** li copia così come sono; a ogni **specifica** prende il **valore successivo** e lo converte in caratteri.\n\n### Le parti di una specifica\n\nSchema di una specifica (approfondimento, non nelle dispense); le parti tra `%` e la conversione sono tutte facoltative:\n\n```text\n la specifica %+09.3Lf, smontata:\n\n %   +0    9    .3   L    f\n │   │     │    │    │    └─ conversione: f = reale a punto fisso (sempre)\n │   │     │    │    └────── lunghezza: L = long double\n │   │     │    └─────────── precisione: un punto e un numero, qui 3\n │   │     └──────────────── ampiezza di campo: 9 caratteri in tutto\n │   └────────────────────── flag: + (segno sempre) e 0 (riempi di zeri)\n └────────────────────────── inizio della specifica (sempre)\n```\n\nLe **7 capacità** di `printf` secondo il docente:\n\n1. arrotondare i reali a n decimali;\n2. allineare colonne sul punto decimale;\n3. allineare a destra e a sinistra;\n4. inserire letterali in posizioni precise;\n5. reali in formato esponenziale;\n6. senza segno in ottale ed esadecimale;\n7. ampiezze e precisioni fisse."
+    },
+    {
+      "id": "prg.io.s3",
+      "livello": "definizione",
+      "titolo": "Stampare interi: d i o u x X",
+      "testo": "Un **intero** non ha parte frazionaria: 776, 0, −52.\n\n- `d`, `i`: decimale **con segno** (in `printf` sono uguali);\n- `o`: **ottale** senza segno;\n- `u`: decimale **senza segno**;\n- `x`, `X`: **esadecimale** senza segno; `x` usa a-f, `X` usa A-F;\n- `h`, `l`, `ll` (elle): **modificatori di lunghezza** per `short`, `long`, `long long`.\n\n```c\n// Specificatori di conversione per interi\n#include <stdio.h>\nint main(void) {\n    printf(\"%d\\n\", 455);\n    printf(\"%i\\n\", 455); // i uguale a d\n    printf(\"%d\\n\", +455); // + non stampato\n    printf(\"%d\\n\", -455); // - stampato\n    printf(\"%hd\\n\", 32000); // short\n    printf(\"%ld\\n\", 2000000000L); // long\n    printf(\"%o\\n\", 455); // ottale\n    printf(\"%u\\n\", 455);\n    printf(\"%u\\n\", -455);\n    printf(\"%x\\n\", 455); // esadec. minuscole\n    printf(\"%X\\n\", 455); // esadec. maiuscole\n    return 0;\n}\n```\n\n- righe 4-7: `%d` e `%i` uguali; il **+** non si stampa (si può forzare con un flag), il − sì.\n- righe 8-9: `short` e `long`. Il suffisso `L` rende `long` il letterale (visto in *Tipi di dato primitivi*).\n- righe 10-14: ottale, senza segno, esadecimale; la riga 12 dà −455 a `%u`.\n\n```text\n455\n455\n455\n-455\n32000\n2000000000\n707\n455\n4294966841\n1c7\n1C7\n```"
+    },
+    {
+      "id": "prg.io.s4",
+      "livello": "ragionamento",
+      "titolo": "Ottale, esadecimale e il caso -455",
+      "testo": "Ripetiamo le basi da *Rappresentazione binaria*: ogni cifra vale per il suo **peso**, una potenza della base.\n\n### 455 in ottale e in esadecimale\n\n| conversione | pesi | cifre | conto | stampa |\n| --- | --- | --- | --- | --- |\n| `%o`, base 8 | 64, 8, 1 | 7, 0, 7 | 7·64 + 0·8 + 7·1 = 448 + 0 + 7 = **455** | `707` |\n| `%x` e `%X`, base 16 | 256, 16, 1 | 1, 12, 7 | 1·256 + 12·16 + 7·1 = 256 + 192 + 7 = **455** | `1c7` e `1C7` |\n\nIn base 16 la cifra 12 si scrive con la lettera **C**: minuscola con `%x`, maiuscola con `%X`.\n\n### Il caso -455 con %u\n\n**Perché −455 con `%u` dà 4294966841?** In memoria −455 è scritto in **complemento a 2** su 32 bit (su un PC tipico di oggi). `%u` legge gli stessi bit come se fossero **senza segno**: il bit più a sinistra, il «bit di segno», diventa un peso enorme.\n\n```text\n i 32 bit di -455 in memoria (complemento a 2):\n\n 1111 1111 1111 1111 1111 1110 0011 1001\n │\n └─ bit di segno = 1: per %d il numero è negativo\n\n letti con %d (con segno):     -455\n letti con %u (senza segno):   4294966841   cioè 2^32 - 455\n```\n\nSono **gli stessi bit**: cambia solo il modo di leggerli. Per il docente è un **errore logico**: compila e gira, ma il risultato è sbagliato."
+    },
+    {
+      "id": "prg.io.s5",
+      "livello": "definizione",
+      "titolo": "Stampare reali: e E f g G L",
+      "testo": "I valori **in virgola mobile** hanno il punto decimale: 33.5, 0.0, −657.983.\n\n- `e`, `E`: **notazione esponenziale** (la notazione scientifica al computer). 150.4582 = $1{,}504582 \\times 10^2$ diventa `1.504582E+02`: E = «esponente». Minuscola o maiuscola; **una sola cifra** prima del punto.\n- `f`, `F`: **punto fisso**, almeno una cifra prima del punto («0.» per i frazionari).\n- `g`, `G`: forma `f` o `e`, secondo la grandezza, **senza zeri finali**.\n- `L`: modificatore per i `long double` (es. `%Lf`).\n\nCon `e`, `E`, `f` la precisione predefinita è di **6 cifre dopo il punto**; con `g` e `G` di **6 cifre significative**.\n\n```c\n// Specificatori per la virgola mobile\n#include <stdio.h>\nint main(void) {\n    printf(\"%e\\n\", 1234567.89);\n    printf(\"%e\\n\", +1234567.89);\n    printf(\"%e\\n\", -1234567.89);\n    printf(\"%E\\n\", 1234567.89);\n    printf(\"%f\\n\", 1234567.89);\n    printf(\"%g\\n\", 1234567.89);\n    printf(\"%G\\n\", 1234567.89);\n    return 0;\n}\n```\n\n- righe 4-7: esponenziale; il + non si stampa.\n- righe 8-10: sei decimali; poi sei cifre significative.\n\n```text\n1.234568e+06\n1.234568e+06\n-1.234568e+06\n1.234568E+06\n1234567.890000\n1.23457e+06\n1.23457E+06\n```\n\nLo stesso numero, 1234567.89, nelle tre forme:\n\n| specifica | stampa | perché |\n| --- | --- | --- |\n| `%e` | `1.234568e+06` | **una cifra** prima del punto, 6 dopo, poi l'esponente: $1.23456789 \\cdot 10^6$ arrotondato a 6 decimali |\n| `%f` | `1234567.890000` | **punto fisso**: tutte le cifre intere, 6 dopo il punto |\n| `%g` | `1.23457e+06` | **6 cifre significative** in tutto: la sesta, 6, sale a 7 perché dopo viene un 7 |\n\n`%e` e `%g` **arrotondano** (1.234568, 1.23457): se mostri dati arrotondati, dillo a chi li legge."
+    },
+    {
+      "id": "prg.io.s6",
+      "livello": "ragionamento",
+      "titolo": "Come decide %g",
+      "testo": "`%g` usa la forma **e** se, scritto il numero in notazione esponenziale, l'esponente è:\n\n- **minore di −4**, oppure\n- **maggiore o uguale alla precisione** (6 di default).\n\nAltrimenti usa la forma **f**. Toglie sempre gli zeri finali (e il punto, se non resta nessuna cifra).\n\n```c\n#include <stdio.h>\nint main(void) {\n    printf(\"%g\\n\", 0.0000875);\n    printf(\"%g\\n\", 8750000.0);\n    printf(\"%g\\n\", 8.75);\n    printf(\"%g\\n\", 87.50);\n    printf(\"%g\\n\", 1.234000);\n    return 0;\n}\n```\n\nLa regola applicata ai cinque valori, uno per riga:\n\n| valore | in notazione esponenziale | esponente | < −4 o ≥ 6? | forma | stampa |\n| --- | --- | --- | --- | --- | --- |\n| 0.0000875 | $8.75 \\cdot 10^{-5}$ | −5 | **sì**: −5 < −4 | e | `8.75e-05` |\n| 8750000.0 | $8.75 \\cdot 10^{6}$ | 6 | **sì**: 6 ≥ 6 | e | `8.75e+06` |\n| 8.75 | $8.75 \\cdot 10^{0}$ | 0 | no | f | `8.75` |\n| 87.50 | $8.75 \\cdot 10^{1}$ | 1 | no | f | `87.5` |\n| 1.234000 | $1.234 \\cdot 10^{0}$ | 0 | no | f | `1.234` |\n\nNella colonna «stampa» vedi anche gli zeri finali tolti: 87.50 diventa 87.5, 1.234000 diventa 1.234.\n\n```text\n8.75e-05\n8.75e+06\n8.75\n87.5\n1.234\n```\n\n`%g` mostra al massimo 6 cifre significative, contando anche quella prima del punto: 1234567.0 diventa 1.23457e+06 (1 prima del punto, 23457 dopo).\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"prg.io.x22\",\"titolo\":\"Indovina l'uscita di %g\",\"domanda\":\"Che cosa stampa `printf(\\\"%g\\\", 0.000123456);`?\",\"opzioni\":[{\"testo\":\"0.000123456\",\"giusta\":true,\"perche\":\"Sì. In notazione esponenziale è 1.23456 · 10^-4: l'esponente è −4, che **non** è minore di −4 e non arriva a 6. Quindi forma **f**, con 6 cifre significative: 123456, tutte. Provato compilando.\"},{\"testo\":\"1.23456e-04\",\"giusta\":false,\"perche\":\"La forma e scatta con esponente **minore** di −4. Qui è proprio −4: resta la forma f. Con 0.0000123456 (esponente −5) avresti 1.23456e-05.\"},{\"testo\":\"0.000123\",\"giusta\":false,\"perche\":\"Questo è `%f`, che tiene 6 cifre **dopo il punto**. `%g` conta 6 cifre **significative**, e gli zeri iniziali non contano.\"},{\"testo\":\"0.000123456000\",\"giusta\":false,\"perche\":\"`%g` **toglie gli zeri finali**: non li aggiunge.\"}],\"come_si_usa\":\"Prima rispondi a mente, poi tocca un'opzione: ognuna, giusta o sbagliata, spiega il perché.\",\"cosa_osservare\":\"1. La regola di `%g` guarda l'**esponente** della notazione esponenziale: forma e se è minore di −4 o almeno uguale alla precisione (6).\\n2. Gli zeri iniziali non sono cifre significative: di 0.000123456 `%g` tiene 123456.\"}\n```"
+    },
+    {
+      "id": "prg.io.s7",
+      "livello": "definizione",
+      "titolo": "Caratteri e stringhe: c e s",
+      "testo": "- `c` stampa **un carattere**: vuole un argomento `char`.\n- `s` stampa una **stringa**: vuole un **puntatore a char**, cioè l'**indirizzo** del primo carattere. Stampa fino al terminatore `'\\0'`.\n\nLo ripetiamo da *Tipi di dato primitivi*: una stringa è una fila di `char` chiusa da `'\\0'`. Senza terminatore il risultato è **indefinito**: `printf` va avanti fino a un byte zero, o va in **crash** («segmentation fault», «access violation»).\n\n```c\n// Caratteri e stringhe\n#include <stdio.h>\nint main(void) {\n    char character = 'A';\n    printf(\"%c\\n\", character);\n    printf(\"%s\\n\", \"This is a string\");\n    char string[] = \"This is a string\";\n    printf(\"%s\\n\", string);\n    const char *stringPtr =\n        \"This is also a string\";\n    printf(\"%s\\n\", stringPtr);\n    return 0;\n}\n```\n\n- righe 4-5: un `char` con `%c`.\n- riga 6: una stringa letterale.\n- righe 7-8: un array di `char`, con `'\\0'` in fondo.\n- righe 9-11: un puntatore a `char` (`const char *`): contiene un indirizzo; i puntatori arriveranno più avanti.\n\n```text\nA\nThis is a string\nThis is a string\nThis is also a string\n```\n\nChe cosa fa `%s` con `string` (riga 8): riceve l'**indirizzo della prima cella** e stampa un carattere dopo l'altro, finché trova `'\\0'`.\n\n```text\n           0 1 2 3 4 5 6 7 8 9 ...                ← numero della cella\n string   ┌─┬─┬─┬─┬─┬─┬─┬─┬─┬─┬─┬─┬─┬─┬─┬─┬──┐\n          │T│h│i│s│ │i│s│ │a│ │s│t│r│i│n│g│\\0│\n          └─┴─┴─┴─┴─┴─┴─┴─┴─┴─┴─┴─┴─┴─┴─┴─┴──┘\n           ▲                                ▲\n           %s parte da qui                  si ferma qui: '\\0' non si stampa\n```\n\nE se a `%s` passi un `char`? Con `printf(\"%s\", character)` arriva il **codice** di `'A'`, cioè 65 (codice ASCII), e `printf` lo usa come **indirizzo**: prova a leggere la cella 65, che il sistema operativo protegge.\n\n- `%c` con una stringa è un **errore logico**;\n- `%s` con un `char` di solito è un **errore fatale** (*access violation*): il codice del carattere viene preso per un indirizzo, e gli indirizzi bassi sono protetti dal sistema operativo.\n\nPer il docente quasi nessun compilatore controlla la stringa di formato; Clang e GCC con `-Wall` però avvisano (esercizio e08)."
+    },
+    {
+      "id": "prg.io.s8",
+      "livello": "definizione",
+      "titolo": "Altri specificatori: p e %",
+      "testo": "- `p`: stampa un **puntatore** (un indirizzo) in un modo **definito dall'implementazione**, di solito in esadecimale;\n- `%`: con `%%` stampa il carattere `%`.\n\n```c\n// Specificatori p e %\n#include <stdio.h>\nint main(void) {\n    int x = 12345;\n    int *ptr = &x;\n    printf(\"Valore di ptr:  %p\\n\", ptr);\n    printf(\"Indirizzo di x: %p\\n\\n\", &x);\n    printf(\"Un %% nella stringa \"\n           \"di formato\\n\");\n    return 0;\n}\n```\n\n- riga 5: `ptr` riceve l'**indirizzo** di `x` (`&` = operatore di indirizzo, visto in *Tipi di dato primitivi*).\n- righe 6-7: stessi valori, perché `ptr` contiene proprio `&x`.\n- righe 8-9: `%%` stampa `%`. La stringa è chiusa e riaperta sulla riga dopo: il C unisce i pezzi.\n\n```text\nValore di ptr:  000000B8D53FF804\nIndirizzo di x: 000000B8D53FF804\n\nUn % nella stringa di formato\n```\n\nIn memoria, con i numeri di questa esecuzione:\n\n| variabile | indirizzo della cella | contenuto |\n| --- | --- | --- |\n| `x` | `000000B8D53FF804` | 12345 |\n| `ptr` | (un'altra cella) | `000000B8D53FF804`, l'**indirizzo** di `x` |\n\n| chiamata | che cosa stampa | sullo schermo |\n| --- | --- | --- |\n| `printf(\"%p\", ptr)` | il **contenuto** di `ptr` | `000000B8D53FF804` |\n| `printf(\"%p\", &x)` | l'**indirizzo** di `x` | `000000B8D53FF804` |\n\nL'indirizzo (il numero della cella di `x`, come in *La memoria*) **cambia** da sistema a sistema e a ogni esecuzione; la dispensa mostra `0x7ffff6eb911c` (Linux). Un `%` non seguito da uno specificatore è un **errore**."
+    },
+    {
+      "id": "prg.io.s9",
+      "livello": "definizione",
+      "titolo": "Ampiezza di campo",
+      "testo": "L'**ampiezza** (o **larghezza**) **di campo** è il numero di caratteri del campo: un intero tra `%` e lo specificatore, come `%4d`. Un dato più corto viene **allineato a destra**. Per vedere gli spazi stampiamo tra due barre:\n\n```c\n// Allineamento a destra in un campo\n#include <stdio.h>\nint main(void) {\n    printf(\"|%4d|\\n\", 1);\n    printf(\"|%4d|\\n\", 12);\n    printf(\"|%4d|\\n\", 123);\n    printf(\"|%4d|\\n\", 1234);\n    printf(\"|%4d|\\n\", 12345);\n    printf(\"|%4d|\\n\", -1);\n    printf(\"|%4d|\\n\", -123);\n    printf(\"|%4d|\\n\", -1234);\n    return 0;\n}\n```\n\n- righe 4-11: lo stesso campo di 4 caratteri con numeri sempre più lunghi.\n\n```text\n|   1|\n|  12|\n| 123|\n|1234|\n|12345|\n|  -1|\n|-123|\n|-1234|\n```\n\nTre righe viste da vicino, posizione per posizione (· = spazio):\n\n| `%4d` con | 1 | 2 | 3 | 4 | 5 | che cosa succede |\n| --- | --- | --- | --- | --- | --- | --- |\n| 1 | · | · | · | 1 | | mancano 3 caratteri: **3 spazi** davanti |\n| -123 | - | 1 | 2 | 3 | | il **segno** occupa una posizione |\n| 12345 | 1 | 2 | 3 | 4 | 5 | non ci sta: stampato **per intero** |\n\nUn valore **più largo** si stampa **per intero** (e sposta gli altri dati); il **segno meno** occupa una posizione. L'ampiezza vale per tutti gli specificatori."
+    },
+    {
+      "id": "prg.io.s10",
+      "livello": "definizione",
+      "titolo": "La precisione",
+      "testo": "La **precisione** si scrive con un **punto** e un intero tra `%` e lo specificatore: `%.3f`. Cambia significato secondo il tipo:\n\n- **interi**: numero **minimo di cifre**; se mancano, zeri a sinistra (default 1);\n- `e`, `E`, `f`: cifre **dopo il punto**, con arrotondamento;\n- `g`, `G`: numero **massimo di cifre significative**;\n- `s`: numero **massimo di caratteri** stampati dall'inizio.\n\n```c\n// Precisione per interi, reali, stringhe\n#include <stdio.h>\nint main(void) {\n    puts(\"Precisione per gli interi\");\n    int i = 873;\n    printf(\"|%.4d|\\n|%.9d|\\n\\n\", i, i);\n    puts(\"Precisione per i reali\");\n    double f = 123.94536;\n    printf(\"|%.3f|\\n|%.3e|\\n|%.3g|\\n\\n\",\n           f, f, f);\n    puts(\"Precisione per le stringhe\");\n    char s[] = \"Happy Birthday\";\n    printf(\"|%.11s|\\n\", s);\n    return 0;\n}\n```\n\n- riga 4: `puts` stampa la stringa e va a capo (vedi *Letterali, escape e puts*).\n- riga 6: 873 con almeno 4 e 9 cifre.\n- righe 9-10: 123.94536 con 3 decimali, in esponenziale con 3 decimali, con 3 cifre significative.\n- riga 13: solo i primi 11 caratteri.\n\n```text\nPrecisione per gli interi\n|0873|\n|000000873|\n\nPrecisione per i reali\n|123.945|\n|1.239e+02|\n|124|\n\nPrecisione per le stringhe\n|Happy Birth|\n```\n\nLa dispensa usa `\\t` invece delle barre. Ecco dove taglia la precisione in ogni riga: la **cifra subito dopo il taglio** decide l'arrotondamento.\n\n| specifica | valore | regola | cifra dopo il taglio | stampa |\n| --- | --- | --- | --- | --- |\n| `%.4d` | 873 | **almeno** 4 cifre: ne manca una | – | `0873` |\n| `%.9d` | 873 | **almeno** 9 cifre: ne mancano 6 | – | `000000873` |\n| `%.3f` | 123.94536 | 3 cifre **dopo il punto** | 3: non si arrotonda | `123.945` |\n| `%.3e` | 1.2394536e+02 | 3 cifre **dopo il punto** | 4: non si arrotonda | `1.239e+02` |\n| `%.3g` | 123.94536 | 3 cifre **significative** | 9: 123 **sale a 124** | `124` |\n| `%.11s` | Happy Birthday | **al massimo** 11 caratteri | – | `Happy Birth` |\n\n"
+    },
+    {
+      "id": "prg.io.s11",
+      "livello": "ragionamento",
+      "titolo": "Ampiezza e precisione insieme, e l'asterisco",
+      "testo": "Si combinano così: `%` ampiezza `.` precisione specificatore. `%9.3f` = campo di 9, 3 decimali.\n\nAl posto di ampiezza o precisione (o di entrambe) puoi mettere un **asterisco** `*`: il valore, un `int`, viene preso dagli **argomenti**. Un'ampiezza **negativa** allinea a **sinistra**.\n\n```c\n#include <stdio.h>\nint main(void) {\n    printf(\"|%9.3f|\\n\", 123.456789);\n    printf(\"|%*.*f|\\n\", 7, 2, 98.736);\n    printf(\"|%*.*f|\\n\", -7, 2, 98.736);\n    printf(\"|%-9.3f|\\n\", 123.456789);\n    return 0;\n}\n```\n\n- riga 3: 123.456789 → 123.457 (7 caratteri) in un campo di 9: 2 spazi davanti.\n- riga 4: `*` prende 7 (ampiezza) e 2 (precisione): 98.736 → 98.74 in 7.\n- riga 5: ampiezza −7: a sinistra.\n- riga 6: il flag `-` fa lo stesso (vedi *I flag*).\n\n```text\n|  123.457|\n|  98.74|\n|98.74  |\n|123.457  |\n```\n\n### Passo per passo\n\nPrima si applica la **precisione**, poi l'**ampiezza**. Con `%9.3f` e 123.456789:\n\n```text\n 1. precisione 3:  123.456|789 → dopo il taglio c'è 7: arrotonda → 123.457\n 2. ampiezza 9:    123.457 è lungo 7, il campo è di 9: 2 spazi davanti\n\n    ┌─┬─┬─┬─┬─┬─┬─┬─┬─┐\n    │ │ │1│2│3│.│4│5│7│\n    └─┴─┴─┴─┴─┴─┴─┴─┴─┘\n     1 2 3 4 5 6 7 8 9    ← le 9 posizioni del campo\n```\n\nCon gli **asterischi** i valori arrivano dagli argomenti, **nell'ordine**: prima l'ampiezza, poi la precisione, poi il numero da stampare.\n\n```c\nprintf(\"|%*.*f|\\n\", 7, 2, 98.736);\n```\n\n| nel formato | valore preso | significato |\n| --- | --- | --- |\n| 1° asterisco | 7 | **ampiezza**: campo di 7 caratteri |\n| 2° asterisco | 2 | **precisione**: 2 decimali |\n| `f` | 98.736 | il numero, arrotondato a 98.74 |\n\nSullo schermo: `|  98.74|` (98.74 è lungo 5: 2 spazi davanti).\n\n"
+    },
+    {
+      "id": "prg.io.s12",
+      "livello": "definizione",
+      "titolo": "I flag",
+      "testo": "I **flag** vanno subito dopo `%`; si possono combinare.\n\n- `-` (meno): allinea a **sinistra** nel campo;\n- `+`: stampa il **segno più** davanti ai positivi (e il meno ai negativi);\n- **spazio**: uno spazio davanti ai positivi stampati senza `+`;\n- `#`: prefisso `0` con `o`, `0x`/`0X` con `x`/`X`; con `e E f g G` **forza il punto decimale**; con `g G` **tiene** gli zeri finali;\n- `0` (zero): riempie il campo con **zeri** a sinistra.\n\nAllineamento a destra e a sinistra, con un righello per contare le colonne:\n\n```c\n// Allineamento a destra e a sinistra\n#include <stdio.h>\nint main(void) {\n    puts(\"12345678901234567890\");\n    printf(\"%10s%10d|\\n\", \"hello\", 7);\n    printf(\"%10c%10f|\\n\\n\", 'a', 1.23);\n    puts(\"12345678901234567890\");\n    printf(\"%-10s%-10d|\\n\", \"hello\", 7);\n    printf(\"%-10c%-10f|\\n\", 'a', 1.23);\n    return 0;\n}\n```\n\n- righe 4 e 7: il righello.\n- righe 5-6: campi di 10, a destra; la barra segna la fine del secondo campo.\n- righe 8-9: gli stessi campi con `-`: a sinistra.\n\n```text\n12345678901234567890\n     hello         7|\n         a  1.230000|\n\n12345678901234567890\nhello     7         |\na         1.230000  |\n```"
+    },
+    {
+      "id": "prg.io.s13",
+      "livello": "ragionamento",
+      "titolo": "I flag + spazio # 0 all'opera",
+      "testo": "```c\n// Flag + e flag spazio\n#include <stdio.h>\nint main(void) {\n    printf(\"%d\\n%d\\n\", 786, -786);\n    printf(\"%+d\\n%+d\\n\", 786, -786);\n    printf(\"|% d|\\n|% d|\\n\", 547, -547);\n    return 0;\n}\n```\n\n- riga 4: senza flag il + non c'è.\n- riga 5: con `+` c'è il segno su entrambi.\n- riga 6: lo spazio va davanti al positivo, non al negativo (c'è già il −): serve ad **allineare**.\n\n```text\n786\n-786\n+786\n-786\n| 547|\n|-547|\n```\n\n```c\n// Flag # e flag 0\n#include <stdio.h>\nint main(void) {\n    int c = 1427;\n    printf(\"%#o\\n\", c);\n    printf(\"%#x\\n\", c);\n    printf(\"%#X\\n\", c);\n    double p = 1427.0;\n    printf(\"%g\\n\", p);\n    printf(\"%#g\\n\", p);\n    printf(\"%+09d\\n\", 452);\n    printf(\"%09d\\n\", 452);\n    return 0;\n}\n```\n\n- righe 5-7: 1427 = 2623 in ottale, 593 in esadecimale, con `0`, `0x`, `0X`.\n- righe 9-10: `%g` toglie zeri e punto; `%#g` li tiene (6 cifre significative).\n- righe 11-12: segno e zeri fino a 9 caratteri; poi solo zeri.\n\n```text\n02623\n0x593\n0X593\n1427\n1427.00\n+00000452\n000000452\n```\n\nLa riga 11, `%+09d` con 452, nel suo campo di 9 caratteri:\n\n```text\n ┌─┬─┬─┬─┬─┬─┬─┬─┬─┐\n │+│0│0│0│0│0│4│5│2│\n └─┴─┴─┴─┴─┴─┴─┴─┴─┘\n  ▲ └────┬──┘ └─┬─┘\n  │      │      └─ le cifre di 452\n  │      └──────── flag 0: zeri per riempire il campo, dopo il segno\n  └─────────────── flag +: il segno\n```\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.io.x20\",\"titolo\":\"Che cosa esce? Precisione, flag e ampiezza su sei righe\",\"come_si_usa\":\"Premi **Passo successivo**: prima di alcune righe scegli che cosa esce, poi guardi la tabella (· = spazio).\",\"cosa_osservare\":\"1. La precisione si applica **prima** dell'ampiezza, e **arrotonda**.\\n2. `-` sposta gli spazi a destra; `0` li sostituisce con zeri **dopo il segno**; `+` aggiunge il segno; `#` con `o` aggiunge lo 0 del prefisso.\\n3. Se il testo è più lungo dell'ampiezza, il campo **si allarga**: un numero non si taglia mai.\",\"passi\":[{\"nota\":\"Sei `printf` con lo stesso schema: `%` flag ampiezza `.`precisione conversione. Prima di quattro righe ti chiedo che cosa esce. Nelle uscite `·` è uno spazio.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\"printf(\\\"|%8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%-8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%08.2f|\\\\n\\\", -2.71828);\",\"printf(\\\"|%+8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%8.3e|\\\\n\\\", 1234.56);\",\"printf(\\\"|%#6o|\\\\n\\\", 8);\"]},{\"titolo\":\"le uscite (· = spazio)\",\"intestazione\":[\"riga\",\"testo convertito\",\"lunghezza / campo\",\"sullo schermo\"],\"righe\":[[\"1\",\"?\",\"?\",\"?\"],[\"2\",\"?\",\"?\",\"?\"],[\"3\",\"?\",\"?\",\"?\"],[\"4\",\"?\",\"?\",\"?\"],[\"5\",\"?\",\"?\",\"?\"],[\"6\",\"?\",\"?\",\"?\"]]}]},{\"nota\":\"Riga 1: precisione **prima** (2.71828 → 2.72), poi ampiezza: 4 caratteri in un campo di 8, spazi davanti.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\"printf(\\\"|%8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%-8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%08.2f|\\\\n\\\", -2.71828);\",\"printf(\\\"|%+8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%8.3e|\\\\n\\\", 1234.56);\",\"printf(\\\"|%#6o|\\\\n\\\", 8);\"],\"evidenzia\":[0]},{\"titolo\":\"le uscite (· = spazio)\",\"intestazione\":[\"riga\",\"testo convertito\",\"lunghezza / campo\",\"sullo schermo\"],\"righe\":[[\"1\",\"2.72\",\"4 su 8\",\"|····2.72|\"],[\"2\",\"?\",\"?\",\"?\"],[\"3\",\"?\",\"?\",\"?\"],[\"4\",\"?\",\"?\",\"?\"],[\"5\",\"?\",\"?\",\"?\"],[\"6\",\"?\",\"?\",\"?\"]],\"evidenzia\":[0],\"celle\":[[0,1],[0,2],[0,3]]}],\"prevedi\":{\"domanda\":\"Riga 1: `%8.2f` con 2.71828. Che cosa esce? (· = spazio)\",\"opzioni\":[{\"testo\":\"|····2.72|\",\"giusta\":true,\"perche\":\"La precisione arrotonda 2.71828 a 2.72 (dopo l'1 viene 8); il testo è lungo 4 e il campo 8: 4 spazi **davanti**, perché senza flag si allinea a destra.\"},{\"testo\":\"|····2.71|\",\"giusta\":false,\"perche\":\"Guarda la cifra subito dopo il taglio: la precisione tronca o arrotonda?\"},{\"testo\":\"|2.72····|\",\"giusta\":false,\"perche\":\"Senza flag, da che parte va un dato più corto del campo?\"},{\"testo\":\"|········2.72|\",\"giusta\":false,\"perche\":\"L'ampiezza è la lunghezza **totale** del campo, non il numero di spazi da aggiungere: conta i caratteri tra le barre.\"}]}},{\"nota\":\"Riga 2: lo stesso testo; il flag `-` sposta i 4 spazi **dopo**.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\"printf(\\\"|%8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%-8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%08.2f|\\\\n\\\", -2.71828);\",\"printf(\\\"|%+8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%8.3e|\\\\n\\\", 1234.56);\",\"printf(\\\"|%#6o|\\\\n\\\", 8);\"],\"evidenzia\":[1]},{\"titolo\":\"le uscite (· = spazio)\",\"intestazione\":[\"riga\",\"testo convertito\",\"lunghezza / campo\",\"sullo schermo\"],\"righe\":[[\"1\",\"2.72\",\"4 su 8\",\"|····2.72|\"],[\"2\",\"2.72\",\"4 su 8\",\"|2.72····|\"],[\"3\",\"?\",\"?\",\"?\"],[\"4\",\"?\",\"?\",\"?\"],[\"5\",\"?\",\"?\",\"?\"],[\"6\",\"?\",\"?\",\"?\"]],\"evidenzia\":[1],\"celle\":[[1,1],[1,2],[1,3]]}]},{\"nota\":\"Riga 3: -2.72 (5 caratteri) in 8; il flag `0` mette i 3 zeri tra il segno e le cifre.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\"printf(\\\"|%8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%-8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%08.2f|\\\\n\\\", -2.71828);\",\"printf(\\\"|%+8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%8.3e|\\\\n\\\", 1234.56);\",\"printf(\\\"|%#6o|\\\\n\\\", 8);\"],\"evidenzia\":[2]},{\"titolo\":\"le uscite (· = spazio)\",\"intestazione\":[\"riga\",\"testo convertito\",\"lunghezza / campo\",\"sullo schermo\"],\"righe\":[[\"1\",\"2.72\",\"4 su 8\",\"|····2.72|\"],[\"2\",\"2.72\",\"4 su 8\",\"|2.72····|\"],[\"3\",\"-2.72\",\"5 su 8\",\"|-0002.72|\"],[\"4\",\"?\",\"?\",\"?\"],[\"5\",\"?\",\"?\",\"?\"],[\"6\",\"?\",\"?\",\"?\"]],\"evidenzia\":[2],\"celle\":[[2,1],[2,2],[2,3]]}],\"prevedi\":{\"domanda\":\"Riga 3: `%08.2f` con **-2.71828**. Che cosa esce?\",\"opzioni\":[{\"testo\":\"|-0002.72|\",\"giusta\":true,\"perche\":\"Il testo è -2.72, 5 caratteri; ne mancano 3. Il flag `0` riempie con zeri **dopo il segno**, davanti alle cifre: così il numero si rilegge ancora.\"},{\"testo\":\"|000-2.72|\",\"giusta\":false,\"perche\":\"Un numero con degli zeri prima del meno non si potrebbe rileggere come numero: dove vanno gli zeri rispetto al segno?\"},{\"testo\":\"|-00002.72|\",\"giusta\":false,\"perche\":\"Conta i caratteri: sono 9, il campo è di 8. Anche il segno occupa una posizione.\"},{\"testo\":\"|···-2.72|\",\"giusta\":false,\"perche\":\"Il flag `0` cambia il carattere che riempie il campo: quale?\"}]}},{\"nota\":\"Riga 4: il flag `+` scrive il segno anche per un positivo: +2.72, 5 caratteri, 3 spazi davanti.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\"printf(\\\"|%8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%-8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%08.2f|\\\\n\\\", -2.71828);\",\"printf(\\\"|%+8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%8.3e|\\\\n\\\", 1234.56);\",\"printf(\\\"|%#6o|\\\\n\\\", 8);\"],\"evidenzia\":[3]},{\"titolo\":\"le uscite (· = spazio)\",\"intestazione\":[\"riga\",\"testo convertito\",\"lunghezza / campo\",\"sullo schermo\"],\"righe\":[[\"1\",\"2.72\",\"4 su 8\",\"|····2.72|\"],[\"2\",\"2.72\",\"4 su 8\",\"|2.72····|\"],[\"3\",\"-2.72\",\"5 su 8\",\"|-0002.72|\"],[\"4\",\"+2.72\",\"5 su 8\",\"|···+2.72|\"],[\"5\",\"?\",\"?\",\"?\"],[\"6\",\"?\",\"?\",\"?\"]],\"evidenzia\":[3],\"celle\":[[3,1],[3,2],[3,3]]}]},{\"nota\":\"Riga 5: 1.235e+03 è lungo 9, il campo 8: il campo si allarga a 9.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\"printf(\\\"|%8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%-8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%08.2f|\\\\n\\\", -2.71828);\",\"printf(\\\"|%+8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%8.3e|\\\\n\\\", 1234.56);\",\"printf(\\\"|%#6o|\\\\n\\\", 8);\"],\"evidenzia\":[4]},{\"titolo\":\"le uscite (· = spazio)\",\"intestazione\":[\"riga\",\"testo convertito\",\"lunghezza / campo\",\"sullo schermo\"],\"righe\":[[\"1\",\"2.72\",\"4 su 8\",\"|····2.72|\"],[\"2\",\"2.72\",\"4 su 8\",\"|2.72····|\"],[\"3\",\"-2.72\",\"5 su 8\",\"|-0002.72|\"],[\"4\",\"+2.72\",\"5 su 8\",\"|···+2.72|\"],[\"5\",\"1.235e+03\",\"9 su 8\",\"|1.235e+03|\"],[\"6\",\"?\",\"?\",\"?\"]],\"evidenzia\":[4],\"celle\":[[4,1],[4,2],[4,3]]}],\"prevedi\":{\"domanda\":\"Riga 5: `%8.3e` con 1234.56. Il campo è di 8 caratteri. Che cosa esce?\",\"opzioni\":[{\"testo\":\"|1.235e+03|\",\"giusta\":true,\"perche\":\"1234.56 = 1.23456 · 10^3; con 3 decimali arrotondati: 1.235e+03, **9** caratteri. Più del campo: il campo **si allarga**, il numero non si taglia mai.\"},{\"testo\":\"|1.23e+03|\",\"giusta\":false,\"perche\":\"Hai tolto una cifra per farlo stare in 8? La precisione dice quante cifre dopo il punto, e l'ampiezza non le tocca.\"},{\"testo\":\"|1.234e+03|\",\"giusta\":false,\"perche\":\"Guarda la cifra dopo il taglio di 1.23456: la precisione arrotonda.\"},{\"testo\":\"|1234.560|\",\"giusta\":false,\"perche\":\"Questa è la forma a punto fisso, `f`. Con `e` quante cifre stanno prima del punto?\"}]}},{\"nota\":\"Riga 6: 8 = 10 in ottale; `#` aggiunge lo 0 del prefisso ottale: 010 in un campo di 6.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\"printf(\\\"|%8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%-8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%08.2f|\\\\n\\\", -2.71828);\",\"printf(\\\"|%+8.2f|\\\\n\\\", 2.71828);\",\"printf(\\\"|%8.3e|\\\\n\\\", 1234.56);\",\"printf(\\\"|%#6o|\\\\n\\\", 8);\"],\"evidenzia\":[5]},{\"titolo\":\"le uscite (· = spazio)\",\"intestazione\":[\"riga\",\"testo convertito\",\"lunghezza / campo\",\"sullo schermo\"],\"righe\":[[\"1\",\"2.72\",\"4 su 8\",\"|····2.72|\"],[\"2\",\"2.72\",\"4 su 8\",\"|2.72····|\"],[\"3\",\"-2.72\",\"5 su 8\",\"|-0002.72|\"],[\"4\",\"+2.72\",\"5 su 8\",\"|···+2.72|\"],[\"5\",\"1.235e+03\",\"9 su 8\",\"|1.235e+03|\"],[\"6\",\"010\",\"3 su 6\",\"|···010|\"]],\"evidenzia\":[5],\"celle\":[[5,1],[5,2],[5,3]]}],\"prevedi\":{\"domanda\":\"Riga 6: `%#6o` con 8. Che cosa esce?\",\"opzioni\":[{\"testo\":\"|···010|\",\"giusta\":true,\"perche\":\"8 in base 8 si scrive 10; il flag `#` con `o` aggiunge uno **0 davanti**: 010, 3 caratteri, 3 spazi davanti.\"},{\"testo\":\"|····10|\",\"giusta\":false,\"perche\":\"Il flag `#` non è ignorato: che cosa aggiunge a un numero ottale?\"},{\"testo\":\"|000010|\",\"giusta\":false,\"perche\":\"Gli zeri di riempimento li mette il flag `0`, che qui non c'è; `#` aggiunge un prefisso.\"},{\"testo\":\"|·····8|\",\"giusta\":false,\"perche\":\"La conversione `o` scrive il numero in base 8: quanto è 8 in base 8?\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.io.s14",
+      "livello": "definizione",
+      "titolo": "Letterali, escape e puts",
+      "testo": "I **caratteri letterali** del formato si stampano così come sono. Alcuni però sono «problematici», come `\"` che chiude la stringa, o i caratteri di controllo come l'a capo: si scrivono con una **sequenza di escape**, un backslash `\\` seguito da un carattere. Le 11 della dispensa:\n\n- `\\'` apice; `\\\"` virgolette; `\\?` punto interrogativo; `\\\\` backslash;\n- `\\a` (alert, bell): avviso sonoro o visivo;\n- `\\b` (backspace): cursore indietro di una posizione;\n- `\\f` (form feed): pagina logica successiva;\n- `\\n` (newline): inizio della riga successiva;\n- `\\r` (carriage return): inizio della riga **corrente**;\n- `\\t` e `\\v`: tabulazione orizzontale e verticale.\n\n**`puts`** (in `<stdio.h>`) stampa una stringa terminata da `'\\0'` e **aggiunge da sola** l'a capo; è un po' più efficiente quando non serve formattare. `puts(\"Ciao\");` equivale circa a `printf(\"Ciao\\n\");`.\n\n```c\n#include <stdio.h>\nint main(void) {\n    printf(\"Disse: \\\"Ciao!\\\"\\n\");\n    printf(\"Apice \\' e domanda \\?\\n\");\n    printf(\"Cartella C:\\\\dati\\n\");\n    puts(\"puts va a capo da sola\");\n    printf(\"Fine\\n\");\n    return 0;\n}\n```\n\n- righe 3-5: `\\\"`, `\\'`, `\\?`, `\\\\` dentro le stringhe.\n- riga 6: niente `\\n`: lo aggiunge `puts`.\n\n```text\nDisse: \"Ciao!\"\nApice ' e domanda ?\nCartella C:\\dati\nputs va a capo da sola\nFine\n```"
+    },
+    {
+      "id": "prg.io.s15",
+      "livello": "definizione",
+      "titolo": "scanf e il perché della &",
+      "testo": "`scanf` legge dallo standard input **secondo un formato**. Sa leggere **tutti i tipi di dati**, leggere **caratteri specifici** e **saltarne**.\n\n```c\nscanf(format-control-string, other-arguments);\n```\n\nIl formato contiene specificatori e caratteri letterali. Gli *other-arguments* sono **puntatori**: gli **indirizzi** delle variabili da riempire.\n\n### Il viaggio di un numero, dalla tastiera alla variabile\n\nScrivi `42` e premi Invio. I caratteri non vanno subito nella variabile: restano **in fila nello stream di input**, in una zona di memoria chiamata **buffer** (approfondimento, non nelle dispense). `scanf` li prende da lì.\n\n```text\n tastiera: premi 4, 2, Invio\n      │\n      ▼\n buffer di stdin    ┌───┬───┬───┐\n (caratteri         │'4'│'2'│\\n │\n in attesa)         └───┴───┴───┘\n                     └──┬──┘  └─ \\n non serve a %d: resta nel buffer\n                        ▼\n scanf(\"%d\", &x);   %d trasforma i caratteri '4' e '2' nel numero 42\n                    e lo scrive all'indirizzo che ha ricevuto, &x\n                        │\n                        ▼\n memoria            x, all'indirizzo 1000   ┌──────┐\n                                            │  42  │\n                                            └──────┘\n```\n\n(1000 è un indirizzo inventato per l'esempio.) Il carattere `\\n` rimasto nel buffer lo ritroverai in *Saltare caratteri*.\n\n### Perché la &\n\nLo ripetiamo da *Funzioni, operatori e precedenza*: una funzione riceve una **copia** degli argomenti. Con `x`, `scanf` avrebbe solo una copia del valore e non potrebbe cambiare la tua variabile; con `&x` riceve l'**indirizzo** e ci scrive.\n\n| chiamata | che cosa riceve `scanf` | effetto |\n| --- | --- | --- |\n| `scanf(\"%d\", &x);` | 1000, l'**indirizzo** di `x` | scrive 42 nella cella 1000: `x` cambia |\n| `scanf(\"%d\", x);` | se `x` vale 0, riceve 0: una **copia del valore** | prova a scrivere nella cella 0, che è protetta |\n\nSenza `&` di solito il programma va in **crash**, come visto in *Tipi di dato primitivi*.\n\n**E le stringhe?** Il nome di un array di `char`, come `y`, vale **già** l'indirizzo della prima cella: `scanf(\"%8s\", y)` va **senza** `&`. Lo approfondirai con gli array."
+    },
+    {
+      "id": "prg.io.s16",
+      "livello": "definizione",
+      "titolo": "Gli specificatori di scanf",
+      "testo": "`d` e `i` hanno significati **diversi in input**, ma sono intercambiabili in output.\n\n**Interi**\n\n- `d`: decimale con segno facoltativo; `i`: lo stesso, ma in base **decimale, ottale o esadecimale** (puntatore a `int`);\n- `o` ottale, `u` decimale senza segno, `x`/`X` esadecimale (puntatore a `unsigned int`);\n- `h`, `l`, `ll`: `short`, `long`, `long long`.\n\n**Virgola mobile**\n\n- `e E f g G`: un reale (puntatore a `float`);\n- `l` o `L` davanti: `double` o `long double`. Un `double` si legge con `%lf`.\n\n**Caratteri e stringhe**\n\n- `c`: un carattere; **non** aggiunge `'\\0'`;\n- `s`: una stringa, in un array di `char` grande abbastanza anche per il `'\\0'`, che **aggiunge da solo**.\n\n**Varie**\n\n- `p`: un indirizzo, nella forma di `%p` in `printf`;\n- `n`: memorizza quanti caratteri ha già letto (puntatore a `int`);\n- `%`: salta un `%` nell'input."
+    },
+    {
+      "id": "prg.io.s17",
+      "livello": "ragionamento",
+      "titolo": "Leggere numeri: %d contro %i",
+      "testo": "```c\n// Lettura di interi con scanf\n#include <stdio.h>\nint main(void) {\n    int a = 0, b = 0, c = 0, d = 0;\n    int e = 0, f = 0, g = 0;\n    puts(\"Inserisci sette interi:\");\n    scanf(\"%d%i%i%i%o%u%x\",\n          &a, &b, &c, &d, &e, &f, &g);\n    puts(\"\\nCome interi decimali:\");\n    printf(\"%d %d %d %d %d %d %d\\n\",\n           a, b, c, d, e, f, g);\n    return 0;\n}\n```\n\n- riga 6: il messaggio per l'utente (prompt).\n- righe 7-8: sette specificatori, sette indirizzi; gli spazi tra i numeri vengono saltati.\n- righe 10-11: tutto in decimale.\n\nL'utente scrive `-70 -70 070 0x70 70 70 70`:\n\n```text\nInserisci sette interi:\n-70 -70 070 0x70 70 70 70\n\nCome interi decimali:\n-70 -70 56 112 56 70 112\n```\n\nLe sette specifiche prendono i pezzi del buffer **nell'ordine**, saltando gli spazi in mezzo. Ogni pezzo, come viene letto:\n\n| variabile | testo | specifica | base usata | conto | valore |\n| --- | --- | --- | --- | --- | --- |\n| `a` | -70 | `%d` | decimale, sempre | | **-70** |\n| `b` | -70 | `%i` | decimale: nessun prefisso | | **-70** |\n| `c` | 070 | `%i` | **ottale**: inizia con 0 | 7·8 + 0 | **56** |\n| `d` | 0x70 | `%i` | **esadecimale**: inizia con 0x | 7·16 + 0 | **112** |\n| `e` | 70 | `%o` | ottale, sempre | 7·8 + 0 | **56** |\n| `f` | 70 | `%u` | decimale senza segno | | **70** |\n| `g` | 70 | `%x` | esadecimale, sempre | 7·16 + 0 | **112** |\n\n`%i` guarda il prefisso, come le costanti di *Tipi di dato primitivi*: `0` ottale, `0x` esadecimale. 70 ottale = 56, 70 esadecimale = 112.\n\nPer i reali va bene uno qualsiasi tra `e E f g G`. Riga 6: tre `double`, quindi `%le`, `%lf`, `%lg`; riga 8: tutti con `%f`.\n\n```c\n// Lettura di reali con scanf\n#include <stdio.h>\nint main(void) {\n    double a = 0.0, b = 0.0, c = 0.0;\n    puts(\"Inserisci tre numeri reali:\");\n    scanf(\"%le%lf%lg\", &a, &b, &c);\n    puts(\"\\nIn notazione a punto fisso:\");\n    printf(\"%f\\n%f\\n%f\\n\", a, b, c);\n    return 0;\n}\n```\n\nL'utente scrive `1.27987 1.27987e+03 3.38476e-06`:\n\n```text\nInserisci tre numeri reali:\n1.27987 1.27987e+03 3.38476e-06\n\nIn notazione a punto fisso:\n1.279870\n1279.870000\n0.000003\n```"
+    },
+    {
+      "id": "prg.io.s18",
+      "livello": "ragionamento",
+      "titolo": "Leggere caratteri e stringhe: %c%8s",
+      "testo": "```c\n// Lettura di caratteri e stringhe\n#include <stdio.h>\nint main(void) {\n    char x = '\\0';\n    char y[9] = \"\";\n    printf(\"%s\", \"Inserisci una stringa: \");\n    scanf(\"%c%8s\", &x, y);\n    printf(\"Letti '%c' e \\\"%s\\\"\\n\", x, y);\n    return 0;\n}\n```\n\n- riga 4: `x` è un `char`, inizializzato a `'\\0'`.\n- riga 5: `y` è un array di 9 `char`, tutti a `'\\0'`.\n- riga 7: `%c` legge **un** carattere in `x` (con `&x`); `%8s` legge **al massimo 8** caratteri in `y` (senza `&`) e aggiunge `'\\0'`: 8 + 1 = 9 celle.\n- riga 8: `\\\"` stampa le virgolette.\n\nL'utente scrive `Sunday`:\n\n```text\nInserisci una stringa: Sunday\nLetti 'S' e \"unday\"\n```\n\nChe cosa succede nel buffer e nelle variabili:\n\n```text\n buffer    'S'  'u'  'n'  'd'  'a'  'y'  \\n\n            │    └─────────┬─────────┘    │\n            %c            %8s             resta nel buffer\n            ▼              ▼\n            x              y\n\n x   ┌───┐\n     │ S │      %c: esattamente un carattere, nessun '\\0'\n     └───┘\n\n       0    1    2    3    4    5    6    7    8       ← cella\n y   ┌────┬────┬────┬────┬────┬────┬────┬────┬────┐\n     │ u  │ n  │ d  │ a  │ y  │ \\0 │ \\0 │ \\0 │ \\0 │\n     └────┴────┴────┴────┴────┴────┴────┴────┴────┘\n       └──── 5 caratteri ──┘    ▲    └─ già \\0 dalla riga 5\n                                └─ \\0 aggiunto da %8s\n```\n\n`%8s` si ferma **al primo spazio bianco** (qui l'a capo `\\n`) oppure dopo 8 caratteri: qui ne ha letti 5. L'a capo **resta nel buffer**, come in *scanf e il perché della &*."
+    },
+    {
+      "id": "prg.io.s19",
+      "livello": "ragionamento",
+      "titolo": "L'ampiezza di campo in input",
+      "testo": "In `scanf` un'**ampiezza di campo** dice quanti caratteri **al massimo** leggere per quel dato.\n\n```c\n// Lettura con un'ampiezza di campo\n#include <stdio.h>\nint main(void) {\n    int x = 0, y = 0;\n    printf(\"Intero di sei cifre: \");\n    scanf(\"%2d%d\", &x, &y);\n    printf(\"Interi letti: %d e %d\\n\", x, y);\n    return 0;\n}\n```\n\n- riga 6: `%2d` legge solo 2 cifre; `%d` legge le restanti.\n\nL'utente scrive `123456`:\n\n```text\nIntero di sei cifre: 123456\nInteri letti: 12 e 3456\n```\n\nChe cosa prende ogni specifica dal buffer:\n\n```text\n buffer   '1'  '2'  '3'  '4'  '5'  '6'  \\n\n          └───┬──┘  └────────┬───────┘   │\n             %2d            %d           resta nel buffer\n              ▼              ▼\n           x = 12        y = 3456\n\n %2d legge al massimo 2 caratteri: '1' e '2'.\n %d  legge tutte le cifre che restano e si ferma davanti a \\n.\n```"
+    },
+    {
+      "id": "prg.io.s20",
+      "livello": "ragionamento",
+      "titolo": "Saltare caratteri: trattini e %*c",
+      "testo": "Spazi, a capo e tabulazioni **all'inizio** della stringa di formato fanno saltare gli spazi iniziali. Gli **altri caratteri letterali** devono trovarsi **in quella posizione** nell'input, e vengono scartati.\n\nCon una data come `11-10-1999`, la `scanf` della riga 5 qui sotto butta i trattini. Ma se l'utente scrive le barre?\n\n```c\n#include <stdio.h>\nint main(void) {\n    int month = 0, day = 0, year = 0;\n    printf(\"Data: \");\n    scanf(\"%d-%d-%d\", &month, &day, &year);\n    printf(\"%d %d %d\\n\", month, day, year);\n    return 0;\n}\n```\n\nL'utente scrive `10/11/1999`:\n\n```text\nData: 10/11/1999\n10 0 0\n```\n\n`%d` legge 10, poi il formato vuole `-` e trova `/`: `scanf` **si ferma**.\n\n```text\n buffer    '1'  '0'  '/'  '1'  '1'  '/'  '1'  '9'  '9'  '9'  \\n\n           └───┬──┘   ▲\n              %d      il formato vuole '-', qui c'è '/': scanf si ferma\n          month = 10\n\n day e year non vengono toccati: restano 0, il valore iniziale → 10 0 0\n```\n\n### La soluzione: %*c\n\nIl **carattere di soppressione dell'assegnazione** `*`. `%*c` legge **un carattere qualsiasi** e lo **scarta**, senza variabile.\n\n```c\n// Lettura e scarto di caratteri\n#include <stdio.h>\nint main(void) {\n    int month = 0, day = 0, year = 0;\n    printf(\"Data mm-dd-yyyy: \");\n    scanf(\"%d%*c%d%*c%d\",\n          &month, &day, &year);\n    printf(\"month = %d day = %d year = %d\\n\",\n           month, day, year);\n    printf(\"Data mm/dd/yyyy: \");\n    scanf(\"%d%*c%d%*c%d\",\n          &month, &day, &year);\n    printf(\"month = %d day = %d year = %d\\n\",\n           month, day, year);\n    return 0;\n}\n```\n\n- righe 6-7: tre `%d` e due `%*c`, ma solo tre indirizzi.\n- righe 11-12: stessa `scanf`, ora con le barre. Il primo `%d` salta l'a capo rimasto.\n\nL'utente scrive `07-04-2021`, poi `01/01/2021`:\n\n```text\nData mm-dd-yyyy: 07-04-2021\nmonth = 7 day = 4 year = 2021\nData mm/dd/yyyy: 01/01/2021\nmonth = 1 day = 1 year = 2021\n```\n\n### Il buffer durante le due scanf\n\nSeguiamo il buffer (l'hai visto in *scanf e il perché della &*): ogni specifica **consuma** dei caratteri, nell'ordine.\n\n**1ª scanf**, buffer: `07-04-2021\\n`\n\n| specifica | consuma | effetto |\n| --- | --- | --- |\n| `%d` | 0 7 | **month = 7** |\n| `%*c` | - | letto e buttato via |\n| `%d` | 0 4 | **day = 4** |\n| `%*c` | - | letto e buttato via |\n| `%d` | 2 0 2 1 | **year = 2021**; si ferma davanti a `\\n` |\n\nRimane nel buffer: `\\n`.\n\n**2ª scanf**, buffer: `\\n01/01/2021\\n` (il `\\n` di prima, poi la riga nuova)\n\n| specifica | consuma | effetto |\n| --- | --- | --- |\n| `%d` | \\n 0 1 | salta `\\n` (spazio bianco), **month = 1** |\n| `%*c` | / | letto e buttato via: va bene **qualsiasi** carattere |\n| `%d` | 0 1 | **day = 1** |\n| `%*c` | / | letto e buttato via |\n| `%d` | 2 0 2 1 | **year = 2021** |\n\nRimane nel buffer: `\\n`.\n\n**Attenzione** (approfondimento, provato compilando): `%d` salta gli spazi bianchi iniziali, a capo compreso; `%c` **no**. Se dopo `scanf(\"%d\", &n)` scrivi `scanf(\"%c\", &c)`, `c` riceve proprio il `\\n` rimasto, non il carattere che volevi leggere.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.io.x21\",\"titolo\":\"Trattino o %*c: che cosa legge scanf da 25/12/2026?\",\"come_si_usa\":\"Premi **Passo successivo**: a sinistra il formato con i trattini, a destra con `%*c`; due volte scegli tu che cosa succede.\",\"cosa_osservare\":\"1. Un carattere letterale nel formato (`-`) deve **esserci davvero** nell'input: con `/` la scanf di sinistra si ferma.\\n2. `%*c` accetta **qualsiasi** carattere e lo butta via, senza variabile.\\n3. Il valore restituito dice quante variabili sono state riempite: 1 contro 3.\\n4. Quello che scanf non consuma **resta nel buffer** per la lettura dopo.\",\"colonne\":[\"%d-%d-%d\",\"%d%*c%d%*c%d\"],\"passi\":[{\"note\":[\"`scanf(\\\"%d-%d-%d\\\", &giorno, &mese, &anno);` L'utente ha scritto `25/12/2026` e Invio: è tutto nel **buffer**.\",\"`scanf(\\\"%d%*c%d%*c%d\\\", &giorno, &mese, &anno);` Lo stesso input, lo stesso buffer.\"],\"colonne\":[[{\"titolo\":\"il formato\",\"righe\":[\"%d\",\"-\",\"%d\",\"-\",\"%d\"]},{\"titolo\":\"il buffer (▲ = prossimo carattere)\",\"righe\":[\"2 5 / 1 2 / 2 0 2 6 \\\\n\",\"▲\"]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"giorno\",\"0\"],[\"mese\",\"0\"],[\"anno\",\"0\"]]}],[{\"titolo\":\"il formato\",\"righe\":[\"%d\",\"%*c\",\"%d\",\"%*c\",\"%d\"]},{\"titolo\":\"il buffer (▲ = prossimo carattere)\",\"righe\":[\"2 5 / 1 2 / 2 0 2 6 \\\\n\",\"▲\"]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"giorno\",\"0\"],[\"mese\",\"0\"],[\"anno\",\"0\"]]}]]},{\"note\":[\"`%d` legge le cifre `25` e si ferma davanti a `/`: **giorno** vale 25.\",\"Stessa cosa: **giorno** vale 25.\"],\"colonne\":[[{\"titolo\":\"il formato\",\"righe\":[\"%d\",\"-\",\"%d\",\"-\",\"%d\"],\"evidenzia\":[0]},{\"titolo\":\"il buffer (▲ = prossimo carattere)\",\"righe\":[\"2 5 / 1 2 / 2 0 2 6 \\\\n\",\"    ▲\"]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"giorno\",\"25\"],[\"mese\",\"0\"],[\"anno\",\"0\"]],\"celle\":[[0,1]]}],[{\"titolo\":\"il formato\",\"righe\":[\"%d\",\"%*c\",\"%d\",\"%*c\",\"%d\"],\"evidenzia\":[0]},{\"titolo\":\"il buffer (▲ = prossimo carattere)\",\"righe\":[\"2 5 / 1 2 / 2 0 2 6 \\\\n\",\"    ▲\"]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"giorno\",\"25\"],[\"mese\",\"0\"],[\"anno\",\"0\"]],\"celle\":[[0,1]]}]]},{\"note\":[\"Il formato vuole il letterale `-`, nel buffer c'è `/`: **scanf si ferma qui**. Le variabili dopo restano come erano.\",\"`%*c` legge un carattere qualsiasi, `/`, e lo **butta via**: nessuna variabile cambia.\"],\"colonne\":[[{\"titolo\":\"il formato\",\"righe\":[\"%d\",\"-\",\"%d\",\"-\",\"%d\"],\"evidenzia\":[1]},{\"titolo\":\"il buffer (▲ = prossimo carattere)\",\"righe\":[\"2 5 / 1 2 / 2 0 2 6 \\\\n\",\"    ▲\"]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"giorno\",\"25\"],[\"mese\",\"0\"],[\"anno\",\"0\"]]}],[{\"titolo\":\"il formato\",\"righe\":[\"%d\",\"%*c\",\"%d\",\"%*c\",\"%d\"],\"evidenzia\":[1]},{\"titolo\":\"il buffer (▲ = prossimo carattere)\",\"righe\":[\"2 5 / 1 2 / 2 0 2 6 \\\\n\",\"      ▲\"]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"giorno\",\"25\"],[\"mese\",\"0\"],[\"anno\",\"0\"]]}]],\"prevedi\":{\"domanda\":\"Il prossimo carattere nel buffer è `/`. A sinistra il formato vuole il letterale `-`, a destra `%*c`. Che cosa succede?\",\"opzioni\":[{\"testo\":\"A sinistra scanf si ferma; a destra `/` viene letto e buttato via\",\"giusta\":true,\"perche\":\"Un letterale nel formato deve esserci **proprio quello** nell'input: `/` non è `-`. `%*c` invece accetta qualsiasi carattere e l'asterisco dice di non salvarlo.\"},{\"testo\":\"Tutte e due saltano `/`: un separatore vale l'altro\",\"giusta\":false,\"perche\":\"scanf non sa che cosa sia un «separatore»: confronta il carattere del formato con quello dell'input. Sono uguali?\"},{\"testo\":\"A sinistra si ferma; a destra `/` finisce in mese\",\"giusta\":false,\"perche\":\"Che cosa vuol dire l'asterisco in `%*c`? Guarda anche gli indirizzi: quanti sono?\"},{\"testo\":\"A sinistra `/` viene saltato perché non è una cifra\",\"giusta\":false,\"perche\":\"Si saltano solo gli **spazi bianchi**, e solo davanti a una specifica come `%d`. Qui il formato vuole un `-`.\"}]}},{\"note\":[\"(si è fermata: guarda l'altra colonna)\",\"`%d` legge le cifre `12` e si ferma davanti al secondo `/`: **mese** vale 12.\"],\"colonne\":[[{\"titolo\":\"il formato\",\"righe\":[\"%d\",\"-\",\"%d\",\"-\",\"%d\"],\"evidenzia\":[1]},{\"titolo\":\"il buffer (▲ = prossimo carattere)\",\"righe\":[\"2 5 / 1 2 / 2 0 2 6 \\\\n\",\"    ▲\"]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"giorno\",\"25\"],[\"mese\",\"0\"],[\"anno\",\"0\"]]}],[{\"titolo\":\"il formato\",\"righe\":[\"%d\",\"%*c\",\"%d\",\"%*c\",\"%d\"],\"evidenzia\":[2]},{\"titolo\":\"il buffer (▲ = prossimo carattere)\",\"righe\":[\"2 5 / 1 2 / 2 0 2 6 \\\\n\",\"          ▲\"]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"giorno\",\"25\"],[\"mese\",\"12\"],[\"anno\",\"0\"]],\"celle\":[[1,1]]}]]},{\"note\":[\"(si è fermata: guarda l'altra colonna)\",\"`%*c` butta via il secondo `/`, poi `%d` legge `2026` e si ferma davanti a `\\\\n`: **anno** vale 2026.\"],\"colonne\":[[{\"titolo\":\"il formato\",\"righe\":[\"%d\",\"-\",\"%d\",\"-\",\"%d\"],\"evidenzia\":[1]},{\"titolo\":\"il buffer (▲ = prossimo carattere)\",\"righe\":[\"2 5 / 1 2 / 2 0 2 6 \\\\n\",\"    ▲\"]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"giorno\",\"25\"],[\"mese\",\"0\"],[\"anno\",\"0\"]]}],[{\"titolo\":\"il formato\",\"righe\":[\"%d\",\"%*c\",\"%d\",\"%*c\",\"%d\"],\"evidenzia\":[4]},{\"titolo\":\"il buffer (▲ = prossimo carattere)\",\"righe\":[\"2 5 / 1 2 / 2 0 2 6 \\\\n\",\"                    ▲\"]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"giorno\",\"25\"],[\"mese\",\"12\"],[\"anno\",\"2026\"]],\"celle\":[[2,1]]}]]},{\"note\":[\"`scanf` restituisce **1**: ha riempito una variabile. `/12/2026` e l'a capo **restano nel buffer**: la prossima lettura partirà da `/`.\",\"`scanf` restituisce **3**: le variabili riempite. I due `%*c` non contano. Nel buffer resta solo `\\\\n`.\"],\"colonne\":[[{\"titolo\":\"il formato\",\"righe\":[\"%d\",\"-\",\"%d\",\"-\",\"%d\"]},{\"titolo\":\"il buffer (▲ = prossimo carattere)\",\"righe\":[\"2 5 / 1 2 / 2 0 2 6 \\\\n\",\"    ▲\"]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"giorno\",\"25\"],[\"mese\",\"0\"],[\"anno\",\"0\"],[\"**scanf restituisce**\",\"1\"]],\"celle\":[[3,1]]}],[{\"titolo\":\"il formato\",\"righe\":[\"%d\",\"%*c\",\"%d\",\"%*c\",\"%d\"]},{\"titolo\":\"il buffer (▲ = prossimo carattere)\",\"righe\":[\"2 5 / 1 2 / 2 0 2 6 \\\\n\",\"                    ▲\"]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"giorno\",\"25\"],[\"mese\",\"12\"],[\"anno\",\"2026\"],[\"**scanf restituisce**\",\"3\"]],\"celle\":[[3,1]]}]],\"prevedi\":{\"domanda\":\"Che cosa restituiscono le due `scanf`? E a sinistra, che cosa resta nel buffer?\",\"opzioni\":[{\"testo\":\"1 e 3; a sinistra restano `/12/2026` e l'a capo\",\"giusta\":true,\"perche\":\"scanf restituisce quante variabili ha **riempito**; i caratteri che non ha consumato restano nel buffer per la lettura successiva. Verificato compilando.\"},{\"testo\":\"1 e 5\",\"giusta\":false,\"perche\":\"Il valore restituito conta le specifiche eseguite o le variabili riempite? `%*c` riempie una variabile?\"},{\"testo\":\"0 e 3\",\"giusta\":false,\"perche\":\"Prima di fermarsi, la scanf di sinistra ha riempito qualcosa?\"},{\"testo\":\"1 e 3; a sinistra il buffer resta vuoto\",\"giusta\":false,\"perche\":\"scanf consuma solo i caratteri che usa. Dove si è fermata?\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.io.s21",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Dimenticare & in scanf**: `scanf(\"%d\", n)` → crash.\n- **Mettere & davanti a un array di char** in `%s`: il nome è già un indirizzo.\n- **Leggere un double con %f** (serve `%lf`) o stamparlo con `%d`.\n- **Scrivere % da solo**: per stampare % serve `%%`.\n- **%s con un char, %c con una stringa.**\n- **Negativo con %u**: errore logico (4294966841).\n- **Credere che %d e %i siano uguali in scanf**: `%i` legge `010` come 8.\n- **Array troppo piccolo per %s**: serve spazio anche per `'\\0'`; usa un'ampiezza, come `%8s` per 9 celle."
+    },
+    {
+      "id": "prg.io.s22",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Stream = sequenze di byte; stdin, stdout, stderr.\n- Specifica: `%` flag ampiezza .precisione lunghezza conversione.\n- printf: d i o u x X (h l ll), e E f g G (L), c s p %%; default 6; flag `- + spazio # 0`; `*`; puts; 11 escape.\n- scanf: indirizzi (`&`, non per gli array); `%i` anche ottale ed esadecimale; `%lf`; `%c` senza `'\\0'`, `%s` con; ampiezza, `%*c`."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.io.t1",
+      "nome": "Scegliere lo specificatore giusto",
+      "quando": "Ogni volta che scrivi una printf o una scanf.",
+      "esempio": {
+        "testo": "Stampa `double p = 19.999;` in una colonna di 8 con 2 decimali; poi leggi da tastiera un altro `double`.",
+        "passi": [
+          "Stampi o leggi? `printf` vuole i valori, `scanf` gli indirizzi (`&`, tranne gli array).",
+          "Che tipo? `int` → `d` (in `scanf`, `i` se accetti `0` e `0x`); senza segno → `u`, `o`, `x`/`X`; `short`/`long`/`long long` → `h`/`l`/`ll`; `char` → `c`; stringa → `s`; indirizzo → `p`; il simbolo % → `%%`.",
+          "Reale? In `printf`: `f`, `e`/`E`, `g`/`G`, con `L` per `long double`. In `scanf`: `f` per `float`, `lf` per `double`, `Lf` per `long double`.",
+          "Serve una forma precisa? Aggiungi ampiezza, precisione, flag: `%8.2f` → `   20.00` (arrotondato, 5 caratteri in 8).",
+          "Per leggere: `%lf` (con la `l`) e `&p` (con la `&`)."
+        ]
+      }
+    },
+    {
+      "id": "prg.io.t2",
+      "nome": "Prevedere l'uscita di una specifica",
+      "quando": "Quando un esercizio chiede che cosa stampa una printf con flag, ampiezza e precisione.",
+      "esempio": {
+        "testo": "Che cosa stampa `printf(\"%+08.2f|\", 3.14159);`?",
+        "passi": [
+          "Scomponi: flag `+` e `0`, ampiezza 8, precisione 2, conversione `f`.",
+          "Converti e applica la precisione: punto fisso, 2 decimali arrotondati: 3.14.",
+          "Applica i flag di segno: `+3.14` (5 caratteri).",
+          "Applica l'ampiezza: mancano 3 caratteri; il flag `0` mette zeri dopo il segno: `+0003.14|` (verificato compilando).\n\n```text\n ┌─┬─┬─┬─┬─┬─┬─┬─┐\n │+│0│0│0│3│.│1│4│|\n └─┴─┴─┴─┴─┴─┴─┴─┘\n  1 2 3 4 5 6 7 8     ← le 8 posizioni del campo; | è un letterale\n```"
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.io.e01",
+      "livello": "base",
+      "testo": "Che cosa stampa `printf(\"%o %x %X %u\\n\", 100, 255, 255, 100);`?",
+      "suggerimento": "Converti 100 in base 8 e 255 in base 16.",
+      "passi": [
+        "100 = 1 × 64 + 4 × 8 + 4 → ottale 144.",
+        "255 = 15 × 16 + 15 → ff, con `X` FF.",
+        "`%u` di 100: 100."
+      ],
+      "soluzione": "```text\n144 ff FF 100\n```",
+      "dopo_sezione": "prg.io.s4",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "%o di 100",
+            "tipo": "testo",
+            "accettate": [
+              "144"
+            ],
+            "errori": {
+              "64": "64 è 100 in esadecimale: %o è l'ottale (base 8)."
+            }
+          },
+          {
+            "etichetta": "%x di 255",
+            "tipo": "testo",
+            "accettate": [
+              "ff"
+            ]
+          },
+          {
+            "etichetta": "%X di 255",
+            "tipo": "testo",
+            "accettate": [
+              "FF"
+            ],
+            "formato": "come compare sullo schermo"
+          },
+          {
+            "etichetta": "%u di 100",
+            "tipo": "numero",
+            "accettate": [
+              100
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.io.e02",
+      "livello": "base",
+      "testo": "Che cosa stampa `printf(\"|%6d|%-6d|%06d|%+d|\\n\", 42, 42, 42, 42);`? Conta gli spazi.",
+      "suggerimento": "42 occupa 2 caratteri: in un campo di 6 ne mancano 4.",
+      "passi": [
+        "`%6d`: 4 spazi, poi 42.",
+        "`%-6d`: 42, poi 4 spazi.",
+        "`%06d`: 4 zeri, poi 42.",
+        "`%+d`: solo il segno: +42."
+      ],
+      "soluzione": "```text\n|    42|42    |000042|+42|\n```",
+      "dopo_sezione": "prg.io.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "%6d: quanti spazi prima di 42?",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "6": "Il campo è di 6 caratteri in tutto, e 42 ne occupa 2."
+            }
+          },
+          {
+            "etichetta": "%-6d: quanti spazi dopo 42?",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ]
+          },
+          {
+            "etichetta": "%06d: che cosa c'è tra le barre?",
+            "tipo": "testo",
+            "accettate": [
+              "000042"
+            ],
+            "errori": {
+              "0000042": "Il campo è di 6 caratteri: 4 zeri e le 2 cifre."
+            }
+          },
+          {
+            "etichetta": "%+d: che cosa c'è tra le barre?",
+            "tipo": "testo",
+            "accettate": [
+              "+42"
+            ],
+            "errori": {
+              "42": "Il flag + mostra il segno anche per i positivi."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.io.e03",
+      "livello": "base",
+      "testo": "Scegli lo specificatore per: il carattere 'Z', la stringa «ciao», il double 3.5 in punto fisso, 255 in esadecimale con 0x, il testo «50%». Poi scrivi un'unica printf.",
+      "suggerimento": "Usa la tecnica «Scegliere lo specificatore giusto».",
+      "passi": [
+        "`'Z'` è un `char` → `%c`; «ciao» → `%s`.",
+        "3.5 in punto fisso → `%f`.",
+        "255 con 0x → `%#x`; il simbolo % → `%%`."
+      ],
+      "soluzione": "```c\n#include <stdio.h>\nint main(void) {\n    printf(\"%c %s %f %#x 50%%\\n\",\n           'Z', \"ciao\", 3.5, 255);\n    return 0;\n}\n```\n\n```text\nZ ciao 3.500000 0xff 50%\n```",
+      "dopo_sezione": "prg.io.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Per il carattere 'Z'",
+            "tipo": "testo",
+            "accettate": [
+              "%c"
+            ],
+            "formato": "es. %d"
+          },
+          {
+            "etichetta": "Per la stringa «ciao»",
+            "tipo": "testo",
+            "accettate": [
+              "%s"
+            ]
+          },
+          {
+            "etichetta": "Per il double 3.5 in punto fisso",
+            "tipo": "testo",
+            "accettate": [
+              "%f",
+              "%lf"
+            ],
+            "errori": {
+              "%d": "%d è per gli interi: con un double stampa cose senza senso.",
+              "%e": "%e è la notazione esponenziale: il punto fisso è %f."
+            }
+          },
+          {
+            "etichetta": "Per 255 in esadecimale con 0x davanti",
+            "tipo": "testo",
+            "accettate": [
+              "%#x"
+            ],
+            "errori": {
+              "%x": "%x stampa ff: per avere 0x serve il flag #."
+            }
+          },
+          {
+            "etichetta": "Per stampare il simbolo %",
+            "tipo": "testo",
+            "accettate": [
+              "%%"
+            ],
+            "errori": {
+              "%": "Un % da solo apre una specifica: per stamparlo ne servono due."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.io.e04",
+      "livello": "medio",
+      "testo": "Prevedi `%g` per 0.0001, 0.00001, 123456.0, 1234567.0 e `%G` per 0.00001234.",
+      "suggerimento": "Scrivi il numero in notazione esponenziale: esponente < −4 o ≥ 6 vuol dire forma e.",
+      "passi": [
+        "0.0001 = 1e-04: −4 non è minore di −4 → forma f: 0.0001.",
+        "0.00001 = 1e-05: −5 < −4 → 1e-05.",
+        "123456.0 = 1.23456e+05: 5 < 6 → forma f: 123456.",
+        "1234567.0: esponente 6 ≥ 6 → 1.23457e+06 (6 cifre significative).",
+        "0.00001234 → forma e; con `G` la E è maiuscola."
+      ],
+      "soluzione": "```text\n0.0001\n1e-05\n123456\n1.23457e+06\n1.234E-05\n```",
+      "dopo_sezione": "prg.io.s6",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "%g di 0.0001",
+            "tipo": "testo",
+            "accettate": [
+              "0.0001"
+            ],
+            "errori": {
+              "1e-04": "L'esponente è −4: non è minore di −4, quindi si usa la forma f."
+            }
+          },
+          {
+            "etichetta": "%g di 0.00001",
+            "tipo": "testo",
+            "accettate": [
+              "1e-05"
+            ],
+            "errori": {
+              "0.00001": "L'esponente è −5, minore di −4: forma e.",
+              "1e-5": "printf scrive sempre almeno due cifre nell'esponente: e-05."
+            }
+          },
+          {
+            "etichetta": "%g di 123456.0",
+            "tipo": "testo",
+            "accettate": [
+              "123456"
+            ],
+            "errori": {
+              "123456.0": "%g toglie gli zeri finali e il punto.",
+              "1.23456e+05": "L'esponente è 5, minore della precisione 6: forma f."
+            }
+          },
+          {
+            "etichetta": "%g di 1234567.0",
+            "tipo": "testo",
+            "accettate": [
+              "1.23457e+06"
+            ],
+            "errori": {
+              "1234567": "L'esponente è 6, uguale alla precisione: forma e, con 6 cifre significative.",
+              "1.234567e+06": "%g tiene 6 cifre significative in tutto: 1.23457 (arrotondato)."
+            }
+          },
+          {
+            "etichetta": "%G di 0.00001234",
+            "tipo": "testo",
+            "accettate": [
+              "1.234E-05"
+            ],
+            "formato": "come compare sullo schermo"
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.io.e05",
+      "livello": "medio",
+      "testo": "Che cosa stampa?\n\n```c\n#include <stdio.h>\nint main(void) {\n    printf(\"|%8.3f|%-8.1f|\\n\", 3.14159, 2.76);\n    printf(\"|%.4s|%5.1e|\\n\",\n           \"Programma\", 12345.678);\n    return 0;\n}\n```",
+      "suggerimento": "Prima la precisione (con arrotondamento), poi l'ampiezza.",
+      "passi": [
+        "`%8.3f` di 3.14159: 3.142 (5 caratteri) in 8 → 3 spazi davanti.",
+        "`%-8.1f` di 2.76: 2.8, a sinistra, 5 spazi dopo.",
+        "`%.4s` di «Programma»: Prog.",
+        "`%5.1e` di 12345.678: 1.2e+04 è lungo 7, più del campo: stampato per intero."
+      ],
+      "soluzione": "```text\n|   3.142|2.8     |\n|Prog|1.2e+04|\n```",
+      "dopo_sezione": "prg.io.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "%8.3f: le cifre",
+            "tipo": "testo",
+            "accettate": [
+              "3.142"
+            ],
+            "errori": {
+              "3.141": "La precisione arrotonda: dopo 3.141 viene 5, quindi 3.142."
+            }
+          },
+          {
+            "etichetta": "%8.3f: quanti spazi prima?",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "5": "3.142 è lungo 5 caratteri (il punto conta): 8 - 5 = 3."
+            }
+          },
+          {
+            "etichetta": "%-8.1f: le cifre",
+            "tipo": "testo",
+            "accettate": [
+              "2.8"
+            ],
+            "errori": {
+              "2.7": "2.76 con una cifra decimale si arrotonda a 2.8."
+            }
+          },
+          {
+            "etichetta": "%-8.1f: quanti spazi dopo?",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ]
+          },
+          {
+            "etichetta": "%.4s",
+            "tipo": "testo",
+            "accettate": [
+              "Prog"
+            ],
+            "errori": {
+              "Programma": "Con le stringhe la precisione è il numero massimo di caratteri stampati."
+            }
+          },
+          {
+            "etichetta": "%5.1e",
+            "tipo": "testo",
+            "accettate": [
+              "1.2e+04"
+            ],
+            "errori": {
+              "1.2e+4": "L'esponente ha sempre almeno due cifre: e+04."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.io.e06",
+      "livello": "medio",
+      "testo": "L'utente scrive `010 010 0x10 ff`. Che cosa stampa?\n\n```c\n#include <stdio.h>\nint main(void) {\n    int a, b, c, d;\n    scanf(\"%d%i%i%x\", &a, &b, &c, &d);\n    printf(\"%d %d %d %d\\n\", a, b, c, d);\n    return 0;\n}\n```",
+      "suggerimento": "Solo %i guarda i prefissi 0 e 0x; %x legge sempre in base 16.",
+      "passi": [
+        "`%d` legge 010 in decimale: 10.",
+        "`%i`: 010 è ottale (8), 0x10 è esadecimale (16).",
+        "`%x` legge ff: 15 × 16 + 15 = 255."
+      ],
+      "soluzione": "```text\n010 010 0x10 ff\n10 8 16 255\n```",
+      "dopo_sezione": "prg.io.s17",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "a (%d con 010)",
+            "tipo": "numero",
+            "accettate": [
+              10
+            ],
+            "errori": {
+              "8": "%d legge sempre in decimale: lo 0 davanti non cambia niente."
+            }
+          },
+          {
+            "etichetta": "b (%i con 010)",
+            "tipo": "numero",
+            "accettate": [
+              8
+            ],
+            "errori": {
+              "10": "%i guarda il prefisso: 0 davanti vuol dire ottale."
+            }
+          },
+          {
+            "etichetta": "c (%i con 0x10)",
+            "tipo": "numero",
+            "accettate": [
+              16
+            ],
+            "errori": {
+              "0": "%i riconosce anche 0x: è esadecimale.",
+              "10": "0x10 è esadecimale: 1·16."
+            }
+          },
+          {
+            "etichetta": "d (%x con ff)",
+            "tipo": "numero",
+            "accettate": [
+              255
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.io.e07",
+      "livello": "difficile",
+      "testo": "L'utente scrive `1234567`, Invio, `5:30`, Invio. Che cosa stampa?\n\n```c\n#include <stdio.h>\nint main(void) {\n    int a, b, c, h, m;\n    scanf(\"%2d%3d%d\", &a, &b, &c);\n    scanf(\"%d%*c%d\", &h, &m);\n    printf(\"%d %d %d\\n\", a, b, c);\n    printf(\"%d %d\\n\", h, m);\n    return 0;\n}\n```",
+      "suggerimento": "L'ampiezza limita i caratteri letti; %*c ne butta uno qualsiasi.",
+      "passi": [
+        "`%2d` prende 12, `%3d` 345, `%d` il resto: 67. L'a capo resta nello stream.",
+        "Seconda `scanf`: `%d` salta l'a capo e legge 5; `%*c` scarta i due punti; `%d` legge 30."
+      ],
+      "soluzione": "```text\n1234567\n5:30\n12 345 67\n5 30\n```",
+      "dopo_sezione": "prg.io.s20",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "a",
+            "tipo": "numero",
+            "accettate": [
+              12
+            ],
+            "errori": {
+              "1234567": "%2d legge al massimo 2 cifre."
+            }
+          },
+          {
+            "etichetta": "b",
+            "tipo": "numero",
+            "accettate": [
+              345
+            ]
+          },
+          {
+            "etichetta": "c",
+            "tipo": "numero",
+            "accettate": [
+              67
+            ]
+          },
+          {
+            "etichetta": "h",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ]
+          },
+          {
+            "etichetta": "m",
+            "tipo": "numero",
+            "accettate": [
+              30
+            ],
+            "errori": {
+              "0": "%*c legge e butta via i due punti: poi %d legge 30."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.io.e08",
+      "livello": "difficile",
+      "testo": "Trova i 4 errori, spiegali e correggili:\n\n```c\n#include <stdio.h>\nint main(void) {\n    int n = 0;\n    double r = 2.5;\n    char c = 'A';\n    scanf(\"%d\", n);\n    printf(\"%d\\n\", r);\n    printf(\"Sconto del 10%\\n\");\n    printf(\"%s\\n\", c);\n    return 0;\n}\n```",
+      "suggerimento": "Controlla ogni coppia specificatore-argomento, e i % da soli.",
+      "passi": [
+        "Riga 6: manca `&`: `scanf` riceverebbe una copia di `n` (0) e la userebbe come indirizzo → crash.",
+        "Riga 7: `r` è un `double`: serve `%f`.",
+        "Riga 8: `%` seguito da a capo non è una specifica: serve `%%`.",
+        "Riga 9: `c` è un `char`: con `%s` diventa un indirizzo → access violation. Serve `%c`.",
+        "Clang con `-Wall` dà 4 warning, uno per errore (es. «format specifies type 'int *' but the argument has type 'int'»)."
+      ],
+      "soluzione": "Versione corretta; l'utente scrive `7`:\n\n```c\n#include <stdio.h>\nint main(void) {\n    int n = 0;\n    double r = 2.5;\n    char c = 'A';\n    scanf(\"%d\", &n);\n    printf(\"%f\\n\", r);\n    printf(\"Sconto del 10%%\\n\");\n    printf(\"%c\\n\", c);\n    printf(\"%d\\n\", n);\n    return 0;\n}\n```\n\n```text\n7\n2.500000\nSconto del 10%\nA\n7\n```",
+      "dopo_sezione": "prg.io.s21",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Che cosa manca nella scanf, davanti a n?",
+            "tipo": "testo",
+            "accettate": [
+              "&"
+            ]
+          },
+          {
+            "etichetta": "Lo specificatore giusto per stampare r",
+            "tipo": "testo",
+            "accettate": [
+              "%f",
+              "%lf",
+              "%g",
+              "%e"
+            ],
+            "errori": {
+              "%d": "r è un double: %d è per gli interi."
+            }
+          },
+          {
+            "etichetta": "Come si scrive il simbolo % nella stringa",
+            "tipo": "testo",
+            "accettate": [
+              "%%"
+            ]
+          },
+          {
+            "etichetta": "Lo specificatore giusto per stampare c",
+            "tipo": "testo",
+            "accettate": [
+              "%c"
+            ],
+            "errori": {
+              "%s": "c è un carattere solo, non una stringa: %s cercherebbe un indirizzo."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega perché in scanf scrivi &x per un int ma solo y per un array di char, collegandoti alla copia degli argomenti.",
+      "Spiega la regola con cui %g sceglie tra forma e e forma f, con due esempi.",
+      "Spiega che cosa fanno ampiezza e precisione in %9.3f, e che cosa cambia con il flag - o il flag 0."
+    ],
+    "quiz": [
+      {
+        "id": "prg.io.q1",
+        "domanda": "Che cosa stampa printf(«%o», 455)?",
+        "opzioni": [
+          "1c7",
+          "455",
+          "4294966841",
+          "707"
+        ],
+        "corretta": 3,
+        "spiegazione": "Ottale: 7·64 + 0·8 + 7 = 455. 1c7 è %x, 4294966841 è −455 con %u."
+      },
+      {
+        "id": "prg.io.q2",
+        "domanda": "In scanf, che differenza c'è tra %d e %i?",
+        "opzioni": [
+          "Nessuna",
+          "%i legge anche ottali (0...) ed esadecimali (0x...)",
+          "%d legge anche i reali"
+        ],
+        "corretta": 1,
+        "spiegazione": "In printf sono uguali; in scanf %i guarda il prefisso. %d non legge reali."
+      },
+      {
+        "id": "prg.io.q3",
+        "domanda": "Senza precisione, quante cifre dopo il punto stampa %f?",
+        "opzioni": [
+          "6",
+          "2",
+          "Tutte quelle del numero"
+        ],
+        "corretta": 0,
+        "spiegazione": "Per e, E, f il default è 6 decimali; per g e G, 6 cifre significative."
+      },
+      {
+        "id": "prg.io.q4",
+        "domanda": "Che cosa stampa printf(«%g», 0.0000875)?",
+        "opzioni": [
+          "0.000088",
+          "0.0000875",
+          "8.75e-05",
+          "8.750000e-05"
+        ],
+        "corretta": 2,
+        "spiegazione": "Esponente −5 < −4: forma e, senza zeri finali. 8.750000e-05 sarebbe %e."
+      },
+      {
+        "id": "prg.io.q5",
+        "domanda": "Con s, che cosa indica la precisione in %.11s?",
+        "opzioni": [
+          "Il minimo di caratteri",
+          "Il massimo di caratteri stampati",
+          "L'ampiezza del campo"
+        ],
+        "corretta": 1,
+        "spiegazione": "Massimo di caratteri: «Happy Birthday» → «Happy Birth». Il minimo (di cifre) è per gli interi."
+      },
+      {
+        "id": "prg.io.q6",
+        "domanda": "Che cosa fa il flag # con %x?",
+        "opzioni": [
+          "Stampa in maiuscolo",
+          "Riempie di zeri",
+          "Aggiunge il prefisso 0x",
+          "Allinea a sinistra"
+        ],
+        "corretta": 2,
+        "spiegazione": "Con x 0x, con X 0X, con o uno 0. Maiuscolo è %X, zeri il flag 0, sinistra il -."
+      },
+      {
+        "id": "prg.io.q7",
+        "domanda": "scanf(«%2d%d», &x, &y) e l'utente scrive 123456: quanto valgono x e y?",
+        "opzioni": [
+          "x = 12, y = 3456",
+          "x = 123456, y = 0",
+          "x = 1, y = 23456"
+        ],
+        "corretta": 0,
+        "spiegazione": "%2d legge al massimo 2 cifre, %d le restanti."
+      },
+      {
+        "id": "prg.io.q8",
+        "domanda": "Che cosa fa %*c in una scanf?",
+        "opzioni": [
+          "Legge un numero di caratteri dato da un argomento",
+          "Legge un carattere e lo scarta, senza variabile",
+          "Legge un carattere e aggiunge '\\0'"
+        ],
+        "corretta": 1,
+        "spiegazione": "* è il carattere di soppressione dell'assegnazione. L'asterisco «dagli argomenti» è di printf; %c non aggiunge '\\0'."
+      },
+      {
+        "id": "prg.io.q9",
+        "domanda": "Perché in scanf(«%d», &x) serve la &?",
+        "opzioni": [
+          "Perché x è una stringa",
+          "Per stampare x dopo",
+          "Perché scanf vuole l'indirizzo dove scrivere"
+        ],
+        "corretta": 2,
+        "spiegazione": "Gli argomenti di scanf sono puntatori: con una copia del valore non potrebbe cambiare x."
+      },
+      {
+        "id": "prg.io.q10",
+        "domanda": "Che cosa stampa printf(«%u», -455) con int a 32 bit?",
+        "opzioni": [
+          "-455",
+          "4294966841",
+          "455"
+        ],
+        "corretta": 1,
+        "spiegazione": "Gli stessi bit in complemento a 2 letti senza segno: 2^32 − 455. Errore logico."
+      }
+    ]
+  }
+}

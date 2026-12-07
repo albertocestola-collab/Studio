@@ -1,0 +1,551 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l21",
+  "titolo": "Lezione 21: Sicurezza del database",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 21",
+  "incerto": [
+    "Dispensa: «Le chiavi sono chiamate tuple»; corretto: sono le righe a chiamarsi tuple.",
+    "Out-of-band: la dispensa dice che si usa quando «la connettività in uscita non è sempre stabile»; in Stallings il senso è che è poco controllata (lax). Precisato, citando il libro solo come «libro di riferimento».",
+    "Tabelle di prova (prodotti e utenti) inventate; i conteggi 2, 4 e 4 vengono da query eseguite con sqlite3.",
+    "Query parametrizzate: approfondimento non nella dispensa."
+  ],
+  "prossimo_passo": "Leggi le sezioni 5-9, poi fai gli esercizi e01 ed e02; dopo, le tre tipologie con e03.",
+  "mappa": "\nPrima lezione della prova finale. Riprende due fili: l'**injection** della lezione 20 (qui la SQL injection per intero) e il **controllo degli accessi** delle lezioni 11-13, applicato a un database.\n\n| parte | che cosa contiene |\n| --- | --- |\n| 1. **database** | DBMS, tabelle, chiavi, viste, SQL |\n| 2. **SQL injection** | percorso, tecnica, vie d'ingresso, tipologie |\n| 3. **accessi** | diritti, politiche, GRANT e REVOKE, RBAC |\n\n**Database** e **DBMS** non sono sinonimi: il primo sono i **dati** organizzati, il secondo i **programmi** che li gestiscono.\n",
+  "prerequisiti": [
+    {
+      "rif": "sic.l20",
+      "perche": "Gli injection attack: l'input che diventa parte di un comando."
+    },
+    {
+      "rif": "sic.l11",
+      "perche": "I principi del controllo degli accessi."
+    },
+    {
+      "rif": "sic.l12",
+      "perche": "Il DAC: chi possiede una risorsa concede diritti."
+    },
+    {
+      "rif": "sic.l13",
+      "perche": "L'RBAC: i diritti si danno ai ruoli."
+    },
+    {
+      "rif": "prg.reti.v2.s14",
+      "perche": "Il modello client-server."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l21.g.dbms",
+      "termine": "DBMS",
+      "inglese": "Database Management System",
+      "tipo": "ufficiale",
+      "docente": "Suite di programmi per creare e mantenere attivo un database.",
+      "spiegato_in": "sic.l21.s2"
+    },
+    {
+      "id": "sic.l21.g.ddl-dml",
+      "termine": "DDL e DML",
+      "inglese": "Data Definition / Data Manipulation Language",
+      "tipo": "ufficiale",
+      "docente": "DDL: linguaggio per definire la struttura (amministratori). DML: linguaggio per manipolare i dati (applicazioni).",
+      "spiegato_in": "sic.l21.s3"
+    },
+    {
+      "id": "sic.l21.g.tupla",
+      "termine": "tupla",
+      "tipo": "ufficiale",
+      "docente": "Una riga di una relazione (tabella). Le colonne sono gli attributi.",
+      "spiegato_in": "sic.l21.s5"
+    },
+    {
+      "id": "sic.l21.g.chiave-esterna",
+      "termine": "chiave esterna",
+      "inglese": "foreign key",
+      "tipo": "ufficiale",
+      "docente": "Attributo che è chiave primaria in un'altra tabella; si può ripetere: relazione uno a molti.",
+      "spiegato_in": "sic.l21.s5"
+    },
+    {
+      "id": "sic.l21.g.vista",
+      "termine": "vista",
+      "inglese": "view",
+      "tipo": "ufficiale",
+      "docente": "Tabella virtuale: il risultato di una query; usata per restringere l'accesso.",
+      "spiegato_in": "sic.l21.s6"
+    },
+    {
+      "id": "sic.l21.g.sqli",
+      "termine": "SQL injection",
+      "tipo": "ufficiale",
+      "docente": "Attacco che invia comandi SQL malevoli al database attraverso l'input di un'applicazione.",
+      "spiegato_in": "sic.l21.s7"
+    },
+    {
+      "id": "sic.l21.g.blind",
+      "termine": "blind SQL injection",
+      "tipo": "ufficiale",
+      "docente": "Forma inferential: si deducono i dati con domande vero/falso, senza messaggi d'errore.",
+      "spiegato_in": "sic.l21.s11"
+    },
+    {
+      "id": "sic.l21.g.grant-revoke",
+      "termine": "GRANT e REVOKE",
+      "tipo": "ufficiale",
+      "docente": "Comandi SQL per concedere e revocare diritti di accesso (o ruoli).",
+      "spiegato_in": "sic.l21.s14"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l21.s1",
+      "livello": "intuizione",
+      "titolo": "Perché i database sono un bersaglio",
+      "testo": "I database sono **componenti essenziali** di ogni servizio informatico: i sistemi ci concentrano **tutte le informazioni**. Devono essere accessibili a **molte entità diverse**, e questo li espone ad attacchi **dall'esterno e dall'interno**, oltre che a usi impropri.\n\nPer il docente la sicurezza dei database **non ha tenuto il passo** con il loro uso, per **quattro motivi**:\n1. **squilibrio** tra la **complessità** dei DBMS moderni (milioni di righe di codice, molte funzioni) e le tecniche per proteggerli: più complessità, più difficile controllare tutto, più vulnerabilità;\n2. il linguaggio **SQL** è **complesso**, soprattutto per interrogazioni molto selettive, e non se ne capiscono a fondo tutti gli aspetti di sicurezza;\n3. **mancanza di personale qualificato** dedicato a tempo pieno;\n4. **ambienti eterogenei**: tanti database diversi per scopi diversi, quindi sistema più complesso e punti deboli più difficili da conoscere."
+    },
+    {
+      "id": "sic.l21.s2",
+      "livello": "definizione",
+      "titolo": "Database, DBMS e linguaggio di query",
+      "testo": "**Database** (docente): una **collezione di dati strutturati**, memorizzati e usati da un **insieme di applicazioni**. Oltre ai dati grezzi contiene informazioni sulle **relazioni** tra i dati e tra gruppi di dati, alcune molto **sensibili**.\n\nCon il database si interagisce tramite un **linguaggio di query**, che dà un'**interfaccia uniforme** a più utenti e applicazioni.\n\n**DBMS** (*Database Management System*, docente): una **suite di programmi** per **creare** e **mantenere attivo** un database, cioè l'insieme di servizi e di query ad hoc per ogni utente o applicazione che vuole usarlo.\n\nÈ un'architettura **client-server** ([[prg.reti.v2.s14]]): applicazioni e utenti chiedono, il DBMS esegue sui dati."
+    },
+    {
+      "id": "sic.l21.s3",
+      "livello": "ragionamento",
+      "titolo": "L'architettura del DBMS",
+      "testo": "Nella figura della dispensa (qui semplificata) ci sono **due linguaggi** per due tipi di utenti:\n- chi **amministra** il database usa il **DDL** (*Data Definition Language*) per definire le **strutture logiche** e le proprietà delle procedure; il risultato sono le **tabelle di descrizione** del database, che servono a gestire le componenti fisiche;\n- chi **sviluppa applicazioni** usa il **DML** (*Data Manipulation Language*) per lavorare sui dati.\n\nAccanto al DBMS ci sono **altre due tabelle** di supporto, quelle della sicurezza:\n- le **tabelle di autorizzazione**: gli utenti hanno davvero i **permessi**?\n- le **tabelle di accesso concorrente**: niente **conflitti** tra comandi eseguiti insieme.\n\n```text\n amministratori            sviluppatori, utenti\n utilità del database      applicazioni, query\n        │ DDL                     │ DML\n        ▼                         ▼\n tabelle di       ┌────────────────────┐\n descrizione ────►│ DBMS               │◄── tabelle di\n                  │ transaction manager│    autorizzazione\n                  │ file manager       │◄── tabelle di\n                  └─────────┬──────────┘    accesso concorrente\n                            ▼\n                     database fisico\n```\nIl DBMS (con il *transaction manager* e il *file manager*) esegue le richieste sul database fisico; prima **controlla** le tabelle di autorizzazione e di accesso concorrente."
+    },
+    {
+      "id": "sic.l21.s4",
+      "livello": "definizione",
+      "titolo": "Il database relazionale",
+      "testo": "Un **database relazionale** è fatto di **tabelle** con **righe e colonne**, simili a un foglio di calcolo:\n- ogni **colonna** è un particolare **tipo di dato** (per esempio il nome);\n- ogni **riga** contiene un valore per ciascuna colonna;\n- idealmente una colonna ha solo **valori unici**: è la **chiave** che identifica la riga.\n\n**Perché non una tabella sola.** Con un'unica tabella:\n- alcune celle restano **vuote** per certe righe (dati che non tutti hanno);\n- ogni nuovo tipo di dato obbliga ad **aggiungere colonne** a tutta la tabella.\n\nLa struttura relazionale crea **più tabelle collegate** da un **ID comune** presente in tutte. Nell'esempio della dispensa (Stallings), un gestore telefonico ha una tabella principale con il **numero di telefono**, nome e indirizzo, e altre tabelle (fatture attuali, storico, servizi) che usano lo **stesso numero** per collegarsi."
+    },
+    {
+      "id": "sic.l21.s5",
+      "livello": "definizione",
+      "titolo": "Relazioni, tuple e chiavi",
+      "testo": "Il vocabolario del modello relazionale:\n- **relazione**: una tabella;\n- **tupla**: una **riga** (la dispensa scrive «le chiavi sono chiamate tuple»: è un errore, sono le righe);\n- **attributo**: una **colonna**;\n- **chiave primaria**: identifica **in modo univoco** una riga; può essere formata da **una o più colonne**;\n- **chiave esterna**: l'attributo che è chiave primaria in una tabella e **compare** in un'altra tabella, per collegarle.\n\n**Dipartimento**\n\n| did (chiave primaria) | nome |\n| --- | --- |\n| 1 | Vendite |\n| 2 | Ricerca |\n\n**Impiegato**\n\n| eid (chiave primaria) | nome | did (chiave esterna) |\n| --- | --- | --- |\n| 10 | Anna | 1 |\n| 11 | Bruno | 2 |\n| 12 | Carla | 2 |\n\nLa chiave primaria è **unica** per ogni riga; la chiave esterna può **ripetersi**: Bruno e Carla hanno entrambi `did = 2`. Quindi tra una riga con la chiave primaria e le righe con la chiave esterna c'è una relazione **uno a molti**: un dipartimento, molti impiegati."
+    },
+    {
+      "id": "sic.l21.s6",
+      "livello": "definizione",
+      "titolo": "Viste e SQL",
+      "testo": "Una **vista** è una **tabella virtuale**: il **risultato di una query**, con righe e colonne scelte da una o più tabelle. Le viste si usano spesso **per sicurezza**: danno a un utente o a un'applicazione accesso solo a una **parte** delle righe o delle colonne (per esempio i nomi degli impiegati, ma non gli stipendi).\n\n**SQL** (*Structured Query Language*) è il linguaggio **standardizzato** dei database relazionali: serve a **definire** tabelle, **manipolarle**, **interrogarle** e **creare viste**.\n\nLa query della dispensa, parte per parte:\n\n```sql\nSELECT * FROM products\nWHERE category = 'Gifts' AND released = 1\n```\n\n| parte | che cosa vuol dire |\n| --- | --- |\n| `SELECT *` | **tutte le colonne** |\n| `FROM products` | della tabella **products** |\n| `WHERE category = 'Gifts'` | solo le righe della categoria **Gifts**... |\n| `AND released = 1` | ...e **pubblicate** (released = 1) |\n\nSulla tabella di prova di questa lezione (5 prodotti: Tazza, Candela, Cornice e Peluche di categoria `Gifts`, Lampada di `Home`; solo Tazza, Candela e Lampada hanno `released = 1`) restituisce **2 righe**: Tazza e Candela."
+    },
+    {
+      "id": "sic.l21.s7",
+      "livello": "definizione",
+      "titolo": "La SQL injection",
+      "testo": "Per il docente la **SQL injection** è una delle minacce **più pericolose** e dannose. Sfrutta le **pagine web dinamiche**: le pagine che chiedono dati all'utente e li mandano in query SQL verso un database che contiene molte altre informazioni.\n\n**Definizione.** L'attacco invia **comandi SQL malevoli** al server del database. Con questi l'attaccante può:\n- **estrarre dati sensibili**, anche intere tabelle;\n- **modificare** o **cancellare** dati;\n- **eseguire comandi di sistema** arbitrari;\n- lanciare attacchi **DoS** (lezione 24).\n\nÈ l'esempio più noto di **injection** (lezione 20): l'input dell'utente diventa **parte del comando** SQL."
+    },
+    {
+      "id": "sic.l21.s8",
+      "livello": "ragionamento",
+      "titolo": "Il percorso dell'attacco",
+      "testo": "La procedura tipica, in **sei passi** (dispensa):\n1. l'attaccante trova una vulnerabilità in un'applicazione web e **inietta** un comando SQL inviandolo al **web server**; poiché viaggia nel traffico normale, il **firewall lo accetta**;\n2. il **web server** lo passa al **server dell'applicazione**;\n3. il server dell'applicazione lo passa al **server del database**;\n4. il database **esegue** il comando e restituisce i dati;\n5. il server dell'applicazione genera la **pagina dinamica** con quei dati;\n6. il **web server** invia i dati all'**attaccante**.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l21.x2\",\"titolo\":\"Il percorso di una SQL injection\",\"come_si_usa\":\"Premi **Passo successivo**: la riga blu è il componente dove si trova la richiesta. Nei passi chiave scegli prima che cosa succederà.\",\"cosa_osservare\":\"1. Il firewall la lascia passare: è una **richiesta web normale**.\\n2. La vulnerabilità è in **un punto solo**: l'applicazione che incolla l'input nella query.\\n3. Il database esegue una query **valida**: non sa che una parte l'ha scritta l'attaccante.\",\"passi\":[{\"nota\":\"Una pagina web dinamica mostra i prodotti di una categoria scelta dall'utente. Segui la richiesta dell'attaccante, componente per componente.\",\"pannelli\":[{\"titolo\":\"il percorso della richiesta\",\"intestazione\":[\"componente\",\"che cosa riceve\",\"che cosa fa\"],\"righe\":[[\"attaccante (browser)\",\"–\",\"–\"],[\"firewall\",\"–\",\"–\"],[\"web server\",\"–\",\"–\"],[\"server dell'applicazione\",\"–\",\"–\"],[\"server del database\",\"–\",\"–\"]],\"toni\":{\"la lascia passare\":\"giallo\",\"la esegue: è SQL valido\":\"rosso\"}}]},{\"nota\":\"**Passo 1.** L'attaccante trova la vulnerabilità e inietta il comando SQL nel campo del form.\",\"pannelli\":[{\"titolo\":\"il percorso della richiesta\",\"intestazione\":[\"componente\",\"che cosa riceve\",\"che cosa fa\"],\"righe\":[[\"attaccante (browser)\",\"il form dei prodotti\",\"scrive come categoria `Gifts'--`\"],[\"firewall\",\"–\",\"–\"],[\"web server\",\"–\",\"–\"],[\"server dell'applicazione\",\"–\",\"–\"],[\"server del database\",\"–\",\"–\"]],\"toni\":{\"la lascia passare\":\"giallo\",\"la esegue: è SQL valido\":\"rosso\"},\"evidenzia\":[0],\"celle\":[[0,1],[0,2]]}]},{\"nota\":\"Il comando viaggia **dentro il traffico normale**: per il firewall è una richiesta web come le altre, e **la accetta**.\",\"pannelli\":[{\"titolo\":\"il percorso della richiesta\",\"intestazione\":[\"componente\",\"che cosa riceve\",\"che cosa fa\"],\"righe\":[[\"attaccante (browser)\",\"il form dei prodotti\",\"scrive come categoria `Gifts'--`\"],[\"firewall\",\"una richiesta web regolare\",\"la lascia passare\"],[\"web server\",\"–\",\"–\"],[\"server dell'applicazione\",\"–\",\"–\"],[\"server del database\",\"–\",\"–\"]],\"toni\":{\"la lascia passare\":\"giallo\",\"la esegue: è SQL valido\":\"rosso\"},\"evidenzia\":[1],\"celle\":[[1,1],[1,2]]}],\"prevedi\":{\"domanda\":\"La richiesta con `Gifts'--` arriva al **firewall**. Che cosa fa il firewall?\",\"opzioni\":[{\"testo\":\"La lascia passare\",\"giusta\":true,\"perche\":\"Il comando viaggia in una richiesta web normale: la dispensa dice che il firewall **lo accetta** proprio per questo.\"},{\"testo\":\"La blocca: contiene un apice sospetto\",\"giusta\":false,\"perche\":\"Che cosa controlla un firewall: il tipo di traffico o il significato dei campi di un form per il database?\"},{\"testo\":\"La passa al database direttamente\",\"giusta\":false,\"perche\":\"Il firewall non conosce il database: la richiesta va al web server, come ogni richiesta web.\"}]}},{\"nota\":\"**Passo 2.** Il web server riceve il valore e lo passa al server dell'applicazione.\",\"pannelli\":[{\"titolo\":\"il percorso della richiesta\",\"intestazione\":[\"componente\",\"che cosa riceve\",\"che cosa fa\"],\"righe\":[[\"attaccante (browser)\",\"il form dei prodotti\",\"scrive come categoria `Gifts'--`\"],[\"firewall\",\"una richiesta web regolare\",\"la lascia passare\"],[\"web server\",\"Gifts'--\",\"lo passa all'applicazione\"],[\"server dell'applicazione\",\"–\",\"–\"],[\"server del database\",\"–\",\"–\"]],\"toni\":{\"la lascia passare\":\"giallo\",\"la esegue: è SQL valido\":\"rosso\"},\"evidenzia\":[2],\"celle\":[[2,1],[2,2]]}]},{\"nota\":\"**Passo 3.** Il server dell'applicazione **incolla** l'input nella query e la manda al database. È qui la vulnerabilità: nessun controllo sull'input.\",\"pannelli\":[{\"titolo\":\"il percorso della richiesta\",\"intestazione\":[\"componente\",\"che cosa riceve\",\"che cosa fa\"],\"righe\":[[\"attaccante (browser)\",\"il form dei prodotti\",\"scrive come categoria `Gifts'--`\"],[\"firewall\",\"una richiesta web regolare\",\"la lascia passare\"],[\"web server\",\"Gifts'--\",\"lo passa all'applicazione\"],[\"server dell'applicazione\",\"Gifts'--\",\"incolla il valore nella query: `... = 'Gifts'--' AND released = 1`\"],[\"server del database\",\"–\",\"–\"]],\"toni\":{\"la lascia passare\":\"giallo\",\"la esegue: è SQL valido\":\"rosso\"},\"evidenzia\":[3],\"celle\":[[3,1],[3,2]]}],\"prevedi\":{\"domanda\":\"Il server dell'applicazione riceve `Gifts'--`. Che cosa ne fa, se è vulnerabile?\",\"opzioni\":[{\"testo\":\"Lo incolla nella query SQL così com'è\",\"giusta\":true,\"perche\":\"È la vulnerabilità: l'input diventa **parte del comando** (injection, lezione 20).\"},{\"testo\":\"Lo rifiuta perché contiene un apice\",\"giusta\":false,\"perche\":\"Se lo rifiutasse non ci sarebbe la vulnerabilità. Che cosa manca a un'applicazione vulnerabile?\"},{\"testo\":\"Lo esegue come comando del sistema operativo\",\"giusta\":false,\"perche\":\"Questa pagina costruisce una **query SQL** per il database, non un comando di shell.\"}]}},{\"nota\":\"**Passo 4.** Il database **esegue** la query e restituisce i dati, anche i prodotti non pubblicati: la condizione `released = 1` è finita nel commento.\",\"pannelli\":[{\"titolo\":\"il percorso della richiesta\",\"intestazione\":[\"componente\",\"che cosa riceve\",\"che cosa fa\"],\"righe\":[[\"attaccante (browser)\",\"il form dei prodotti\",\"scrive come categoria `Gifts'--`\"],[\"firewall\",\"una richiesta web regolare\",\"la lascia passare\"],[\"web server\",\"Gifts'--\",\"lo passa all'applicazione\"],[\"server dell'applicazione\",\"Gifts'--\",\"incolla il valore nella query: `... = 'Gifts'--' AND released = 1`\"],[\"server del database\",\"una query SQL con il commento `--`\",\"la esegue: è SQL valido\"]],\"toni\":{\"la lascia passare\":\"giallo\",\"la esegue: è SQL valido\":\"rosso\"},\"evidenzia\":[4],\"celle\":[[4,1],[4,2]]}],\"prevedi\":{\"domanda\":\"La query arriva al **database**. Si accorge che è stata manomessa?\",\"opzioni\":[{\"testo\":\"No: per lui è una query SQL valida, e la esegue\",\"giusta\":true,\"perche\":\"Il database esegue quello che riceve: non sa quale parte ha scritto il programmatore e quale l'attaccante.\"},{\"testo\":\"Sì: il `--` non è permesso in una query\",\"giusta\":false,\"perche\":\"`--` è un commento SQL **regolare**. La query è scritta bene: il problema è chi l'ha scritta.\"},{\"testo\":\"Sì: le tabelle di autorizzazione la bloccano\",\"giusta\":false,\"perche\":\"La query arriva con l'utente dell'applicazione, che ha il permesso di leggere `products`.\"}]}},{\"nota\":\"**Passi 5 e 6.** Il server dell'applicazione genera la **pagina dinamica** con i dati; il web server la invia all'attaccante. Nessun componente è stato «violato»: ognuno ha fatto il suo lavoro normale.\",\"pannelli\":[{\"titolo\":\"il percorso della richiesta\",\"intestazione\":[\"componente\",\"che cosa riceve\",\"che cosa fa\"],\"righe\":[[\"attaccante (browser)\",\"la pagina con i dati\",\"legge anche i prodotti non pubblicati\"],[\"firewall\",\"una richiesta web regolare\",\"la lascia passare\"],[\"web server\",\"Gifts'--\",\"la invia all'attaccante\"],[\"server dell'applicazione\",\"Gifts'--\",\"genera la pagina dinamica con i dati\"],[\"server del database\",\"una query SQL con il commento `--`\",\"la esegue: è SQL valido\"]],\"toni\":{\"la lascia passare\":\"giallo\",\"la esegue: è SQL valido\":\"rosso\"},\"celle\":[[3,2],[2,2],[0,1],[0,2]]}]}]}\n```"
+    },
+    {
+      "id": "sic.l21.s9",
+      "livello": "ragionamento",
+      "titolo": "Chiudere la stringa e commentare il resto",
+      "testo": "Tecnicamente l'attacco **termina una stringa** di testo e **aggiunge** un nuovo comando. Il comando originale ha altro testo **dopo** il punto d'inserimento: l'attaccante chiude la sua parte con il **commento** SQL `--`, così tutto ciò che segue è **ignorato**.\n\nL'esempio del docente. Il server costruisce la query incollando la categoria scelta dall'utente:\n```text\n query = \"... WHERE category = '\" + cat\n         + \"' AND released = 1\"\n cat   = Gifts'--\n ... WHERE category = 'Gifts'--' AND released = 1\n                             └──── commento ─────┘\n```\n- l'apice `'` dopo `Gifts` **chiude** la stringa che il server aveva aperto;\n- `--` fa diventare **commento** il resto: l'apice originale e la condizione `AND released = 1`.\n\nLa condizione «solo prodotti pubblicati» **sparisce**. Sulla stessa tabella di prova la query restituisce **4 righe** invece di 2: anche Cornice e Peluche, non pubblicati (risultato preso eseguendo davvero le due query con SQLite)."
+    },
+    {
+      "id": "sic.l21.s10",
+      "livello": "definizione",
+      "titolo": "Le cinque vie d'ingresso",
+      "testo": "Da dove può entrare l'SQL iniettato (elenco del docente):\n1. **Input dell'utente**: input confezionato apposta, di solito nei **form** delle pagine web, inviati con **HTTP GET** o **HTTP POST**.\n2. **Variabili del server**: raccolte di **header HTTP**, header di protocolli di rete e variabili d'ambiente, usate per esempio per statistiche. Se finiscono in un database senza protezione, l'attaccante **forgia** quei valori negli header.\n3. **Iniezione di secondo ordine**: l'input che modifica la query viene **dal sistema stesso**, non direttamente dall'utente: l'attaccante sfrutta **dati già presenti** nel sistema (per esempio un valore salvato prima e riusato poi in una query).\n4. **Cookies**: piccoli dati che il browser conserva per ricordare lo **stato** del client in una applicazione web. Il server non li controlla davvero: l'attaccante li **altera** e la query costruita da quei dati cambia struttura.\n5. **Input fisico**: input fuori dal mondo web, per esempio **codici a barre** o **tag RFID**.\n\n### Prova tu: da quale via entra?\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l21.x40\",\"titolo\":\"Da quale via entra l'SQL?\",\"come_si_usa\":\"Leggi la situazione e tocca la via d'ingresso.\",\"cosa_osservare\":\"1. **Input dell'utente**: l'ha scritto lui in un form, inviato con GET o POST (anche nell'indirizzo).\\n2. **Variabili del server** e **cookies** non si scrivono in un form: header della richiesta, stato conservato dal browser.\\n3. **Secondo ordine**: il valore era già salvato nel sistema e viene riusato dopo.\\n4. **Input fisico**: fuori dal web, codici a barre e RFID.\",\"categorie\":[\"Input dell'utente\",\"Variabili del server\",\"Secondo ordine\",\"Cookies\",\"Input fisico\"],\"elementi\":[{\"testo\":\"Nel campo «cerca» di un form l'attaccante scrive `' OR '1'='1` e invia con POST.\",\"in\":\"Input dell'utente\",\"perche\":\"Input confezionato e inviato con un form (HTTP POST): la via più comune.\"},{\"testo\":\"Il sito salva nel database lo User-Agent di ogni visitatore, per le statistiche; l'attaccante mette SQL nell'header User-Agent.\",\"in\":\"Variabili del server\",\"perche\":\"Gli **header HTTP** sono variabili del server: l'attaccante li forgia e finiscono in una query senza protezione.\",\"indizio\":\"L'attaccante l'ha scritto in un campo della pagina, o in un'intestazione della richiesta?\"},{\"testo\":\"L'attaccante si registra con il nome `mario'--`; il sito lo salva senza problemi. Settimane dopo un report riusa quel nome in una query.\",\"in\":\"Secondo ordine\",\"perche\":\"Quando la query si rompe, il valore arriva **dal sistema stesso**: è un dato già salvato, riusato dopo.\",\"indizio\":\"Il dato entra nella query subito, o dopo essere stato salvato nel sistema?\"},{\"testo\":\"Il carrello ricorda il prodotto scelto in un cookie; l'attaccante cambia il valore nel browser e ricarica la pagina.\",\"in\":\"Cookies\",\"perche\":\"Il cookie conserva lo **stato** del client; il server non lo controlla e lo usa nella query.\"},{\"testo\":\"Al magazzino un lettore legge il codice a barre di un pacco: l'etichetta è stata stampata con dentro un comando SQL.\",\"in\":\"Input fisico\",\"perche\":\"Un input fuori dal mondo web: **codici a barre**, tag RFID.\"},{\"testo\":\"L'attaccante modifica a mano l'indirizzo della pagina: `?categoria=Gifts'--` (HTTP GET).\",\"in\":\"Input dell'utente\",\"perche\":\"GET e POST sono i due modi di inviare l'input di un form: il valore lo ha scritto l'utente.\",\"indizio\":\"Chi ha scritto quel valore, e con quale metodo HTTP è arrivato?\"},{\"testo\":\"Il server registra nel database l'header `Referer` di ogni richiesta; l'attaccante lo forgia.\",\"in\":\"Variabili del server\",\"perche\":\"Un altro header HTTP: variabili raccolte dal server, non campi di un form.\"},{\"testo\":\"Dopo il login il server mette l'id dell'utente in un cookie e lo usa nelle query; l'attaccante cambia `id=7` in `id=7 OR 1=1`.\",\"in\":\"Cookies\",\"perche\":\"Il valore non viene da un form: lo conserva il browser per ricordare lo stato, e il server se ne fida.\",\"indizio\":\"Questo valore l'utente lo scrive in un form, o lo conserva il browser per conto del sito?\"},{\"testo\":\"Una tessera con un tag RFID contiene un testo che il sistema dei tornelli inserisce in una query.\",\"in\":\"Input fisico\",\"perche\":\"Il tag RFID è un input fisico: entra senza nessuna pagina web.\"},{\"testo\":\"Una descrizione scritta mesi fa da un utente, e salvata correttamente, viene ricopiata da una procedura interna in una nuova query, che restituisce dati di altri.\",\"in\":\"Secondo ordine\",\"perche\":\"Il valore pericoloso era **già nel sistema**: è la procedura interna a usarlo in una query.\"}]}\n```"
+    },
+    {
+      "id": "sic.l21.s11",
+      "livello": "definizione",
+      "titolo": "Le tre tipologie di SQL injection",
+      "testo": "Il docente distingue **tre tipologie**, secondo il **canale** con cui l'attaccante riceve i dati:\n\n**Inband**: lo **stesso canale** per l'attacco e per il recupero dei dati. Tre forme:\n- **tautologia**: si inietta codice in una condizione perché sia **sempre vera**; la query è vera per ogni riga e le restituisce **tutte**;\n- **commento end-of-line**: dopo il codice iniettato, tutto il codice legittimo che segue è annullato con `--` (l'esempio di Gifts);\n- **query piggybacked**: si aggiungono **query in più** a quella originale, se il server permette più query in una riga.\n\n**Inferential**: **nessun trasferimento** di dati; l'attaccante **ricostruisce** l'informazione osservando il comportamento del server. Due forme:\n- **query illegali o incorrette**: query sbagliate apposta, per leggere nelle **pagine di errore**, spesso troppo descrittive, la **struttura** delle tabelle. Spesso è la fase preliminare;\n- **blind SQL injection**: anche se il sistema **non mostra errori**, l'attaccante fa domande a risposta **vero/falso** e deduce i dati.\n\n**Out-of-band**: i dati arrivano da un **canale diverso**, per esempio una **mail** che il server invia.\n\n| tipologia | i dati tornano all'attaccante... | forme |\n| --- | --- | --- |\n| **inband** | sullo **stesso canale** dell'attacco | tautologia, commento end-of-line, query piggybacked |\n| **inferential** | **non tornano**: si deducono dal comportamento del server | query illegali o incorrette, blind SQL injection |\n| **out-of-band** | da un **canale diverso** | per esempio una mail inviata dal server |"
+    },
+    {
+      "id": "sic.l21.s12",
+      "livello": "ragionamento",
+      "titolo": "Tautologia e blind, da vicino",
+      "testo": "### Tautologia\nUna pagina di login costruisce: `... WHERE nome = '` + nome + `' AND password = '` + password + `'`. L'attaccante scrive come nome `anna` e come password `x' OR '1'='1`:\n```text\n WHERE nome = 'anna' AND password = 'x'\n       OR '1'='1'\n AND si valuta prima di OR:\n (nome='anna' AND password='x') OR '1'='1'\n      falso per tutti              vero\n → vera per OGNI riga\n```\nSulla tabella di prova con 4 utenti la query restituisce **tutte e 4** le righe (verificato con SQLite): l'applicazione crede che il login sia riuscito.\n\n### Blind SQL injection\nNessun errore visibile, solo un comportamento diverso (pagina normale o vuota) per una condizione vera o falsa. Per scoprire un valore tra 0 e 255 l'attaccante dimezza ogni volta l'intervallo («è maggiore di 127?»): servono **8 domande**, perché $2^8 = 256$. Lento, ma automatico.\n\n**Out-of-band**, per il docente, si usa quando il recupero dei dati è molto limitato. (La dispensa aggiunge «e la connettività in uscita del database non è sempre stabile»; nel libro di riferimento il senso è che la connettività in uscita è **poco controllata**, così il server può spedire dati fuori.)"
+    },
+    {
+      "id": "sic.l21.s13",
+      "livello": "definizione",
+      "titolo": "Il controllo degli accessi al database",
+      "testo": "Una delle contromisure **più promettenti** è il **controllo degli accessi** ([[sic.l11]]): stabilisce se un utente accede a **tutto** il database o solo a una **parte**, e con quali **diritti**: **create, insert, delete, update, read, write**.\n\nUn DBMS supporta diverse **politiche amministrative** (tre, nella dispensa):\n1. **gestione centralizzata**: **pochi utenti** possono concedere e revocare diritti;\n2. **gestione basata su ownership**: il **creatore** di una tabella concede e revoca i diritti su **quella tabella**;\n3. **gestione decentralizzata**: il proprietario, oltre a concedere diritti, può dare ad altri il **diritto di concedere** (autorizzazione), e loro a loro volta concedono e revocano.\n\nI diritti possono riguardare l'**intero database**, singole **tabelle**, oppure singole **righe o colonne**; possono anche dipendere dal **contenuto** della tabella."
+    },
+    {
+      "id": "sic.l21.s14",
+      "livello": "definizione",
+      "titolo": "GRANT, REVOKE e RBAC",
+      "testo": "SQL ha **due comandi** principali per gli accessi:\n- **GRANT**: concede uno o più **diritti** a un utente, oppure assegna a un utente un **ruolo**; si può indicare una **tabella** specifica;\n- **REVOKE**: **revoca** i diritti concessi con GRANT.\n\nI diritti SQL più usati (dispensa):\n- **Select**: leggere il database, singole tabelle o specifiche colonne;\n- **Insert**: inserire righe, anche con valori solo per certe colonne;\n- **Update**: simile a insert, per modificare;\n- **Delete**: eliminare righe;\n- **References**: definire **chiavi esterne** in un'altra tabella che si riferiscono a certe colonne.\n```sql\nGRANT SELECT, INSERT ON ordini TO anna;\nREVOKE INSERT ON ordini FROM anna;\n```\nDopo i due comandi anna può solo **leggere** `ordini`.\n\n**RBAC** ([[sic.l13]]) è particolarmente adatto ai database: alleggerisce l'amministrazione e migliora la sicurezza. Un database con RBAC deve prevedere: **ruoli** per creare e cancellare tabelle; i **permessi di ogni ruolo**; l'**assegnazione e rimozione** degli utenti ai ruoli."
+    },
+    {
+      "id": "sic.l21.s15",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **«Le tuple sono le chiavi.»** Le tuple sono le **righe**; gli attributi le colonne.\n- **«La chiave esterna è unica.»** È la primaria a essere unica; l'esterna si ripete (uno a molti).\n- **«Il firewall blocca la SQL injection.»** Il comando viaggia in una richiesta web normale e passa.\n- **«Inferential vuol dire che i dati escono da un altro canale.»** Quello è out-of-band; nell'inferential **non esce nessun dato**, si deduce.\n- **«-- cancella il resto della query dal server.»** Lo trasforma in **commento**: il server lo ignora.\n- **«Una vista è una copia dei dati.»** È una tabella **virtuale**: il risultato di una query.\n- Approfondimento, non nella dispensa: la difesa più diretta contro la SQL injection sono le **query parametrizzate**, dove l'input non viene mai incollato nel testo della query."
+    },
+    {
+      "id": "sic.l21.s16",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- **Database** (dati strutturati) e **DBMS** (programmi); DDL per la struttura, DML per i dati; tabelle di autorizzazione e di accesso concorrente.\n- **Relazionale**: relazione = tabella, tupla = riga, attributo = colonna; chiave primaria unica, chiave esterna ripetibile (uno a molti); **vista** = tabella virtuale.\n- **SQL injection**: chiudere la stringa e commentare con `--`; 6 passi; 5 vie (input, variabili del server, secondo ordine, cookies, input fisico); 3 tipi: **inband**, **inferential**, **out-of-band**.\n- **Accessi**: politiche centralizzata, ownership, decentralizzata; **GRANT/REVOKE**; RBAC."
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sic.l21.e01",
+      "livello": "base",
+      "dopo_sezione": "sic.l21.s5",
+      "testo": "Guarda le tabelle Dipartimento e Impiegato della sezione.\n1. In Impiegato, che cos'è `did`?\n2. Quanti impiegati possono avere `did = 2`?",
+      "suggerimento": "Una chiave primaria in un'altra tabella diventa...?",
+      "passi": [
+        "did è la chiave primaria di Dipartimento e compare in Impiegato: chiave esterna.",
+        "La chiave esterna si può ripetere: uno a molti."
+      ],
+      "soluzione": "1. **chiave esterna**. 2. **più di uno** (nell'esempio due: Bruno e Carla).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. did in Impiegato",
+            "tipo": "scelta",
+            "opzioni": [
+              "chiave primaria",
+              "chiave esterna",
+              "tupla"
+            ],
+            "accettate": [
+              "chiave esterna"
+            ],
+            "errori": {
+              "chiave primaria": "In Impiegato la chiave primaria è eid: did si ripete."
+            }
+          },
+          {
+            "etichetta": "2. Impiegati con did = 2",
+            "tipo": "scelta",
+            "opzioni": [
+              "al massimo uno",
+              "più di uno"
+            ],
+            "accettate": [
+              "più di uno"
+            ],
+            "errori": {
+              "al massimo uno": "Unica è la chiave primaria; l'esterna può ripetersi."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l21.e02",
+      "livello": "medio",
+      "dopo_sezione": "sic.l21.s9",
+      "testo": "Tabella di prova: Tazza (Gifts, 1), Candela (Gifts, 1), Cornice (Gifts, 0), Lampada (Home, 1), Peluche (Gifts, 0), dove il numero è `released`.\n1. Quante righe restituisce la query normale con `category = 'Gifts' AND released = 1`?\n2. Quante righe restituisce quella con l'input `Gifts'--`?",
+      "suggerimento": "Nella seconda il controllo su released diventa commento.",
+      "passi": [
+        "Normale: Gifts e pubblicati = Tazza, Candela.",
+        "Iniettata: resta solo category = 'Gifts': Tazza, Candela, Cornice, Peluche."
+      ],
+      "soluzione": "1. **2**. 2. **4** (verificato con SQLite).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Query normale",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "3": "Lampada è pubblicata ma non è Gifts."
+            }
+          },
+          {
+            "etichetta": "Con Gifts'--",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "5": "La condizione su category resta: Lampada è Home.",
+              "2": "Dopo -- la condizione released = 1 è un commento."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l21.e03",
+      "livello": "base",
+      "dopo_sezione": "sic.l21.s11",
+      "testo": "A quale tipologia appartiene ciascun attacco?\n1. Il server spedisce per mail all'attaccante il risultato di una query.\n2. L'attaccante fa domande vero/falso e osserva se la pagina cambia.\n3. Con `' OR '1'='1` la pagina mostra tutte le righe della tabella.\n4. Una query sbagliata apposta fa comparire un messaggio d'errore con i nomi delle colonne.",
+      "suggerimento": "Chiediti con quale canale tornano i dati: lo stesso, nessuno, un altro.",
+      "passi": [
+        "1 canale diverso; 2 si deduce (blind); 3 stessa pagina (tautologia); 4 si deduce la struttura (query illegali)."
+      ],
+      "soluzione": "1 out-of-band; 2 inferential; 3 inband; 4 inferential.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1",
+            "tipo": "scelta",
+            "opzioni": [
+              "inband",
+              "inferential",
+              "out-of-band"
+            ],
+            "accettate": [
+              "out-of-band"
+            ]
+          },
+          {
+            "etichetta": "2",
+            "tipo": "scelta",
+            "opzioni": [
+              "inband",
+              "inferential",
+              "out-of-band"
+            ],
+            "accettate": [
+              "inferential"
+            ],
+            "errori": {
+              "inband": "Nessun dato arriva sulla pagina: si deduce da vero/falso."
+            }
+          },
+          {
+            "etichetta": "3",
+            "tipo": "scelta",
+            "opzioni": [
+              "inband",
+              "inferential",
+              "out-of-band"
+            ],
+            "accettate": [
+              "inband"
+            ]
+          },
+          {
+            "etichetta": "4",
+            "tipo": "scelta",
+            "opzioni": [
+              "inband",
+              "inferential",
+              "out-of-band"
+            ],
+            "accettate": [
+              "inferential"
+            ],
+            "errori": {
+              "inband": "Per il docente le query illegali sono inferential: si scopre la struttura, non si leggono i dati."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l21.e04",
+      "livello": "difficile",
+      "dopo_sezione": "sic.l21.s12",
+      "testo": "Tabella `utenti` con 4 righe. La pagina di login costruisce\n`SELECT * FROM utenti WHERE nome = '` + nome + `' AND password = '` + password + `'`.\n1. Con nome `anna` e password `x' OR '1'='1`, quante righe restituisce?\n2. In una blind SQL injection, quante domande sì/no servono, dimezzando ogni volta, per scoprire un byte (valori da 0 a 255)?",
+      "suggerimento": "AND si valuta prima di OR. Per la seconda: quante volte dimezzi 256 per arrivare a 1?",
+      "passi": [
+        "La condizione è (nome='anna' AND password='x') OR '1'='1'.",
+        "'1'='1' è vero: la condizione è vera per ogni riga, quindi 4.",
+        "256 → 128 → … → 1: 8 dimezzamenti, perché 2^8 = 256."
+      ],
+      "soluzione": "1. **4** (verificato con SQLite). 2. **8** domande.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Righe restituite",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "1": "AND si valuta prima di OR: l'OR finale rende vera la condizione per tutte le righe.",
+              "0": "La password 'x' è sbagliata, ma c'è OR '1'='1'."
+            }
+          },
+          {
+            "etichetta": "Domande per un byte",
+            "tipo": "numero",
+            "accettate": [
+              8
+            ],
+            "errori": {
+              "256": "Una domanda per valore è la ricerca lenta: dimezzando ne bastano log2(256).",
+              "255": "Dimezzando l'intervallo bastano 8 domande."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l21.e05",
+      "livello": "medio",
+      "dopo_sezione": "sic.l21.s14",
+      "testo": "Su `ordini` l'amministratore esegue, in ordine:\n```sql\nGRANT SELECT, INSERT ON ordini TO anna;\nGRANT UPDATE ON ordini TO anna;\nREVOKE INSERT ON ordini FROM anna;\n```\nAnna può: 1. inserire righe? 2. modificarle? 3. cancellarle?",
+      "suggerimento": "Tieni una lista dei diritti e aggiornala comando per comando.",
+      "passi": [
+        "Dopo il primo: SELECT, INSERT.",
+        "Dopo il secondo: SELECT, INSERT, UPDATE.",
+        "Dopo il terzo: SELECT, UPDATE."
+      ],
+      "soluzione": "1. **No**. 2. **Sì**. 3. **No** (DELETE non è mai stato concesso).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. Insert",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "Sì": "INSERT è stato revocato dal terzo comando."
+            }
+          },
+          {
+            "etichetta": "2. Update",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "Sì"
+            ]
+          },
+          {
+            "etichetta": "3. Delete",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "Sì": "Nessun GRANT ha concesso DELETE."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega come funziona la SQL injection con l'esempio di Gifts: che cosa fanno l'apice e il --.",
+      "Spiega la differenza tra inband, inferential e out-of-band, con una forma per ciascuna.",
+      "Spiega le tre politiche amministrative degli accessi a un database e a che cosa servono GRANT e REVOKE."
+    ],
+    "quiz": [
+      {
+        "id": "sic.l21.q1",
+        "domanda": "Quale di questi NON è tra i motivi del docente per cui la sicurezza dei database non ha tenuto il passo?",
+        "opzioni": [
+          "La complessità dei DBMS moderni",
+          "La complessità del linguaggio SQL",
+          "La lentezza dei dischi su cui stanno i database",
+          "Gli ambienti con molti database eterogenei"
+        ],
+        "corretta": 2,
+        "spiegazione": "I quattro motivi sono: complessità dei DBMS, complessità di SQL, mancanza di personale qualificato, ambienti eterogenei. La velocità dei dischi non c'entra."
+      },
+      {
+        "id": "sic.l21.q2",
+        "domanda": "Nell'architettura del DBMS, il DDL (Data Definition Language) serve a:",
+        "opzioni": [
+          "definire le strutture logiche del database; lo usa chi lo amministra",
+          "leggere e modificare i dati; lo usano le applicazioni",
+          "cifrare il database fisico",
+          "gestire le connessioni di rete"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il **DDL** definisce la struttura (amministratori); il **DML** manipola i dati (sviluppatori di applicazioni)."
+      },
+      {
+        "id": "sic.l21.q3",
+        "domanda": "Nel modello relazionale, una tupla è:",
+        "opzioni": [
+          "una colonna",
+          "una chiave primaria",
+          "un'intera tabella",
+          "una riga"
+        ],
+        "corretta": 3,
+        "spiegazione": "Tupla = **riga**, attributo = colonna, relazione = tabella. La dispensa scrive «le chiavi sono chiamate tuple»: è un errore."
+      },
+      {
+        "id": "sic.l21.q4",
+        "domanda": "Perché una vista è utile alla sicurezza?",
+        "opzioni": [
+          "Cifra i dati della tabella",
+          "Dà accesso solo a una parte delle righe o delle colonne",
+          "Impedisce la SQL injection",
+          "Fa una copia di backup della tabella"
+        ],
+        "corretta": 1,
+        "spiegazione": "Una vista è una **tabella virtuale** (risultato di una query): mostrando solo alcune righe o colonne, restringe l'accesso. Non cifra, non è un backup e non ferma l'injection."
+      },
+      {
+        "id": "sic.l21.q5",
+        "domanda": "Nell'esempio del docente, perché l'attaccante chiude l'input con «--»?",
+        "opzioni": [
+          "Per cifrare la query",
+          "Per separare due query diverse",
+          "Per far scattare un messaggio d'errore",
+          "Per far ignorare al database tutto il testo che segue nella query originale"
+        ],
+        "corretta": 3,
+        "spiegazione": "`--` apre un **commento**: il resto della query originale (apice e AND released = 1) è ignorato. Separare due query è la piggybacked; gli errori sono le query illegali."
+      },
+      {
+        "id": "sic.l21.q6",
+        "domanda": "La blind SQL injection:",
+        "opzioni": [
+          "usa una mail per ricevere i dati",
+          "aggiunge una seconda query a quella originale",
+          "deduce i dati con domande a risposta vero/falso, anche se il sistema non mostra errori",
+          "funziona solo con i codici a barre"
+        ],
+        "corretta": 2,
+        "spiegazione": "È una forma **inferential**: niente dati né errori visibili, solo vero/falso. La mail è out-of-band; la seconda query è piggybacked."
+      },
+      {
+        "id": "sic.l21.q7",
+        "domanda": "Nella gestione decentralizzata degli accessi:",
+        "opzioni": [
+          "il proprietario può dare ad altri anche il diritto di concedere e revocare diritti",
+          "solo pochi amministratori concedono diritti",
+          "nessuno può revocare un diritto",
+          "i diritti dipendono solo dal ruolo"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il proprietario concede anche il **diritto di concedere**. Pochi amministratori = centralizzata; il creatore che gestisce la sua tabella = ownership."
+      },
+      {
+        "id": "sic.l21.q8",
+        "domanda": "Il diritto SQL «References» permette di:",
+        "opzioni": [
+          "leggere specifiche colonne",
+          "definire chiavi esterne in un'altra tabella che si riferiscono a certe colonne",
+          "eliminare righe",
+          "assegnare un ruolo a un utente"
+        ],
+        "corretta": 1,
+        "spiegazione": "Dispensa: References permette di definire **chiavi esterne** che puntano a colonne specifiche. Leggere è Select, eliminare è Delete, il ruolo si assegna con GRANT."
+      }
+    ]
+  }
+}

@@ -1,0 +1,448 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "anl1",
+  "id": "anl1.sup",
+  "titolo": "Massimo, minimo, estremo superiore e inferiore",
+  "fonte": "Programma Mercatorum, videolezione 2",
+  "prossimo_passo": "Leggi la definizione e la caratterizzazione con ε, poi prova la tecnica t1 e l'esercizio e03.",
+  "sezioni": [
+    {
+      "id": "anl1.sup.s1",
+      "livello": "intuizione",
+      "titolo": "Il tetto più basso",
+      "testo": "Immagina un insieme di numeri come una fila di persone di altezze diverse, e un soffitto sopra di loro.\n\n- Un **maggiorante** è un soffitto sotto cui stanno tutti: nessuno lo sfonda. Se ce n'è uno, ce ne sono infiniti, perché qualunque soffitto più alto va bene lo stesso.\n- Il **massimo** è la persona più alta della fila. Attenzione: a volte non esiste.\n- L'**estremo superiore** (sup) è il **soffitto più basso possibile**, quello che sfiora la testa del gruppo.\n\nEsempio chiave: i numeri strettamente tra $0$ e $1$. Nessuno di loro è il più alto: qualunque numero prendi, per esempio $0{,}99$, ce n'è uno più grande, $0{,}999$. Quindi **il massimo non esiste**. Però il soffitto più basso esiste ed è $1$, che non fa parte dell'insieme.\n\nEcco a cosa serve il sup: dà un \"tetto esatto\" anche quando il massimo non c'è."
+    },
+    {
+      "id": "anl1.sup.s2",
+      "livello": "definizione",
+      "titolo": "Le definizioni precise",
+      "testo": "Sia $A \\subseteq \\mathbb{R}$ un insieme non vuoto.\n\n- $M$ è un **maggiorante** di $A$ se $\\forall a \\in A,\\ a \\le M$. Se $A$ ha almeno un maggiorante si dice **limitato superiormente**.\n- $M$ è il **massimo** di $A$, e si scrive $M = \\max A$, se è un maggiorante **e** appartiene ad $A$.\n- $s$ è l'**estremo superiore** di $A$, e si scrive $s = \\sup A$, se è il **più piccolo dei maggioranti**. Cioè: $s$ è un maggiorante, e ogni altro maggiorante $M$ soddisfa $s \\le M$.\n- Se $A$ non è limitato superiormente si scrive $\\sup A = +\\infty$.\n\nTutto si ribalta per il basso: **minorante** ($m \\le a$ per ogni $a$), **minimo** (un minorante che sta in $A$), **estremo inferiore** $\\inf A$ (il più grande dei minoranti), e $\\inf A = -\\infty$ se non ci sono minoranti.\n\n**Legame tra max e sup.** Se il massimo esiste, coincide con il sup. Il sup però può esistere anche quando il massimo non c'è: il massimo è semplicemente un sup che appartiene all'insieme.\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"anl1.sup.x21\",\"titolo\":\"Sup o massimo?\",\"domanda\":\"Sia $A = [0, 1)$. Quale frase è giusta?\",\"opzioni\":[{\"testo\":\"$\\\\max A = 1$\",\"giusta\":false,\"perche\":\"Il massimo deve **appartenere** ad $A$, e $1 \\\\notin A$ (c'è la tonda).\"},{\"testo\":\"$\\\\sup A = 1$, e il massimo non esiste\",\"giusta\":true,\"perche\":\"Sì. $1$ è un maggiorante, e nessun numero più piccolo lo è: tra un qualunque $a < 1$ e $1$ c'è $\\\\frac{a+1}{2}$, che sta in $A$. Ma $1 \\\\notin A$, quindi niente massimo.\"},{\"testo\":\"Il sup non esiste, perché $1 \\\\notin A$\",\"giusta\":false,\"perche\":\"Il sup **non deve** stare nell'insieme: è il più piccolo dei maggioranti. Per gli insiemi limitati di $\\\\mathbb{R}$ esiste sempre (completezza).\"},{\"testo\":\"$\\\\sup A$ è il numero di $A$ che viene subito prima di $1$\",\"giusta\":false,\"perche\":\"Un numero «subito prima di $1$» non esiste: dato $a < 1$, il numero $\\\\frac{a+1}{2}$ sta ancora tra $a$ e $1$.\"}]}\n```"
+    },
+    {
+      "id": "anl1.sup.s3",
+      "livello": "definizione",
+      "titolo": "La caratterizzazione con ε (quella che si usa davvero)",
+      "testo": "Per dimostrare che un numero $s$ è il sup di $A$ si controllano **due condizioni**:\n\n1. $\\forall a \\in A,\\ a \\le s$. *Significato:* $s$ è un soffitto, nessuno lo supera.\n2. $\\forall \\varepsilon > 0\\ \\exists a \\in A : a > s - \\varepsilon$. *Significato:* se abbassi il soffitto anche di pochissimo ($\\varepsilon$ è una quantità positiva piccola a piacere), qualcuno lo sfonda. Quindi nessun soffitto più basso di $s$ funziona.\n\nLa condizione 2 è il modo pratico di dire \"è il **più piccolo** dei maggioranti\": qualunque numero più piccolo di $s$ si scrive $s - \\varepsilon$ per qualche $\\varepsilon > 0$, e la condizione dice che non è un maggiorante.\n\nPer l'inf è uguale, ribaltato: (1) $\\forall a \\in A,\\ a \\ge i$; (2) $\\forall \\varepsilon > 0\\ \\exists a \\in A : a < i + \\varepsilon$.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"anl1.sup.x20\",\"titolo\":\"Il gioco dell'ε: tre candidati per il sup\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo è una prova per tutti e tre i candidati. In tre passi ti chiedo prima che cosa succederà. Verde = prova superata, rosso = candidato scartato.\",\"cosa_osservare\":\"1. $1{,}9$ cade alla condizione 1: c'è un elemento sopra.\\n2. $2{,}1$ passa la condizione 1 ma cade alla 2 con $\\\\varepsilon = 0{,}1$: abbassato a $2$, nessuno lo supera.\\n3. $2$ resiste a ogni $\\\\varepsilon$: serve $n > \\\\frac{1}{\\\\varepsilon}$, con la disuguaglianza **stretta**, e un $n$ così esiste sempre.\",\"passi\":[{\"nota\":\"$A = \\\\{2 - \\\\frac{1}{n} : n \\\\ge 1\\\\}$: i primi elementi sono $1;\\\\ 1{,}5;\\\\ 1{,}667;\\\\ 1{,}75;\\\\ 1{,}8;\\\\dots$ Crescono verso $2$. Mettiamo alla prova **tre candidati** per il sup: ogni colonna è un candidato, ogni riga una prova.\",\"pannelli\":[{\"intestazione\":[\"prova\",\"s = 1,9\",\"s = 2\",\"s = 2,1\"],\"righe\":[[\"1: nessun elemento sopra $s$\",\"\",\"\",\"\"],[\"2 con $\\\\varepsilon = 0{,}5$\",\"\",\"\",\"\"],[\"2 con $\\\\varepsilon = 0{,}1$\",\"\",\"\",\"\"],[\"2 con $\\\\varepsilon = 0{,}01$\",\"\",\"\",\"\"],[\"2 con $\\\\varepsilon = 0{,}001$\",\"\",\"\",\"\"],[\"esito\",\"\",\"\",\"\"]],\"toni\":{\"**no**: $a_{11} \\\\approx 1{,}909$\":\"rosso\",\"sì: ogni $2 - \\\\frac{1}{n} < 2$\":\"verde\",\"sì: tutti sotto $2 < 2{,}1$\":\"verde\",\"–\":\"grigio\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}5$\":\"verde\",\"$n = 11$: $a \\\\approx 1{,}909 > 1{,}9$\":\"verde\",\"$n = 101$: $a \\\\approx 1{,}9901 > 1{,}99$\":\"verde\",\"$n = 1001$: $a \\\\approx 1{,}999001 > 1{,}999$\":\"verde\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}6$\":\"verde\",\"**nessun** $a > 2$\":\"rosso\",\"scartato: troppo basso\":\"rosso\",\"$\\\\sup A = 2$\":\"verde\",\"scartato: troppo alto\":\"rosso\"}}]},{\"nota\":\"**Condizione 1**: il candidato è un soffitto? Basta **un** elemento sopra per scartarlo.\",\"pannelli\":[{\"intestazione\":[\"prova\",\"s = 1,9\",\"s = 2\",\"s = 2,1\"],\"righe\":[[\"1: nessun elemento sopra $s$\",\"**no**: $a_{11} \\\\approx 1{,}909$\",\"sì: ogni $2 - \\\\frac{1}{n} < 2$\",\"sì: tutti sotto $2 < 2{,}1$\"],[\"2 con $\\\\varepsilon = 0{,}5$\",\"\",\"\",\"\"],[\"2 con $\\\\varepsilon = 0{,}1$\",\"\",\"\",\"\"],[\"2 con $\\\\varepsilon = 0{,}01$\",\"\",\"\",\"\"],[\"2 con $\\\\varepsilon = 0{,}001$\",\"\",\"\",\"\"],[\"esito\",\"\",\"\",\"\"]],\"toni\":{\"**no**: $a_{11} \\\\approx 1{,}909$\":\"rosso\",\"sì: ogni $2 - \\\\frac{1}{n} < 2$\":\"verde\",\"sì: tutti sotto $2 < 2{,}1$\":\"verde\",\"–\":\"grigio\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}5$\":\"verde\",\"$n = 11$: $a \\\\approx 1{,}909 > 1{,}9$\":\"verde\",\"$n = 101$: $a \\\\approx 1{,}9901 > 1{,}99$\":\"verde\",\"$n = 1001$: $a \\\\approx 1{,}999001 > 1{,}999$\":\"verde\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}6$\":\"verde\",\"**nessun** $a > 2$\":\"rosso\",\"scartato: troppo basso\":\"rosso\",\"$\\\\sup A = 2$\":\"verde\",\"scartato: troppo alto\":\"rosso\"},\"evidenzia\":[0],\"celle\":[[0,1],[0,2],[0,3]]}],\"prevedi\":{\"domanda\":\"Condizione 1: quale candidato **non** è un maggiorante di $A$?\",\"opzioni\":[{\"testo\":\"$s = 1{,}9$\",\"giusta\":true,\"perche\":\"Sì: gli elementi si avvicinano a $2$, quindi prima o poi superano $1{,}9$. Il primo è $a_{11} = 2 - \\\\frac{1}{11} \\\\approx 1{,}909$.\"},{\"testo\":\"$s = 2{,}1$\",\"giusta\":false,\"perche\":\"Nessun elemento supera $2{,}1$: stanno tutti sotto $2$. Un soffitto troppo alto **è** un maggiorante; se sia il più basso lo dice la condizione 2.\"},{\"testo\":\"$s = 2$\",\"giusta\":false,\"perche\":\"$2$ non è mai superato: $2 - \\\\frac{1}{n} = 2$ vorrebbe $\\\\frac{1}{n} = 0$. Tutti gli elementi stanno **sotto** $2$.\"},{\"testo\":\"Nessuno: i primi elementi stanno tutti sotto $1{,}9$\",\"giusta\":false,\"perche\":\"I primi sì ($1$; $1{,}5$; $1{,}667$…), ma la condizione 1 parla di **tutti** gli elementi: da $n = 11$ in poi superano $1{,}9$.\"}]}},{\"nota\":\"**Condizione 2** con $\\\\varepsilon = 0{,}5$: abbasso il soffitto di $\\\\varepsilon$ e cerco il **primo** $n$ che lo supera.\",\"pannelli\":[{\"intestazione\":[\"prova\",\"s = 1,9\",\"s = 2\",\"s = 2,1\"],\"righe\":[[\"1: nessun elemento sopra $s$\",\"**no**: $a_{11} \\\\approx 1{,}909$\",\"sì: ogni $2 - \\\\frac{1}{n} < 2$\",\"sì: tutti sotto $2 < 2{,}1$\"],[\"2 con $\\\\varepsilon = 0{,}5$\",\"–\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}5$\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}6$\"],[\"2 con $\\\\varepsilon = 0{,}1$\",\"\",\"\",\"\"],[\"2 con $\\\\varepsilon = 0{,}01$\",\"\",\"\",\"\"],[\"2 con $\\\\varepsilon = 0{,}001$\",\"\",\"\",\"\"],[\"esito\",\"\",\"\",\"\"]],\"toni\":{\"**no**: $a_{11} \\\\approx 1{,}909$\":\"rosso\",\"sì: ogni $2 - \\\\frac{1}{n} < 2$\":\"verde\",\"sì: tutti sotto $2 < 2{,}1$\":\"verde\",\"–\":\"grigio\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}5$\":\"verde\",\"$n = 11$: $a \\\\approx 1{,}909 > 1{,}9$\":\"verde\",\"$n = 101$: $a \\\\approx 1{,}9901 > 1{,}99$\":\"verde\",\"$n = 1001$: $a \\\\approx 1{,}999001 > 1{,}999$\":\"verde\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}6$\":\"verde\",\"**nessun** $a > 2$\":\"rosso\",\"scartato: troppo basso\":\"rosso\",\"$\\\\sup A = 2$\":\"verde\",\"scartato: troppo alto\":\"rosso\"},\"evidenzia\":[1],\"celle\":[[1,2],[1,3]]}]},{\"nota\":\"Con $\\\\varepsilon = 0{,}1$ il soffitto di $2{,}1$ scende a $2$: nessun elemento lo supera, e $2{,}1$ **cade**. Il candidato $2$ resiste con $n = 11$.\",\"pannelli\":[{\"intestazione\":[\"prova\",\"s = 1,9\",\"s = 2\",\"s = 2,1\"],\"righe\":[[\"1: nessun elemento sopra $s$\",\"**no**: $a_{11} \\\\approx 1{,}909$\",\"sì: ogni $2 - \\\\frac{1}{n} < 2$\",\"sì: tutti sotto $2 < 2{,}1$\"],[\"2 con $\\\\varepsilon = 0{,}5$\",\"–\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}5$\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}6$\"],[\"2 con $\\\\varepsilon = 0{,}1$\",\"–\",\"$n = 11$: $a \\\\approx 1{,}909 > 1{,}9$\",\"**nessun** $a > 2$\"],[\"2 con $\\\\varepsilon = 0{,}01$\",\"\",\"\",\"\"],[\"2 con $\\\\varepsilon = 0{,}001$\",\"\",\"\",\"\"],[\"esito\",\"\",\"\",\"\"]],\"toni\":{\"**no**: $a_{11} \\\\approx 1{,}909$\":\"rosso\",\"sì: ogni $2 - \\\\frac{1}{n} < 2$\":\"verde\",\"sì: tutti sotto $2 < 2{,}1$\":\"verde\",\"–\":\"grigio\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}5$\":\"verde\",\"$n = 11$: $a \\\\approx 1{,}909 > 1{,}9$\":\"verde\",\"$n = 101$: $a \\\\approx 1{,}9901 > 1{,}99$\":\"verde\",\"$n = 1001$: $a \\\\approx 1{,}999001 > 1{,}999$\":\"verde\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}6$\":\"verde\",\"**nessun** $a > 2$\":\"rosso\",\"scartato: troppo basso\":\"rosso\",\"$\\\\sup A = 2$\":\"verde\",\"scartato: troppo alto\":\"rosso\"},\"evidenzia\":[2],\"celle\":[[2,2],[2,3]]}],\"prevedi\":{\"domanda\":\"Per $s = 2{,}1$ con $\\\\varepsilon = 0{,}1$ il soffitto abbassato è $2$. Qualche elemento lo supera?\",\"opzioni\":[{\"testo\":\"No: $2{,}1$ è scartato\",\"giusta\":true,\"perche\":\"Sì. $2 - \\\\frac{1}{n} < 2$ per ogni $n$: nessuno supera il soffitto abbassato. Basta **un** $\\\\varepsilon$ che fallisce per scartare il candidato.\"},{\"testo\":\"Sì, con $n$ abbastanza grande\",\"giusta\":false,\"perche\":\"Gli elementi si avvicinano a $2$ quanto vuoi, ma restano **sotto**: $2 - \\\\frac{1}{n} > 2$ vorrebbe $\\\\frac{1}{n} < 0$.\"},{\"testo\":\"Non si può dire: bisogna provare un $\\\\varepsilon$ più piccolo\",\"giusta\":false,\"perche\":\"La condizione 2 chiede che funzioni **per ogni** $\\\\varepsilon > 0$: un solo $\\\\varepsilon$ che fallisce basta a scartare il candidato, senza provarne altri.\"}]}},{\"nota\":\"Con $\\\\varepsilon = 0{,}01$ serve $n > 100$: il primo è $n = 101$.\",\"pannelli\":[{\"intestazione\":[\"prova\",\"s = 1,9\",\"s = 2\",\"s = 2,1\"],\"righe\":[[\"1: nessun elemento sopra $s$\",\"**no**: $a_{11} \\\\approx 1{,}909$\",\"sì: ogni $2 - \\\\frac{1}{n} < 2$\",\"sì: tutti sotto $2 < 2{,}1$\"],[\"2 con $\\\\varepsilon = 0{,}5$\",\"–\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}5$\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}6$\"],[\"2 con $\\\\varepsilon = 0{,}1$\",\"–\",\"$n = 11$: $a \\\\approx 1{,}909 > 1{,}9$\",\"**nessun** $a > 2$\"],[\"2 con $\\\\varepsilon = 0{,}01$\",\"–\",\"$n = 101$: $a \\\\approx 1{,}9901 > 1{,}99$\",\"–\"],[\"2 con $\\\\varepsilon = 0{,}001$\",\"\",\"\",\"\"],[\"esito\",\"\",\"\",\"\"]],\"toni\":{\"**no**: $a_{11} \\\\approx 1{,}909$\":\"rosso\",\"sì: ogni $2 - \\\\frac{1}{n} < 2$\":\"verde\",\"sì: tutti sotto $2 < 2{,}1$\":\"verde\",\"–\":\"grigio\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}5$\":\"verde\",\"$n = 11$: $a \\\\approx 1{,}909 > 1{,}9$\":\"verde\",\"$n = 101$: $a \\\\approx 1{,}9901 > 1{,}99$\":\"verde\",\"$n = 1001$: $a \\\\approx 1{,}999001 > 1{,}999$\":\"verde\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}6$\":\"verde\",\"**nessun** $a > 2$\":\"rosso\",\"scartato: troppo basso\":\"rosso\",\"$\\\\sup A = 2$\":\"verde\",\"scartato: troppo alto\":\"rosso\"},\"evidenzia\":[3],\"celle\":[[3,2]]}],\"prevedi\":{\"domanda\":\"Per $s = 2$ con $\\\\varepsilon = 0{,}01$ serve un elemento $a > 1{,}99$. Qual è il **primo** $n$ che va bene?\",\"opzioni\":[{\"testo\":\"$n = 101$\",\"giusta\":true,\"perche\":\"Sì: serve $\\\\frac{1}{n} < 0{,}01$, cioè $n > 100$. Con $n = 101$: $a = 2 - \\\\frac{1}{101} \\\\approx 1{,}9901 > 1{,}99$.\"},{\"testo\":\"$n = 100$\",\"giusta\":false,\"perche\":\"$2 - \\\\frac{1}{100} = 1{,}99$, che **non** è maggiore di $1{,}99$: la disuguaglianza è stretta.\"},{\"testo\":\"$n = 10$\",\"giusta\":false,\"perche\":\"$2 - \\\\frac{1}{10} = 1{,}9$: ancora sotto $1{,}99$. Serve $\\\\frac{1}{n} < 0{,}01$.\"}]}},{\"nota\":\"Con $\\\\varepsilon = 0{,}001$ serve $n > 1000$: il primo è $n = 1001$. Più piccolo è $\\\\varepsilon$, più grande è $n$, ma un $n$ così c'è **sempre** ($n > \\\\frac{1}{\\\\varepsilon}$).\",\"pannelli\":[{\"intestazione\":[\"prova\",\"s = 1,9\",\"s = 2\",\"s = 2,1\"],\"righe\":[[\"1: nessun elemento sopra $s$\",\"**no**: $a_{11} \\\\approx 1{,}909$\",\"sì: ogni $2 - \\\\frac{1}{n} < 2$\",\"sì: tutti sotto $2 < 2{,}1$\"],[\"2 con $\\\\varepsilon = 0{,}5$\",\"–\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}5$\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}6$\"],[\"2 con $\\\\varepsilon = 0{,}1$\",\"–\",\"$n = 11$: $a \\\\approx 1{,}909 > 1{,}9$\",\"**nessun** $a > 2$\"],[\"2 con $\\\\varepsilon = 0{,}01$\",\"–\",\"$n = 101$: $a \\\\approx 1{,}9901 > 1{,}99$\",\"–\"],[\"2 con $\\\\varepsilon = 0{,}001$\",\"–\",\"$n = 1001$: $a \\\\approx 1{,}999001 > 1{,}999$\",\"–\"],[\"esito\",\"\",\"\",\"\"]],\"toni\":{\"**no**: $a_{11} \\\\approx 1{,}909$\":\"rosso\",\"sì: ogni $2 - \\\\frac{1}{n} < 2$\":\"verde\",\"sì: tutti sotto $2 < 2{,}1$\":\"verde\",\"–\":\"grigio\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}5$\":\"verde\",\"$n = 11$: $a \\\\approx 1{,}909 > 1{,}9$\":\"verde\",\"$n = 101$: $a \\\\approx 1{,}9901 > 1{,}99$\":\"verde\",\"$n = 1001$: $a \\\\approx 1{,}999001 > 1{,}999$\":\"verde\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}6$\":\"verde\",\"**nessun** $a > 2$\":\"rosso\",\"scartato: troppo basso\":\"rosso\",\"$\\\\sup A = 2$\":\"verde\",\"scartato: troppo alto\":\"rosso\"},\"evidenzia\":[4],\"celle\":[[4,2]]}]},{\"nota\":\"**Risultato.** Solo $s = 2$ supera tutte e due le condizioni: $\\\\sup A = 2$. Non è un massimo: nessun $n$ dà $2 - \\\\frac{1}{n} = 2$.\",\"pannelli\":[{\"intestazione\":[\"prova\",\"s = 1,9\",\"s = 2\",\"s = 2,1\"],\"righe\":[[\"1: nessun elemento sopra $s$\",\"**no**: $a_{11} \\\\approx 1{,}909$\",\"sì: ogni $2 - \\\\frac{1}{n} < 2$\",\"sì: tutti sotto $2 < 2{,}1$\"],[\"2 con $\\\\varepsilon = 0{,}5$\",\"–\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}5$\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}6$\"],[\"2 con $\\\\varepsilon = 0{,}1$\",\"–\",\"$n = 11$: $a \\\\approx 1{,}909 > 1{,}9$\",\"**nessun** $a > 2$\"],[\"2 con $\\\\varepsilon = 0{,}01$\",\"–\",\"$n = 101$: $a \\\\approx 1{,}9901 > 1{,}99$\",\"–\"],[\"2 con $\\\\varepsilon = 0{,}001$\",\"–\",\"$n = 1001$: $a \\\\approx 1{,}999001 > 1{,}999$\",\"–\"],[\"esito\",\"scartato: troppo basso\",\"$\\\\sup A = 2$\",\"scartato: troppo alto\"]],\"toni\":{\"**no**: $a_{11} \\\\approx 1{,}909$\":\"rosso\",\"sì: ogni $2 - \\\\frac{1}{n} < 2$\":\"verde\",\"sì: tutti sotto $2 < 2{,}1$\":\"verde\",\"–\":\"grigio\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}5$\":\"verde\",\"$n = 11$: $a \\\\approx 1{,}909 > 1{,}9$\":\"verde\",\"$n = 101$: $a \\\\approx 1{,}9901 > 1{,}99$\":\"verde\",\"$n = 1001$: $a \\\\approx 1{,}999001 > 1{,}999$\":\"verde\",\"$n = 3$: $a \\\\approx 1{,}667 > 1{,}6$\":\"verde\",\"**nessun** $a > 2$\":\"rosso\",\"scartato: troppo basso\":\"rosso\",\"$\\\\sup A = 2$\":\"verde\",\"scartato: troppo alto\":\"rosso\"},\"evidenzia\":[5],\"celle\":[[5,1],[5,2],[5,3]]}]}]}\n```\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"anl1.sup.x22\",\"titolo\":\"Chi sceglie ε?\",\"domanda\":\"Vuoi dimostrare che $s = \\\\sup A$ con la condizione 2: $\\\\forall \\\\varepsilon > 0\\\\ \\\\exists a \\\\in A : a > s - \\\\varepsilon$. Chi sceglie $\\\\varepsilon$?\",\"opzioni\":[{\"testo\":\"Lo scelgo io, il più comodo per me\",\"giusta\":false,\"perche\":\"No: $\\\\forall \\\\varepsilon$ vuol dire che deve funzionare con **ogni** $\\\\varepsilon$. Se potessi sceglierlo, la condizione non escluderebbe i soffitti troppo alti.\"},{\"testo\":\"Me lo dà l'avversario, piccolo quanto vuole: io devo trovare un elemento sopra $s - \\\\varepsilon$\",\"giusta\":true,\"perche\":\"Sì. Nella prova si scrive «sia $\\\\varepsilon > 0$» senza dargli un valore, e si trova un elemento che dipende da $\\\\varepsilon$ (di solito un $n > \\\\frac{1}{\\\\varepsilon}$).\"},{\"testo\":\"Basta controllare un $\\\\varepsilon$ molto piccolo, per esempio $0{,}001$\",\"giusta\":false,\"perche\":\"Un solo $\\\\varepsilon$ non basta. Con $A = \\\\{2 - \\\\frac{1}{n}\\\\}$ il candidato sbagliato $s = 2{,}0005$ passa la prova con $\\\\varepsilon = 0{,}001$ (con $n = 2001$), ma cade con $\\\\varepsilon = 0{,}0001$.\"},{\"testo\":\"Si prende $\\\\varepsilon = 0$\",\"giusta\":false,\"perche\":\"Con $\\\\varepsilon = 0$ servirebbe $a > s$, che contraddice la condizione 1. E comunque la condizione chiede $\\\\varepsilon > 0$.\"}]}\n```"
+    },
+    {
+      "id": "anl1.sup.s4",
+      "livello": "definizione",
+      "titolo": "La completezza: cosa ha ℝ che ℚ non ha",
+      "testo": "**Assioma di completezza.** Ogni sottoinsieme di $\\mathbb{R}$ non vuoto e limitato superiormente ha un estremo superiore **in $\\mathbb{R}$**.\n\nÈ questa la proprietà che distingue i reali dai razionali, e quella che fa funzionare quasi tutta l'Analisi: limiti, continuità, integrali.\n\n**Perché in $\\mathbb{Q}$ non vale.** Prendi $A = \\{q \\in \\mathbb{Q} : q > 0,\\ q^2 < 2\\}$. È non vuoto (contiene $1$) e limitato superiormente (per esempio da $2$). I suoi elementi si avvicinano a $\\sqrt{2}$ quanto vuoi. Quindi il soffitto più basso dovrebbe essere $\\sqrt{2}$, che però **non è razionale**. Restando dentro $\\mathbb{Q}$, il sup non esiste: c'è un buco proprio lì. In $\\mathbb{R}$ invece $\\sup A = \\sqrt{2}$.\n\n### Prova tu: massimo e minimo\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"anl1.sup.x40\",\"titolo\":\"Massimo e minimo: ci sono o no?\",\"come_si_usa\":\"Per ogni insieme tocca la casella giusta: la **riga** dice se ha il massimo, la **colonna** se ha il minimo.\",\"cosa_osservare\":\"1. Il massimo esiste solo se il sup **appartiene** all'insieme; il minimo solo se l'inf gli appartiene.\\n2. Senza maggioranti niente massimo: $\\\\sup = +\\\\infty$.\\n3. Un insieme finito ha sempre massimo e minimo.\\n4. Prima di decidere scrivi i primi elementi, o riscrivi la condizione come intervallo.\",\"griglia\":{\"righe\":[\"Ha massimo\",\"Non ha massimo\"],\"colonne\":[\"Ha minimo\",\"Non ha minimo\"]},\"elementi\":[{\"testo\":\"$\\\\{2, 5, 9\\\\}$\",\"in\":[\"Ha massimo\",\"Ha minimo\"],\"perche\":\"Un insieme **finito** ha sempre massimo e minimo: $\\\\max = 9$, $\\\\min = 2$.\"},{\"testo\":\"$(-\\\\infty, 3]$\",\"in\":[\"Ha massimo\",\"Non ha minimo\"],\"perche\":\"$3$ sta dentro (quadra): $\\\\max = 3$. Verso il basso non c'è limite: $\\\\inf = -\\\\infty$, niente minimo.\"},{\"testo\":\"$\\\\mathbb{N}$\",\"in\":[\"Non ha massimo\",\"Ha minimo\"],\"perche\":\"$\\\\min = 0$. Non è limitato sopra: $\\\\sup = +\\\\infty$, quindi niente massimo.\",\"indizio\":\"Un insieme senza nessun maggiorante può avere un massimo?\"},{\"testo\":\"$(0, +\\\\infty)$\",\"in\":[\"Non ha massimo\",\"Non ha minimo\"],\"perche\":\"$\\\\inf = 0$, ma $0$ non sta dentro (tonda): niente minimo. Sopra non è limitato: $\\\\sup = +\\\\infty$.\"},{\"testo\":\"$\\\\{1 + \\\\frac{1}{n} : n \\\\ge 1\\\\}$\",\"in\":[\"Ha massimo\",\"Non ha minimo\"],\"perche\":\"Elementi $2;\\\\ 1{,}5;\\\\ 1{,}333;\\\\dots$: **scendono** verso $1$. $\\\\max = 2$ (con $n = 1$); $\\\\inf = 1$, ma $1 + \\\\frac{1}{n} = 1$ non succede mai: niente minimo.\",\"indizio\":\"Scrivi i primi elementi: salgono o scendono? Verso quale numero?\"},{\"testo\":\"$\\\\{-\\\\frac{1}{n} : n \\\\ge 1\\\\}$\",\"in\":[\"Non ha massimo\",\"Ha minimo\"],\"perche\":\"Elementi $-1;\\\\ -0{,}5;\\\\ -0{,}333;\\\\dots$: **salgono** verso $0$. $\\\\min = -1$ (con $n = 1$); $\\\\sup = 0$, mai raggiunto: niente massimo.\",\"indizio\":\"Con il segno meno l'ordine si ribalta: qual è l'elemento più piccolo?\"},{\"testo\":\"$\\\\{|x| : x \\\\in [-2, 1]\\\\}$\",\"in\":[\"Ha massimo\",\"Ha minimo\"],\"perche\":\"$|x|$ va da $0$ (in $x = 0$) a $2$ (in $x = -2$): l'insieme è $[0, 2]$, con $\\\\min = 0$ e $\\\\max = 2$. Il massimo non viene dall'estremo destro $1$.\",\"indizio\":\"Il valore più grande di $|x|$ viene da $x = 1$ o da $x = -2$?\"},{\"testo\":\"$\\\\{x \\\\in \\\\mathbb{R} : |x - 1| < 2\\\\}$\",\"in\":[\"Non ha massimo\",\"Non ha minimo\"],\"perche\":\"È l'intervallo **aperto** $(-1, 3)$: $\\\\sup = 3$ e $\\\\inf = -1$, tutti e due fuori. Niente massimo e niente minimo.\",\"indizio\":\"Riscrivi la condizione come intervallo: gli estremi sono compresi?\"}]}\n```"
+    },
+    {
+      "id": "anl1.sup.s5",
+      "livello": "ragionamento",
+      "titolo": "Esempio completo: sup e inf di {1 − 1/n}",
+      "testo": "Sia $A = \\left\\{ 1 - \\frac{1}{n} : n \\in \\mathbb{N},\\ n \\ge 1 \\right\\}$.\n\n**Passo 0: scrivo i primi elementi.** $n = 1, 2, 3, 4$ danno $0,\\ \\frac{1}{2},\\ \\frac{2}{3},\\ \\frac{3}{4}, \\dots$ Crescono e si avvicinano a $1$. Candidati: $\\inf A = 0$ e $\\sup A = 1$.\n\n**Il minimo è $0$.** Per $n = 1$ ottengo $0 \\in A$. Ed è un minorante: $n \\ge 1 \\Rightarrow \\frac{1}{n} \\le 1 \\Rightarrow 1 - \\frac{1}{n} \\ge 0$. Un minorante che sta in $A$ è il minimo, quindi $\\min A = \\inf A = 0$.\n\n**Il sup è $1$: condizione 1.** Per ogni $n$, $\\frac{1}{n} > 0$, quindi $1 - \\frac{1}{n} < 1$. $1$ è un maggiorante.\n\n**Il sup è $1$: condizione 2.** Fisso $\\varepsilon > 0$. Devo trovare un elemento più grande di $1 - \\varepsilon$, cioè un $n$ con $1 - \\frac{1}{n} > 1 - \\varepsilon$. Semplifico: $-\\frac{1}{n} > -\\varepsilon$, cioè $\\frac{1}{n} < \\varepsilon$, cioè $n > \\frac{1}{\\varepsilon}$. Un naturale così esiste sempre (i naturali non hanno un massimo e superano qualunque numero reale). Quindi la condizione 2 vale e $\\sup A = 1$.\n\n**Il massimo non esiste.** Se esistesse, sarebbe uguale al sup, cioè $1$. Ma $1 - \\frac{1}{n} = 1$ richiederebbe $\\frac{1}{n} = 0$, impossibile. $\\blacksquare$"
+    },
+    {
+      "id": "anl1.sup.s6",
+      "livello": "errori_comuni",
+      "titolo": "Dove si sbaglia di solito",
+      "testo": "- **Pensare che il sup stia sempre nell'insieme.** Il sup di $\\{x : 0 < x < 1\\}$ è $1$, che non ci sta.\n- **Confondere \"limitato\" con \"ha il massimo\".** $\\{x : 0 < x < 1\\}$ è limitato ma non ha massimo.\n- **Dire \"il sup è il più grande elemento\".** No: quello è il massimo. Il sup è il più piccolo **maggiorante**.\n- **Sbagliare il verso nella condizione 2.** Per il sup: $a > s - \\varepsilon$ (qualcuno sta sopra il soffitto abbassato). Per l'inf: $a < i + \\varepsilon$.\n- **Scegliere $\\varepsilon$ invece di prenderlo qualunque.** Nella condizione 2, $\\varepsilon$ te lo dà \"l'avversario\": devi trovare un elemento che funzioni per **ogni** $\\varepsilon > 0$, anche piccolissimo. Non puoi sceglierlo comodo.\n- **Dimenticare i casi infiniti.** Se l'insieme non è limitato sopra, $\\sup = +\\infty$: non si dice \"non esiste\"."
+    },
+    {
+      "id": "anl1.sup.s7",
+      "livello": "riepilogo",
+      "titolo": "In cinque righe",
+      "testo": "- Maggiorante = soffitto; massimo = elemento più alto (può mancare); sup = soffitto più basso.\n- Se il massimo esiste, è il sup. Il sup può esistere senza massimo.\n- Per dimostrare $s = \\sup A$: (1) nessuno supera $s$; (2) per ogni $\\varepsilon > 0$ qualcuno supera $s - \\varepsilon$.\n- Completezza: in $\\mathbb{R}$ ogni insieme non vuoto e limitato sopra ha il sup. In $\\mathbb{Q}$ no.\n- Insieme non limitato sopra: $\\sup = +\\infty$."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "anl1.sup.t1",
+      "nome": "Trovare sup, inf, max e min di un insieme",
+      "quando": "Esercizi del tipo «determina estremo superiore e inferiore e di' se sono massimo e minimo».",
+      "esempio": {
+        "testo": "$A = \\left\\{ \\frac{1}{n} : n \\in \\mathbb{N},\\ n \\ge 1 \\right\\}$",
+        "passi": [
+          "Scrivo i primi elementi: $1,\\ \\frac{1}{2},\\ \\frac{1}{3},\\ \\frac{1}{4}, \\dots$ Decrescono verso $0$.",
+          "Candidati: il più grande è $1$ (per $n = 1$); in basso si avvicinano a $0$.",
+          "$\\max A = 1$: sta in $A$ e $\\frac{1}{n} \\le 1$ per ogni $n \\ge 1$. Quindi anche $\\sup A = 1$.",
+          "$\\inf A = 0$, condizione 1: $\\frac{1}{n} > 0$ per ogni $n$, quindi $0$ è un minorante.",
+          "Condizione 2: dato $\\varepsilon > 0$ cerco $\\frac{1}{n} < 0 + \\varepsilon$, cioè $n > \\frac{1}{\\varepsilon}$. Un tale $n$ esiste sempre.",
+          "Il minimo non esiste: dovrebbe essere $0$, ma $\\frac{1}{n} = 0$ non succede mai."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "anl1.sup.e01",
+      "livello": "base",
+      "testo": "Trova sup, inf, max e min (se esistono) di $A = \\{x \\in \\mathbb{R} : 0 < x \\le 5\\}$.",
+      "suggerimento": "Guarda i due simboli: $<$ esclude l'estremo, $\\le$ lo include.",
+      "passi": [
+        "Sopra: $5$ è un maggiorante e appartiene ad $A$ (c'è $\\le$), quindi $\\max A = \\sup A = 5$.",
+        "Sotto: $0$ è un minorante e i numeri di $A$ si avvicinano a $0$ quanto vuoi, quindi $\\inf A = 0$.",
+        "$0 \\notin A$ (c'è $<$), quindi il minimo non esiste."
+      ],
+      "soluzione": "$\\sup A = \\max A = 5$; $\\inf A = 0$; il minimo non esiste.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "sup A",
+            "tipo": "numero",
+            "accettate": [
+              "5"
+            ],
+            "errori": {
+              "0": "Hai scambiato i due estremi: il sup è il soffitto, in alto."
+            }
+          },
+          {
+            "etichetta": "inf A",
+            "tipo": "numero",
+            "accettate": [
+              "0"
+            ],
+            "errori": {
+              "5": "Hai scambiato i due estremi: l'inf è il pavimento, in basso."
+            }
+          },
+          {
+            "etichetta": "Il massimo esiste?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "Sì"
+            ],
+            "errori": {
+              "no": "Guarda il simbolo vicino al 5: ≤ vuol dire che 5 sta in A."
+            }
+          },
+          {
+            "etichetta": "Il minimo esiste?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "sì": "0 appartiene ad A? Guarda il simbolo vicino allo 0."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "anl1.sup.e02",
+      "livello": "base",
+      "testo": "Trova sup e inf di $A = \\{(-1)^n : n \\in \\mathbb{N}\\}$. Sono massimo e minimo?",
+      "suggerimento": "Calcola $(-1)^n$ per $n = 0, 1, 2, 3$: quanti valori diversi escono?",
+      "passi": [
+        "$(-1)^0 = 1$, $(-1)^1 = -1$, $(-1)^2 = 1$, e così via: i valori si alternano.",
+        "Quindi $A = \\{-1, 1\\}$: un insieme con due soli elementi.",
+        "Un insieme finito ha sempre massimo e minimo: $\\max A = 1$, $\\min A = -1$."
+      ],
+      "soluzione": "$\\sup A = \\max A = 1$, $\\inf A = \\min A = -1$.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "sup A",
+            "tipo": "numero",
+            "accettate": [
+              "1"
+            ],
+            "errori": {
+              "-1": "Questo è l'inf: il sup è il valore più alto."
+            }
+          },
+          {
+            "etichetta": "inf A",
+            "tipo": "numero",
+            "accettate": [
+              "-1"
+            ],
+            "errori": {
+              "1": "Questo è il sup: l'inf è il valore più basso.",
+              "0": "(−1)ⁿ non vale mai 0: vale solo 1 o −1."
+            }
+          },
+          {
+            "etichetta": "Il sup è anche massimo?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "Sì"
+            ],
+            "errori": {
+              "no": "Quanti elementi ha A? Un insieme finito ha sempre massimo e minimo."
+            }
+          },
+          {
+            "etichetta": "L'inf è anche minimo?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "Sì"
+            ],
+            "errori": {
+              "no": "Quanti elementi ha A? Un insieme finito ha sempre massimo e minimo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "anl1.sup.e03",
+      "livello": "medio",
+      "testo": "Trova sup e inf di $A = \\{x \\in \\mathbb{R} : x^2 < 4\\}$, e di' se sono massimo e minimo.",
+      "suggerimento": "Prima riscrivi la condizione $x^2 < 4$ senza il quadrato.",
+      "passi": [
+        "$x^2 < 4 \\iff -2 < x < 2$. *Perché:* $x^2 < 4$ vuol dire che la distanza di $x$ da $0$ è meno di $2$, sia a destra sia a sinistra.",
+        "Quindi $A$ è l'insieme dei numeri strettamente tra $-2$ e $2$.",
+        "$\\sup A = 2$ e $\\inf A = -2$, ma nessuno dei due appartiene ad $A$: per $x = \\pm 2$ viene $x^2 = 4$, non $< 4$.",
+        "Quindi massimo e minimo non esistono."
+      ],
+      "soluzione": "$\\sup A = 2$, $\\inf A = -2$; né massimo né minimo.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "sup A",
+            "tipo": "numero",
+            "accettate": [
+              "2"
+            ],
+            "errori": {
+              "4": "4 è il limite per x², non per x: riscrivi x² < 4 senza il quadrato."
+            }
+          },
+          {
+            "etichetta": "inf A",
+            "tipo": "numero",
+            "accettate": [
+              "-2"
+            ],
+            "errori": {
+              "0": "Anche i negativi vanno bene: per esempio (−1,5)² = 2,25 < 4.",
+              "-4": "−4 non c'entra: riscrivi x² < 4 senza il quadrato."
+            }
+          },
+          {
+            "etichetta": "Il massimo esiste?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "sì": "Il candidato è 2: prova a metterlo nella condizione. 2² < 4?"
+            }
+          },
+          {
+            "etichetta": "Il minimo esiste?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "sì": "Il candidato è −2: prova a metterlo nella condizione. (−2)² < 4?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "anl1.sup.e04",
+      "livello": "medio",
+      "testo": "Sia $A = \\left\\{ \\frac{n}{n+1} : n \\in \\mathbb{N} \\right\\}$. Dimostra che $\\min A = 0$ e $\\sup A = 1$, e che il massimo non esiste.",
+      "suggerimento": "Riscrivi $\\frac{n}{n+1} = 1 - \\frac{1}{n+1}$: diventa simile all'esempio svolto nel ragionamento.",
+      "passi": [
+        "Riscrivo: $\\frac{n}{n+1} = \\frac{(n+1) - 1}{n+1} = 1 - \\frac{1}{n+1}$.",
+        "Minimo: per $n = 0$ viene $0 \\in A$; e $\\frac{n}{n+1} \\ge 0$ perché numeratore e denominatore sono $\\ge 0$. Quindi $\\min A = 0$.",
+        "Condizione 1 per il sup: $\\frac{1}{n+1} > 0 \\Rightarrow 1 - \\frac{1}{n+1} < 1$.",
+        "Condizione 2: dato $\\varepsilon > 0$ voglio $1 - \\frac{1}{n+1} > 1 - \\varepsilon$, cioè $\\frac{1}{n+1} < \\varepsilon$, cioè $n + 1 > \\frac{1}{\\varepsilon}$. Esiste sempre un tale $n$.",
+        "Niente massimo: dovrebbe valere $\\frac{1}{n+1} = 0$, impossibile."
+      ],
+      "soluzione": "$\\min A = 0$, $\\sup A = 1$, nessun massimo.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "min A",
+            "tipo": "numero",
+            "accettate": [
+              "0"
+            ],
+            "errori": {
+              "1/2": "1/2 viene da n = 1, ma il corso conta anche n = 0 tra i naturali."
+            }
+          },
+          {
+            "etichetta": "sup A",
+            "tipo": "numero",
+            "accettate": [
+              "1"
+            ]
+          },
+          {
+            "etichetta": "Il massimo esiste?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "sì": "Per avere il massimo, 1 dovrebbe essere un elemento: n/(n+1) = 1 si può risolvere?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "anl1.sup.e05",
+      "livello": "difficile",
+      "testo": "Trova sup e inf di $A = \\left\\{ (-1)^n \\frac{n}{n+1} : n \\in \\mathbb{N},\\ n \\ge 1 \\right\\}$.",
+      "suggerimento": "Separa $n$ pari e $n$ dispari: ottieni due insiemi più semplici, uno di numeri positivi e uno di numeri negativi.",
+      "passi": [
+        "Primi valori: $n=1$: $-\\frac{1}{2}$; $n=2$: $\\frac{2}{3}$; $n=3$: $-\\frac{3}{4}$; $n=4$: $\\frac{4}{5}$.",
+        "$n$ pari: valori positivi $\\frac{n}{n+1} = 1 - \\frac{1}{n+1}$, che si avvicinano a $1$ senza mai arrivarci.",
+        "$n$ dispari: valori negativi $-\\frac{n}{n+1} = -1 + \\frac{1}{n+1}$, che si avvicinano a $-1$ senza mai arrivarci.",
+        "Ogni elemento sta tra $-1$ e $1$ (estremi esclusi), perché $\\frac{n}{n+1} < 1$.",
+        "Sup $= 1$: dato $\\varepsilon > 0$, prendo $n$ **pari** con $n + 1 > \\frac{1}{\\varepsilon}$; allora l'elemento vale $1 - \\frac{1}{n+1} > 1 - \\varepsilon$.",
+        "Inf $= -1$: allo stesso modo, prendo $n$ **dispari** con $n + 1 > \\frac{1}{\\varepsilon}$; l'elemento vale $-1 + \\frac{1}{n+1} < -1 + \\varepsilon$.",
+        "Né $1$ né $-1$ si raggiungono, quindi massimo e minimo non esistono."
+      ],
+      "soluzione": "$\\sup A = 1$, $\\inf A = -1$; né massimo né minimo.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "sup A",
+            "tipo": "numero",
+            "accettate": [
+              "1"
+            ],
+            "errori": {
+              "2/3": "2/3 è il primo valore pari (n = 2), ma i pari dopo salgono ancora: 4/5, 6/7, …"
+            }
+          },
+          {
+            "etichetta": "inf A",
+            "tipo": "numero",
+            "accettate": [
+              "-1"
+            ],
+            "errori": {
+              "-1/2": "−1/2 è il primo valore (n = 1), ma i dispari dopo scendono ancora: −3/4, −5/6, …"
+            }
+          },
+          {
+            "etichetta": "Il massimo esiste?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "sì": "Il candidato è 1: esiste un n con n/(n+1) = 1?"
+            }
+          },
+          {
+            "etichetta": "Il minimo esiste?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "sì": "Il candidato è −1: esiste un n con n/(n+1) = 1?"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega con un esempio tuo la differenza tra massimo ed estremo superiore.",
+      "Perché la condizione con $\\varepsilon$ dice proprio che $s$ è il **più piccolo** dei maggioranti?"
+    ],
+    "quiz": [
+      {
+        "id": "anl1.sup.q1",
+        "domanda": "Quanto vale il sup di $\\{x \\in \\mathbb{R} : 0 < x < 1\\}$?",
+        "opzioni": [
+          "$0$",
+          "$1$",
+          "Non esiste, perché non c'è massimo"
+        ],
+        "corretta": 1,
+        "spiegazione": "$1$ è il più piccolo maggiorante. Non c'è massimo, ma il sup esiste lo stesso."
+      },
+      {
+        "id": "anl1.sup.q2",
+        "domanda": "Quale di questi insiemi ha un massimo?",
+        "opzioni": [
+          "$\\left\\{ \\frac{1}{n} : n \\ge 1 \\right\\}$",
+          "$\\{x : 0 < x < 1\\}$",
+          "$\\left\\{ 1 - \\frac{1}{n} : n \\ge 1 \\right\\}$"
+        ],
+        "corretta": 0,
+        "spiegazione": "$\\frac{1}{n}$ vale $1$ per $n = 1$ ed è il valore più grande. Negli altri due casi il sup è $1$ ma non si raggiunge."
+      },
+      {
+        "id": "anl1.sup.q3",
+        "domanda": "Se $s = \\sup A$, quale affermazione è **sempre** vera?",
+        "opzioni": [
+          "$s \\in A$",
+          "$\\forall \\varepsilon > 0\\ \\exists a \\in A : a > s - \\varepsilon$",
+          "$s$ è l'elemento più grande di $A$"
+        ],
+        "corretta": 1,
+        "spiegazione": "È la seconda condizione della caratterizzazione. Le altre due valgono solo quando il sup è anche massimo."
+      },
+      {
+        "id": "anl1.sup.q4",
+        "domanda": "Quanto vale $\\inf \\left\\{ \\frac{1}{n} : n \\ge 1 \\right\\}$?",
+        "opzioni": [
+          "$0$, ed è anche il minimo",
+          "$0$, ma non è il minimo",
+          "$1$"
+        ],
+        "corretta": 1,
+        "spiegazione": "Gli elementi si avvicinano a $0$ quanto vuoi, ma $\\frac{1}{n}$ non vale mai $0$."
+      },
+      {
+        "id": "anl1.sup.q5",
+        "domanda": "L'insieme $\\{q \\in \\mathbb{Q} : q > 0,\\ q^2 < 2\\}$ ha un estremo superiore **dentro** $\\mathbb{Q}$?",
+        "opzioni": [
+          "Sì, è $\\sqrt{2}$",
+          "No: il candidato sarebbe $\\sqrt{2}$, che non è razionale",
+          "Sì, è $1{,}5$"
+        ],
+        "corretta": 1,
+        "spiegazione": "È l'esempio che mostra che $\\mathbb{Q}$ non è completo. $1{,}5$ è un maggiorante, ma non il più piccolo: anche $1{,}42$ lo è."
+      }
+    ]
+  }
+}

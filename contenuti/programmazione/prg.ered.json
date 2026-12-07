@@ -1,0 +1,854 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.ered",
+  "titolo": "Ereditarietà semplice e multipla",
+  "fonte": "Dispensa prof. M. Bellone, modulo 4, lezione 7 «Ereditarietà semplice e multipla» (paragrafi 1, 2, 2.1, 3, 3.1, 4; Codici 1-10, Figure 1-2)",
+  "incerto": [
+    "Codici 1, 2, 3, 5, 8, 9: nella dispensa mancano #include e main. Li ho aggiunti per compilarli e mostrare l'uscita vera; il resto del codice è quello del docente.",
+    "Esempio pratico (2.1): righe del costruttore di Giocatore e di info() spezzate per stare in 78 colonne; il codice è lo stesso.",
+    "Codice 4 e Figura 1: x e y di Entita sono segnati «-» (privati), ma nel codice sono protected. In PlantUML protected si scrive «#». Corretto nel disegno.",
+    "Pagina 13: «collezione di puntatori a OggettoGioco», ma il codice usa Entita*. È la stessa cosa con un altro nome: qui Entita.",
+    "Codice 7 con il vector: Entita non ha un distruttore virtuale e gli oggetti creati con new non vengono mai cancellati. Ho aggiunto virtual ~Entita() = default; e un ciclo di delete (senza distruttore virtuale, delete tramite Entita* è comportamento indefinito).",
+    "Pagina 13: «non non implementa» è un refuso per «non implementa».",
+    "«Ereditarietà sequenziale» è il termine del docente; in altri testi la stessa cosa si chiama «multilivello» (multilevel).",
+    "Gli indirizzi nei disegni della memoria sono inventati; sizeof e offset sono quelli veri del programma layout.cpp su questo PC (zig c++, Windows 64 bit).",
+    "Il disegno della vtable è una semplificazione: lo standard C++ non la impone, ma è il modo in cui la realizzano GCC, Clang e MSVC (approfondimento, non nella dispensa)."
+  ],
+  "prossimo_passo": "Leggi le sezioni 1-7, poi prova e02 (ordine di costruzione). Poi l'esempio pratico (8-9) ed e05.",
+  "mappa": "L'ereditarietà è il quinto pezzo della **programmazione a oggetti in C++** (capitolo 4).\n\n| argomento | che cosa |\n| --- | --- |\n| [[prg.cla]] | classi, oggetti, public/private |\n| [[prg.costr]] | costruttori e distruttori |\n| [[prg.poli]] | polimorfismo, `virtual` |\n| **prg.ered** (sei qui) | **una classe nuova da una esistente** |\n| [[prg.thr]], [[prg.link]] | poi i puntatori (cap. 5) |\n\n**I sette pezzi di questo argomento**, nell'ordine:\n\n1. che cos'è: classe base, classe derivata, relazione «è un»;\n2. la sintassi e i tre modi di ereditare (`public`, `protected`, `private`);\n3. l'ordine di costruzione e distruzione;\n4. l'esempio pratico Entita e Giocatore, con il suo UML;\n5. ridefinire un metodo: `virtual`, `override`, dynamic dispatch;\n6. l'ereditarietà multipla e le classi astratte;\n7. il problema del diamante e l'ereditarietà virtuale.\n\nAttenzione a una parola: **virtual** compare in due ruoli diversi. Davanti a un **metodo** (`virtual void stampa()`) lo rende polimorfico; davanti a una **base** (`class B : virtual public A`) rende quella base condivisa. Li vediamo separati, nelle sezioni 12 e 19.",
+  "prerequisiti": [
+    {
+      "rif": "prg.cla",
+      "perche": "Classe, oggetto, membri, e i tre livelli di accesso public, private, protected."
+    },
+    {
+      "rif": "prg.costr",
+      "perche": "Che cosa fanno costruttore, lista di inizializzazione e distruttore, e quando vengono chiamati."
+    },
+    {
+      "rif": "prg.poli",
+      "perche": "Polimorfismo e metodi virtual: qui li usiamo con le classi derivate."
+    },
+    {
+      "rif": "prg.uml.s6",
+      "perche": "Il class diagram: rettangoli in tre parti e frecce tra classi."
+    },
+    {
+      "rif": "prg.tipi.s22",
+      "perche": "Che cos'è un puntatore e l'operatore &: servono per Base* p = &d."
+    },
+    {
+      "rif": "prg.lib.s9",
+      "perche": "Lo stack delle chiamate: lo usiamo per seguire costruttori e distruttori."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.ered.g.ereditarieta",
+      "termine": "ereditarietà",
+      "inglese": "inheritance",
+      "tipo": "ufficiale",
+      "docente": "Meccanismo fondamentale della OOP che consente di definire una nuova classe, detta derivata, a partire da una classe esistente, detta base, riutilizzandone attributi e metodi.",
+      "nota": "Modella la relazione «è un»: un Gatto è un Animale.",
+      "spiegato_in": "prg.ered.s2"
+    },
+    {
+      "id": "prg.ered.g.classe-base",
+      "termine": "classe base",
+      "inglese": "base class",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "classe base",
+        "superclasse",
+        "classe genitore"
+      ],
+      "docente": "La classe originale, quella più generale, da cui si parte.",
+      "spiegato_in": "prg.ered.s2"
+    },
+    {
+      "id": "prg.ered.g.classe-derivata",
+      "termine": "classe derivata",
+      "inglese": "derived class",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "classe derivata",
+        "sottoclasse",
+        "classe figlia"
+      ],
+      "docente": "La nuova classe, più specializzata: aggiunge attributi e metodi o modifica quelli ereditati.",
+      "spiegato_in": "prg.ered.s2"
+    },
+    {
+      "id": "prg.ered.g.sequenziale",
+      "termine": "ereditarietà sequenziale",
+      "inglese": "multilevel inheritance",
+      "tipo": "uso_comune",
+      "docente": "Una classe eredita da una classe che a sua volta eredita da un'altra, mantenendo una struttura di ereditarietà semplice.",
+      "nota": "Termine del docente; altrove «multilivello».",
+      "spiegato_in": "prg.ered.s3"
+    },
+    {
+      "id": "prg.ered.g.multipla",
+      "termine": "ereditarietà multipla",
+      "inglese": "multiple inheritance",
+      "tipo": "ufficiale",
+      "docente": "Meccanismo del C++ che consente a una classe derivata di ereditare da più classi base.",
+      "spiegato_in": "prg.ered.s14"
+    },
+    {
+      "id": "prg.ered.g.dynamic-dispatch",
+      "termine": "dynamic dispatch",
+      "inglese": "dynamic dispatch",
+      "tipo": "ufficiale",
+      "docente": "Il meccanismo per cui la funzione effettivamente eseguita viene scelta a run-time in base al tipo dinamico dell'oggetto, non (solo) al suo tipo statico.",
+      "spiegato_in": "prg.ered.s13"
+    },
+    {
+      "id": "prg.ered.g.classe-astratta",
+      "termine": "classe astratta",
+      "inglese": "abstract class",
+      "tipo": "ufficiale",
+      "docente": "Una classe che non può essere istanziata direttamente, ma serve come base per altre classi. In C++ lo diventa quando contiene almeno un metodo virtuale puro.",
+      "spiegato_in": "prg.ered.s16"
+    },
+    {
+      "id": "prg.ered.g.virtuale-puro",
+      "termine": "metodo virtuale puro",
+      "inglese": "pure virtual function",
+      "tipo": "ufficiale",
+      "docente": "Metodo dichiarato con la sintassi virtual void metodo() = 0; rappresenta un'interfaccia che le classi derivate sono obbligate a implementare.",
+      "spiegato_in": "prg.ered.s16"
+    },
+    {
+      "id": "prg.ered.g.diamante",
+      "termine": "problema del diamante",
+      "inglese": "diamond problem",
+      "tipo": "uso_comune",
+      "docente": "Quando una classe eredita da due classi che derivano da una stessa base, nella classe finale ci sono due copie della base comune e l'accesso ai suoi membri è ambiguo.",
+      "spiegato_in": "prg.ered.s18"
+    },
+    {
+      "id": "prg.ered.g.eredit-virtuale",
+      "termine": "ereditarietà virtuale",
+      "inglese": "virtual inheritance",
+      "tipo": "ufficiale",
+      "docente": "Garantisce che esista una sola istanza condivisa della classe base comune (class B : virtual public A).",
+      "nota": "Da non confondere con il metodo virtual: stessa parola, ruolo diverso.",
+      "spiegato_in": "prg.ered.s19"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.ered.s1",
+      "livello": "intuizione",
+      "titolo": "Perché ereditare: niente codice doppio",
+      "testo": "Il docente parte dalla storia. L'ereditarietà nasce con la **programmazione orientata agli oggetti** (OOP): negli **anni '70** con **Simula**, resa popolare da **Smalltalk**. Il **C++** di **Bjarne Stroustrup** (dai primi **anni '80**) la porta in un linguaggio con la potenza del C, sia **semplice** sia **multipla**.\n\nIl problema che risolve è il **riuso del codice**. Un gioco ha un Giocatore e un Nemico: tutti e due hanno una posizione `x, y` e si muovono. Senza ereditarietà quelle parti si scrivono due volte; con l'ereditarietà una volta sola, nella classe `Entita`:\n\n**Senza** ereditarietà: `x, y` e `muovi` scritti **2 volte**.\n\n```cpp\nclass Giocatore {\n    int x, y;            // uguale in Nemico\n    void muovi(...);     // uguale in Nemico\n    std::string nome;\n    int forza;\n};\nclass Nemico {\n    int x, y;            // uguale in Giocatore\n    void muovi(...);     // uguale in Giocatore\n    int forza;\n};\n```\n\n**Con** ereditarietà: scritti **1 volta**, in `Entita`.\n\n```cpp\nclass Entita {\n    int x, y;\n    void muovi(...);\n};\nclass Giocatore : public Entita {\n    std::string nome;\n    int forza;\n};\nclass Nemico : public Entita {\n    int forza;\n};\n```\n\nNella prima versione, se cambi come funziona `muovi`, devi cambiarlo in due posti. Nella seconda in uno solo: Giocatore e Nemico lo **ereditano**.\n\nIl docente aggiunge: noi ragioniamo per **categorie** (un Gatto è un tipo di Animale), e l'ereditarietà porta nel codice **astrazione**, **generalizzazione** e **specializzazione**."
+    },
+    {
+      "id": "prg.ered.s2",
+      "livello": "definizione",
+      "titolo": "Classe base, classe derivata, «è un»",
+      "testo": "**Definizione del docente.** L'**ereditarietà** è un meccanismo fondamentale della OOP che consente di definire una nuova classe, detta **derivata**, a partire da una classe esistente, detta **base**, riutilizzandone **attributi** e **metodi**.\n\nModella la relazione **«è un»** (*is-a*): un `Gatto` è un `Animale`, un `Giocatore` è un `Personaggio`, un `Guerriero` è un `Nemico` ma anche un `Personaggio`. I nomi che trovi:\n```text\n        Entita        ◄ classe base, superclasse,\n          ▲             classe genitore: più generale\n          │  «è un»\n          │\n       Giocatore      ◄ classe derivata, sottoclasse,\n                        classe figlia: più specializzata\n Giocatore è un'Entita; un'Entita non è\n per forza un Giocatore.\n```\nLa derivata si **specializza** in due modi: **aggiunge** attributi e metodi nuovi, oppure **modifica** lo stato o il comportamento ereditato.\n\n### I quattro vantaggi (in grassetto nella dispensa)\n\n1. **riutilizzare** codice già scritto, senza duplicarlo;\n2. **estendere** il comportamento di una classe **senza modificarla**;\n3. **organizzare** il codice in modo gerarchico e logico;\n4. **abilitare il polimorfismo**: trattare oggetti diversi in modo uniforme (sezione 12).\n\n**Prova della frase**: «un cerchio è una forma» sì; «un'auto è un motore» no, l'auto **ha** un motore, e lì si usa un membro (precisazione, non nella dispensa)."
+    },
+    {
+      "id": "prg.ered.s3",
+      "livello": "definizione",
+      "titolo": "Semplice, multipla, sequenziale",
+      "testo": "Il docente distingue tre forme in C++:\n\n- **semplice**: una classe deriva da **una sola** classe base;\n- **multipla**: una classe deriva da **più** classi base;\n- **sequenziale**: una classe eredita da una classe che a sua volta eredita da un'altra, **mantenendo** una struttura di ereditarietà semplice.\n\nLa sequenziale è quindi un caso della semplice, su più livelli. Il criterio è uno solo: **quante basi dirette** ha ciascuna classe. A queste il docente aggiunge, con la Figura 1, la **gerarchia ramificata** (più derivate dalla stessa base) e, alla fine, il **diamante**.\n\n### Prova: semplice o multipla?\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.ered.x40\",\"titolo\":\"Semplice o multipla?\",\"come_si_usa\":\"Leggi le dichiarazioni e decidi che tipo di ereditarietà ha la classe nominata alla fine.\",\"cosa_osservare\":\"1. Una sola domanda decide: **quante basi dirette** (dopo i due punti) ha quella classe?\\n2. Più livelli (sequenziale) o più derivate dalla stessa base (ramificata) restano **semplice**.\\n3. Il diamante è multipla; `virtual` non aggiunge basi.\",\"categorie\":[\"Semplice\",\"Multipla\"],\"elementi\":[{\"testo\":\"`class Gatto : public Animale`. Gatto?\",\"in\":\"Semplice\",\"perche\":\"Una sola base diretta, Animale: semplice.\"},{\"testo\":\"`class Anfibio : public Terrestre, public Acquatico`. Anfibio?\",\"in\":\"Multipla\",\"perche\":\"Due basi dirette nella lista: multipla.\"},{\"testo\":\"`class Cane : public Mammifero` e `class Mammifero : public Animale`. Cane?\",\"in\":\"Semplice\",\"perche\":\"Cane ha due antenati, ma **una** sola base diretta (Mammifero): è ereditarietà semplice su più livelli, la **sequenziale**.\",\"indizio\":\"Quante classi ci sono dopo i due punti di Cane?\"},{\"testo\":\"Quadrato, Cerchio e Triangolo ereditano tutte `public Forma`. Cerchio?\",\"in\":\"Semplice\",\"perche\":\"Forma ha tre derivate, ma ognuna ha **una** base sola: è una gerarchia **ramificata**, che resta semplice.\",\"indizio\":\"Conta le basi di Cerchio, non le derivate di Forma.\"},{\"testo\":\"`class Pulsante : public Disegnabile, public Cliccabile`. Pulsante?\",\"in\":\"Multipla\",\"perche\":\"Due basi dirette, due interfacce indipendenti: è l'uso di multipla che il docente consiglia.\"},{\"testo\":\"`class D : public B, public C`, dove B e C ereditano da A. D?\",\"in\":\"Multipla\",\"perche\":\"Due basi dirette: multipla. Che abbiano un antenato comune la rende un **diamante**, che è un caso particolare di multipla.\"},{\"testo\":\"`class B : virtual public A`. B?\",\"in\":\"Semplice\",\"perche\":\"`virtual` cambia come A viene condivisa nel diamante, non il numero di basi: B ne ha una sola.\",\"indizio\":\"La parola `virtual` aggiunge una base?\"},{\"testo\":\"`class Studente : public Persona`, dove `class Persona : public Entita, public Registrabile`. Studente?\",\"in\":\"Semplice\",\"perche\":\"La multipla è quella di Persona. Studente ha **una** base diretta, Persona: per lui è semplice.\",\"indizio\":\"Di quale classe si chiede? Quante basi ha **lei**?\"},{\"testo\":\"`class Telefono : public Dispositivo, public Fotocamera, public Lettore`. Telefono?\",\"in\":\"Multipla\",\"perche\":\"Tre basi dirette: multipla (le basi possono essere più di due).\"}]}\n```"
+    },
+    {
+      "id": "prg.ered.s4",
+      "livello": "definizione",
+      "titolo": "La sintassi: class Derivata : public Base",
+      "testo": "Il Codice 1 della dispensa, con `#include` e un `main` aggiunti per provarlo:\n\n```cpp\n#include <iostream>\n\nclass Base {\npublic:\n    void saluta() {\n        std::cout << \"classe base\"\n                  << std::endl;\n    }\n};\n\nclass Derivata : public Base {\n    // eredita saluta()\n};\n\nint main() {\n    Derivata d;\n    d.saluta();\n    return 0;\n}\n```\n- righe 3-9: la classe base con un metodo pubblico `saluta()`;\n- riga 11: `: public Base` vuol dire «Derivata eredita da Base, **pubblicamente**»;\n- riga 12: la derivata è vuota, ma **ha** `saluta()`: l'ha ereditata;\n- riga 17: chiamiamo su un oggetto `Derivata` un metodo scritto in `Base`.\n\n```text\nclasse base\n```\nIl compilatore, quando vede `d.saluta()`, cerca `saluta` prima in `Derivata`; non la trova e sale nella base, `Base`, dove la trova."
+    },
+    {
+      "id": "prg.ered.s5",
+      "livello": "ragionamento",
+      "titolo": "Che cosa c'è dentro un oggetto derivato",
+      "testo": "Un oggetto della derivata **contiene** un oggetto della base, detto **sotto-oggetto** della base (*base class subobject*), più i membri che la derivata aggiunge. Prova con un programma minimo:\n\n```cpp\n#include <iostream>\n\nclass Base {\npublic:\n    int a = 1;\n};\n\nclass Derivata : public Base {\npublic:\n    int b = 2;\n};\n\nint main() {\n    Derivata d;\n    char* inizio = (char*)&d;\n    std::cout << sizeof(Base) << \" \"\n              << sizeof(Derivata) << \"\\n\";\n    std::cout << (char*)&d.a - inizio << \" \"\n              << (char*)&d.b - inizio << \"\\n\";\n    return 0;\n}\n```\n- righe 5 e 10: un `int` nella base, uno nella derivata;\n- riga 15: l'indirizzo di `d` visto come indirizzo di byte, per contare la distanza in byte;\n- righe 16-17: quanti byte occupano le due classi;\n- righe 18-19: a quanti byte dall'inizio di `d` stanno `a` e `b` (l'**offset**).\n\n```text\n4 8\n0 4\n```\nDisegnato (indirizzi inventati, offset veri):\n```text\n Derivata d;          (indirizzi inventati)\n indirizzo   contenuto\n            ┌──────────┐ ┐\n   5000     │ a = 1    │ │ sotto-oggetto Base\n            ├──────────┤ ┘  (offset 0)\n   5004     │ b = 2    │ ◄ membro aggiunto\n            └──────────┘    da Derivata (offset 4)\n sizeof(Base) = 4, sizeof(Derivata) = 8\n```\nPer questo una `Derivata` **è una** `Base`: all'inizio ha proprio i byte di una `Base`. E per questo, più avanti, un puntatore `Base*` può puntare a una `Derivata`."
+    },
+    {
+      "id": "prg.ered.s6",
+      "livello": "definizione",
+      "titolo": "public, protected, private: chi vede che cosa",
+      "testo": "Lo ripetiamo da [[prg.cla]] perché qui conta il terzo livello. Un membro può essere:\n\n- **public**: lo usa chiunque, anche `main`;\n- **protected**: lo usano la classe e le sue **derivate**, non `main`;\n- **private**: lo usa solo la classe stessa.\n\nIl modificatore **dopo i due punti** (`: public Base`) decide che cosa diventano i membri della base nella derivata. Dispensa:\n\n- **public**: i membri public e protected della base **mantengono** la loro visibilità;\n- **protected**: i membri public **diventano protected**;\n- **private**: tutti i membri accessibili **diventano private**.\n\nLa forma più comune è **public**, che preserva l'interfaccia pubblica della base. In tabella (la regola: vince il più restrittivo tra i due):\n\n| membro in Base | ereditato con `public` | con `protected` | con `private` |\n| --- | --- | --- | --- |\n| **public** | public | protected | private |\n| **protected** | protected | protected | private |\n| **private** | non accessibile | non accessibile | non accessibile |\n\nI membri **private** della base ci sono nell'oggetto (occupano byte), ma la derivata non li può nominare.\n\n### Due errori veri\n\n`protected`: la derivata può usare `x`, `main` no.\n\n```cpp\nclass Entita {\nprotected:\n    int x = 0, y = 0;\n};\n\nclass Giocatore : public Entita {\npublic:\n    void teletrasporta() { x = 0; y = 0; } // ok\n};\n\nint main() {\n    Giocatore g;\n    g.teletrasporta();\n    g.x = 5; // errore\n    return 0;\n}\n```\n```text\nprotetto.cpp:14:7: error: 'x' is a protected\n  member of 'Entita'\n```\n\nEreditarietà `private`: `saluta` era public in `Base`, ma in `Derivata` è diventato private.\n\n```cpp\nclass Base {\npublic:\n    void saluta() {}\n};\n\nclass Derivata : private Base {};\n\nint main() {\n    Derivata d;\n    d.saluta(); // errore\n    return 0;\n}\n```\n```text\nprivata.cpp:10:7: error: 'saluta' is a private\n  member of 'Base'\nnote: constrained by private inheritance here\n```\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.ered.x41\",\"titolo\":\"Chi può usare il membro? Compila o no?\",\"come_si_usa\":\"Per ogni caso decidi se il compilatore accetta la riga, guardando **chi** usa il membro.\",\"cosa_osservare\":\"1. Prima trova che cosa diventa il membro nella derivata: vince il **più restrittivo**.\\n2. Poi guarda **chi** lo usa: la classe stessa, una sua derivata, oppure main.\\n3. Private nella base = mai nominabile nelle derivate, anche con `public`.\\n4. Con più livelli si applica la regola una volta per livello.\",\"categorie\":[\"Compila\",\"Non compila\"],\"elementi\":[{\"testo\":\"`saluta()` è **public** in Base; `class D : public Base`. In main: `d.saluta();`\",\"in\":\"Compila\",\"perche\":\"public ereditato con public resta public: lo usa anche main.\"},{\"testo\":\"`saluta()` è **public** in Base; `class D : private Base`. In un metodo di D: `saluta();`\",\"in\":\"Compila\",\"perche\":\"L'ereditarietà private decide che cosa diventa il membro **in D** (private): D stessa lo usa senza problemi.\",\"indizio\":\"private vuol dire «nessuno» o «solo la classe stessa»? E qui chi lo usa?\"},{\"testo\":\"`saluta()` è **public** in Base; `class D : private Base`, `class E : public D`. In un metodo di E: `saluta();`\",\"in\":\"Non compila\",\"perche\":\"In D saluta è diventato private: le derivate di D non lo possono usare (*'saluta' is a private member of 'Base'*).\",\"indizio\":\"Che cosa è diventato saluta dentro D?\"},{\"testo\":\"`saluta()` è **public** in Base; `class D : public Base`, `class E : protected D`. In main: `e.saluta();`\",\"in\":\"Non compila\",\"perche\":\"In D resta public, ma E eredita da D con protected: in E diventa protected, e main non lo vede.\"},{\"testo\":\"`vita` è **protected** in Base; `class D : public Base`. In main: `d.vita = 3;`\",\"in\":\"Non compila\",\"perche\":\"protected ereditato con public resta protected: lo usano Base e le derivate, non main.\"},{\"testo\":\"`id` è **private** in Base; `class D : public Base`. In un metodo di D: `id = 1;`\",\"in\":\"Non compila\",\"perche\":\"Un membro private della base c'è nell'oggetto D, ma D non lo può nominare, qualunque sia il modo di ereditare.\",\"indizio\":\"Il modo di ereditare conta anche per i membri private?\"},{\"testo\":\"`vita` è **protected** in Base; `class D : public Base`, `class E : public D`. In un metodo di E: `vita = 5;`\",\"in\":\"Compila\",\"perche\":\"protected resta protected in D e poi in E: le derivate, anche di secondo livello, lo usano.\"},{\"testo\":\"`vita` è **protected** in Base; `class D : private Base`. In un metodo di D: `vita = 5;`\",\"in\":\"Compila\",\"perche\":\"In D vita diventa private, ma D è proprio la classe che lo sta usando: si può.\",\"indizio\":\"Chi sta usando vita: main, una derivata di D o D stessa?\"}]}\n```"
+    },
+    {
+      "id": "prg.ered.s7",
+      "livello": "ragionamento",
+      "titolo": "Costruzione e distruzione: prima la base",
+      "testo": "Dispensa: quando si crea un oggetto della derivata, il **costruttore della base** viene chiamato **per primo**, poi quello della derivata. Nella distruzione, il **distruttore della derivata** viene eseguito **prima** di quello della base. Il Codice 2, con un `main`:\n\n```cpp\n#include <iostream>\n\nclass Base {\npublic:\n    Base() { std::cout << \"Costruttore Base\\n\"; }\n    ~Base() { std::cout << \"Distruttore Base\\n\"; }\n};\n\nclass Derivata : public Base {\npublic:\n    Derivata() { std::cout << \"Costruttore Derivata\\n\"; }\n    ~Derivata() { std::cout << \"Distruttore Derivata\\n\"; }\n};\n\nint main() {\n    Derivata d;\n    std::cout << \"main lavora\\n\";\n    return 0;\n}\n```\n- righe 5-6: costruttore e distruttore della base stampano chi sono;\n- righe 11-12: lo stesso per la derivata;\n- riga 16: nasce `d`; riga 18: `main` finisce e `d` esce dal suo **scope** (visto in [[prg.lib.s15]]), quindi viene distrutta.\n\n```text\nCostruttore Base\nCostruttore Derivata\nmain lavora\nDistruttore Derivata\nDistruttore Base\n```\n### Perché in questo ordine\n\n- **Costruzione**: il corpo di `Derivata()` potrebbe usare i membri ereditati. Devono essere già pronti: per questo, **prima** del corpo `{ }`, il costruttore della derivata chiama quello della base.\n- **Distruzione**: il corpo di `~Derivata()` potrebbe usare ancora la parte `Base`. Quindi la base si distrugge **dopo**, all'uscita di `~Derivata()`.\n\nIl docente avverte: questa catena può essere sorgente di errori se costruttori e distruttori non sono ben specificati.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.ered.x7\",\"titolo\":\"Derivata d: chi parte prima, chi finisce prima\",\"come_si_usa\":\"Premi **Passo successivo**: prima di alcuni passi scegli che cosa succede. Stack delle chiamate, parti dell'oggetto `d`, schermo; in verde ciò che è appena cambiato.\",\"cosa_osservare\":\"1. `Derivata()` è chiamato **per primo**, ma stampa **per secondo**: prima deve finire `Base()`.\\n2. Nella distruzione il corpo di `~Derivata()` gira **prima** di `~Base()`.\\n3. `Base()` sta **sopra** `Derivata()` nello stack: è chiamato da lì.\",\"passi\":[{\"nota\":\"`main` arriva a `Derivata d;`.\",\"pannelli\":[{\"titolo\":\"stack delle chiamate\",\"intestazione\":[\"in alto quella in corso\"],\"righe\":[[\"main()\"]],\"evidenzia\":[0]},{\"titolo\":\"parti di d\",\"intestazione\":[\"parte\",\"stato\"],\"righe\":[[\"Base\",\"–\"],[\"Derivata\",\"–\"]],\"toni\":{\"costruita\":\"verde\",\"distrutta\":\"grigio\"}},{\"titolo\":\"uscita\",\"righe\":[\"(niente)\"]}]},{\"nota\":\"Parte `Derivata()`: è lui il costruttore chiamato da main. Ma **prima del corpo** chiama `Base()`.\",\"pannelli\":[{\"titolo\":\"stack delle chiamate\",\"intestazione\":[\"in alto quella in corso\"],\"righe\":[[\"Derivata()\"],[\"main()\"]],\"evidenzia\":[0]},{\"titolo\":\"parti di d\",\"intestazione\":[\"parte\",\"stato\"],\"righe\":[[\"Base\",\"–\"],[\"Derivata\",\"–\"]],\"toni\":{\"costruita\":\"verde\",\"distrutta\":\"grigio\"}},{\"titolo\":\"uscita\",\"righe\":[\"(niente)\"]}],\"prevedi\":{\"domanda\":\"`Derivata d;`: quale costruttore viene **chiamato** per primo?\",\"opzioni\":[{\"testo\":\"`Derivata()`\",\"giusta\":true,\"perche\":\"main costruisce una Derivata, quindi chiama il suo costruttore. Sarà lui, prima del suo corpo, a chiamare `Base()`.\"},{\"testo\":\"`Base()`\",\"giusta\":false,\"perche\":\"La base è costruita per prima, ma chi la chiama? Nel main c'è scritto solo `Derivata d;`.\"},{\"testo\":\"Tutti e due insieme\",\"giusta\":false,\"perche\":\"Le chiamate sono una dentro l'altra, non in parallelo: guarda lo stack.\"}]}},{\"nota\":\"Corpo di `Base()`: stampa. `Base()` sta **sopra** `Derivata()` nello stack: è chiamato da lì.\",\"pannelli\":[{\"titolo\":\"stack delle chiamate\",\"intestazione\":[\"in alto quella in corso\"],\"righe\":[[\"Base()\"],[\"Derivata()\"],[\"main()\"]],\"evidenzia\":[0]},{\"titolo\":\"parti di d\",\"intestazione\":[\"parte\",\"stato\"],\"righe\":[[\"Base\",\"costruita\"],[\"Derivata\",\"–\"]],\"toni\":{\"costruita\":\"verde\",\"distrutta\":\"grigio\"},\"celle\":[[0,1]]},{\"titolo\":\"uscita\",\"righe\":[\"Costruttore Base\"],\"cambiate\":[0]}],\"prevedi\":{\"domanda\":\"Siamo dentro `Derivata()`, prima del suo corpo. Che cosa compare sullo schermo?\",\"opzioni\":[{\"testo\":\"Costruttore Base\",\"giusta\":true,\"perche\":\"Prima del corpo di `Derivata()` si costruisce la parte Base: il suo corpo stampa.\"},{\"testo\":\"Costruttore Derivata\",\"giusta\":false,\"perche\":\"Il corpo di `Derivata()` potrebbe usare i membri ereditati: che cosa deve essere già pronto prima?\"},{\"testo\":\"Niente: la parte Base non ha bisogno di costruttore\",\"giusta\":false,\"perche\":\"Base ha un costruttore che stampa, e ogni sotto-oggetto viene costruito.\"}]}},{\"nota\":\"`Base()` è finito. Corpo di `Derivata()`: stampa.\",\"pannelli\":[{\"titolo\":\"stack delle chiamate\",\"intestazione\":[\"in alto quella in corso\"],\"righe\":[[\"Derivata()\"],[\"main()\"]],\"evidenzia\":[0]},{\"titolo\":\"parti di d\",\"intestazione\":[\"parte\",\"stato\"],\"righe\":[[\"Base\",\"costruita\"],[\"Derivata\",\"costruita\"]],\"toni\":{\"costruita\":\"verde\",\"distrutta\":\"grigio\"},\"celle\":[[1,1]]},{\"titolo\":\"uscita\",\"righe\":[\"Costruttore Base\",\"Costruttore Derivata\"],\"cambiate\":[1]}]},{\"nota\":\"`Derivata()` è finito. `main` lavora; poi `return 0;`: `d` esce dallo scope e va distrutto.\",\"pannelli\":[{\"titolo\":\"stack delle chiamate\",\"intestazione\":[\"in alto quella in corso\"],\"righe\":[[\"main()\"]],\"evidenzia\":[0]},{\"titolo\":\"parti di d\",\"intestazione\":[\"parte\",\"stato\"],\"righe\":[[\"Base\",\"costruita\"],[\"Derivata\",\"costruita\"]],\"toni\":{\"costruita\":\"verde\",\"distrutta\":\"grigio\"}},{\"titolo\":\"uscita\",\"righe\":[\"Costruttore Base\",\"Costruttore Derivata\",\"main lavora\"],\"cambiate\":[2]}]},{\"nota\":\"`~Derivata()`: **prima il suo corpo**, che stampa.\",\"pannelli\":[{\"titolo\":\"stack delle chiamate\",\"intestazione\":[\"in alto quella in corso\"],\"righe\":[[\"~Derivata()\"],[\"main()\"]],\"evidenzia\":[0]},{\"titolo\":\"parti di d\",\"intestazione\":[\"parte\",\"stato\"],\"righe\":[[\"Base\",\"costruita\"],[\"Derivata\",\"distrutta\"]],\"toni\":{\"costruita\":\"verde\",\"distrutta\":\"grigio\"},\"celle\":[[1,1]]},{\"titolo\":\"uscita\",\"righe\":[\"Costruttore Base\",\"Costruttore Derivata\",\"main lavora\",\"Distruttore Derivata\"],\"cambiate\":[3]}],\"prevedi\":{\"domanda\":\"`d` va distrutto. Che cosa compare adesso?\",\"opzioni\":[{\"testo\":\"Distruttore Derivata\",\"giusta\":true,\"perche\":\"Si chiama `~Derivata()`, e il suo corpo gira subito: la parte Base serve ancora, si distrugge dopo.\"},{\"testo\":\"Distruttore Base\",\"giusta\":false,\"perche\":\"Sarebbe lo stesso ordine della costruzione. Il corpo di `~Derivata()` potrebbe ancora usare la parte Base?\"},{\"testo\":\"Niente: d vive finché il programma non è chiuso\",\"giusta\":false,\"perche\":\"d è una variabile locale di main: che cosa succede quando esce dal suo scope?\"}]}},{\"nota\":\"All'uscita di `~Derivata()` parte `~Base()`: il suo corpo stampa.\",\"pannelli\":[{\"titolo\":\"stack delle chiamate\",\"intestazione\":[\"in alto quella in corso\"],\"righe\":[[\"~Base()\"],[\"~Derivata()\"],[\"main()\"]],\"evidenzia\":[0]},{\"titolo\":\"parti di d\",\"intestazione\":[\"parte\",\"stato\"],\"righe\":[[\"Base\",\"distrutta\"],[\"Derivata\",\"distrutta\"]],\"toni\":{\"costruita\":\"verde\",\"distrutta\":\"grigio\"},\"celle\":[[0,1]]},{\"titolo\":\"uscita\",\"righe\":[\"Costruttore Base\",\"Costruttore Derivata\",\"main lavora\",\"Distruttore Derivata\",\"Distruttore Base\"],\"cambiate\":[4]}]},{\"nota\":\"Fine: la distruzione ha seguito l'ordine **inverso** della costruzione.\",\"pannelli\":[{\"titolo\":\"stack delle chiamate\",\"intestazione\":[\"in alto quella in corso\"],\"righe\":[[\"main()\"]],\"evidenzia\":[0]},{\"titolo\":\"parti di d\",\"intestazione\":[\"parte\",\"stato\"],\"righe\":[[\"Base\",\"distrutta\"],[\"Derivata\",\"distrutta\"]],\"toni\":{\"costruita\":\"verde\",\"distrutta\":\"grigio\"}},{\"titolo\":\"uscita\",\"righe\":[\"Costruttore Base\",\"Costruttore Derivata\",\"main lavora\",\"Distruttore Derivata\",\"Distruttore Base\"]}]}]}\n```"
+    },
+    {
+      "id": "prg.ered.s8",
+      "livello": "definizione",
+      "titolo": "L'esempio pratico: Entita e Giocatore",
+      "testo": "Nel gioco ci sono **entità**: oggetti che esistono nel mondo del gioco (personaggi, nemici, oggetti mobili). Tutte hanno una **posizione** $(x, y)$ e si possono **muovere**. Il **giocatore** è un'entità speciale: in più ha nome, forza, e può attaccare. Il codice del paragrafo 2.1:\n\n```cpp\n#include <iostream>\n#include <string>\n\n// Classe base: Entità\nclass Entita {\nprotected:\n    int x, y;\n\npublic:\n    Entita(int x_init, int y_init) : x(x_init), y(y_init) {}\n\n    void muovi(int dx, int dy) {\n        x += dx;\n        y += dy;\n        std::cout << \"Entità spostata a (\" << x << \", \" << y << \")\\n\";\n    }\n\n    void posizione() const {\n        std::cout << \"Posizione attuale: (\" << x << \", \" << y << \")\\n\";\n    }\n};\n\n// Classe derivata: Giocatore\nclass Giocatore : public Entita {\nprivate:\n    std::string nome;\n    int forza;\n\npublic:\n    Giocatore(std::string nome_init, int forza_init,\n              int x_init, int y_init)\n        : Entita(x_init, y_init), nome(nome_init),\n          forza(forza_init) {}\n\n    void attacca() const {\n        std::cout << nome << \" attacca con forza \" << forza << \"!\\n\";\n    }\n\n    void info() const {\n        std::cout << \"Giocatore: \" << nome << \", Forza: \" << forza\n                  << \"\\n\";\n        posizione();\n    }\n};\n\nint main() {\n    Giocatore g(\"Mauro\", 10, 0, 0);\n    g.info();\n    g.muovi(2, 3);\n    g.attacca();\n\n    return 0;\n}\n```\n- righe 5-7: la **base**; `x` e `y` sono **protected**: le potranno usare le derivate;\n- riga 10: costruttore con **lista di inizializzazione** (`: x(x_init), y(y_init)`, vista in [[prg.costr]]);\n- righe 12-15: `muovi` somma lo spostamento e stampa;\n- riga 18: `const` vuol dire che il metodo **non cambia** l'oggetto;\n- riga 24: la **derivata**, con eredità public;\n- righe 26-27: i membri **aggiunti**, private;\n- righe 30-33: il costruttore passa `x_init` e `y_init` al costruttore di `Entita` (sezione dopo);\n- riga 42: `info()` chiama `posizione()`, un metodo **ereditato**, come se fosse suo;\n- righe 47-50: `g.muovi` è un metodo di `Entita` chiamato su un `Giocatore`.\n\n```text\nGiocatore: Mauro, Forza: 10\nPosizione attuale: (0, 0)\nEntità spostata a (2, 3)\nMauro attacca con forza 10!\n```\nSe un giorno servisse un **NPC** (*non-player character*, personaggio non giocante) o un nemico, basterebbe un'altra classe che eredita da `Entita`."
+    },
+    {
+      "id": "prg.ered.s9",
+      "livello": "ragionamento",
+      "titolo": "Il costruttore di Giocatore, passo per passo",
+      "testo": "Riguardiamo la lista di inizializzazione del costruttore di `Giocatore` (righe 30-33):\n\n```cpp\n: Entita(x_init, y_init), nome(nome_init),\n  forza(forza_init) {}\n```\n\n- `Entita(x_init, y_init)` chiama **esplicitamente** il costruttore della base, con i suoi argomenti. Qui è **obbligatorio**: `Entita` non ha un costruttore senza argomenti, quindi il compilatore non saprebbe come costruirla da solo.\n- Poi si inizializzano i membri propri, **nell'ordine in cui sono dichiarati** nella classe (`nome`, poi `forza`).\n\nLa traccia di `Giocatore g(\"Mauro\", 10, 0, 0);` e della prima mossa:\n\nTraccia di `Giocatore g(\"Mauro\", 10, 0, 0);`:\n\n| passo | che cosa si inizializza | x | y | nome | forza |\n| --- | --- | --- | --- | --- | --- |\n| 1 | `Entita(x_init, y_init)` | **0** | **0** | – | – |\n| 2 | `nome(nome_init)` | 0 | 0 | **\"Mauro\"** | – |\n| 3 | `forza(forza_init)` | 0 | 0 | \"Mauro\" | **10** |\n| 4 | corpo `{ }` (vuoto) | 0 | 0 | \"Mauro\" | 10 |\n| 5 | `g.muovi(2, 3)`: +2 e +3 | **2** | **3** | \"Mauro\" | 10 |\n\nÈ la regola della sezione 7 vista dal di dentro: prima la base (passo 1), poi la derivata (passi 2-4)."
+    },
+    {
+      "id": "prg.ered.s10",
+      "livello": "definizione",
+      "titolo": "Il diagramma UML dell'esempio",
+      "testo": "Il Codice 4 descrive le due classi in **PlantUML** (visto in [[prg.uml.s11]]):\n\n```text\n@startuml\nclass Entita {\n  - x : int\n  - y : int\n  + muovi(dx : int, dy : int) : void\n  + posizione() : void\n}\n\nclass Giocatore {\n  - nome : string\n  - forza : int\n  + attacca() : void\n  + info() : void\n}\n\nGiocatore --|> Entita\n@enduml\n```\n\n- `-` vuol dire **private**, `+` **public**, `#` **protected**;\n- `Giocatore --|> Entita`: freccia con **triangolo vuoto**, la relazione di **ereditarietà** (generalizzazione), dalla derivata verso la base.\n\nNel diagramma Entita sta sotto e Giocatore sopra, collegati dalla freccia con il triangolo che punta verso Entita.\n\n**Errore della dispensa**: nel diagramma `x` e `y` sono segnati `-` (private), ma nel codice sono `protected`. Con `-` Giocatore non potrebbe usarli; il segno giusto è `#`."
+    },
+    {
+      "id": "prg.ered.s11",
+      "livello": "ragionamento",
+      "titolo": "Tre forme di ereditarietà semplice (Figura 1)",
+      "testo": "La Figura 1 mostra tre varianti in UML, con le stesse classi:\n```text\n (a) semplice       (b) sequenziale     (c) ramificata\n                                       Giocatore  Nemico\n Giocatore          Giocatore              │        │\n     │                  │                  └───┬────┘\n     ▼                  ▼                      ▼\n  Entita           Personaggi             Personaggi\n  x, y              nome                    nome\n                        │                      │\n                        ▼                      ▼\n                     Entita                 Entita\n nome e forza       nome sale in         nome scritto una\n in Giocatore       Personaggi           volta per tutti e due\n```\n1. **Semplice diretta**: `Giocatore` eredita direttamente da `Entita`. Entita gestisce posizione e movimento, Giocatore aggiunge `nome`, `forza`, `attacca`, `info`.\n2. **Semplice sequenziale**: `Giocatore` → `Personaggi` → `Entita`. È **semplice su più livelli**. Il campo `nome` è **salito** in `Personaggi`, la classe più generica: è un esempio di **progettazione delle entità**, cioè decidere quale attributo appartiene a quale classe.\n3. **Gerarchia ramificata**: da `Personaggi` derivano **sia** `Giocatore` **sia** `Nemico`. **Non è multipla**: ogni classe ha una base sola. Se `nome` non fosse in `Personaggi`, Giocatore e Nemico dovrebbero duplicarlo."
+    },
+    {
+      "id": "prg.ered.s12",
+      "livello": "ragionamento",
+      "titolo": "Ridefinire un metodo: virtual e override",
+      "testo": "Una derivata può **ridefinire** un metodo della base. Per il **comportamento polimorfico** il metodo della base va dichiarato **`virtual`** (polimorfismo e `virtual`: [[prg.poli]]). Il Codice 3, con un `main` che usa un **puntatore** (`Base* p`) e un **riferimento** (`Base& r`, un altro nome per lo stesso oggetto) alla base:\n\n```cpp\n#include <iostream>\n\nclass Base {\npublic:\n    virtual void stampa() {\n        std::cout << \"Metodo della classe Base\\n\";\n    }\n};\n\nclass Derivata : public Base {\npublic:\n    void stampa() override {\n        std::cout << \"Metodo della classe Derivata\\n\";\n    }\n};\n\nint main() {\n    Derivata d;\n    Base* p = &d; // puntatore alla base\n    Base& r = d;  // riferimento alla base\n    p->stampa();\n    r.stampa();\n    return 0;\n}\n```\n- riga 5: `virtual` in `Base`;\n- riga 12: `override` chiede al compilatore di **controllare** che stiamo davvero ridefinendo un metodo virtuale della base (se sbagli il nome, è errore);\n- riga 19: `p` è un `Base*`, ma punta a una `Derivata`;\n- righe 21-22: due chiamate tramite la base.\n\nLo stesso `main`, a confronto: con `virtual` e `override`, e senza (programma `nonvirtuale.cpp`).\n\n| chiamata | con `virtual` (virtuale.cpp) | senza `virtual` (nonvirtuale.cpp) |\n| --- | --- | --- |\n| `p->stampa();` | Metodo della classe **Derivata** | Metodo della classe **Base** |\n| `r.stampa();` | Metodo della classe **Derivata** | Metodo della classe **Base** |\n\nLe due uscite vere. Con `virtual`:\n\n```text\nMetodo della classe Derivata\nMetodo della classe Derivata\n```\nSenza:\n\n```text\nMetodo della classe Base\nMetodo della classe Base\n```"
+    },
+    {
+      "id": "prg.ered.s13",
+      "livello": "definizione",
+      "titolo": "Il dynamic dispatch: tipo statico e tipo dinamico",
+      "testo": "Due tipi, per la stessa espressione `*p`:\n\n- **tipo statico**: quello **scritto** nella dichiarazione (`Base*`): lo conosce il compilatore;\n- **tipo dinamico**: quello dell'oggetto **vero** a cui `p` punta mentre il programma gira (`Derivata`).\n\n**Definizione del docente.** Il **dynamic dispatch** è il meccanismo per cui la funzione effettivamente eseguita viene scelta **a run-time** in base al **tipo dinamico** dell'oggetto, non (solo) al suo tipo statico. In C++ avviene tramite **funzioni virtuali ed ereditarietà** (*subtype polymorphism*): si chiama una funzione tramite un riferimento o puntatore alla base e, a runtime, il sistema «salta» all'override della derivata corretta.\n\nSenza `virtual` la scelta è **statica**: la fa il compilatore guardando il tipo statico, ed è sempre `Base::stampa`.\n\n### Come «salta» (semplificazione, non nella dispensa)\n\nI compilatori reali mettono in ogni oggetto con metodi virtuali un puntatore nascosto, il **vptr**, a una tabella della sua classe, la **vtable**:\n```text\n Derivata d;  Base* p = &d;  p->stampa();\n\n   p ──► ┌──────────────┐      vtable di Derivata\n         │ vptr ────────┼────► ┌────────────────────────┐\n         │ (dati di d)  │      │ stampa → Derivata::    │\n         └──────────────┘      │          stampa        │\n                               └────────────────────────┘\n 1. segue p fino all'oggetto\n 2. legge il vptr: punta alla tabella della classe VERA\n 3. prende l'indirizzo di stampa dalla tabella e salta lì\n```\n### Prova: quale versione si esegue?\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.ered.x42\",\"titolo\":\"Quale stampa viene eseguita?\",\"come_si_usa\":\"`Derivata` ridefinisce `stampa()` di `Base`, e `Derivata d;` esiste già. Per ogni chiamata scegli quale versione si esegue.\",\"cosa_osservare\":\"1. Senza `virtual` decide il tipo **statico** (quello scritto).\\n2. Con `virtual`, tramite puntatore o riferimento, decide il tipo **dinamico** (l'oggetto vero).\\n3. Un oggetto copiato in una variabile `Base` è una Base: lì non c'è nessuna Derivata da raggiungere.\",\"categorie\":[\"Base::stampa\",\"Derivata::stampa\"],\"elementi\":[{\"testo\":\"`stampa` è **virtual**. `Base* p = &d; p->stampa();`\",\"in\":\"Derivata::stampa\",\"perche\":\"virtual e chiamata tramite puntatore alla base: decide il tipo **dinamico**, Derivata.\"},{\"testo\":\"`stampa` **non** è virtual. `Base* p = &d; p->stampa();`\",\"in\":\"Base::stampa\",\"perche\":\"Senza virtual decide il tipo **statico** del puntatore, `Base*`, già in compilazione.\"},{\"testo\":\"`stampa` è **virtual**. `Base& r = d; r.stampa();`\",\"in\":\"Derivata::stampa\",\"perche\":\"Un riferimento alla base funziona come il puntatore: dynamic dispatch, tipo dinamico Derivata.\"},{\"testo\":\"`stampa` **non** è virtual. `Derivata* q = &d; q->stampa();`\",\"in\":\"Derivata::stampa\",\"perche\":\"Senza virtual decide il tipo statico: ma qui il tipo statico è già `Derivata*`.\",\"indizio\":\"Qual è il tipo **scritto** nella dichiarazione di q?\"},{\"testo\":\"`stampa` è **virtual**. `Base* p = new Base(); p->stampa();`\",\"in\":\"Base::stampa\",\"perche\":\"virtual fa decidere il tipo dinamico: l'oggetto creato è una Base, quindi Base::stampa.\",\"indizio\":\"Che tipo ha l'oggetto creato da `new`?\"},{\"testo\":\"`stampa` **non** è virtual. `Base& r = d; r.stampa();`\",\"in\":\"Base::stampa\",\"perche\":\"Riferimento alla base senza virtual: scelta statica, `Base`.\"},{\"testo\":\"`stampa` è **virtual**. `Derivata* q = &d; q->stampa();`\",\"in\":\"Derivata::stampa\",\"perche\":\"Tipo statico e tipo dinamico sono tutti e due Derivata.\"},{\"testo\":\"`stampa` è **virtual**. `Base b = d; b.stampa();`\",\"in\":\"Base::stampa\",\"perche\":\"b non è un puntatore né un riferimento: è un **nuovo** oggetto Base, copiato dalla parte Base di d. Il suo tipo, statico e dinamico, è Base.\",\"indizio\":\"b punta a d, è un altro nome di d, o è un oggetto a sé?\"}]}\n```"
+    },
+    {
+      "id": "prg.ered.s14",
+      "livello": "definizione",
+      "titolo": "L'ereditarietà multipla",
+      "testo": "**Definizione del docente.** L'**ereditarietà multipla** è un meccanismo del C++ che consente a una classe derivata di ereditare da **più classi base**. Permette di combinare funzionalità di gerarchie diverse, ma introduce **complessità** e potenziali **ambiguità**. Il Codice 5, con un `main`:\n\n```cpp\n#include <iostream>\n\nclass Stampabile\n{\n   public: void stampa() const\n   {\n   std::cout << \"Stampo su schermo\\n\";\n   }\n};\n\nclass Salvabile\n{\n   public: void salva() const\n   {\n   std::cout << \"Salvo su disco\\n\";\n   }\n};\n\nclass Documento : public Stampabile, public Salvabile {\n  // eredita sia stampa() che salva()\n};\n\nint main() {\n    Documento doc;\n    doc.stampa();\n    doc.salva();\n    return 0;\n}\n```\n- righe 3-11: due classi indipendenti, ognuna con un metodo;\n- riga 19: le basi si elencano **separate da virgole**, ognuna con il suo modificatore;\n- righe 25-26: `doc` ha i metodi di tutte e due.\n\n```text\nStampo su schermo\nSalvo su disco\n```\nHa senso nella logica dell'entità: un documento **è** stampabile **e** salvabile.\n\n### Dentro l'oggetto e l'ordine di costruzione\n\nDispensa: con ereditarietà multipla l'ordine di costruzione delle basi **segue l'ordine di dichiarazione nella lista di ereditarietà**; la distruzione avviene in **ordine inverso**.\n\nCon `class Documento : public Stampabile, public Salvabile`:\n\n| parte di `doc` (dall'inizio dell'oggetto) | costruita per |\n| --- | --- |\n| sotto-oggetto `Stampabile` | **1ª** (prima nella lista) |\n| sotto-oggetto `Salvabile` | **2ª** |\n| parte `Documento` | **3ª**, dopo tutte le basi |\n\nProva con costruttori e distruttori che stampano (`ordinemulti.cpp`, stesse classi):\n\n```text\n+Stampabile\n+Salvabile\n+Documento\n-Documento\n-Salvabile\n-Stampabile\n```"
+    },
+    {
+      "id": "prg.ered.s15",
+      "livello": "ragionamento",
+      "titolo": "Figura 2: Giocatore e Nemico controllabili",
+      "testo": "La Figura 2 applica la multipla al gioco, con una classe nuova, **`Controllabile`**: gestisce l'**input** con `riceviInput()` e `aggiornaControlli()`. Il controllo può arrivare dalla tastiera o da altre periferiche, e dipende da oggetti diversi dall'entità: per questo sta in una gerarchia separata.\n\n| classe | eredita da | che cosa aggiunge |\n| --- | --- | --- |\n| `Entita` | – | `x, y`, `muovi()`, `posizione()` |\n| `Personaggi` | `Entita` | `nome` |\n| `Controllabile` | – | `riceviInput()`, `aggiornaControlli()` |\n| `Giocatore` | **`Personaggi`, `Controllabile`** | `forza`, `attacca()`, `info()` |\n| `Nemico` (figura di destra) | **`Personaggi`, `Controllabile`** | `forza`, `attacca()`, `info()` |\n\n- **Figura 2, a sinistra**: solo `Giocatore` ha due basi, `Personaggi` e `Controllabile`. Personaggi eredita a sua volta da Entita (posizione `x, y`, `muovi`, `posizione`) e aggiunge `nome`; Giocatore aggiunge `forza`, `attacca`, `info`.\n- **Figura 2, a destra**: **sia** `Giocatore` **sia** `Nemico` ereditano da `Personaggi` e `Controllabile`: hanno la stessa struttura, e ognuno aggiunge `forza`, `attacca`, `info`.\n\nIl messaggio del docente: più il codice dipende da molti oggetti, più conta **progettare prima** di scrivere."
+    },
+    {
+      "id": "prg.ered.s16",
+      "livello": "definizione",
+      "titolo": "Classi astratte e metodi virtuali puri",
+      "testo": "**Definizione del docente.** Una **classe astratta** è una classe che **non può essere istanziata** direttamente, ma serve come **base** per altre classi. In C++ una classe diventa astratta quando contiene **almeno un metodo virtuale puro**, dichiarato così:\n\n```cpp\nvirtual void metodo() = 0;\n```\n\n`= 0` vuol dire «qui **non c'è** il corpo». Il metodo rappresenta un'**interfaccia** che le derivate sono **obbligate** a implementare. Il Codice 6:\n\n```cpp\nclass Entita {\npublic:\n    virtual void aggiorna() = 0; // metodo virtuale puro\n};\n```\n\nOgni oggetto del gioco deve aggiornare la sua grafica, ma **come** lo decide la classe concreta. Se proviamo a creare un `Entita`:\n\n```cpp\nclass Entita {\npublic:\n    virtual void aggiorna() = 0;\n};\n\nint main() {\n    Entita e; // errore\n    return 0;\n}\n```\n```text\nastrattaerr.cpp:7:12: error: variable type\n  'Entita' is an abstract class\nnote: unimplemented pure virtual method\n  'aggiorna' in 'Entita'\n```\n\nIl compilatore rifiuta: un oggetto `Entita` avrebbe un metodo **senza corpo**, e chiamarlo non avrebbe senso."
+    },
+    {
+      "id": "prg.ered.s17",
+      "livello": "ragionamento",
+      "titolo": "Implementare il virtuale puro e usare la base",
+      "testo": "Il Codice 7 e la collezione di pagina 14, uniti in un programma (con due aggiunte, spiegate sotto):\n\n```cpp\n#include <iostream>\n#include <vector>\n\nclass Entita {\npublic:\n    virtual void aggiorna() = 0;\n    virtual ~Entita() = default; // aggiunto\n};\n\nclass Personaggi : public Entita {\npublic:\n    virtual void aggiorna() = 0;\n};\n\nclass Nemico : public Personaggi {\npublic:\n    void aggiorna() override {\n        std::cout << \"Nemico si aggiorna\\n\";\n    }\n};\n\nclass Giocatore : public Personaggi {\npublic:\n    void aggiorna() override {\n        std::cout << \"Giocatore si aggiorna\\n\";\n    }\n};\n\nint main() {\n    std::vector<Entita*> entita;\n    entita.push_back(new Giocatore());\n    entita.push_back(new Nemico());\n\n    for (auto e : entita) {\n        e->aggiorna(); // comportamento specifico\n    }\n    for (auto e : entita) {\n        delete e; // aggiunto: libera la memoria\n    }\n    return 0;\n}\n```\n- riga 10: `Personaggi` ridichiara `aggiorna() = 0`: **non** la implementa, **delega** alle derivate. Resta astratta;\n- righe 15 e 22: le classi **concrete** danno il corpo con `override`;\n- riga 30: `std::vector` è un array che cresce da solo; qui contiene **puntatori a Entita**;\n- righe 31-32: `new` crea un oggetto e ne restituisce l'indirizzo (lo vedrai in [[prg.din]]);\n- riga 35: il `for (auto e : entita)` della riga prima scorre il vector (`auto` lascia al compilatore dedurre il tipo, `Entita*`); la chiamata è un dynamic dispatch: ogni oggetto esegue il **suo** `aggiorna`.\n\n```text\nGiocatore si aggiorna\nNemico si aggiorna\n```\n```text\n Entita        aggiorna() = 0      astratta: non istanziabile\n   │\n   ▼\n Personaggi    aggiorna() = 0      astratta anche lei\n   │\n   ├────────────────────┐\n   ▼                    ▼\n Nemico               Giocatore    concrete: hanno il corpo\n aggiorna() { ... }   aggiorna() { ... }\n```\n**Le due aggiunte** (errori della dispensa): `virtual ~Entita() = default;` e il ciclo di `delete`. Senza `delete` la memoria presa con `new` non viene mai restituita; e cancellare tramite un `Entita*` senza distruttore **virtuale** è comportamento indefinito.\n\n**Nota del docente.** Una classe può contenere **sia** metodi virtuali puri **sia** metodi implementati: è una base **parzialmente implementata**, che dà un comportamento comune alle derivate.\n\nLe classi astratte stanno spesso alla **radice** della gerarchia: concetti generali e incompleti, come un'`Entita` con `aggiorna()`, `disegna()`, `collide()` da cui derivano Giocatore, Nemico, Proiettile. Favoriscono **modularità**, **riuso** e **polimorfismo**."
+    },
+    {
+      "id": "prg.ered.s18",
+      "livello": "definizione",
+      "titolo": "Il problema del diamante",
+      "testo": "Quando due classi base hanno un **antenato comune**, nella classe finale si può avere una **duplicazione ambigua** di quell'antenato: è il **problema del diamante**. Il Codice 8, con un `main`:\n\n```cpp\n#include <iostream>\n\nclass A\n{\n   public: void saluta() const\n   {\n      std::cout << \"Ciao da A\\n\";\n   }\n};\n\nclass B : public A {};\nclass C : public A {};\nclass D : public B, public C {}; // Ambiguità: due copie di A\n\nint main() {\n    D d;\n    d.saluta(); // Errore: ambiguità tra B::A e C::A\n    return 0;\n}\n```\nDentro `d` ci sono **due** sotto-oggetti `A`, uno nella parte `B` e uno nella parte `C`:\n```text\n        A                   oggetto d (senza virtual)\n       / \\                  ┌───────────────────┐\n      B   C                 │ ┌───────────────┐ │\n       \\ /                  │ │ A  (copia 1)  │ │ ◄ parte B\n        D                   │ │ B             │ │\n                            │ └───────────────┘ │\n d.saluta(): quale A?       │ ┌───────────────┐ │\n quella dentro B o          │ │ A  (copia 2)  │ │ ◄ parte C\n quella dentro C?           │ │ C             │ │\n                            │ └───────────────┘ │\n                            │ D                 │\n                            └───────────────────┘\n```\n`d.saluta()` cerca `saluta` e la trova in **due** posti. Il compilatore non sceglie a caso e si ferma:\n\n```text\ndiamante.cpp:17:7: error: non-static member\n  'saluta' found in multiple base-class\n  subobjects of type 'A':\n    class D -> B -> A\n    class D -> C -> A\n```\n\nI due percorsi nel messaggio sono proprio le due copie del disegno. Si può però **qualificare** la chiamata, cioè dire quale copia: `d.B::saluta()` e `d.C::saluta()` compilano (programma `diamantequal.cpp`):\n\n```text\nCiao da A\nCiao da A\n```"
+    },
+    {
+      "id": "prg.ered.s19",
+      "livello": "ragionamento",
+      "titolo": "Ereditarietà virtuale: una sola A",
+      "testo": "Per mitigare il problema si usa l'**ereditarietà virtuale**, che garantisce **una sola istanza condivisa** della base comune. Il Codice 9:\n\n```cpp\n#include <iostream>\n\nclass A\n{\n   public:\n      void saluta() const\n      {\n      std::cout << \"Ciao da A\\n\";\n      }\n};\n\nclass B : virtual public A {};\nclass C : virtual public A {};\nclass D : public B, public C {}; // OK: una sola A\n\nint main()\n{\n   D d;\n   d.B::saluta(); // accede a saluta tramite B\n   d.C::saluta(); // accede a saluta tramite C\n   d.saluta();    // funziona solo con virtual\n}\n```\n- righe 12-13: `virtual public A`: B e C dichiarano che la loro A si può **condividere**;\n- riga 14: D non cambia; ora contiene **una** A;\n- righe 19-20: funzionano sempre, anche senza virtual;\n- riga 21: funziona **solo** con virtual.\n\n```text\nCiao da A\nCiao da A\nCiao da A\n```\nOra dentro `d` le parti B e C **condividono** la stessa A: la chiamata non è più ambigua.\n\n### L'ordine di costruzione cambia\n\nDispensa: nell'ereditarietà virtuale la base virtuale viene costruita **una sola volta** e **prima** delle classi che la condividono. Con costruttori che stampano la loro lettera, il programma `diamantecostr.cpp` stampa `A B A C D` senza virtual e `A B C D` con virtual. Guardalo succedere:\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.ered.x19\",\"titolo\":\"Il diamante, con e senza virtual\",\"come_si_usa\":\"Premi **Passo successivo**: le due colonne costruiscono lo stesso `D d;`. A sinistra B e C ereditano da A normalmente, a destra con `virtual public A`. Due volte ti chiedo prima che cosa succede.\",\"cosa_osservare\":\"1. A sinistra ci sono **due** sotto-oggetti A: per questo `d.saluta()` è ambiguo.\\n2. A destra A c'è **una volta sola** ed è costruita **per prima**, prima di B.\\n3. La colonna di destra finisce un passo prima: un costruttore in meno.\",\"colonne\":[\"class B : public A\",\"class B : virtual public A\"],\"passi\":[{\"note\":[\"`D d;`: niente è ancora costruito.\",\"`D d;`: niente è ancora costruito.\"],\"colonne\":[[{\"titolo\":\"sotto-oggetti di d\",\"intestazione\":[\"sotto-oggetto\",\"stato\"],\"righe\":[[\"A (dentro B)\",\"–\"],[\"B\",\"–\"],[\"A (dentro C)\",\"–\"],[\"C\",\"–\"],[\"D\",\"–\"]],\"toni\":{\"costruito\":\"verde\"}},{\"titolo\":\"uscita\",\"righe\":[\"(niente)\"]}],[{\"titolo\":\"sotto-oggetti di d\",\"intestazione\":[\"sotto-oggetto\",\"stato\"],\"righe\":[[\"A (una sola, condivisa)\",\"–\"],[\"B\",\"–\"],[\"C\",\"–\"],[\"D\",\"–\"]],\"toni\":{\"costruito\":\"verde\"}},{\"titolo\":\"uscita\",\"righe\":[\"(niente)\"]}]]},{\"note\":[\"Costruttore di **A (dentro B)**: B costruisce prima la sua base.\",\"Costruttore di **A (una sola, condivisa)**: la base **virtuale** si costruisce **per prima**, prima delle classi che la condividono.\"],\"colonne\":[[{\"titolo\":\"sotto-oggetti di d\",\"intestazione\":[\"sotto-oggetto\",\"stato\"],\"righe\":[[\"A (dentro B)\",\"costruito\"],[\"B\",\"–\"],[\"A (dentro C)\",\"–\"],[\"C\",\"–\"],[\"D\",\"–\"]],\"toni\":{\"costruito\":\"verde\"},\"evidenzia\":[0],\"celle\":[[0,1]]},{\"titolo\":\"uscita\",\"righe\":[\"A\"],\"cambiate\":[0]}],[{\"titolo\":\"sotto-oggetti di d\",\"intestazione\":[\"sotto-oggetto\",\"stato\"],\"righe\":[[\"A (una sola, condivisa)\",\"costruito\"],[\"B\",\"–\"],[\"C\",\"–\"],[\"D\",\"–\"]],\"toni\":{\"costruito\":\"verde\"},\"evidenzia\":[0],\"celle\":[[0,1]]},{\"titolo\":\"uscita\",\"righe\":[\"A\"],\"cambiate\":[0]}]],\"prevedi\":{\"domanda\":\"Parte la costruzione di `d`. Che cosa stampa il **primo** costruttore, a sinistra e a destra?\",\"opzioni\":[{\"testo\":\"A in tutte e due le colonne\",\"giusta\":true,\"perche\":\"A sinistra perché B costruisce prima la sua base; a destra perché la base virtuale si costruisce prima di chi la condivide.\"},{\"testo\":\"D in tutte e due: l'oggetto è un D\",\"giusta\":false,\"perche\":\"D è il tipo dell'oggetto, ma la regola della sezione 7 vale ancora: chi viene costruito prima, la base o la derivata?\"},{\"testo\":\"A a sinistra, B a destra: con virtual A arriva dopo\",\"giusta\":false,\"perche\":\"`virtual` non rimanda la base: B potrebbe usarla nel suo corpo. Che cosa dice la dispensa sul momento in cui si costruisce la base virtuale?\"}]}},{\"note\":[\"Costruttore di **B**.\",\"Costruttore di **B**.\"],\"colonne\":[[{\"titolo\":\"sotto-oggetti di d\",\"intestazione\":[\"sotto-oggetto\",\"stato\"],\"righe\":[[\"A (dentro B)\",\"costruito\"],[\"B\",\"costruito\"],[\"A (dentro C)\",\"–\"],[\"C\",\"–\"],[\"D\",\"–\"]],\"toni\":{\"costruito\":\"verde\"},\"evidenzia\":[1],\"celle\":[[1,1]]},{\"titolo\":\"uscita\",\"righe\":[\"A B\"],\"cambiate\":[0]}],[{\"titolo\":\"sotto-oggetti di d\",\"intestazione\":[\"sotto-oggetto\",\"stato\"],\"righe\":[[\"A (una sola, condivisa)\",\"costruito\"],[\"B\",\"costruito\"],[\"C\",\"–\"],[\"D\",\"–\"]],\"toni\":{\"costruito\":\"verde\"},\"evidenzia\":[1],\"celle\":[[1,1]]},{\"titolo\":\"uscita\",\"righe\":[\"A B\"],\"cambiate\":[0]}]]},{\"note\":[\"Costruttore di **A (dentro C)**: la **seconda** A, quella di C.\",\"Costruttore di **C**: la sua A esiste già, è la stessa di B.\"],\"colonne\":[[{\"titolo\":\"sotto-oggetti di d\",\"intestazione\":[\"sotto-oggetto\",\"stato\"],\"righe\":[[\"A (dentro B)\",\"costruito\"],[\"B\",\"costruito\"],[\"A (dentro C)\",\"costruito\"],[\"C\",\"–\"],[\"D\",\"–\"]],\"toni\":{\"costruito\":\"verde\"},\"evidenzia\":[2],\"celle\":[[2,1]]},{\"titolo\":\"uscita\",\"righe\":[\"A B A\"],\"cambiate\":[0]}],[{\"titolo\":\"sotto-oggetti di d\",\"intestazione\":[\"sotto-oggetto\",\"stato\"],\"righe\":[[\"A (una sola, condivisa)\",\"costruito\"],[\"B\",\"costruito\"],[\"C\",\"costruito\"],[\"D\",\"–\"]],\"toni\":{\"costruito\":\"verde\"},\"evidenzia\":[2],\"celle\":[[2,1]]},{\"titolo\":\"uscita\",\"righe\":[\"A B C\"],\"cambiate\":[0]}]],\"prevedi\":{\"domanda\":\"B è costruito. Che cosa si costruisce adesso, a sinistra e a destra?\",\"opzioni\":[{\"testo\":\"Sinistra: la seconda A. Destra: C\",\"giusta\":true,\"perche\":\"A sinistra C ha una A tutta sua, da costruire prima di C. A destra l'unica A esiste già: tocca a C.\"},{\"testo\":\"C in tutte e due\",\"giusta\":false,\"perche\":\"A sinistra C eredita da A normalmente: la sua parte A esiste già?\"},{\"testo\":\"La seconda A in tutte e due\",\"giusta\":false,\"perche\":\"A destra quante A ci sono? E quella è già costruita?\"},{\"testo\":\"D in tutte e due\",\"giusta\":false,\"perche\":\"D è l'ultima: mancano ancora delle basi dirette.\"}]}},{\"note\":[\"Costruttore di **C**.\",\"Costruttore di **D**. Fine: **4** costruttori.\"],\"colonne\":[[{\"titolo\":\"sotto-oggetti di d\",\"intestazione\":[\"sotto-oggetto\",\"stato\"],\"righe\":[[\"A (dentro B)\",\"costruito\"],[\"B\",\"costruito\"],[\"A (dentro C)\",\"costruito\"],[\"C\",\"costruito\"],[\"D\",\"–\"]],\"toni\":{\"costruito\":\"verde\"},\"evidenzia\":[3],\"celle\":[[3,1]]},{\"titolo\":\"uscita\",\"righe\":[\"A B A C\"],\"cambiate\":[0]}],[{\"titolo\":\"sotto-oggetti di d\",\"intestazione\":[\"sotto-oggetto\",\"stato\"],\"righe\":[[\"A (una sola, condivisa)\",\"costruito\"],[\"B\",\"costruito\"],[\"C\",\"costruito\"],[\"D\",\"costruito\"]],\"toni\":{\"costruito\":\"verde\"},\"evidenzia\":[3],\"celle\":[[3,1]]},{\"titolo\":\"uscita\",\"righe\":[\"A B C D\"],\"cambiate\":[0]}]]},{\"note\":[\"Costruttore di **D**. Fine: **5** costruttori, A due volte.\",\"Già finito al passo prima: una A in meno.\"],\"colonne\":[[{\"titolo\":\"sotto-oggetti di d\",\"intestazione\":[\"sotto-oggetto\",\"stato\"],\"righe\":[[\"A (dentro B)\",\"costruito\"],[\"B\",\"costruito\"],[\"A (dentro C)\",\"costruito\"],[\"C\",\"costruito\"],[\"D\",\"costruito\"]],\"toni\":{\"costruito\":\"verde\"},\"evidenzia\":[4],\"celle\":[[4,1]]},{\"titolo\":\"uscita\",\"righe\":[\"A B A C D\"],\"cambiate\":[0]}],[{\"titolo\":\"sotto-oggetti di d\",\"intestazione\":[\"sotto-oggetto\",\"stato\"],\"righe\":[[\"A (una sola, condivisa)\",\"costruito\"],[\"B\",\"costruito\"],[\"C\",\"costruito\"],[\"D\",\"costruito\"]],\"toni\":{\"costruito\":\"verde\"}},{\"titolo\":\"uscita\",\"righe\":[\"A B C D\"]}]]}]}\n```"
+    },
+    {
+      "id": "prg.ered.s20",
+      "livello": "definizione",
+      "titolo": "UML del diamante e quando usare la multipla",
+      "testo": "Il Codice 10 disegna il diamante in PlantUML, con due istruzioni nuove: `hide attributes` (non mostrare gli attributi) e `note top of Derivata_D` … `end note` (un commento sopra la classe). Le frecce sono le solite `--|>`: `Derivata_B --|> Base_A`, `Derivata_C --|> Base_A`, `Derivata_D --|> Derivata_B`, `Derivata_D --|> Derivata_C`. Il disegno è il rombo della sezione 18, con la nota sopra D.\n\n### Quando usarla\n\nLa multipla è **potente ma va usata con cautela**:\n\n- **utile** per combinare **interfacce** (esempi del docente: `Drawable`, «disegnabile», e `Serializable`, «salvabile come sequenza di byte») o comportamenti **ortogonali**, cioè indipendenti tra loro;\n- **da evitare** quando le basi hanno uno **stato interno** (dati) che può dipendere da molti fattori, o quando le gerarchie diventano **lunghe e difficili da mantenere**."
+    },
+    {
+      "id": "prg.ered.s21",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Chiamare multipla una gerarchia ramificata**: Giocatore e Nemico da Personaggi è semplice; conta il numero di basi **di una** classe.\n- **Pensare che la derivata costruisca prima sé stessa**: prima la base, poi la derivata; la distruzione al contrario.\n- **Credere che i membri private della base spariscano**: ci sono nell'oggetto, la derivata non li può nominare.\n- **Scordare `virtual`** nella base: tramite `Base*` si chiama sempre il metodo della base.\n- **Istanziare una classe astratta**: errore di compilazione; si usano puntatori o riferimenti.\n- **`new` senza `delete`**, o `delete` tramite base senza distruttore virtuale.\n- **Confondere i due `virtual`**: sul metodo (dynamic dispatch) e sulla base (una sola copia nel diamante)."
+    },
+    {
+      "id": "prg.ered.s22",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Derivata da base: riuso, estensione, gerarchia, polimorfismo; relazione «è un».\n- Semplice (una base), multipla (più basi), sequenziale (semplice su più livelli); public/protected/private.\n- Costruzione: prima la base; distruzione: prima la derivata; con la multipla, l'ordine della lista.\n- `virtual` + puntatore alla base = dynamic dispatch; `= 0` rende la classe astratta.\n- Diamante: due copie della base comune; `virtual public` ne lascia una, costruita per prima."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.ered.t1",
+      "nome": "Prevedere l'ordine di costruzione e distruzione",
+      "quando": "Quando un esercizio chiede che cosa stampano costruttori e distruttori di una gerarchia.",
+      "esempio": {
+        "testo": "`class D : public B, public C`, B e C derivano da A (senza virtual). Che cosa stampa `D d;`?",
+        "passi": [
+          "Prima le basi **virtuali** (qui nessuna).",
+          "Poi le basi dirette **nell'ordine della lista**: B, poi C. Ognuna costruisce prima le sue basi: B → A, B; C → A, C.",
+          "Poi la classe stessa: D. Costruzione: A B A C D.",
+          "Distruzione: **l'ordine esatto al contrario**: D C A B A."
+        ]
+      }
+    },
+    {
+      "id": "prg.ered.t2",
+      "nome": "Capire quale metodo viene chiamato",
+      "quando": "Quando c'è una chiamata tramite puntatore o riferimento alla base.",
+      "esempio": {
+        "testo": "`Base* p = &d; p->stampa();` con `d` di tipo `Derivata`.",
+        "passi": [
+          "Trova il tipo **statico** (quello dichiarato: `Base*`) e il tipo **dinamico** (l'oggetto vero: `Derivata`).",
+          "Guarda nella classe del tipo statico se il metodo è `virtual`.",
+          "Se è virtual: si esegue la versione del tipo **dinamico**. Se no: quella del tipo **statico**."
+        ]
+      }
+    },
+    {
+      "id": "prg.ered.t3",
+      "nome": "Leggere la visibilità ereditata",
+      "quando": "Quando chiedono se un membro della base è usabile nella derivata o in main.",
+      "esempio": {
+        "testo": "Membro `public` di A, `class B : protected A`. Lo può usare `main` su un oggetto B?",
+        "passi": [
+          "Se il membro è private nella base: **non accessibile** nella derivata, fine.",
+          "Altrimenti prendi il **più restrittivo** tra accesso del membro e modo di ereditare: public e protected → protected.",
+          "Protected: lo usano B e le sue derivate, **non** main. Risposta: no."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.ered.e01",
+      "livello": "base",
+      "testo": "Classifica ogni gerarchia con il nome della dispensa.\n\n(a) `Giocatore` eredita da `Personaggi`, che eredita da `Entita`.\n(b) `Giocatore` e `Nemico` ereditano entrambe da `Personaggi`.\n(c) `Documento` eredita da `Stampabile` e da `Salvabile`.",
+      "suggerimento": "Per ogni classe conta le basi dirette.",
+      "passi": [
+        "(a) ogni classe ha una base sola, ma su più livelli: semplice sequenziale.",
+        "(b) due derivate dalla stessa base, ognuna con una base sola: gerarchia ramificata.",
+        "(c) Documento ha due basi dirette: multipla."
+      ],
+      "soluzione": "(a) semplice sequenziale; (b) gerarchia ramificata; (c) multipla.",
+      "dopo_sezione": "prg.ered.s11",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "semplice diretta",
+              "semplice sequenziale",
+              "gerarchia ramificata",
+              "multipla"
+            ],
+            "accettate": [
+              "semplice sequenziale"
+            ],
+            "errori": {
+              "multipla": "Giocatore ha una base sola (Personaggi): più livelli non vuol dire più basi.",
+              "semplice diretta": "C'è un livello in mezzo, Personaggi: Giocatore non eredita direttamente da Entita."
+            }
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "semplice diretta",
+              "semplice sequenziale",
+              "gerarchia ramificata",
+              "multipla"
+            ],
+            "accettate": [
+              "gerarchia ramificata"
+            ],
+            "errori": {
+              "multipla": "Ognuna delle due ha una sola base. Multipla vuol dire una classe con più basi."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "semplice diretta",
+              "semplice sequenziale",
+              "gerarchia ramificata",
+              "multipla"
+            ],
+            "accettate": [
+              "multipla"
+            ],
+            "errori": {
+              "gerarchia ramificata": "Qui è una sola classe ad avere due basi, non due classi con la stessa base."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ered.e02",
+      "livello": "base",
+      "testo": "Che cosa stampa? Scrivi i pezzi nell'ordine, separati da uno spazio (per esempio `X+ Y+ ...`).\n\n```cpp\n#include <iostream>\n\nclass Forma {\npublic:\n    Forma() { std::cout << \"F+ \"; }\n    ~Forma() { std::cout << \"F- \"; }\n};\n\nclass Cerchio : public Forma {\npublic:\n    Cerchio() { std::cout << \"C+ \"; }\n    ~Cerchio() { std::cout << \"C- \"; }\n};\n\nint main() {\n    Cerchio c;\n    std::cout << \"main \";\n    return 0;\n}\n```",
+      "suggerimento": "Prima la base, poi la derivata; per distruggere, al contrario.",
+      "passi": [
+        "`Cerchio c;`: prima `Forma()` → `F+`, poi il corpo di `Cerchio()` → `C+`.",
+        "`main` stampa `main`.",
+        "Fine di main: corpo di `~Cerchio()` → `C-`, poi `~Forma()` → `F-`."
+      ],
+      "soluzione": "```text\nF+ C+ main C- F- \n```",
+      "dopo_sezione": "prg.ered.s7",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Uscita",
+            "tipo": "testo",
+            "accettate": [
+              "F+ C+ main C- F-"
+            ],
+            "errori": {
+              "C+ F+ main C- F-": "Il costruttore della derivata parte per primo, ma il suo corpo stampa dopo quello della base.",
+              "F+ C+ main F- C-": "La distruzione va al contrario della costruzione: prima la derivata.",
+              "C+ F+ main F- C-": "Hai invertito sia costruzione sia distruzione: la base si costruisce per prima."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ered.e03",
+      "livello": "base",
+      "testo": "Che cosa diventa il membro nella classe derivata?\n\n(a) membro `public` di Base, `class D : protected Base`;\n(b) membro `protected` di Base, `class D : public Base`;\n(c) membro `private` di Base, `class D : public Base`.",
+      "suggerimento": "Vince il più restrittivo; i private della base restano fuori portata.",
+      "passi": [
+        "(a) public e protected: il più restrittivo è protected.",
+        "(b) protected e public: resta protected.",
+        "(c) private nella base: la derivata non lo può usare, qualunque sia il modo."
+      ],
+      "soluzione": "(a) protected; (b) protected; (c) non accessibile.",
+      "dopo_sezione": "prg.ered.s6",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "public",
+              "protected",
+              "private",
+              "non accessibile"
+            ],
+            "accettate": [
+              "protected"
+            ],
+            "errori": {
+              "public": "Con l'ereditarietà protected i membri public della base diventano protected."
+            }
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "public",
+              "protected",
+              "private",
+              "non accessibile"
+            ],
+            "accettate": [
+              "protected"
+            ],
+            "errori": {
+              "public": "L'ereditarietà public non promuove: un protected resta protected."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "public",
+              "protected",
+              "private",
+              "non accessibile"
+            ],
+            "accettate": [
+              "non accessibile"
+            ],
+            "errori": {
+              "private": "Un membro private della base non diventa private della derivata: la derivata non lo vede proprio.",
+              "public": "Public si riferisce al modo di ereditare, non al membro: un private resta inaccessibile."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ered.e04",
+      "livello": "medio",
+      "testo": "Che cosa stampano le tre chiamate?\n\n```cpp\n#include <iostream>\n\nclass Animale {\npublic:\n    virtual void verso() { std::cout << \"...\\n\"; }\n    void nome() { std::cout << \"Animale\\n\"; }\n};\n\nclass Gatto : public Animale {\npublic:\n    void verso() override { std::cout << \"Miao\\n\"; }\n    void nome() { std::cout << \"Gatto\\n\"; }\n};\n\nint main() {\n    Gatto g;\n    Animale* p = &g;\n    p->verso();\n    p->nome();\n    g.nome();\n    return 0;\n}\n```",
+      "suggerimento": "Per ogni chiamata: tipo statico, tipo dinamico, e il metodo è virtual?",
+      "passi": [
+        "`p->verso()`: `verso` è virtual, tipo dinamico Gatto → `Miao`.",
+        "`p->nome()`: `nome` non è virtual, tipo statico Animale* → `Animale`.",
+        "`g.nome()`: `g` è un Gatto, niente puntatore → `Gatto`."
+      ],
+      "soluzione": "```text\nMiao\nAnimale\nGatto\n```",
+      "dopo_sezione": "prg.ered.s13",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1ª riga (p->verso())",
+            "tipo": "testo",
+            "accettate": [
+              "Miao"
+            ],
+            "errori": {
+              "...": "verso è virtual: conta l'oggetto vero, che è un Gatto."
+            }
+          },
+          {
+            "etichetta": "2ª riga (p->nome())",
+            "tipo": "scelta",
+            "opzioni": [
+              "Animale",
+              "Gatto"
+            ],
+            "accettate": [
+              "Animale"
+            ],
+            "errori": {
+              "Gatto": "nome non è virtual: decide il tipo del puntatore, Animale*."
+            }
+          },
+          {
+            "etichetta": "3ª riga (g.nome())",
+            "tipo": "scelta",
+            "opzioni": [
+              "Animale",
+              "Gatto"
+            ],
+            "accettate": [
+              "Gatto"
+            ],
+            "errori": {
+              "Animale": "Qui si chiama su g, che è dichiarato Gatto: il compilatore trova Gatto::nome."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ered.e05",
+      "livello": "medio",
+      "testo": "Con le classi `Entita` e `Giocatore` dell'esempio pratico, questo `main` dove lascia il giocatore?\n\n```cpp\nint main() {\n    Giocatore g(\"Anna\", 7, 1, 1);\n    g.muovi(2, 3);\n    g.muovi(-4, 0);\n    g.info();\n    return 0;\n}\n```",
+      "suggerimento": "Il giocatore non parte da (0, 0): guarda gli ultimi due argomenti.",
+      "passi": [
+        "Il costruttore passa `x_init = 1`, `y_init = 1` a `Entita`: posizione (1, 1).",
+        "`muovi(2, 3)`: (3, 4). `muovi(-4, 0)`: (-1, 4).",
+        "`info()` stampa nome e forza, poi chiama `posizione()`: (-1, 4)."
+      ],
+      "soluzione": "```text\nEntità spostata a (3, 4)\nEntità spostata a (-1, 4)\nGiocatore: Anna, Forza: 7\nPosizione attuale: (-1, 4)\n```",
+      "dopo_sezione": "prg.ered.s9",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "x finale",
+            "tipo": "numero",
+            "accettate": [
+              -1
+            ],
+            "errori": {
+              "-2": "Hai fatto partire il giocatore da x = 0: il costruttore gli dà x = 1.",
+              "3": "Hai contato solo il primo spostamento: anche muovi(-4, 0) cambia x."
+            }
+          },
+          {
+            "etichetta": "y finale",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "3": "Hai fatto partire il giocatore da y = 0: il costruttore gli dà y = 1."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ered.e06",
+      "livello": "medio",
+      "testo": "Quante delle righe segnate `// 1` … `// 4` il compilatore **rifiuta**?\n\n```cpp\nclass Entita {\npublic:\n    virtual void aggiorna() = 0;\n};\nclass Personaggi : public Entita {\npublic:\n    virtual void aggiorna() = 0;\n};\nclass Nemico : public Personaggi {\npublic:\n    void aggiorna() override {}\n};\n\nint main() {\n    Entita e;        // 1\n    Personaggi p;    // 2\n    Nemico n;        // 3\n    Entita* q = &n;  // 4\n    q->aggiorna();\n    return 0;\n}\n```",
+      "suggerimento": "Una classe con almeno un metodo virtuale puro senza corpo non si istanzia; un puntatore sì.",
+      "passi": [
+        "`// 1`: Entita ha `aggiorna() = 0`: astratta, errore.",
+        "`// 2`: Personaggi ridichiara `aggiorna() = 0`: astratta anche lei, errore.",
+        "`// 3`: Nemico dà il corpo: concreta, va bene.",
+        "`// 4`: un **puntatore** a una classe astratta è permesso, e punta a un Nemico."
+      ],
+      "soluzione": "2 righe: la 1 e la 2 (`variable type ... is an abstract class`).",
+      "dopo_sezione": "prg.ered.s17",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Righe rifiutate",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Anche Personaggi è astratta: ridichiara aggiorna() = 0 senza dare il corpo.",
+              "3": "Il puntatore (riga 4) va bene: si possono avere puntatori a classi astratte.",
+              "0": "Entita ha un metodo virtuale puro: non si può creare un oggetto Entita."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ered.e07",
+      "livello": "medio",
+      "testo": "Ogni costruttore stampa la sigla della classe con `+`, ogni distruttore con `-` (St = Stampabile, Sa = Salvabile, D = Documento). Nel file `Stampabile` è scritta **prima**, ma nella lista viene **dopo**:\n\n```cpp\nclass Stampabile { /* St+  St- */ };\nclass Salvabile  { /* Sa+  Sa- */ };\nclass Documento : public Salvabile,\n                  public Stampabile {\n    /* D+  D- */\n};\nint main() { Documento doc; }\n```",
+      "suggerimento": "Conta l'ordine nella lista di ereditarietà, non quello nel file.",
+      "passi": [
+        "Lista: `public Salvabile, public Stampabile`: si costruisce prima Salvabile, poi Stampabile, poi Documento.",
+        "Distruzione al contrario: Documento, Stampabile, Salvabile."
+      ],
+      "soluzione": "```text\nSa+ St+ D+ D- St- Sa- \n```",
+      "dopo_sezione": "prg.ered.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Primo costruttore",
+            "tipo": "scelta",
+            "opzioni": [
+              "Stampabile",
+              "Salvabile",
+              "Documento"
+            ],
+            "accettate": [
+              "Salvabile"
+            ],
+            "errori": {
+              "Stampabile": "Non conta dove la classe è scritta nel file: conta la lista dopo i due punti.",
+              "Documento": "La classe derivata viene costruita per ultima."
+            }
+          },
+          {
+            "etichetta": "Ultimo distruttore",
+            "tipo": "scelta",
+            "opzioni": [
+              "Stampabile",
+              "Salvabile",
+              "Documento"
+            ],
+            "accettate": [
+              "Salvabile"
+            ],
+            "errori": {
+              "Documento": "Il distruttore della derivata gira per primo, non per ultimo.",
+              "Stampabile": "La distruzione è l'ordine esatto inverso della costruzione: Salvabile era la prima."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ered.e08",
+      "livello": "difficile",
+      "testo": "Ogni costruttore stampa la sua lettera, come in `diamantecostr.cpp`, ma qui **solo B** eredita in modo virtuale:\n\n```cpp\nclass A { /* stampa A */ };\nclass B : virtual public A { /* B */ };\nclass C : public A { /* C */ };\nclass D : public B, public C { /* D */ };\nint main() { D d; }\n```",
+      "suggerimento": "La A virtuale (quella di B) e la A di C sono due oggetti diversi.",
+      "passi": [
+        "Basi virtuali per prime: la A di B → `A`.",
+        "Poi B (la sua A c'è già) → `B`.",
+        "Poi C: la sua A **non** è virtuale, quindi è una copia sua → `A`, poi `C`.",
+        "Infine `D`."
+      ],
+      "soluzione": "```text\nA B A C D\n```",
+      "dopo_sezione": "prg.ered.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quante A",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Si condividono solo le A ereditate con virtual: quella di C è una copia sua."
+            }
+          },
+          {
+            "etichetta": "Uscita (lettere separate da spazio)",
+            "tipo": "testo",
+            "accettate": [
+              "A B A C D"
+            ],
+            "errori": {
+              "A B C D": "Così sarebbe se anche C ereditasse con virtual.",
+              "B A A C D": "La base virtuale si costruisce prima di tutto, anche prima di B."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ered.e09",
+      "livello": "difficile",
+      "testo": "Quali delle quattro righe segnate compilano?\n\n```cpp\nclass A {\npublic:\n    int a = 0;\nprotected:\n    int b = 0;\nprivate:\n    int c = 0;\n};\n\nclass B : protected A {};\n\nclass C : public B {\npublic:\n    void f() {\n        a = 1; // riga P\n        b = 2; // riga Q\n        c = 3; // riga R\n    }\n};\n\nint main() {\n    B x;\n    x.a = 5;   // riga S\n    return 0;\n}\n```",
+      "suggerimento": "Calcola che cosa diventano a, b, c dentro B; poi dentro C; poi in main.",
+      "passi": [
+        "In B (`protected A`): a diventa protected, b resta protected, c non accessibile.",
+        "In C (`public B`): a e b restano protected, quindi C li usa: P e Q compilano; R no.",
+        "In main, `x.a` è protected in B: S non compila."
+      ],
+      "soluzione": "Compilano P e Q; non compilano R (`'c' is a private member of 'A'`) e S (`'a' is a protected member of 'A'`).",
+      "dopo_sezione": "prg.ered.s6",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Lettere delle righe che NON compilano",
+            "tipo": "testo",
+            "accettate": [
+              "RS",
+              "SR",
+              "R,S",
+              "S,R",
+              "R e S"
+            ],
+            "errori": {
+              "R": "Guarda anche main: dentro B, a è diventato protected.",
+              "S": "c è private in A: nessuna derivata lo può usare, nemmeno C.",
+              "PQRS": "a e b sono protected in B, e C è una derivata di B: le può usare.",
+              "QRS": "b era protected in A e resta protected: C la può usare."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega perché il costruttore della base parte prima del corpo del costruttore della derivata, e perché i distruttori vanno al contrario.",
+      "Spiega con le parole «tipo statico» e «tipo dinamico» che cosa cambia mettendo virtual davanti a un metodo della base.",
+      "Spiega il problema del diamante disegnando i sotto-oggetti di D, e come lo risolve l'ereditarietà virtuale."
+    ],
+    "quiz": [
+      {
+        "id": "prg.ered.q1",
+        "domanda": "Secondo la dispensa, che cos'è l'ereditarietà?",
+        "opzioni": [
+          "Un meccanismo per copiare un oggetto in un altro",
+          "Un meccanismo che definisce una nuova classe (derivata) a partire da una esistente (base), riutilizzandone attributi e metodi",
+          "Un modo per nascondere i dati di una classe",
+          "Un meccanismo per chiamare funzioni di un'altra libreria"
+        ],
+        "corretta": 1,
+        "spiegazione": "È la definizione del docente. Nascondere i dati è l'incapsulamento; copiare oggetti è un'altra cosa."
+      },
+      {
+        "id": "prg.ered.q2",
+        "domanda": "Giocatore eredita da Personaggi, che eredita da Entita. Come la chiama il docente?",
+        "opzioni": [
+          "Ereditarietà multipla",
+          "Gerarchia ramificata",
+          "Ereditarietà sequenziale",
+          "Ereditarietà virtuale"
+        ],
+        "corretta": 2,
+        "spiegazione": "Ogni classe ha una base sola, su più livelli: sequenziale, un caso di semplice. Multipla vuol dire più basi per una classe."
+      },
+      {
+        "id": "prg.ered.q3",
+        "domanda": "Si crea un oggetto di una classe derivata. In che ordine partono i costruttori?",
+        "opzioni": [
+          "Prima quello della base, poi quello della derivata",
+          "Prima quello della derivata, poi quello della base",
+          "Solo quello della derivata",
+          "Dipende dall'ordine in cui sono scritti nel file"
+        ],
+        "corretta": 0,
+        "spiegazione": "Prima la base, così la derivata trova i membri ereditati già pronti. La distruzione va al contrario."
+      },
+      {
+        "id": "prg.ered.q4",
+        "domanda": "`class D : protected Base`. Che cosa diventano i membri public di Base in D?",
+        "opzioni": [
+          "Restano public",
+          "Diventano private",
+          "Diventano protected",
+          "Spariscono"
+        ],
+        "corretta": 2,
+        "spiegazione": "Con protected i public diventano protected. Con private diventerebbero private; con public resterebbero public."
+      },
+      {
+        "id": "prg.ered.q5",
+        "domanda": "Che cos'è il dynamic dispatch?",
+        "opzioni": [
+          "La scelta, in compilazione, della funzione in base al tipo dichiarato",
+          "La creazione di oggetti a run-time con new",
+          "La scelta, a run-time, della funzione da eseguire in base al tipo dinamico dell'oggetto",
+          "La distribuzione del lavoro tra più thread"
+        ],
+        "corretta": 2,
+        "spiegazione": "A run-time e in base al tipo dinamico, tramite funzioni virtuali. La scelta in compilazione è quella senza virtual."
+      },
+      {
+        "id": "prg.ered.q6",
+        "domanda": "Quando una classe C++ è astratta?",
+        "opzioni": [
+          "Quando ha almeno un metodo virtuale puro (= 0)",
+          "Quando tutti i suoi membri sono private",
+          "Quando non ha costruttore",
+          "Quando eredita da più basi"
+        ],
+        "corretta": 0,
+        "spiegazione": "Basta un metodo virtuale puro. Non si può istanziare, ma si possono usare puntatori e riferimenti."
+      },
+      {
+        "id": "prg.ered.q7",
+        "domanda": "Nel problema del diamante senza virtual, perché `d.saluta()` non compila?",
+        "opzioni": [
+          "Perché saluta è private",
+          "Perché D contiene due copie di A e la chiamata è ambigua",
+          "Perché D non eredita saluta",
+          "Perché A è astratta"
+        ],
+        "corretta": 1,
+        "spiegazione": "Due sotto-oggetti A, uno tramite B e uno tramite C: il compilatore non sa quale usare. Con d.B::saluta() si sceglie."
+      },
+      {
+        "id": "prg.ered.q8",
+        "domanda": "Con `class B : virtual public A` e `class C : virtual public A`, creando un D (da B e C):",
+        "opzioni": [
+          "A viene costruita due volte, dopo B e C",
+          "A non viene costruita",
+          "A viene costruita una volta, dopo D",
+          "A viene costruita una sola volta e per prima"
+        ],
+        "corretta": 3,
+        "spiegazione": "La base virtuale è condivisa e la costruisce per prima la classe più derivata. Uscita: A B C D."
+      },
+      {
+        "id": "prg.ered.q9",
+        "domanda": "Con l'ereditarietà multipla, che cosa decide l'ordine di costruzione delle basi?",
+        "opzioni": [
+          "L'ordine alfabetico dei nomi",
+          "L'ordine nella lista di ereditarietà dopo i due punti",
+          "L'ordine in cui le classi sono scritte nel file",
+          "Lo decide il compilatore a caso"
+        ],
+        "corretta": 1,
+        "spiegazione": "Segue la lista di ereditarietà; la distruzione è in ordine inverso."
+      },
+      {
+        "id": "prg.ered.q10",
+        "domanda": "Quando il docente consiglia di evitare l'ereditarietà multipla?",
+        "opzioni": [
+          "Quando si combinano interfacce come Drawable e Serializable",
+          "Sempre, in ogni caso",
+          "Quando le basi hanno uno stato interno che dipende da molti fattori, o le gerarchie diventano lunghe",
+          "Quando le classi hanno metodi const"
+        ],
+        "corretta": 2,
+        "spiegazione": "Combinare interfacce è proprio il caso in cui è utile. Va evitata con basi piene di stato o gerarchie lunghe."
+      }
+    ]
+  }
+}

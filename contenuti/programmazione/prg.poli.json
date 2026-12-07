@@ -1,0 +1,794 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.poli",
+  "titolo": "Polimorfismo e overloading",
+  "fonte": "Dispensa prof. M. Bellone, modulo 4, lezioni 5 («Polimorfismo: funzioni virtuali, override», paragrafi 1-3) e 6 («Overloading dei metodi e degli operatori», paragrafi 1-4)",
+  "incerto": [
+    "Il docente chiama l'ad hoc anche «polimorfismo statico», ma anche i template sono statici: distinti nel testo momento e forma.",
+    "Codice 2 (lezione 6): la classe Vettore non ha attributi né costruttore; Codice 3 è intitolato «non membro» ma contiene operator+=, che è un membro. Completati e spiegati nel testo.",
+    "L'elenco degli operatori non sovraccaricabili non cita ?:, che pure non si può ridefinire.",
+    "Python: la dispensa parla di conversioni implicite che portano a errori silenti; Python converte poco ed è a tipizzazione dinamica. Precisato nel testo.",
+    "La classifica delle conversioni è una semplificazione, non nella dispensa.",
+    "Distruttore non virtuale: l'uscita «Distruttore Base» è quella di questo PC; è comportamento indefinito."
+  ],
+  "prossimo_passo": "Leggi le prime quattro sezioni (le forme di polimorfismo), poi da «Overloading: stesso nome, firme diverse» a «Come sceglie il compilatore» e prova e01 ed e02.",
+  "mappa": "Dopo [[prg.cla]] e [[prg.costr]]: una stessa interfaccia, comportamenti diversi. L'ereditarietà vera e propria è in [[prg.ered]]; i template in [[prg.tmpl]].\n\n```text\n polimorfismo\n ├─ STATICO (deciso in compilazione)\n │  ├─ ad hoc: overloading di funzioni e operatori\n │  └─ parametrico: template\n └─ DINAMICO (deciso a runtime)\n    └─ sottotipo: ereditarietà + funzioni virtuali\n       (vtable, vptr, classi astratte, distruttore virtuale)\n```",
+  "prerequisiti": [
+    {
+      "rif": "prg.cla",
+      "perche": "Classi, metodi, this, const."
+    },
+    {
+      "rif": "prg.costr",
+      "perche": "Costruttori e distruttori, new e delete."
+    },
+    {
+      "rif": "prg.ling.s9",
+      "perche": "L'overloading di + nei linguaggi."
+    },
+    {
+      "rif": "prg.lib.s4",
+      "perche": "La coercizione degli argomenti: le conversioni automatiche."
+    },
+    {
+      "rif": "prg.tipi.s22",
+      "perche": "Puntatori: servono per vptr e vtable."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.poli.g.polimorfismo",
+      "termine": "polimorfismo",
+      "inglese": "polymorphism",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "ad hoc (overloading)",
+        "parametrico (template)",
+        "di sottotipo (ereditarietà + virtual)"
+      ],
+      "docente": "Usare una stessa interfaccia per comportamenti diversi.",
+      "spiegato_in": "prg.poli.s1"
+    },
+    {
+      "id": "prg.poli.g.polimorfismo-statico",
+      "termine": "polimorfismo statico / dinamico",
+      "tipo": "ufficiale",
+      "docente": "Statico: implementazione scelta in compilazione (overloading, template). Dinamico: a runtime, dal tipo dell'oggetto.",
+      "spiegato_in": "prg.poli.s3"
+    },
+    {
+      "id": "prg.poli.g.overloading",
+      "termine": "overloading (sovraccarico)",
+      "inglese": "overloading",
+      "tipo": "ufficiale",
+      "docente": "Più funzioni o operatori con lo stesso nome ma firme diverse.",
+      "spiegato_in": "prg.poli.s5"
+    },
+    {
+      "id": "prg.poli.g.firma",
+      "termine": "firma",
+      "inglese": "signature",
+      "tipo": "ufficiale",
+      "docente": "Nome della funzione con numero e tipi dei parametri; il tipo di ritorno non ne fa parte.",
+      "spiegato_in": "prg.poli.s5"
+    },
+    {
+      "id": "prg.poli.g.override",
+      "termine": "override",
+      "inglese": "override",
+      "tipo": "ufficiale",
+      "docente": "Ridefinizione in una classe derivata di un metodo virtuale, con la stessa firma.",
+      "spiegato_in": "prg.poli.s6"
+    },
+    {
+      "id": "prg.poli.g.dynamic-dispatch",
+      "termine": "dynamic dispatch",
+      "tipo": "ufficiale",
+      "docente": "Meccanismo che sceglie a runtime l'implementazione di un metodo in base al tipo effettivo dell'oggetto.",
+      "spiegato_in": "prg.poli.s16"
+    },
+    {
+      "id": "prg.poli.g.vtable",
+      "termine": "vtable (virtual table)",
+      "inglese": "virtual table",
+      "tipo": "ufficiale",
+      "docente": "Tabella di puntatori a funzione, associata a ogni classe con almeno un metodo virtuale.",
+      "spiegato_in": "prg.poli.s17"
+    },
+    {
+      "id": "prg.poli.g.vptr",
+      "termine": "vptr (virtual pointer)",
+      "inglese": "virtual pointer",
+      "tipo": "ufficiale",
+      "docente": "Puntatore, in ogni istanza, alla vtable della sua classe concreta.",
+      "spiegato_in": "prg.poli.s17"
+    },
+    {
+      "id": "prg.poli.g.classe-astratta",
+      "termine": "classe astratta",
+      "inglese": "abstract class",
+      "tipo": "ufficiale",
+      "docente": "Classe con almeno un metodo virtuale puro (= 0), usata come interfaccia comune; non si può istanziare.",
+      "spiegato_in": "prg.poli.s19"
+    },
+    {
+      "id": "prg.poli.g.distruttore-virtuale",
+      "termine": "distruttore virtuale",
+      "inglese": "virtual destructor",
+      "tipo": "ufficiale",
+      "docente": "Distruttore virtual nella base: con delete tramite puntatore alla base parte la catena dalla derivata alla base.",
+      "spiegato_in": "prg.poli.s20"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.poli.s1",
+      "livello": "intuizione",
+      "titolo": "Ereditarietà e polimorfismo",
+      "testo": "Per il docente sono concetti **correlati ma distinti**:\n\n- l'**ereditarietà** modella una relazione **«è-un»** tra tipi (sottotipo → supertipo): riuso del codice e specializzazione;\n- il **polimorfismo** permette di usare **una stessa interfaccia** per **comportamenti diversi**.\n\nUn **nome** o una **forma di chiamata** è condivisa, ma l'implementazione eseguita dipende dal **contesto**: **tipi e firma** in compilazione, o **tipo dinamico dell'oggetto** a runtime.\n\nLo conosci già in piccolo: `+` che somma i numeri e concatena le stringhe ([[prg.ling.s9]]) è una stessa forma con comportamenti diversi.\n\nIn C++ il polimorfismo **dinamico** si appoggia all'ereditarietà (funzioni virtuali); quello **statico** no (overloading, template)."
+    },
+    {
+      "id": "prg.poli.s2",
+      "livello": "definizione",
+      "titolo": "Tre forme di polimorfismo",
+      "testo": "Le forme più comunemente riconosciute, secondo il docente:\n\n1. **polimorfismo ad hoc**: un'**interfaccia comune** per un insieme di tipi **specificati singolarmente**; si realizza con l'**overloading** di funzioni o di **operatori**. Esempio: `stampa()` con una versione per interi, una per stringhe, una per oggetti tuoi;\n2. **polimorfismo parametrico**: codice **generico** con **parametri di tipo**, sostituibili con qualsiasi tipo concreto: i **template** del C++ (i *generics* di Java). Esempio: `somma<T>(T a, T b)` somma due valori di qualsiasi tipo che abbia `+`;\n3. **subtyping** (polimorfismo **di sottotipo**): un nome, come una variabile o un parametro, può riferirsi a istanze di **classi diverse** legate da una **superclasse comune**. Esempio: se `Giocatore` e `Nemico` derivano da `Entita`, un `Entita*` può puntare a entrambi e chiamare metodi **virtuali**."
+    },
+    {
+      "id": "prg.poli.s3",
+      "livello": "definizione",
+      "titolo": "Statico o dinamico: quando si decide",
+      "testo": "Conta il **momento** in cui la chiamata viene associata all'implementazione:\n\n- **statico**: **in compilazione**, in modo **univoco** dai **tipi statici**; include (non solo) overloading di **funzioni** e **operatori** e **template**; nessun overhead;\n- **dinamico**: **a runtime**, con il **dispatch virtuale**, dal **tipo concreto** dell'oggetto.\n\nPer il docente: ciò che risolve il compilatore è **statico**, ciò che si decide a runtime è **dinamico**. Due precisazioni. Il docente chiama il polimorfismo ad hoc anche «polimorfismo statico», ma anche il parametrico (template) è statico in C++: «statico» è il **momento**, «ad hoc» e «parametrico» sono le **forme**. E qui «statico» vuol dire **«deciso in compilazione»**: non c'entra la parola chiave `static` di [[prg.cla.s16]].\n\n### Prova tu: quale forma, e quando si decide?\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.poli.x40\",\"titolo\":\"Ad hoc, parametrico o di sottotipo?\",\"come_si_usa\":\"Leggi il codice e tocca la forma di polimorfismo: tra parentesi il momento in cui si decide quale codice parte.\",\"cosa_osservare\":\"1. **Ad hoc**: una versione scritta a mano per ogni tipo, anche per gli operatori (`+`, `<<`).\\n2. **Parametrico**: una sola definizione con `T`, che il compilatore istanzia per ogni tipo.\\n3. **Di sottotipo**: un puntatore o un riferimento alla base e un metodo **virtuale**: decide l'oggetto, a runtime.\\n4. Ad hoc e parametrico sono tutti e due **statici**: «statico» è il momento, non la forma.\",\"categorie\":[\"Ad hoc (compilazione)\",\"Parametrico (compilazione)\",\"Di sottotipo (runtime)\"],\"elementi\":[{\"testo\":\"`stampa(int)` e `stampa(const std::string&)`: due funzioni scritte a mano, stesso nome.\",\"in\":\"Ad hoc (compilazione)\",\"perche\":\"Un'interfaccia comune per tipi **specificati uno per uno**: overloading, polimorfismo ad hoc. Lo sceglie il compilatore.\"},{\"testo\":\"`template<typename T> T max_val(const T& a, const T& b)`, usata con `int` e con `double`.\",\"in\":\"Parametrico (compilazione)\",\"perche\":\"Codice **generico** con un parametro di tipo `T`: il compilatore genera una versione per ogni tipo usato.\"},{\"testo\":\"`Entita* e` punta prima a un `Giocatore`, poi a un `Nemico`; `e->visualizza()` è virtuale.\",\"in\":\"Di sottotipo (runtime)\",\"perche\":\"Un nome (il puntatore) per oggetti di **classi diverse** con una superclasse comune; quale `visualizza` parte si decide a runtime.\"},{\"testo\":\"`Vettore c = a + b;` dopo aver scritto `operator+` per la classe `Vettore`.\",\"in\":\"Ad hoc (compilazione)\",\"perche\":\"Ridefinire `+` per un tipo tuo è **overloading dell'operatore**: una versione scritta apposta per quel tipo, scelta in compilazione.\",\"indizio\":\"La versione di `+` per `Vettore` l'hai scritta tu per quel tipo, o è generata da un parametro di tipo?\"},{\"testo\":\"`std::vector<int>` e `std::vector<std::string>` dalla stessa definizione di `vector`.\",\"in\":\"Parametrico (compilazione)\",\"perche\":\"`vector` è una **classe template**: lo stesso codice, istanziato con tipi diversi.\"},{\"testo\":\"`std::cout << 5` e `std::cout << \\\"ciao\\\"`: lo stesso `<<` stampa un intero e una stringa.\",\"in\":\"Ad hoc (compilazione)\",\"perche\":\"C'è un `operator<<` scritto per ogni tipo stampabile: overloading. Il compilatore sceglie dalla firma.\",\"indizio\":\"Esiste un `<<` diverso per ogni tipo, o un solo `<<` generico con un parametro `T`?\"},{\"testo\":\"`Box<int> bi{42};` e `Box<double> bd{3.14};` con `template<typename T> struct Box`.\",\"in\":\"Parametrico (compilazione)\",\"perche\":\"Due tipi diversi nati dallo stesso template: polimorfismo parametrico.\"},{\"testo\":\"`void attacco(const Giocatore& g) { g.Attacca(); }` con `Attacca` virtuale; le passi un `Guerriero` o un `Mago`.\",\"in\":\"Di sottotipo (runtime)\",\"perche\":\"Il riferimento alla base può indicare oggetti delle **derivate**; il metodo virtuale si sceglie dall'oggetto vero, a runtime.\",\"indizio\":\"Le versioni di `Attacca` sono scelte dai tipi degli argomenti in compilazione, o dall'oggetto vero mentre il programma gira?\"},{\"testo\":\"`void stampa(const Veicolo& v) { v.muovi(); }` con `muovi` virtuale, chiamata con un'`Automobile` e con una `Bicicletta`.\",\"in\":\"Di sottotipo (runtime)\",\"perche\":\"Stessa chiamata, comportamenti diversi secondo la classe **concreta**: è il polimorfismo di sottotipo.\"}]}\n```"
+    },
+    {
+      "id": "prg.poli.s4",
+      "livello": "ragionamento",
+      "titolo": "Il minimo di ereditarietà che serve qui",
+      "testo": "Il polimorfismo dinamico usa l'**ereditarietà** ([[prg.ered]]). Il minimo (approfondimento): `class Guerriero : public Giocatore {...};` dice che `Guerriero` **è un** `Giocatore`, ne eredita i membri e può **ridefinire** i metodi virtuali; un `Giocatore*` può puntare a un `Guerriero`. L'esempio del docente (Codice 1, PlantUML): **Guerriero** o **Mago**, con attacchi diversi.\n```text\n           ┌──────────────────┐\n           │ Giocatore {abs}  │   classe astratta (in corsivo)\n           ├──────────────────┤\n           │ + Attacca()      │   metodo astratto\n           └──────────────────┘\n               ▲          ▲      freccia vuota: «è un»\n     ┌─────────┴──┐   ┌───┴────────┐\n     │ Guerriero  │   │ Mago       │\n     │ + Attacca()│   │ + Attacca()│\n     └────────────┘   └────────────┘\n     con la spada     con il bastone magico\n```\n`Giocatore` è **astratta** (in UML in **corsivo**): dichiara `Attacca()` senza implementarlo; le derivate lo ridefiniscono. `Giocatore <|-- Guerriero` è la freccia dell'ereditarietà."
+    },
+    {
+      "id": "prg.poli.s5",
+      "livello": "definizione",
+      "titolo": "Overloading: stesso nome, firme diverse",
+      "testo": "Da qui la lezione 6 del docente.\n\n**Definizione del docente.** L'**overloading** consente di definire **più funzioni o operatori con lo stesso nome ma con firme diverse** (diverso **numero** o **tipo** di parametri). In italiano «**sovraccarico**», corretto ma poco usato. La **firma** è il nome con numero e tipi dei parametri.\n\nIn C ogni funzione ha un **nome unico**: `stampaInt(int)`, `stampaFloat(float)`, `stampaString(const char*)`. In C++ basta `stampa(int)`, `stampa(float)`, `stampa(const std::string&)`.\n\nDue esigenze: **astrazione** (interfaccia coerente) e **polimorfismo statico** (scelta del compilatore, senza costi a runtime). Vantaggi: **leggibilità**, **flessibilità**, **riutilizzo**. **Java**: metodi sì, **operatori no**; **Python**: operatori con metodi speciali (`__add__`, `__eq__`); **C++**: entrambi."
+    },
+    {
+      "id": "prg.poli.s6",
+      "livello": "definizione",
+      "titolo": "Overloading e override",
+      "testo": "Due parole spesso confuse:\n\n- **overloading**: più funzioni con **lo stesso nome** e **firme diverse**, anche **nella stessa classe**; riguarda la **variazione della firma**;\n- **override**: la **ridefinizione** di un **metodo virtuale** in una **classe derivata**, con **la stessa firma** della funzione base; riguarda la **specializzazione del comportamento**.\n\n| | overloading | override |\n| --- | --- | --- |\n| **dove** | stessa classe (o funzioni libere) | classe **derivata** |\n| **firma** | **diversa** | **uguale** a quella della base |\n| **serve a** | variare la firma | specializzare il comportamento |\n| **si decide** | in compilazione | a runtime (metodo `virtual`) |"
+    },
+    {
+      "id": "prg.poli.s7",
+      "livello": "definizione",
+      "titolo": "Le regole dell'overloading dei metodi",
+      "testo": "**Definizione del docente.** Il **method overloading** permette più **metodi** con lo stesso nome **nella stessa classe**, se differiscono per **numero o tipo dei parametri**. Il compilatore sceglie **in compilazione** confrontando argomenti e firme. Esempi del docente: `Logger` con `log(const std::string&)` e `log(const std::string&, int level)`; `Math` con `int add(int, int)` e `double add(double, double)`.\n\nIl **tipo di ritorno non fa parte della firma**: due metodi che differiscono **solo** per quello non sono un overload valido.\n\n```cpp\nclass Invalid {\npublic:\n    int compute();\n    double compute(); // Errore: firma identica\n};\n\nint main() { return 0; }\n```\n```text\nerror: functions that differ only in their\n  return type cannot be overloaded\n```"
+    },
+    {
+      "id": "prg.poli.s8",
+      "livello": "ragionamento",
+      "titolo": "Come sceglie il compilatore",
+      "testo": "Il primo esempio del docente: la stessa «interfaccia» concettuale, calcolare l'area, con due firme.\n\n```cpp\n#include <iostream>\n\n// Stessa \"interfaccia\" concettuale: calcolare l'area.\ndouble area(double r) {              // cerchio\n    return 3.141592653589793 * r * r;\n}\ndouble area(double base, double h) { // rettangolo\n    return base * h;\n}\n\nint main() {\n    auto a1 = area(1.5);       // area(double)\n    auto a2 = area(3.0, 2.0);  // area(double, double)\n    std::cout << a1 << \" \" << a2 << \"\\n\";\n    return 0;\n}\n```\n```text\n7.06858 6\n```\n`auto` deduce il tipo (`double`). Un argomento: cerchio, $\\pi \\cdot 1{,}5^2 \\approx 7{,}06858$; due: rettangolo.\n\nQuando il **numero** è lo stesso, decidono i **tipi**. Approfondimento (non nella dispensa), in forma semplificata: il compilatore preferisce la **corrispondenza esatta**, poi la **promozione** (`char` → `int`, `float` → `double`), poi la **conversione** (`int` ↔ `double`, `double` → `float`…), poi le conversioni **definite dall'utente** (come `\"ciao\"` → `std::string`). A pari merito: **ambiguità**, errore.\n\n```cpp\n#include <iostream>\n#include <string>\n\nvoid stampa(int x) { std::cout << \"int: \" << x << \"\\n\"; }\nvoid stampa(float x) { std::cout << \"float: \" << x << \"\\n\"; }\nvoid stampa(const std::string& s) {\n    std::cout << \"string: \" << s << \"\\n\";\n}\n\nint main() {\n    stampa(5);\n    stampa('A');\n    stampa(2.5f);\n    stampa(\"ciao\");\n    return 0;\n}\n```\n```text\nint: 5\nint: 65\nfloat: 2.5\nstring: ciao\n```\nCon `stampa(2.5)`, un `double`, sia `int` sia `float` richiedono una conversione: `error: call to 'stampa' is ambiguous`.\n\nOra tocca a te, con un'altra famiglia di funzioni: `mostra(int)`, `mostra(double)`, `mostra(const std::string&)`.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.poli.x8\",\"titolo\":\"Esatta, promozione o conversione: quale mostra sceglie il compilatore?\",\"come_si_usa\":\"Premi **Passo successivo**: per ogni chiamata la tabella dice che cosa serve a ogni candidato; nei passi chiave prima prevedi.\",\"cosa_osservare\":\"1. L'ordine: **esatta**, poi **promozione** (`short`/`char` → `int`, `float` → `double`), poi **conversione**, poi definita dall'utente.\\n2. Vince il candidato con il passaggio più semplice, anche se un altro «sembra» più adatto.\\n3. Due candidati allo stesso rango: **ambigua**, errore di compilazione.\",\"passi\":[{\"nota\":\"`mostra(7)`: argomento `int`. Vince **mostra(int)**. Uscita: `int: 7`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"void mostra(int x);\",\"void mostra(double x);\",\"void mostra(const std::string& s);\",\"\",\"short s = 3;\",\"mostra(7);\",\"mostra(s);\",\"mostra(3.5f);\",\"mostra(\\\"Bruno\\\");\",\"mostra(7L);  // long: provata da sola\"],\"evidenzia\":[5]},{\"titolo\":\"candidati per mostra(7)\",\"intestazione\":[\"candidato\",\"che cosa serve\",\"esito\"],\"righe\":[[\"`mostra(int)`\",\"esatta\",\"**scelta**\"],[\"`mostra(double)`\",\"conversione\",\"–\"],[\"`mostra(const std::string&)`\",\"non va\",\"–\"]],\"toni\":{\"esatta\":\"verde\",\"promozione\":\"blu\",\"conversione\":\"giallo\",\"definita dall'utente\":\"giallo\",\"non va\":\"grigio\",\"**scelta**\":\"verde\",\"**ambigua**\":\"rosso\",\"–\":\"grigio\"},\"evidenzia\":[0]}]},{\"nota\":\"`mostra(s)`: argomento `short`. Vince **mostra(int)**. Uscita: `int: 3`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"void mostra(int x);\",\"void mostra(double x);\",\"void mostra(const std::string& s);\",\"\",\"short s = 3;\",\"mostra(7);\",\"mostra(s);\",\"mostra(3.5f);\",\"mostra(\\\"Bruno\\\");\",\"mostra(7L);  // long: provata da sola\"],\"evidenzia\":[6]},{\"titolo\":\"candidati per mostra(s)\",\"intestazione\":[\"candidato\",\"che cosa serve\",\"esito\"],\"righe\":[[\"`mostra(int)`\",\"promozione\",\"**scelta**\"],[\"`mostra(double)`\",\"conversione\",\"–\"],[\"`mostra(const std::string&)`\",\"non va\",\"–\"]],\"toni\":{\"esatta\":\"verde\",\"promozione\":\"blu\",\"conversione\":\"giallo\",\"definita dall'utente\":\"giallo\",\"non va\":\"grigio\",\"**scelta**\":\"verde\",\"**ambigua**\":\"rosso\",\"–\":\"grigio\"},\"evidenzia\":[0]}],\"prevedi\":{\"domanda\":\"`mostra(s)` con `short s = 3;`. Quale `mostra` parte?\",\"opzioni\":[{\"testo\":\"`mostra(int)`\",\"giusta\":true,\"perche\":\"`short` → `int` è una **promozione**; verso `double` servirebbe una conversione. Vince la promozione.\"},{\"testo\":\"`mostra(double)`\",\"giusta\":false,\"perche\":\"Verso `double` lo `short` si può convertire, ma verso `int` c'è un passaggio **più semplice**: quale?\"},{\"testo\":\"Errore: nessuna funzione prende uno `short`\",\"giusta\":false,\"perche\":\"Non serve una corrispondenza esatta: il compilatore prova anche promozioni e conversioni.\"}]}},{\"nota\":\"`mostra(3.5f)`: argomento `float`. Vince **mostra(double)**. Uscita: `double: 3.5`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"void mostra(int x);\",\"void mostra(double x);\",\"void mostra(const std::string& s);\",\"\",\"short s = 3;\",\"mostra(7);\",\"mostra(s);\",\"mostra(3.5f);\",\"mostra(\\\"Bruno\\\");\",\"mostra(7L);  // long: provata da sola\"],\"evidenzia\":[7]},{\"titolo\":\"candidati per mostra(3.5f)\",\"intestazione\":[\"candidato\",\"che cosa serve\",\"esito\"],\"righe\":[[\"`mostra(int)`\",\"conversione\",\"–\"],[\"`mostra(double)`\",\"promozione\",\"**scelta**\"],[\"`mostra(const std::string&)`\",\"non va\",\"–\"]],\"toni\":{\"esatta\":\"verde\",\"promozione\":\"blu\",\"conversione\":\"giallo\",\"definita dall'utente\":\"giallo\",\"non va\":\"grigio\",\"**scelta**\":\"verde\",\"**ambigua**\":\"rosso\",\"–\":\"grigio\"},\"evidenzia\":[1]}],\"prevedi\":{\"domanda\":\"`mostra(3.5f)`: un `float`. Quale `mostra` parte?\",\"opzioni\":[{\"testo\":\"`mostra(double)`\",\"giusta\":true,\"perche\":\"`float` → `double` è una **promozione**, `float` → `int` una conversione: vince `double`.\"},{\"testo\":\"`mostra(int)`\",\"giusta\":false,\"perche\":\"Da `float` a `int` si perde la parte decimale: è una conversione. C'è un candidato più vicino?\"},{\"testo\":\"Errore: ambigua, come `stampa(2.5)`\",\"giusta\":false,\"perche\":\"È ambigua solo se due candidati sono **a pari merito**. Qui le due strade hanno lo stesso rango?\"}]}},{\"nota\":\"`mostra(\\\"Bruno\\\")`: argomento `const char*`. Vince **mostra(const std::string&)**. Uscita: `string: Bruno`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"void mostra(int x);\",\"void mostra(double x);\",\"void mostra(const std::string& s);\",\"\",\"short s = 3;\",\"mostra(7);\",\"mostra(s);\",\"mostra(3.5f);\",\"mostra(\\\"Bruno\\\");\",\"mostra(7L);  // long: provata da sola\"],\"evidenzia\":[8]},{\"titolo\":\"candidati per mostra(\\\"Bruno\\\")\",\"intestazione\":[\"candidato\",\"che cosa serve\",\"esito\"],\"righe\":[[\"`mostra(int)`\",\"non va\",\"–\"],[\"`mostra(double)`\",\"non va\",\"–\"],[\"`mostra(const std::string&)`\",\"definita dall'utente\",\"**scelta**\"]],\"toni\":{\"esatta\":\"verde\",\"promozione\":\"blu\",\"conversione\":\"giallo\",\"definita dall'utente\":\"giallo\",\"non va\":\"grigio\",\"**scelta**\":\"verde\",\"**ambigua**\":\"rosso\",\"–\":\"grigio\"},\"evidenzia\":[2]}]},{\"nota\":\"`mostra(7L)`: argomento `long`. Due **conversioni** a pari merito: `error: call to 'mostra' is ambiguous`. Per questo questa riga si prova da sola: con lei dentro, il programma non si compila affatto.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"void mostra(int x);\",\"void mostra(double x);\",\"void mostra(const std::string& s);\",\"\",\"short s = 3;\",\"mostra(7);\",\"mostra(s);\",\"mostra(3.5f);\",\"mostra(\\\"Bruno\\\");\",\"mostra(7L);  // long: provata da sola\"],\"evidenzia\":[9]},{\"titolo\":\"candidati per mostra(7L)\",\"intestazione\":[\"candidato\",\"che cosa serve\",\"esito\"],\"righe\":[[\"`mostra(int)`\",\"conversione\",\"**ambigua**\"],[\"`mostra(double)`\",\"conversione\",\"**ambigua**\"],[\"`mostra(const std::string&)`\",\"non va\",\"–\"]],\"toni\":{\"esatta\":\"verde\",\"promozione\":\"blu\",\"conversione\":\"giallo\",\"definita dall'utente\":\"giallo\",\"non va\":\"grigio\",\"**scelta**\":\"verde\",\"**ambigua**\":\"rosso\",\"–\":\"grigio\"},\"evidenzia\":[0,1]}],\"prevedi\":{\"domanda\":\"`mostra(7L)`: un `long`. Che cosa succede?\",\"opzioni\":[{\"testo\":\"Errore: chiamata ambigua\",\"giusta\":true,\"perche\":\"`long` → `int` e `long` → `double` sono **tutte e due conversioni**: pari merito, il compilatore non sceglie.\"},{\"testo\":\"Parte `mostra(int)`: un `long` è un intero\",\"giusta\":false,\"perche\":\"Un `long` non è un `int`: passare a `int` è una conversione, non una promozione. E verso `double`?\"},{\"testo\":\"Parte `mostra(double)`: è il tipo più grande\",\"giusta\":false,\"perche\":\"Il compilatore non sceglie per grandezza: guarda il **rango** delle conversioni.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.poli.s9",
+      "livello": "ragionamento",
+      "titolo": "collidiCon: un overload per ogni tipo",
+      "testo": "Un uso efficace del docente: un comportamento che **varia con il tipo di oggetto coinvolto**. Nel videogioco la collisione del giocatore ha effetti diversi: raccogliere un oggetto, subire danni, attivare un evento ambientale.\n\n```cpp\n#include <iostream>\n\nclass Oggetto {};\nclass Nemico {};\nclass Ambiente {};\n\nclass Giocatore {\npublic:\n    void collidiCon(const Oggetto&) {\n        std::cout << \"Il giocatore raccoglie l'oggetto.\\n\";\n    }\n    void collidiCon(const Nemico&) {\n        std::cout << \"Il giocatore subisce danni.\\n\";\n    }\n    void collidiCon(const Ambiente&) {\n        std::cout << \"Il giocatore attiva un evento.\\n\";\n    }\n};\n\nint main() {\n    Giocatore g;\n    Nemico orco;\n    Ambiente lava;\n    g.collidiCon(orco);\n    g.collidiCon(lava);\n    return 0;\n}\n```\n```text\nIl giocatore subisce danni.\nIl giocatore attiva un evento.\n```\nOgni overload **incapsula la logica specifica** ed **evita conversioni implicite**: utile nei **motori di gioco**, dove il **tipo statico** guida la logica. (Il parametro senza nome va bene: serve solo il tipo.) Nel diagramma UML del docente `Giocatore` ha una freccia di **associazione** verso ciascuna classe."
+    },
+    {
+      "id": "prg.poli.s10",
+      "livello": "definizione",
+      "titolo": "Buone pratiche per l'overloading dei metodi",
+      "testo": "Le indicazioni del docente:\n\n- interfaccia più **leggibile**; **evitare ambiguità** (firme troppo simili: meglio **nomi distinti**);\n- con poche varianti, **parametri di default**: `void log(const std::string& m, int level = 0);` vale per `log(\"x\")` e `log(\"x\", 2)`;\n- **stesso comportamento** su tipi diversi (`add` per interi, reali, stringhe);\n- **evitare conversioni implicite**: overload specifici che **controllano** e **delegano** a una versione «base», come questo per `const char*`:\n\n```cpp\n#include <iostream>\n#include <string>\n\nvoid saluta(const std::string& nome) { // principale\n    std::cout << \"Ciao, \" << nome << \"!\\n\";\n}\n\nvoid saluta(const char* nome) {\n    if (nome == nullptr) {             // controllo\n        std::cout << \"Nome mancante\\n\";\n        return;\n    }\n    saluta(std::string(nome));         // delega\n}\n\nint main() {\n    saluta(\"Anna\");\n    saluta(nullptr);\n    std::string b = \"Bruno\";\n    saluta(b);\n    return 0;\n}\n```\n```text\nCiao, Anna!\nNome mancante\nCiao, Bruno!\n```\n(`nullptr` è il `NULL` del C++.)"
+    },
+    {
+      "id": "prg.poli.s11",
+      "livello": "definizione",
+      "titolo": "Overloading degli operatori",
+      "testo": "L'**overloading degli operatori** ridefinisce gli operatori standard per i **tipi definiti dall'utente**: codice più espressivo per concetti matematici, strutture dati, entità di gioco. I più comuni: `+ - * /` (aritmetici), `== != < >` (confronti), `<< >>` (streaming), `[] ()` (accesso e chiamata). **Non** si possono ridefinire, perché parte integrante della sintassi: `::` (scope), `.` (accesso a membro), `.*` (accesso a membro tramite puntatore), `sizeof`, `typeid`, `alignof` (e anche `?:`, che la dispensa non cita).\n\nUn operatore si definisce con una funzione di nome `operator` seguito dal simbolo, in due modi:\n\n- **funzione membro**, se l'operando **sinistro** è un'istanza della classe: `a + b` diventa `a.operator+(b)`;\n- **non membro**, spesso **`friend`** (funzione esterna con accesso ai privati), per la **simmetria**: `operator+(a, b)`; le conversioni implicite agiscono su **entrambi** gli operandi."
+    },
+    {
+      "id": "prg.poli.s12",
+      "livello": "ragionamento",
+      "titolo": "Vettore: operator+ e operator+=",
+      "testo": "La classe `Vettore` del docente, completata con gli attributi e un costruttore (Codici 2 e 3):\n\n```cpp\n#include <iostream>\n\nclass Vettore {\npublic:\n    double x, y;\n    Vettore(double _x, double _y) : x(_x), y(_y) {}\n\n    Vettore& operator+=(const Vettore& rhs) {\n        x += rhs.x; y += rhs.y;\n        return *this;\n    }\n\n    friend Vettore operator+(Vettore lhs,\n                             const Vettore& rhs) {\n        lhs += rhs;\n        return lhs;\n    }\n};\n\nint main() {\n    Vettore a(1, 2), b(3, 4);\n    Vettore c = a + b;   // a e b non cambiano\n    std::cout << c.x << \" \" << c.y << \"\\n\";\n    a += b;              // a cambia\n    std::cout << a.x << \" \" << a.y << \"\\n\";\n    return 0;\n}\n```\n```text\n4 6\n4 6\n```\n- `operator+=` è **in-place**: modifica `this` e restituisce `*this`;\n- `operator+` (**non membro**, `friend`) riceve `lhs` **per valore**, gli somma `rhs` e lo restituisce: `a` e `b` **non cambiano**. Restituire per valore è efficiente grazie alle ottimizzazioni.\n\nLa versione **membro** (Codice 2): `Vettore operator+(const Vettore& _v) const { return Vettore(x + _v.x, y + _v.y); }`; il sinistro è `this`, e le conversioni valgono solo a destra.\n\nNella dispensa il Codice 2 non ha attributi né costruttore, e il Codice 3 è intitolato «non membro» ma contiene anche `operator+=`, che è un membro."
+    },
+    {
+      "id": "prg.poli.s13",
+      "livello": "ragionamento",
+      "titolo": "<< e std::cout, e le buone pratiche",
+      "testo": "L'overloading lo usi da sempre: `std::cout` è un oggetto della classe `std::ostream`, e `<<`, nato come **shift a sinistra** sui bit ([[prg.fun.s15]]), è ridefinito per l'**output formattato**. Per le stringhe C la dispensa lo mostra come `std::ostream& operator<<(std::ostream& os, const char* str)`, che fa `os.write(str, strlen(str));` e restituisce `os` (così funziona la **catena** `cout << a << b`). Senza `<<`:\n\n```cpp\n#include <iostream>\n\nint main() {\n    std::cout << \"ciao\" << std::endl;\n    std::cout.write(\"ciao\", 4); // 4 caratteri\n    std::cout.put('\\n');        // newline\n    std::cout.flush();          // svuota il buffer\n    return 0;\n}\n```\n```text\nciao\nciao\n```\nC'è un `<<` per ogni tipo stampabile (`int`, `double`, `const std::string&`…). Altro esempio: **Eigen** (algebra lineare), dove `C = A + B;` somma matrici, ottimizzato con gli *expression templates*.\n\n**Buone pratiche**: **non abusare**; **rispettare il significato** (`operator+` somma, non modifica); **operazioni immutabili** che restituiscono oggetti nuovi; un operatore **solo se migliora la leggibilità** (a volte `aggiungi()` è più chiaro)."
+    },
+    {
+      "id": "prg.poli.s14",
+      "livello": "definizione",
+      "titolo": "Template: il polimorfismo parametrico",
+      "testo": "Un **template** è una funzione o una classe **generica** rispetto a uno o più **parametri di tipo** (`template<typename T>`). Il compilatore **istanzia** il codice per ogni tipo concreto usato (*type substitution*), **durante la compilazione**. Li approfondirai in [[prg.tmpl]].\n\n```cpp\n#include <iostream>\n\ntemplate<typename T>\nT max_val(const T& a, const T& b) {\n    return (a < b) ? b : a;\n}\n\ntemplate<typename T>\nstruct Box {\n    T value;\n    explicit Box(T v) : value(v) {}\n};\n\nint somma(int a, int b) {           // overloading\n    std::cout << \"[int] \";\n    return a + b;\n}\ndouble somma(double a, double b) {\n    std::cout << \"[double] \";\n    return a + b;\n}\ntemplate<typename T>\nT somma(T a, T b) {                 // template\n    std::cout << \"[template] \";\n    return a + b;\n}\n\nint main() {\n    std::cout << max_val(3, 7) << \" \"\n              << max_val(2.5, 1.2) << \"\\n\";\n    Box<int> bi{42};\n    Box<double> bd{3.14};\n    std::cout << bi.value << \" \" << bd.value << \"\\n\";\n    std::cout << somma(2, 3) << \"\\n\";\n    std::cout << somma(1.5, 2.25) << \"\\n\";\n    std::cout << somma(1.5f, 2.5f) << \"\\n\";\n    return 0;\n}\n```\n```text\n7 2.5\n42 3.14\n[int] 5\n[double] 3.75\n[template] 4\n```\n- `max_val` richiede `<` per `T`: con `int` e `double` nascono **due versioni**; `Box<int>` e `Box<double>` sono **due tipi**.\n- L'overloading scrive le versioni **a mano**; il template le **genera**. Combinati: con due `float` vince il template (esatto) su `somma(double, double)` (promozione).\n\nPer il docente l'overloading si basa sulle **firme**, i template sono **generazione di codice** basata sul **tipo**."
+    },
+    {
+      "id": "prg.poli.s15",
+      "livello": "ragionamento",
+      "titolo": "Pregi e limiti del polimorfismo statico",
+      "testo": "Essendo risolto in compilazione, per il docente il polimorfismo statico ha:\n\n- **vantaggi**: **nessun overhead a runtime** (nessun dispatch, nessuna vtable); **controllo rigoroso dei tipi** in compilazione; **ottimizzazioni aggressive** come l'**inlining** (il corpo della funzione copiato al posto della chiamata);\n- **svantaggi**: **codice più verboso** (molte istanziazioni); **errori di compilazione complessi** da interpretare, soprattutto con i template; **code bloat**, cioè eseguibili molto più grandi.\n\nL'overloading è un **compromesso tra espressività e complessità**: più naturale da scrivere, più lavoro (e ambiguità possibili) per il compilatore.\n\n**Python** non ha l'overloading delle funzioni, ma è a tipizzazione **dinamica**: una funzione accetta tipi diversi. Il prezzo per il docente: errori silenti, meno prevedibilità, nessun controllo statico (precisazione: Python converte poco da solo, `\"10\" + 1` è un errore; il rischio è il tipo sbagliato scoperto solo a runtime)."
+    },
+    {
+      "id": "prg.poli.s16",
+      "livello": "definizione",
+      "titolo": "Polimorfismo dinamico: virtual e override",
+      "testo": "Il **polimorfismo dinamico** si realizza con **ereditarietà** e **funzioni virtuali**: quale implementazione chiamare si decide **a runtime** dal **tipo dinamico** dell'oggetto.\n\n**Definizione del docente.** Il **dynamic dispatch** determina **a tempo di esecuzione** quale implementazione di un metodo invocare, in base al **tipo effettivo** dell'oggetto (C++, Java, C#): serve quando il tipo **non è noto in compilazione**.\n\nIn C++ lo abilita **`virtual`** nella base (`virtual void stampa() const;`); la derivata ridefinisce con **la stessa firma** (`void stampa() const override;`). **`override`** (dal **C++11**) è facoltativo ma **fortemente raccomandato**: il compilatore **verifica** che esista davvero un metodo virtuale da ridefinire, con stesso nome, ritorno e parametri. Senza `const`:\n\n```cpp\nclass Base {\npublic:\n    virtual void stampa() const {}\n    virtual ~Base() = default;\n};\n\nclass Derivata : public Base {\npublic:\n    void stampa() override {} // manca const\n};\n\nint main() { return 0; }\n```\n```text\nerror: non-virtual member function marked\n  'override' hides virtual member function\n```\n\nIl comportamento virtuale si vede solo chiamando il metodo **tramite un puntatore o un riferimento alla classe base**."
+    },
+    {
+      "id": "prg.poli.s17",
+      "livello": "ragionamento",
+      "titolo": "Dentro la chiamata: vptr e vtable",
+      "testo": "Come si decide a runtime? Con due strutture create dal compilatore:\n\n- **vtable** (*virtual table*): **tabella di puntatori a funzione**, una per classe con metodi virtuali; se la derivata ridefinisce un metodo, la sua vtable punta alla **nuova** implementazione;\n- **vptr** (*virtual pointer*): in ogni **istanza**, punta alla vtable della classe **concreta**.\n```text\n p (Base*) ──► oggetto d (Derivata)    VT_Derivata (una per classe)\n               ┌──────────────┐        ┌───────────────────────────┐\n               │ vptr ────────┼──────► │ stampa → Derivata::stampa │\n               │ attributi... │        │ ~Derivata                 │\n               └──────────────┘        └───────────────────────────┘\n p->stampa(): p → oggetto → vptr → vtable → funzione giusta\n```\n```cpp\n#include <iostream>\n\nclass Base {\npublic:\n    virtual void stampa() const {\n        std::cout << \"Base\\n\";\n    }\n    void saluta() const {\n        std::cout << \"ciao da Base\\n\";\n    }\n    virtual ~Base() = default;\n};\n\nclass Derivata : public Base {\npublic:\n    void stampa() const override {\n        std::cout << \"Derivata\\n\";\n    }\n    void saluta() const {\n        std::cout << \"ciao da Derivata\\n\";\n    }\n};\n\nint main() {\n    Derivata d;\n    Base* p = &d;  // puntatore alla base\n    p->stampa();   // virtuale\n    p->saluta();   // non virtuale\n    d.saluta();\n    return 0;\n}\n```\n```text\nDerivata\nciao da Base\nciao da Derivata\n```\n`p->stampa()` è virtuale: decide l'oggetto (`Derivata`). `p->saluta()` non lo è: decide il tipo del puntatore (`Base*`), già in compilazione.\n\nCosto: **leggero overhead** (dereferenziazione) e niente **inlining**; ma è essenziale con ereditarietà e override.\n\nOra con un oggetto `Base`, un `Derivata`, un riferimento e una copia (solo `stampa`, che è virtuale):\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.poli.x17\",\"titolo\":\"Puntatore, riferimento o copia: chi decide quale stampa parte?\",\"come_si_usa\":\"Premi **Passo successivo**: in blu la riga eseguita e il percorso della chiamata (oggetto, vptr, vtable); nei passi chiave prima prevedi.\",\"cosa_osservare\":\"1. Con un metodo virtuale decide l'**oggetto**, attraverso il suo vptr: non il tipo del puntatore.\\n2. Un **riferimento** alla base funziona come il puntatore.\\n3. Una **copia** in un `Base` è un oggetto nuovo di tipo `Base`: la parte derivata si perde (*slicing*).\",\"passi\":[{\"nota\":\"`b` è un `Base`, `d` un `Derivata`: ognuno ha un **vptr** verso la vtable della **sua** classe. `p` punta a `b`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"Base b;\",\"Derivata d;\",\"Base* p = &b;\",\"p->stampa();\",\"p = &d;\",\"p->stampa();\",\"Base& r = d;\",\"r.stampa();\",\"Base copia = d;\",\"copia.stampa();\"],\"evidenzia\":[0,1,2]},{\"titolo\":\"memoria (indirizzi d'esempio)\",\"intestazione\":[\"nome\",\"che cos'è\",\"porta a\"],\"righe\":[[\"`b`\",\"oggetto `Base` a 2000\",\"vptr → VT_Base\"],[\"`d`\",\"oggetto `Derivata` a 2008\",\"vptr → VT_Derivata\"],[\"`p`\",\"`Base*`\",\"→ `b` (2000)\"]]},{\"titolo\":\"vtable (una per classe)\",\"intestazione\":[\"vtable\",\"stampa →\"],\"righe\":[[\"VT_Base\",\"`Base::stampa`\"],[\"VT_Derivata\",\"`Derivata::stampa`\"]]},{\"titolo\":\"uscita\",\"righe\":[\"(niente)\"]}]},{\"nota\":\"`p->stampa();` p → `b` → vptr → VT_Base → `Base::stampa`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"Base b;\",\"Derivata d;\",\"Base* p = &b;\",\"p->stampa();\",\"p = &d;\",\"p->stampa();\",\"Base& r = d;\",\"r.stampa();\",\"Base copia = d;\",\"copia.stampa();\"],\"evidenzia\":[3]},{\"titolo\":\"memoria (indirizzi d'esempio)\",\"intestazione\":[\"nome\",\"che cos'è\",\"porta a\"],\"righe\":[[\"`b`\",\"oggetto `Base` a 2000\",\"vptr → VT_Base\"],[\"`d`\",\"oggetto `Derivata` a 2008\",\"vptr → VT_Derivata\"],[\"`p`\",\"`Base*`\",\"→ `b` (2000)\"]],\"evidenzia\":[0,2]},{\"titolo\":\"vtable (una per classe)\",\"intestazione\":[\"vtable\",\"stampa →\"],\"righe\":[[\"VT_Base\",\"`Base::stampa`\"],[\"VT_Derivata\",\"`Derivata::stampa`\"]],\"evidenzia\":[0]},{\"titolo\":\"uscita\",\"righe\":[\"Base\"],\"cambiate\":[0]}]},{\"nota\":\"`p = &d;` Il puntatore resta di tipo `Base*`, ma ora punta a `d`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"Base b;\",\"Derivata d;\",\"Base* p = &b;\",\"p->stampa();\",\"p = &d;\",\"p->stampa();\",\"Base& r = d;\",\"r.stampa();\",\"Base copia = d;\",\"copia.stampa();\"],\"evidenzia\":[4]},{\"titolo\":\"memoria (indirizzi d'esempio)\",\"intestazione\":[\"nome\",\"che cos'è\",\"porta a\"],\"righe\":[[\"`b`\",\"oggetto `Base` a 2000\",\"vptr → VT_Base\"],[\"`d`\",\"oggetto `Derivata` a 2008\",\"vptr → VT_Derivata\"],[\"`p`\",\"`Base*`\",\"→ `d` (2008)\"]],\"evidenzia\":[2],\"celle\":[[2,2]]},{\"titolo\":\"vtable (una per classe)\",\"intestazione\":[\"vtable\",\"stampa →\"],\"righe\":[[\"VT_Base\",\"`Base::stampa`\"],[\"VT_Derivata\",\"`Derivata::stampa`\"]]},{\"titolo\":\"uscita\",\"righe\":[\"Base\"]}]},{\"nota\":\"`p->stampa();` è virtuale: p → `d` → vptr → **VT_Derivata** → `Derivata::stampa`. Il tipo del puntatore non conta.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"Base b;\",\"Derivata d;\",\"Base* p = &b;\",\"p->stampa();\",\"p = &d;\",\"p->stampa();\",\"Base& r = d;\",\"r.stampa();\",\"Base copia = d;\",\"copia.stampa();\"],\"evidenzia\":[5]},{\"titolo\":\"memoria (indirizzi d'esempio)\",\"intestazione\":[\"nome\",\"che cos'è\",\"porta a\"],\"righe\":[[\"`b`\",\"oggetto `Base` a 2000\",\"vptr → VT_Base\"],[\"`d`\",\"oggetto `Derivata` a 2008\",\"vptr → VT_Derivata\"],[\"`p`\",\"`Base*`\",\"→ `d` (2008)\"]],\"evidenzia\":[1,2]},{\"titolo\":\"vtable (una per classe)\",\"intestazione\":[\"vtable\",\"stampa →\"],\"righe\":[[\"VT_Base\",\"`Base::stampa`\"],[\"VT_Derivata\",\"`Derivata::stampa`\"]],\"evidenzia\":[1]},{\"titolo\":\"uscita\",\"righe\":[\"Base\",\"Derivata\"],\"cambiate\":[1]}],\"prevedi\":{\"domanda\":\"`p` è un `Base*` che ora punta a `d` (un `Derivata`). Che cosa stampa `p->stampa();`?\",\"opzioni\":[{\"testo\":\"Derivata\",\"giusta\":true,\"perche\":\"`stampa` è **virtuale**: si segue il vptr dell'oggetto puntato, che porta alla vtable di `Derivata`.\"},{\"testo\":\"Base\",\"giusta\":false,\"perche\":\"Questo vale per i metodi **non** virtuali. Per un metodo virtuale, chi decide: il tipo del puntatore o l'oggetto?\"},{\"testo\":\"Errore: un `Base*` non può puntare a un `Derivata`\",\"giusta\":false,\"perche\":\"Un `Derivata` **è un** `Base`: un puntatore alla base può puntare a un oggetto derivato.\"}]}},{\"nota\":\"`Base& r = d; r.stampa();` Un **riferimento** alla base si comporta come il puntatore: decide l'oggetto, `d`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"Base b;\",\"Derivata d;\",\"Base* p = &b;\",\"p->stampa();\",\"p = &d;\",\"p->stampa();\",\"Base& r = d;\",\"r.stampa();\",\"Base copia = d;\",\"copia.stampa();\"],\"evidenzia\":[6,7]},{\"titolo\":\"memoria (indirizzi d'esempio)\",\"intestazione\":[\"nome\",\"che cos'è\",\"porta a\"],\"righe\":[[\"`b`\",\"oggetto `Base` a 2000\",\"vptr → VT_Base\"],[\"`d`\",\"oggetto `Derivata` a 2008\",\"vptr → VT_Derivata\"],[\"`p`\",\"`Base*`\",\"→ `d` (2008)\"],[\"`r`\",\"`Base&`\",\"altro nome di `d`\"]],\"evidenzia\":[1,3],\"celle\":[[3,2]]},{\"titolo\":\"vtable (una per classe)\",\"intestazione\":[\"vtable\",\"stampa →\"],\"righe\":[[\"VT_Base\",\"`Base::stampa`\"],[\"VT_Derivata\",\"`Derivata::stampa`\"]],\"evidenzia\":[1]},{\"titolo\":\"uscita\",\"righe\":[\"Base\",\"Derivata\",\"Derivata\"],\"cambiate\":[2]}],\"prevedi\":{\"domanda\":\"`Base& r = d;` e poi `r.stampa();`. Che cosa stampa?\",\"opzioni\":[{\"testo\":\"Derivata\",\"giusta\":true,\"perche\":\"Il riferimento è un altro nome di `d`: l'oggetto è sempre quello, con il suo vptr.\"},{\"testo\":\"Base\",\"giusta\":false,\"perche\":\"Con il punto sembra una chiamata «diretta», ma `r` non è un oggetto nuovo: a che cosa si riferisce?\"}]}},{\"nota\":\"`Base copia = d; copia.stampa();` `copia` è un oggetto **nuovo di tipo `Base`**: prende solo la parte `Base` di `d`, e il suo vptr porta a VT_Base. Stampa **Base**.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"Base b;\",\"Derivata d;\",\"Base* p = &b;\",\"p->stampa();\",\"p = &d;\",\"p->stampa();\",\"Base& r = d;\",\"r.stampa();\",\"Base copia = d;\",\"copia.stampa();\"],\"evidenzia\":[8,9]},{\"titolo\":\"memoria (indirizzi d'esempio)\",\"intestazione\":[\"nome\",\"che cos'è\",\"porta a\"],\"righe\":[[\"`b`\",\"oggetto `Base` a 2000\",\"vptr → VT_Base\"],[\"`d`\",\"oggetto `Derivata` a 2008\",\"vptr → VT_Derivata\"],[\"`copia`\",\"oggetto `Base` a 2016\",\"vptr → VT_Base\"],[\"`p`\",\"`Base*`\",\"→ `d` (2008)\"],[\"`r`\",\"`Base&`\",\"altro nome di `d`\"]],\"evidenzia\":[2],\"celle\":[[2,2]]},{\"titolo\":\"vtable (una per classe)\",\"intestazione\":[\"vtable\",\"stampa →\"],\"righe\":[[\"VT_Base\",\"`Base::stampa`\"],[\"VT_Derivata\",\"`Derivata::stampa`\"]],\"evidenzia\":[0]},{\"titolo\":\"uscita\",\"righe\":[\"Base\",\"Derivata\",\"Derivata\",\"Base\"],\"cambiate\":[3]}],\"prevedi\":{\"domanda\":\"`Base copia = d;` e poi `copia.stampa();`. Che cosa stampa?\",\"opzioni\":[{\"testo\":\"Base\",\"giusta\":true,\"perche\":\"`copia` **non** è `d`: è un nuovo oggetto `Base`, copiato dalla sola parte `Base` di `d` (*slicing*). Il suo vptr porta alla vtable di `Base`.\"},{\"testo\":\"Derivata\",\"giusta\":false,\"perche\":\"Un riferimento o un puntatore indicano `d`; qui invece nasce un oggetto **nuovo**. Di che classe è `copia`?\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.poli.s18",
+      "livello": "ragionamento",
+      "titolo": "Entita, Giocatore e Nemico",
+      "testo": "L'esempio completo del docente (Codice 2), con un `main` aggiunto:\n\n```cpp\n#include <iostream>\n#include <string>\n\nclass Entita {\npublic:\n    float X, Y;\n\n    void muovi(float dX, float dY) {\n        std::cout << \"L'entita' si muove di (\"\n                  << dX << \", \" << dY << \")\\n\";\n        X += dX;\n        Y += dY;\n    }\n\n    virtual void visualizza() const = 0; // pura\n    virtual ~Entita() = default;   // virtuale\n};\n\nclass Giocatore : public Entita {\npublic:\n    std::string nome;\n    void attacca() {\n        std::cout << \"Il giocatore attacca\\n\";\n    }\n    void visualizza() const override {\n        std::cout << \"Visualizza Giocatore: \" << nome\n                  << \" in (\" << X << \", \" << Y << \")\\n\";\n    }\n};\n\nclass Nemico : public Entita {\npublic:\n    std::string nome;\n    void visualizza() const override {\n        std::cout << \"Visualizza Nemico: \" << nome\n                  << \" in (\" << X << \", \" << Y << \")\\n\";\n    }\n};\n\nint main() {\n    Giocatore g;\n    g.nome = \"Anna\"; g.X = 0; g.Y = 0;\n    Nemico n;\n    n.nome = \"Orco\"; n.X = 5; n.Y = 5;\n    Entita* lista[2] = {&g, &n};\n    for (Entita* e : lista) {\n        e->muovi(1, 2);\n        e->visualizza();\n    }\n    return 0;\n}\n```\n```text\nL'entita' si muove di (1, 2)\nVisualizza Giocatore: Anna in (1, 2)\nL'entita' si muove di (1, 2)\nVisualizza Nemico: Orco in (6, 7)\n```\n- `Entita` è **astratta**: `visualizza` è `virtual`, `const` e **pura** (`= 0`); distruttore **virtuale**.\n- `Giocatore` e `Nemico` **derivano pubblicamente** e ridefiniscono `visualizza` con `override`.\n- `for (Entita* e : lista)` (il *range-based for* del C++11) scorre l'array: `e->visualizza()` esegue la versione dell'oggetto puntato.\n\nConcetti chiave: **ereditarietà** («è-un»), **funzioni virtuali** (dynamic dispatch), **classe astratta** (interfaccia comune)."
+    },
+    {
+      "id": "prg.poli.s19",
+      "livello": "definizione",
+      "titolo": "Funzioni virtuali pure e classi astratte",
+      "testo": "Una **funzione virtuale pura** si dichiara con **`= 0`** (`virtual void aggiorna() = 0;`): la classe è **astratta** e le derivate **devono** implementarla. Serve per **interfacce** e **contratti comportamentali** (il secondo significato di «interfaccia» di [[prg.cla.s11]]).\n\nUna **classe astratta** (almeno una funzione virtuale pura) **non si può istanziare**:\n\n```cpp\nclass Entita {\npublic:\n    virtual void visualizza() const = 0;\n    virtual ~Entita() = default;\n};\n\nint main() {\n    Entita e;\n    return 0;\n}\n```\n```text\nerror: variable type 'Entita' is an\n  abstract class\n```\n\nSi possono però usare **puntatori e riferimenti** alla classe astratta, come `Entita*` nella sezione prima."
+    },
+    {
+      "id": "prg.poli.s20",
+      "livello": "ragionamento",
+      "titolo": "Il distruttore virtuale",
+      "testo": "Distruggere un derivato **tramite un puntatore alla base** con distruttore **non** virtuale è **comportamento indefinito**: di solito parte solo il distruttore della base.\n\n```cpp\n#include <iostream>\n\nclass Base {\npublic:\n    ~Base() { std::cout << \"Distruttore Base\\n\"; }\n};\n\nclass Derived : public Base {\npublic:\n    ~Derived() { std::cout << \"Distruttore Derived\\n\"; }\n};\n\nint main() {\n    Base* obj = new Derived();\n    delete obj;\n    return 0;\n}\n```\nUscita su questo PC (comportamento indefinito):\n\n```text\nDistruttore Base\n```\nCon `virtual ~Base()` la **catena di distruzione** parte dalla derivata e arriva alla base:\n\n```text\nDistruttore Derived\nDistruttore Base\n```\nBuona pratica: **distruttore virtuale** in ogni **base polimorfica** ([[prg.costr.s18]]). In una classe astratta può essere **virtuale puro** (`virtual ~Base() = 0;`) ma deve **avere comunque un corpo**. Leggero overhead, ma senza si rischiano **memory leak**."
+    },
+    {
+      "id": "prg.poli.s21",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Confondere overloading e override**: firme diverse contro stessa firma in una derivata.\n- **Fare overloading solo sul tipo di ritorno**: non è permesso.\n- **Firme troppo simili**: `stampa(2.5)` con `int` e `float` è ambiguo.\n- **Dimenticare `virtual`** nella base: tramite puntatore alla base si chiama sempre la versione della base.\n- **Cambiare la firma nella derivata** (per esempio togliere `const`) senza `override`: si crea un nuovo metodo che **nasconde** quello virtuale, senza ridefinirlo.\n- **Istanziare una classe astratta**.\n- **Distruttore non virtuale** in una base polimorfica."
+    },
+    {
+      "id": "prg.poli.s22",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Polimorfismo = stessa interfaccia, comportamenti diversi: **ad hoc** (overloading), **parametrico** (template), **di sottotipo** (ereditarietà + virtual).\n- **Statico** = deciso in compilazione (overloading, operatori, template); **dinamico** = a runtime (dynamic dispatch).\n- Overloading: stesso nome, **firme diverse** (il ritorno non conta); override: stessa firma, in una derivata, su un metodo virtuale.\n- Operatori: membro o non membro (`friend`); `+` restituisce un nuovo oggetto, `+=` modifica.\n- vtable per classe, vptr per oggetto; `= 0` rende la classe astratta; distruttore virtuale nelle basi polimorfiche."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.poli.t1",
+      "nome": "Prevedere quale funzione viene eseguita",
+      "quando": "Quando una domanda chiede quale versione di una funzione o di un metodo parte.",
+      "esempio": {
+        "testo": "`Base* p = &d;` con `d` di tipo `Derivata`; `p->stampa();`",
+        "passi": [
+          "Stesso nome, parametri diversi? Overloading: decidono gli argomenti.",
+          "Metodo virtual chiamato tramite puntatore o riferimento? Decide l'oggetto puntato.",
+          "Altrimenti decide il tipo statico."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.poli.e01",
+      "livello": "base",
+      "testo": "Con le tre funzioni `stampa(int)`, `stampa(float)` e `stampa(const std::string&)` della sezione [[prg.poli.s8]], quale versione viene scelta per ciascuna chiamata?\n\n```cpp\nstampa(42);\nstampa('z');\nstampa(\"Anna\");\n```",
+      "suggerimento": "Cerca la conversione più semplice per ogni argomento.",
+      "passi": [
+        "`42`: esatta su `int`. `'z'` è un `char`: verso `int` è una **promozione** (stampa 122).",
+        "`\"Anna\"`: solo `std::string` lo accetta (conversione definita dall'utente)."
+      ],
+      "soluzione": "int, int, string",
+      "dopo_sezione": "prg.poli.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "stampa(42)",
+            "tipo": "scelta",
+            "accettate": [
+              "int"
+            ],
+            "opzioni": [
+              "int",
+              "float",
+              "string"
+            ]
+          },
+          {
+            "etichetta": "stampa('z')",
+            "tipo": "scelta",
+            "accettate": [
+              "int"
+            ],
+            "opzioni": [
+              "int",
+              "float",
+              "string"
+            ],
+            "errori": {
+              "string": "Tra apici singoli è un char, cioè un numero.",
+              "float": "char → int è una promozione: vince."
+            }
+          },
+          {
+            "etichetta": "stampa(\"Anna\")",
+            "tipo": "scelta",
+            "accettate": [
+              "string"
+            ],
+            "opzioni": [
+              "int",
+              "float",
+              "string"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.poli.e02",
+      "livello": "medio",
+      "testo": "Con le stesse tre `stampa`, quale di queste chiamate **non compila**?",
+      "suggerimento": "Per quale argomento due candidati richiedono una conversione dello stesso rango?",
+      "passi": [
+        "`stampa(1.5)`: un `double`; verso `int` e verso `float` due conversioni a pari merito: `call to 'stampa' is ambiguous`."
+      ],
+      "soluzione": "stampa(1.5)",
+      "dopo_sezione": "prg.poli.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Chiamata che non compila",
+            "tipo": "scelta",
+            "accettate": [
+              "stampa(1.5)"
+            ],
+            "opzioni": [
+              "stampa(7)",
+              "stampa(1.5f)",
+              "stampa(1.5)"
+            ],
+            "errori": {
+              "stampa(1.5f)": "1.5f è un float: c'è la corrispondenza esatta."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.poli.e03",
+      "livello": "medio",
+      "testo": "Con il `Vettore` della sezione [[prg.poli.s12]] (o la versione membro di `+`, è uguale), che cosa valgono `a` e `b` alla fine?\n\n```cpp\nVettore a(1, 2), b(3, 4);\nVettore c = a + b;\na += b;\na += c;\n```",
+      "suggerimento": "`+` crea un nuovo vettore, `+=` modifica quello a sinistra.",
+      "passi": [
+        "c = (4, 6); `a += b` dà (4, 6); `a += c` dà (8, 12); `b` resta (3, 4) (verificato)."
+      ],
+      "soluzione": "8 12 3 4",
+      "dopo_sezione": "prg.poli.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "a.x",
+            "tipo": "numero",
+            "accettate": [
+              8
+            ],
+            "errori": {
+              "4": "Dopo a += b c'è anche a += c."
+            }
+          },
+          {
+            "etichetta": "a.y",
+            "tipo": "numero",
+            "accettate": [
+              12
+            ],
+            "errori": {
+              "6": "Dopo a += b c'è anche a += c."
+            }
+          },
+          {
+            "etichetta": "b.x",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "7": "+= modifica solo l'operando sinistro: b non cambia."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.poli.e04",
+      "livello": "medio",
+      "testo": "Con le tre versioni di `somma` della sezione [[prg.poli.s14]] (`int`, `double` e template), quale viene chiamata?\n\n```cpp\nsomma(2, 3);\nsomma(1.5, 2.25);\nsomma(1.5f, 2.5f);\n```",
+      "suggerimento": "A parità di corrispondenza esatta vince la funzione normale; il template vince se è l'unico esatto.",
+      "passi": [
+        "`(2, 3)` e `(1.5, 2.25)`: esatte sulle funzioni normali.",
+        "`(1.5f, 2.5f)`: il template con `T = float` è esatto, `double` chiederebbe una promozione (uscita `[template] 4`)."
+      ],
+      "soluzione": "int, double, template",
+      "dopo_sezione": "prg.poli.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "somma(1.5, 2.25)",
+            "tipo": "scelta",
+            "accettate": [
+              "double"
+            ],
+            "opzioni": [
+              "int",
+              "double",
+              "template"
+            ],
+            "errori": {
+              "template": "Con una funzione normale esatta, il compilatore preferisce quella al template."
+            }
+          },
+          {
+            "etichetta": "somma(1.5f, 2.5f)",
+            "tipo": "scelta",
+            "accettate": [
+              "template"
+            ],
+            "opzioni": [
+              "int",
+              "double",
+              "template"
+            ],
+            "errori": {
+              "double": "float → double è una promozione; il template con T = float è una corrispondenza esatta."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.poli.e05",
+      "livello": "base",
+      "testo": "Con le classi `Base` e `Derivata` della sezione [[prg.poli.s17]] (`stampa` virtuale, `saluta` no) e `Base* p = &d;` con `d` di tipo `Derivata`, che cosa stampano `p->stampa();` e `p->saluta();`?",
+      "suggerimento": "Virtuale: decide l'oggetto. Non virtuale: decide il tipo del puntatore.",
+      "passi": [
+        "`stampa` virtuale: vtable di `Derivata`. `saluta` no: decide `Base*`."
+      ],
+      "soluzione": "Derivata; ciao da Base",
+      "dopo_sezione": "prg.poli.s17",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "p->stampa()",
+            "tipo": "scelta",
+            "accettate": [
+              "Derivata"
+            ],
+            "opzioni": [
+              "Base",
+              "Derivata"
+            ],
+            "errori": {
+              "Base": "stampa è virtuale: conta il tipo dell'oggetto puntato, che è Derivata."
+            }
+          },
+          {
+            "etichetta": "p->saluta()",
+            "tipo": "scelta",
+            "accettate": [
+              "ciao da Base"
+            ],
+            "opzioni": [
+              "ciao da Base",
+              "ciao da Derivata"
+            ],
+            "errori": {
+              "ciao da Derivata": "saluta non è virtuale: decide il tipo del puntatore, Base*."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.poli.e06",
+      "livello": "medio",
+      "testo": "Nel programma della sezione [[prg.poli.s18]], il ciclo viene eseguito **due volte** invece di una (cioè ogni entità fa `muovi(1, 2)` due volte, con `visualizza` dopo ciascuna). In che posizione stampa l'Orco l'ultima volta?",
+      "suggerimento": "L'Orco parte da (5, 5) e ogni giro aggiunge (1, 2).",
+      "passi": [
+        "(5, 5) → (6, 7) → (7, 9)."
+      ],
+      "soluzione": "(7, 9)",
+      "dopo_sezione": "prg.poli.s18",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "X",
+            "tipo": "numero",
+            "accettate": [
+              7
+            ],
+            "errori": {
+              "6": "Questo è dopo il primo giro."
+            }
+          },
+          {
+            "etichetta": "Y",
+            "tipo": "numero",
+            "accettate": [
+              9
+            ],
+            "errori": {
+              "7": "Questo è dopo il primo giro."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.poli.e07",
+      "livello": "difficile",
+      "testo": "`Base* obj = new Derived(); delete obj;` con i distruttori che stampano, come nella sezione [[prg.poli.s20]]. Quante righe stampa (a) senza `virtual` nel distruttore di `Base` (su questo PC), (b) con `virtual`? Nel caso (b), quale distruttore parte per primo?",
+      "suggerimento": "Senza virtual il distruttore si sceglie dal tipo del puntatore.",
+      "passi": [
+        "(a) Solo `~Base` (comportamento indefinito). (b) `~Derived`, poi `~Base`."
+      ],
+      "soluzione": "(a) 1; (b) 2, prima Derived.",
+      "dopo_sezione": "prg.poli.s20",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) righe",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "2": "Senza virtual non c'è la catena: il compilatore guarda solo il tipo Base*."
+            }
+          },
+          {
+            "etichetta": "(b) per primo",
+            "tipo": "scelta",
+            "accettate": [
+              "Distruttore Derived"
+            ],
+            "opzioni": [
+              "Distruttore Base",
+              "Distruttore Derived"
+            ],
+            "errori": {
+              "Distruttore Base": "La distruzione va al contrario della costruzione: prima la derivata."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.poli.e08",
+      "livello": "difficile",
+      "testo": "Nella derivata è sparito il `const` e non c'è `override`. Che cosa stampa?\n\n```cpp\n#include <iostream>\n\nclass Base {\npublic:\n    virtual void stampa() const {\n        std::cout << \"Base\\n\";\n    }\n    virtual ~Base() = default;\n};\n\nclass Derivata : public Base {\npublic:\n    void stampa() {            // manca const\n        std::cout << \"Derivata\\n\";\n    }\n};\n\nint main() {\n    Derivata d;\n    Base* p = &d;\n    p->stampa();\n    d.stampa();\n    return 0;\n}\n```",
+      "suggerimento": "Con la firma diversa, `Derivata::stampa` ridefinisce la virtuale o è un altro metodo?",
+      "passi": [
+        "Senza `const` la firma è **diversa**: è un nuovo metodo che **nasconde** quello virtuale; nella vtable resta `Base::stampa`.",
+        "`d.stampa()` usa il tipo `Derivata`. Con `override` sarebbe stato un errore di compilazione."
+      ],
+      "soluzione": "Base, poi Derivata.",
+      "dopo_sezione": "prg.poli.s16",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "p->stampa()",
+            "tipo": "scelta",
+            "accettate": [
+              "Base"
+            ],
+            "opzioni": [
+              "Base",
+              "Derivata"
+            ],
+            "errori": {
+              "Derivata": "Senza const la firma è diversa: nella vtable resta Base::stampa."
+            }
+          },
+          {
+            "etichetta": "d.stampa()",
+            "tipo": "scelta",
+            "accettate": [
+              "Derivata"
+            ],
+            "opzioni": [
+              "Base",
+              "Derivata"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.poli.e09",
+      "livello": "base",
+      "testo": "Overloading o override?\n\n1. `int add(int, int);` e `double add(double, double);` nella stessa classe.\n2. `void visualizza() const override;` in `Nemico`, che deriva da `Entita` con `virtual void visualizza() const = 0;`.\n3. `void log(const std::string&);` e `void log(const std::string&, int);`.",
+      "suggerimento": "Firme diverse o stessa firma in una derivata?",
+      "passi": [
+        "1 e 3: firme diverse. 2: stessa firma in una derivata, su un virtuale."
+      ],
+      "soluzione": "1 overloading, 2 override, 3 overloading.",
+      "dopo_sezione": "prg.poli.s6",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Caso 1",
+            "tipo": "scelta",
+            "accettate": [
+              "overloading"
+            ],
+            "opzioni": [
+              "overloading",
+              "override"
+            ]
+          },
+          {
+            "etichetta": "Caso 2",
+            "tipo": "scelta",
+            "accettate": [
+              "override"
+            ],
+            "opzioni": [
+              "overloading",
+              "override"
+            ],
+            "errori": {
+              "overloading": "Stessa firma della base e classe derivata: è un override."
+            }
+          },
+          {
+            "etichetta": "Caso 3",
+            "tipo": "scelta",
+            "accettate": [
+              "overloading"
+            ],
+            "opzioni": [
+              "overloading",
+              "override"
+            ],
+            "errori": {
+              "override": "Firme diverse, nessuna ereditarietà."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega la differenza tra overloading e override, con un esempio ciascuno.",
+      "Spiega che cosa succede, passo per passo, in p->stampa() quando stampa è virtuale e p è un Base* che punta a un Derivata.",
+      "Spiega perché in una classe base polimorfica il distruttore deve essere virtuale."
+    ],
+    "quiz": [
+      {
+        "id": "prg.poli.q1",
+        "domanda": "Per il docente, l'ereditarietà modella:",
+        "opzioni": [
+          "una relazione «ha-un» tra oggetti",
+          "una relazione «è-un» tra tipi",
+          "la stessa interfaccia per comportamenti diversi",
+          "la scelta della funzione a runtime"
+        ],
+        "corretta": 1,
+        "spiegazione": "«Ha-un» è la composizione."
+      },
+      {
+        "id": "prg.poli.q2",
+        "domanda": "I template del C++ realizzano il polimorfismo:",
+        "opzioni": [
+          "ad hoc",
+          "di sottotipo",
+          "parametrico",
+          "dinamico"
+        ],
+        "corretta": 2,
+        "spiegazione": "Codice generico con parametri di tipo, risolto in compilazione."
+      },
+      {
+        "id": "prg.poli.q3",
+        "domanda": "Quando si dice che il polimorfismo è **statico**?",
+        "opzioni": [
+          "Quando la scelta dell'implementazione avviene in compilazione",
+          "Quando usa la parola chiave static",
+          "Quando la classe non ha attributi",
+          "Quando il metodo è virtuale puro"
+        ],
+        "corretta": 0,
+        "spiegazione": "«Statico» indica il momento della decisione, non la parola chiave static."
+      },
+      {
+        "id": "prg.poli.q4",
+        "domanda": "Quale coppia NON è un overload valido?",
+        "opzioni": [
+          "void f(int); void f(double);",
+          "void f(int); void f(int, int);",
+          "int f(); double f();",
+          "void f(const std::string&); void f(const char*);"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il tipo di ritorno non fa parte della firma: le due f() differiscono solo per quello."
+      },
+      {
+        "id": "prg.poli.q5",
+        "domanda": "L'override è:",
+        "opzioni": [
+          "più funzioni con lo stesso nome e firme diverse",
+          "la ridefinizione in una classe derivata di un metodo virtuale con la stessa firma",
+          "un operatore ridefinito",
+          "una funzione template"
+        ],
+        "corretta": 1,
+        "spiegazione": "Overloading = variazione della firma; override = specializzazione del comportamento."
+      },
+      {
+        "id": "prg.poli.q6",
+        "domanda": "Quale operatore NON si può sovraccaricare in C++?",
+        "opzioni": [
+          "+",
+          "<<",
+          "[]",
+          "::"
+        ],
+        "corretta": 3,
+        "spiegazione": "::, ., .*, sizeof, typeid e alignof sono parte integrante della sintassi."
+      },
+      {
+        "id": "prg.poli.q7",
+        "domanda": "A che cosa serve la parola chiave `override`?",
+        "opzioni": [
+          "A far verificare al compilatore che il metodo ridefinisca davvero un metodo virtuale della base",
+          "A rendere virtuale un metodo",
+          "A vietare la ridefinizione nelle derivate",
+          "A sovraccaricare un operatore"
+        ],
+        "corretta": 0,
+        "spiegazione": "Facoltativa (C++11) ma raccomandata."
+      },
+      {
+        "id": "prg.poli.q8",
+        "domanda": "Che cosa contiene ogni oggetto di una classe con metodi virtuali?",
+        "opzioni": [
+          "Una copia della vtable",
+          "Un vptr, puntatore alla vtable della sua classe concreta",
+          "Una copia del codice dei metodi virtuali",
+          "Niente di speciale"
+        ],
+        "corretta": 1,
+        "spiegazione": "La vtable è una per classe; ogni istanza ha solo il puntatore."
+      },
+      {
+        "id": "prg.poli.q9",
+        "domanda": "Una classe con almeno una funzione virtuale pura:",
+        "opzioni": [
+          "si può istanziare, ma non derivare",
+          "è astratta e non si può istanziare",
+          "non può avere costruttori",
+          "non può essere usata tramite puntatore"
+        ],
+        "corretta": 1,
+        "spiegazione": "Si usano però puntatori alla classe astratta, come Entita*."
+      },
+      {
+        "id": "prg.poli.q10",
+        "domanda": "`delete` su un puntatore alla base, distruttore della base non virtuale, oggetto derivato:",
+        "opzioni": [
+          "chiama prima ~Derived e poi ~Base",
+          "è comportamento indefinito; di solito parte solo ~Base",
+          "è un errore di compilazione",
+          "non chiama nessun distruttore"
+        ],
+        "corretta": 1,
+        "spiegazione": "Serve il distruttore virtuale per la catena completa, dalla derivata alla base."
+      }
+    ]
+  }
+}

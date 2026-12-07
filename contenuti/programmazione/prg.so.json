@@ -1,0 +1,928 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.so",
+  "titolo": "Introduzione ai sistemi operativi",
+  "fonte": "Dispensa M1 L8 (prof. R. Pietrini), «Introduzione ai sistemi operativi», paragrafi 1 (Funzioni e componenti), 2 (Evoluzione e modelli) e 3 (La gestione delle periferiche)",
+  "incerto": [
+    "La lezione 8 parla di «supervisor call»; la sigla SVC e il nome «istruzioni privilegiate» sono della lezione 9. Li anticipo perché indicano gli stessi concetti.",
+    "Polling, interruzioni e DMA sono già nella lezione 4: qui li richiamo dal lato del sistema operativo.",
+    "SPOOL: la dispensa dice prima che il driver accoda i file, poi che lo fa un processo dedicato (spooler). Seguo la seconda versione, più dettagliata.",
+    "I comandi SORT e MORE dell'esercizio e06 non sono nella dispensa: sono comandi MS-DOS usati solo come esempio."
+  ],
+  "prossimo_passo": "Leggi fino a «Il time-sharing e i quanti di tempo» e fai gli esercizi e03 ed e04; poi studia modelli e periferiche e prova e02 ed e08.",
+  "sezioni": [
+    {
+      "id": "prg.so.v2.s1",
+      "livello": "intuizione",
+      "titolo": "Perché serve un sistema operativo",
+      "testo": "CPU, memoria, dischi e bus sono **elementi fisici**: da soli non li possono usare né le persone né i programmi. Serve software che li renda accessibili: il **software di sistema** o **software di base**, l'infrastruttura su cui poggia tutto. Arriva con l'hardware e comprende la gestione delle risorse e **programmi di utilità**.\n\nL'insieme di questi programmi è il **sistema operativo** (SO): Unix, Linux, Windows, MS-DOS, il sistema dei Macintosh.\n\nUn paragone: in un condominio l'ascensore è una risorsa comune, gli inquilini sono i programmi, l'amministratore che fissa turni e regole è il SO.\n\nGrazie al SO vedi il computer come un **fornitore di servizi**: ogni servizio («apri il file», «stampa») è l'esecuzione di uno o più programmi. È il livello 3 visto in *Introduzione, storia ed evoluzione*."
+    },
+    {
+      "id": "prg.so.v2.s2",
+      "livello": "definizione",
+      "titolo": "Funzione principale e responsabilità",
+      "testo": "La **funzione principale** del SO è **fornire servizi** ai programmi applicativi e agli utenti, rendendo utilizzabili le risorse fisiche. Le sue **responsabilità**:\n1. **correttezza e precisione** nell'elaborazione e nella trasmissione delle informazioni;\n2. superare la **localizzazione** delle risorse: con la rete, accesso *anywhere, anytime*;\n3. **affidabilità, disponibilità e sicurezza**;\n4. **riservatezza** dei dati;\n5. **soluzioni aperte**: hardware e software di produttori diversi nello stesso sistema;\n6. superare la **scarsità** delle risorse, regolandone l'uso senza conflitti di accesso.\n\nIl SO è un'**infrastruttura software** tra hardware e utenti. In un sistema **multiutente** (una banca, una biblioteca) nasconde a ognuno la presenza degli altri: ciascuno ha l'impressione di un sistema **tutto per sé**, anche con dati lontani."
+    },
+    {
+      "id": "prg.so.v2.s3",
+      "livello": "definizione",
+      "titolo": "La macchina astratta e le funzioni di servizio",
+      "testo": "Il SO è un insieme di moduli che **virtualizzano** l'hardware: ti mostra una **macchina astratta**, più potente e più semplice da usare di quella fisica. Le sue **funzioni di servizio**:\n1. **controllo dell'esecuzione delle applicazioni**: carica programma e dati in memoria, inizializza l'I/O, prepara altre risorse (rete);\n2. **accesso ai dispositivi di I/O**: nasconde i segnali di basso livello e offre letture e scritture astratte;\n3. **archiviazione di dati e programmi**: organizza **cartelle** e **file** (*Gestione della memoria*);\n4. **controllo degli accessi**: con risorse condivise, protezione e regole per i conflitti;\n5. **contabilizzazione**: misura l'uso delle risorse, per migliorare i tempi di risposta o **addebitare i costi** agli utenti;\n6. **gestione dei malfunzionamenti**: rileva e, se può, risolve guasti hardware ed errori del software."
+    },
+    {
+      "id": "prg.so.v2.s4",
+      "livello": "definizione",
+      "titolo": "I sei elementi del sistema operativo",
+      "testo": "1. **Gestione del processore**: decide quali programmi eseguire e che cosa dare alla CPU; cura la traduzione in forma eseguibile (compilatori, interpreti) e l'esecuzione.\n2. **Gestione della memoria**: assegna la memoria di lavoro ai programmi, con zone riservate per ciascuno.\n3. **Gestione delle periferiche**: accesso all'I/O, nascondendo i dettagli e risolvendo i conflitti sullo stesso dispositivo.\n4. **Gestione dei file (file system)**: archivia e ritrova i dati sulla memoria di massa.\n5. **Gestione degli utenti e dei comandi (interprete dei comandi)**: dialoga con gli utenti.\n6. **Gestione della rete**: risorse in rete e processi su altri calcolatori.\n\nNella Figura 1 gli elementi stanno attorno al **kernel**, che avvolge l'**hardware**; utente e software applicativo sono fuori. I sei elementi **collaborano** tra loro."
+    },
+    {
+      "id": "prg.so.v2.s5",
+      "livello": "ragionamento",
+      "titolo": "Controllore e controllato: tutti e due programmi",
+      "testo": "Il SO è un insieme di programmi che **controllano altri programmi** eseguiti **dallo stesso processore**. In una caldaia con termostato controllore e controllato sono oggetti diversi; nel computer il SO (**controllore**) e le applicazioni (**controllate**) sono **entrambi programmi**.\n\nCome fa allora il SO a comandare?\n- Le applicazioni usano solo **un sottoinsieme** delle istruzioni, in **modalità utente**; quelle con più privilegi, in **modalità supervisore**, sono riservate al SO.\n- Le applicazioni **non decidono** da sole quando e come usare le risorse: **chiedono** un servizio al SO, che stabilisce ordine e modalità.\n\nL'intermediazione può **ridurre l'efficienza** del singolo programma, ma è indispensabile con più applicazioni insieme. Grazie alla struttura **modulare**, per un nuovo dispositivo si aggiorna solo il suo **driver** (la parte del SO che lo controlla). La piena **indipendenza tra hardware e software** resta però difficile."
+    },
+    {
+      "id": "prg.so.v2.s6",
+      "livello": "intuizione",
+      "titolo": "All'inizio: niente sistema operativo",
+      "testo": "I primi calcolatori elettronici **non avevano un SO**: il programmatore parlava direttamente con l'hardware.\n- Il programma, in linguaggio macchina, era su **schede perforate**; in uscita c'erano quasi solo stampanti.\n- Gli errori si vedevano dalle **spie luminose della console**; per il *debugging* (caccia agli errori) si guardavano registri e memoria.\n\nI programmi si chiamavano **job** (lavori): **uno alla volta**, con una **prenotazione manuale** della macchina, a multipli di ore. È l'**elaborazione seriale**.\n\nDue ore prenotate, una per il job A e una per il job B (esempio inventato):\n```text\n ├────── ora prenotata per A ──────┼────── ora prenotata per B ──────┤\n ████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░██████████████████████████\n job A            A ha finito:     B si prepara:   job B\n                  CPU ferma        CPU ferma\n █ la CPU lavora    ░ la CPU è ferma: tempo perso\n```\nIl tempo si perde in due modi: il job A **finisce prima** dell'orario prenotato e il resto della sua ora va sprecato; poi ci sono i **tempi morti** per preparare il job B (compilare, montare nastri, cercare schede)."
+    },
+    {
+      "id": "prg.so.v2.s7",
+      "livello": "definizione",
+      "titolo": "I sistemi a lotti (batch)",
+      "testo": "Primo miglioramento: i SO **a lotti** (*batch*). Un programma chiamato **monitor** avvia ed esegue i job **automaticamente**, uno dopo l'altro: niente tempi morti né interventi manuali. Le operazioni del monitor si descrivono con il **JCL** (*Job Control Language*).\n- Input e output passano per **file**: il programma non aspetta l'utente.\n- Adatti a lavori **poco interattivi**: la **stampa degli estratti conto** bancari.\n- Difetto: la **latenza** tra consegna e risultati, anche di **ore**: la CPU si libera solo dopo il lotto in corso e quelli in attesa.\n\nRestavano cinque requisiti:\n1. **interattività** e tempi di risposta accettabili;\n2. **protezione della memoria**: nessun programma deve alterare il monitor o gli altri;\n3. **temporizzazione**: nessuno deve monopolizzare il sistema;\n4. **gestione dell'I/O** da parte del sistema;\n5. sfruttare bene le risorse, **anche in parallelo**."
+    },
+    {
+      "id": "prg.so.v2.s8",
+      "livello": "ragionamento",
+      "titolo": "Uniprogrammazione e multiprogrammazione",
+      "testo": "- **Uniprogrammato**: in memoria al massimo **un** programma utente oltre al SO. Esempio: **MS-DOS**.\n- **Multiprogrammato**: la memoria centrale contiene **più programmi** insieme, come nei SO attuali.\n\nPerché conviene? Con un processore gira un programma alla volta; quando aspetta un I/O (un tasto premuto), la CPU resta **quasi ferma**.\n\nTre programmi uguali A, B e C, che calcolano un po' e poi aspettano a lungo (esempio inventato):\n```text\n UNIPROGRAMMATO: in memoria c'è solo A\n A     ██░░░░░░██░░░░░░██░░░░░░\n CPU   AA      AA      AA        lavora 1/4 del tempo\n\n MULTIPROGRAMMATO: in memoria ci sono A, B e C\n A     ██░░░░░░██░░░░░░██░░░░░░\n B     ░░██░░░░░░██░░░░░░██░░░░\n C     ░░░░██░░░░░░██░░░░░░██░░\n CPU   AABBCC  AABBCC  AABBCC    lavora 3/4 del tempo\n\n █ calcola (usa la CPU)    ░ aspetta un I/O\n```\nMentre A aspetta, la CPU passa a B, poi a C: le attese degli uni si riempiono con il calcolo degli altri.\n- Nell'uniprogrammato potresti scaricare il programma e caricarne un altro dal disco, ma conviene solo se l'attesa è **molto più lunga** del caricamento.\n- Nel multiprogrammato i programmi sono già in RAM, molto più veloce del disco (*La memoria*): la **commutazione** è rapida, e molti utenti condividono il sistema.\n- Svantaggio: un SO **più complesso**, che gestisce la memoria in modo sofisticato e commuta velocissimo."
+    },
+    {
+      "id": "prg.so.v2.s9",
+      "livello": "ragionamento",
+      "titolo": "Il time-sharing e i quanti di tempo",
+      "testo": "Per unire la prontezza di un sistema dedicato allo sfruttamento della multiprogrammazione nascono i sistemi a **partizione di tempo** (*time-sharing*), che simulano un **quasi-parallelismo**.\n- Il tempo della CPU è diviso in piccole unità, i **quanti**, assegnati ai programmi secondo una politica.\n- La più semplice è **a rotazione** (*round-robin*), un quanto a testa.\n- Miglioramento: un programma **cede la CPU prima** della fine del quanto se aspetta un I/O.\n\nFigura 2 (█ elaborazione, ░ attesa I/O). L'ultima riga dice chi sta usando la CPU in ogni momento:\n```text\n P1    ███░░░░░░░░█░░░█░░░░\n P2    ░░░░░░░░██░░░█░░░███\n P3    ░░░█████░░█░█░█░█░░░\n CPU   11133333223132313222\n       ────────────────────► tempo\n```\nIn ogni colonna c'è **un solo** █: un solo programma alla volta usa la CPU, e la CPU sfrutta le attese degli altri.\n\nQuanto **troppo lungo**: il parallelismo simulato si riduce. Quanto **troppo breve**: il tempo di **commutazione** pesa sulle prestazioni.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.so.v2.x20\",\"titolo\":\"Il time-sharing a rotazione, unità per unità\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo è un'unità di tempo. Nei passi chiave scegli prima tu chi va in CPU. La riga blu è il programma che ha appena usato la CPU.\",\"cosa_osservare\":\"1. In CPU c'è **un solo** programma per volta (nella riga della CPU il numero è il programma).\\n2. Chi chiede un I/O **non aspetta la fine del quanto**: cede subito la CPU.\\n3. Chi finisce il quanto o l'I/O va **in fondo** alla coda: nessuno passa davanti.\",\"passi\":[{\"nota\":\"Tre programmi in memoria, quanto di **3** unità, a rotazione. P1: calcola 2, I/O 4, calcola 3. P2: calcola 5. P3: calcola 1, I/O 2, calcola 2. Nei passi chiave scegli prima tu.\",\"pannelli\":[{\"titolo\":\"programmi\",\"intestazione\":[\"programma\",\"stato\",\"che cosa gli resta\"],\"righe\":[[\"P1\",\"pronto\",\"calcola 2, poi I/O 4, poi calcola 3\"],[\"P2\",\"pronto\",\"calcola 5\"],[\"P3\",\"pronto\",\"calcola 1, poi I/O 2, poi calcola 2\"]],\"toni\":{\"in CPU\":\"verde\",\"pronto\":\"giallo\",\"in I/O\":\"grigio\",\"finito\":\"blu\"}},{\"titolo\":\"CPU e coda\",\"intestazione\":[\"chi ha usato la CPU (a gruppi di 5 unità)\",\"coda dei pronti\"],\"righe\":[[\"–\",\"P1 P2 P3\"]]}]},{\"nota\":\"Tempo 0–1. La CPU passa a **P1**.\",\"pannelli\":[{\"titolo\":\"programmi\",\"intestazione\":[\"programma\",\"stato\",\"che cosa gli resta\"],\"righe\":[[\"P1\",\"in CPU\",\"calcola 1, poi I/O 4, poi calcola 3\"],[\"P2\",\"pronto\",\"calcola 5\"],[\"P3\",\"pronto\",\"calcola 1, poi I/O 2, poi calcola 2\"]],\"toni\":{\"in CPU\":\"verde\",\"pronto\":\"giallo\",\"in I/O\":\"grigio\",\"finito\":\"blu\"},\"evidenzia\":[0]},{\"titolo\":\"CPU e coda\",\"intestazione\":[\"chi ha usato la CPU (a gruppi di 5 unità)\",\"coda dei pronti\"],\"righe\":[[\"1\",\"P2 P3\"]],\"celle\":[[0,0]]}]},{\"nota\":\"Tempo 1–2. P1 chiede un I/O: **cede la CPU** prima della fine del quanto.\",\"pannelli\":[{\"titolo\":\"programmi\",\"intestazione\":[\"programma\",\"stato\",\"che cosa gli resta\"],\"righe\":[[\"P1\",\"in I/O\",\"calcola 3\"],[\"P2\",\"pronto\",\"calcola 5\"],[\"P3\",\"pronto\",\"calcola 1, poi I/O 2, poi calcola 2\"]],\"toni\":{\"in CPU\":\"verde\",\"pronto\":\"giallo\",\"in I/O\":\"grigio\",\"finito\":\"blu\"},\"evidenzia\":[0]},{\"titolo\":\"CPU e coda\",\"intestazione\":[\"chi ha usato la CPU (a gruppi di 5 unità)\",\"coda dei pronti\"],\"righe\":[[\"11\",\"P2 P3\"]],\"celle\":[[0,0]]}]},{\"nota\":\"Tempo 2–3. La CPU passa a **P2**.\",\"pannelli\":[{\"titolo\":\"programmi\",\"intestazione\":[\"programma\",\"stato\",\"che cosa gli resta\"],\"righe\":[[\"P1\",\"in I/O\",\"calcola 3\"],[\"P2\",\"in CPU\",\"calcola 4\"],[\"P3\",\"pronto\",\"calcola 1, poi I/O 2, poi calcola 2\"]],\"toni\":{\"in CPU\":\"verde\",\"pronto\":\"giallo\",\"in I/O\":\"grigio\",\"finito\":\"blu\"},\"evidenzia\":[1]},{\"titolo\":\"CPU e coda\",\"intestazione\":[\"chi ha usato la CPU (a gruppi di 5 unità)\",\"coda dei pronti\"],\"righe\":[[\"112\",\"P3\"]],\"celle\":[[0,0]]}],\"prevedi\":{\"domanda\":\"Tempo 2: P1 ha chiesto un I/O dopo 2 unità. Che cosa succede alla CPU?\",\"opzioni\":[{\"testo\":\"Passa subito a P2, il primo della coda\",\"giusta\":true,\"perche\":\"Chi chiede un I/O **cede la CPU** prima della fine del quanto: il suo quanto non si spreca ad aspettare.\"},{\"testo\":\"Resta a P1 fino alla fine del quanto (ancora 1 unità)\",\"giusta\":false,\"perche\":\"Questo è il round-robin semplice. Qui c'è il miglioramento del docente: che cosa fa un programma che aspetta un I/O?\"},{\"testo\":\"Passa a P3\",\"giusta\":false,\"perche\":\"La coda dei pronti è P2 P3: si prende il primo.\"}]}},{\"nota\":\"Tempo 3–4. P2 continua.\",\"pannelli\":[{\"titolo\":\"programmi\",\"intestazione\":[\"programma\",\"stato\",\"che cosa gli resta\"],\"righe\":[[\"P1\",\"in I/O\",\"calcola 3\"],[\"P2\",\"in CPU\",\"calcola 3\"],[\"P3\",\"pronto\",\"calcola 1, poi I/O 2, poi calcola 2\"]],\"toni\":{\"in CPU\":\"verde\",\"pronto\":\"giallo\",\"in I/O\":\"grigio\",\"finito\":\"blu\"},\"evidenzia\":[1]},{\"titolo\":\"CPU e coda\",\"intestazione\":[\"chi ha usato la CPU (a gruppi di 5 unità)\",\"coda dei pronti\"],\"righe\":[[\"1122\",\"P3\"]],\"celle\":[[0,0]]}]},{\"nota\":\"Tempo 4–5. P2 ha usato tutto il quanto: torna **in fondo** alla coda.\",\"pannelli\":[{\"titolo\":\"programmi\",\"intestazione\":[\"programma\",\"stato\",\"che cosa gli resta\"],\"righe\":[[\"P1\",\"in I/O\",\"calcola 3\"],[\"P2\",\"pronto\",\"calcola 2\"],[\"P3\",\"pronto\",\"calcola 1, poi I/O 2, poi calcola 2\"]],\"toni\":{\"in CPU\":\"verde\",\"pronto\":\"giallo\",\"in I/O\":\"grigio\",\"finito\":\"blu\"},\"evidenzia\":[1]},{\"titolo\":\"CPU e coda\",\"intestazione\":[\"chi ha usato la CPU (a gruppi di 5 unità)\",\"coda dei pronti\"],\"righe\":[[\"11222\",\"P3 P2\"]],\"celle\":[[0,0]]}]},{\"nota\":\"Tempo 5–6. La CPU passa a **P3**. P3 chiede un I/O: **cede la CPU** prima della fine del quanto. P1 ha finito l'I/O: torna in coda.\",\"pannelli\":[{\"titolo\":\"programmi\",\"intestazione\":[\"programma\",\"stato\",\"che cosa gli resta\"],\"righe\":[[\"P1\",\"pronto\",\"calcola 3\"],[\"P2\",\"pronto\",\"calcola 2\"],[\"P3\",\"in I/O\",\"calcola 2\"]],\"toni\":{\"in CPU\":\"verde\",\"pronto\":\"giallo\",\"in I/O\":\"grigio\",\"finito\":\"blu\"},\"evidenzia\":[2]},{\"titolo\":\"CPU e coda\",\"intestazione\":[\"chi ha usato la CPU (a gruppi di 5 unità)\",\"coda dei pronti\"],\"righe\":[[\"11222 3\",\"P2 P1\"]],\"celle\":[[0,0]]}],\"prevedi\":{\"domanda\":\"Tempo 5: P2 ha usato 3 unità, cioè tutto il quanto, e gli restano 2 unità di calcolo. Che cosa succede?\",\"opzioni\":[{\"testo\":\"P2 va in fondo alla coda e la CPU passa a P3\",\"giusta\":true,\"perche\":\"Finito il quanto si cambia programma, anche se a P2 manca poco: è la **rotazione**.\"},{\"testo\":\"P2 continua: gli mancano solo 2 unità\",\"giusta\":false,\"perche\":\"Il quanto è uguale per tutti e non si allunga: se si allungasse, un programma potrebbe monopolizzare la CPU.\"},{\"testo\":\"La CPU passa a P1\",\"giusta\":false,\"perche\":\"P1 è ancora in I/O: ha iniziato al tempo 2 e l'I/O dura 4 unità.\"}]}},{\"nota\":\"Tempo 6–7. La CPU passa a **P2**.\",\"pannelli\":[{\"titolo\":\"programmi\",\"intestazione\":[\"programma\",\"stato\",\"che cosa gli resta\"],\"righe\":[[\"P1\",\"pronto\",\"calcola 3\"],[\"P2\",\"in CPU\",\"calcola 1\"],[\"P3\",\"in I/O\",\"calcola 2\"]],\"toni\":{\"in CPU\":\"verde\",\"pronto\":\"giallo\",\"in I/O\":\"grigio\",\"finito\":\"blu\"},\"evidenzia\":[1]},{\"titolo\":\"CPU e coda\",\"intestazione\":[\"chi ha usato la CPU (a gruppi di 5 unità)\",\"coda dei pronti\"],\"righe\":[[\"11222 32\",\"P1\"]],\"celle\":[[0,0]]}],\"prevedi\":{\"domanda\":\"Tempo 6: P3 chiede un I/O e nello stesso momento P1 finisce il suo. Chi va in CPU?\",\"opzioni\":[{\"testo\":\"P2\",\"giusta\":true,\"perche\":\"P2 è in coda dal tempo 5; P1 rientra **dopo** di lui, in fondo alla coda.\"},{\"testo\":\"P1, perché ha appena finito l'I/O\",\"giusta\":false,\"perche\":\"Chi finisce l'I/O non passa davanti: torna **in coda**, e in coda c'è già qualcuno.\"},{\"testo\":\"Nessuno: la CPU resta ferma un'unità\",\"giusta\":false,\"perche\":\"La coda dei pronti non è vuota: c'è P2.\"}]}},{\"nota\":\"Tempo 7–8. **P2 ha finito.** P3 ha finito l'I/O: torna in coda.\",\"pannelli\":[{\"titolo\":\"programmi\",\"intestazione\":[\"programma\",\"stato\",\"che cosa gli resta\"],\"righe\":[[\"P1\",\"pronto\",\"calcola 3\"],[\"P2\",\"finito\",\"–\"],[\"P3\",\"pronto\",\"calcola 2\"]],\"toni\":{\"in CPU\":\"verde\",\"pronto\":\"giallo\",\"in I/O\":\"grigio\",\"finito\":\"blu\"},\"evidenzia\":[1]},{\"titolo\":\"CPU e coda\",\"intestazione\":[\"chi ha usato la CPU (a gruppi di 5 unità)\",\"coda dei pronti\"],\"righe\":[[\"11222 322\",\"P1 P3\"]],\"celle\":[[0,0]]}]},{\"nota\":\"Tempo 8–9. La CPU passa a **P1**.\",\"pannelli\":[{\"titolo\":\"programmi\",\"intestazione\":[\"programma\",\"stato\",\"che cosa gli resta\"],\"righe\":[[\"P1\",\"in CPU\",\"calcola 2\"],[\"P2\",\"finito\",\"–\"],[\"P3\",\"pronto\",\"calcola 2\"]],\"toni\":{\"in CPU\":\"verde\",\"pronto\":\"giallo\",\"in I/O\":\"grigio\",\"finito\":\"blu\"},\"evidenzia\":[0]},{\"titolo\":\"CPU e coda\",\"intestazione\":[\"chi ha usato la CPU (a gruppi di 5 unità)\",\"coda dei pronti\"],\"righe\":[[\"11222 3221\",\"P3\"]],\"celle\":[[0,0]]}]},{\"nota\":\"Tempo 9–10. P1 continua.\",\"pannelli\":[{\"titolo\":\"programmi\",\"intestazione\":[\"programma\",\"stato\",\"che cosa gli resta\"],\"righe\":[[\"P1\",\"in CPU\",\"calcola 1\"],[\"P2\",\"finito\",\"–\"],[\"P3\",\"pronto\",\"calcola 2\"]],\"toni\":{\"in CPU\":\"verde\",\"pronto\":\"giallo\",\"in I/O\":\"grigio\",\"finito\":\"blu\"},\"evidenzia\":[0]},{\"titolo\":\"CPU e coda\",\"intestazione\":[\"chi ha usato la CPU (a gruppi di 5 unità)\",\"coda dei pronti\"],\"righe\":[[\"11222 32211\",\"P3\"]],\"celle\":[[0,0]]}]},{\"nota\":\"Tempo 10–11. **P1 ha finito.**\",\"pannelli\":[{\"titolo\":\"programmi\",\"intestazione\":[\"programma\",\"stato\",\"che cosa gli resta\"],\"righe\":[[\"P1\",\"finito\",\"–\"],[\"P2\",\"finito\",\"–\"],[\"P3\",\"pronto\",\"calcola 2\"]],\"toni\":{\"in CPU\":\"verde\",\"pronto\":\"giallo\",\"in I/O\":\"grigio\",\"finito\":\"blu\"},\"evidenzia\":[0]},{\"titolo\":\"CPU e coda\",\"intestazione\":[\"chi ha usato la CPU (a gruppi di 5 unità)\",\"coda dei pronti\"],\"righe\":[[\"11222 32211 1\",\"P3\"]],\"celle\":[[0,0]]}]},{\"nota\":\"Tempo 11–12. La CPU passa a **P3**.\",\"pannelli\":[{\"titolo\":\"programmi\",\"intestazione\":[\"programma\",\"stato\",\"che cosa gli resta\"],\"righe\":[[\"P1\",\"finito\",\"–\"],[\"P2\",\"finito\",\"–\"],[\"P3\",\"in CPU\",\"calcola 1\"]],\"toni\":{\"in CPU\":\"verde\",\"pronto\":\"giallo\",\"in I/O\":\"grigio\",\"finito\":\"blu\"},\"evidenzia\":[2]},{\"titolo\":\"CPU e coda\",\"intestazione\":[\"chi ha usato la CPU (a gruppi di 5 unità)\",\"coda dei pronti\"],\"righe\":[[\"11222 32211 13\",\"(vuota)\"]],\"celle\":[[0,0]]}]},{\"nota\":\"Tempo 12–13. **P3 ha finito.**\",\"pannelli\":[{\"titolo\":\"programmi\",\"intestazione\":[\"programma\",\"stato\",\"che cosa gli resta\"],\"righe\":[[\"P1\",\"finito\",\"–\"],[\"P2\",\"finito\",\"–\"],[\"P3\",\"finito\",\"–\"]],\"toni\":{\"in CPU\":\"verde\",\"pronto\":\"giallo\",\"in I/O\":\"grigio\",\"finito\":\"blu\"},\"evidenzia\":[2]},{\"titolo\":\"CPU e coda\",\"intestazione\":[\"chi ha usato la CPU (a gruppi di 5 unità)\",\"coda dei pronti\"],\"righe\":[[\"11222 32211 133\",\"(vuota)\"]],\"celle\":[[0,0]]}]},{\"nota\":\"Finito al tempo 13. La CPU ha lavorato 13 unità su 13: le attese di I/O di uno sono riempite dal calcolo degli altri.\",\"pannelli\":[{\"titolo\":\"programmi\",\"intestazione\":[\"programma\",\"stato\",\"che cosa gli resta\"],\"righe\":[[\"P1\",\"finito\",\"–\"],[\"P2\",\"finito\",\"–\"],[\"P3\",\"finito\",\"–\"]],\"toni\":{\"in CPU\":\"verde\",\"pronto\":\"giallo\",\"in I/O\":\"grigio\",\"finito\":\"blu\"},\"evidenzia\":[2]},{\"titolo\":\"CPU e coda\",\"intestazione\":[\"chi ha usato la CPU (a gruppi di 5 unità)\",\"coda dei pronti\"],\"righe\":[[\"11222 32211 133\",\"(vuota)\"]],\"celle\":[[0,0]]}]}]}\n```"
+    },
+    {
+      "id": "prg.so.v2.s10",
+      "livello": "definizione",
+      "titolo": "Dal programma al processo",
+      "testo": "Nei SO moderni (Unix, Linux, Windows) i programmi girano **in parallelo** e non basta più il concetto statico di programma. Serve il **processo**: un'unità di esecuzione **dinamica**, cioè il programma **più** il suo **contesto di esecuzione** (valori dei registri del processore e memoria di lavoro).\n\nPerché il contesto? Con il time-sharing un programma viene **interrotto** a fine quanto e ripreso dopo: per ripartire da dove era, il SO deve aver salvato i registri (compreso il PC, visto in *La CPU*) e la sua memoria.\n\nIl SO stesso è un **insieme di processi**: **processi di servizio** più un gestore centrale, il **nucleo** (*kernel*), che controlla i processi.\n\nProcessi, thread, stati e scheduling li vedremo in *Processi, thread e concorrenza*."
+    },
+    {
+      "id": "prg.so.v2.s11",
+      "livello": "definizione",
+      "titolo": "Il modello monolitico",
+      "testo": "Per i calcolatori **stand-alone** (isolati) ci sono due modelli organizzativi: **monolitico** e **a strati**.\n\nNel **modello monolitico** il SO è **un unico processo** che esegue tutte le procedure di gestione. I processi applicativi chiedono i servizi con **chiamate di sistema** (*supervisor call*, sigla **SVC**), indicando i parametri.\n```text\n MODALITÀ UTENTE          app 1      app 2      app 3\n                            │ SVC      │ SVC      │ SVC\n MODALITÀ SUPERVISORE    ┌──▼──────────▼──────────▼──┐\n                         │ SO: un unico processo     │\n                         └───────────────────────────┘\n```\nDue modalità:\n- **modalità utente**: normale esecuzione dei processi, accesso limitato alle risorse, **vietate** le operazioni sulle periferiche di I/O;\n- **modalità supervisore** (o *kernel mode*): esecuzione dei servizi del SO, **senza limiti**.\n\nAdatto a sistemi **semplici**, con hardware che cambia poco, spesso **dedicati a una sola applicazione**: controllo in **automobili** o **industria**."
+    },
+    {
+      "id": "prg.so.v2.s12",
+      "livello": "ragionamento",
+      "titolo": "Una chiamata di sistema passo per passo",
+      "testo": "Un programma in modalità utente **non può** comandare la stampante: chiede al SO con una SVC.\n1. **Utente**: il programma prepara i parametri (che cosa stampare) ed esegue la SVC.\n2. Il processore passa in **modalità supervisore** ed entra nel SO in un punto stabilito.\n3. Il SO controlla la richiesta, decide **quando e come** soddisfarla ed esegue le istruzioni riservate (dette **privilegiate**) che comandano la periferica.\n4. Il processore torna in **modalità utente** e il programma riprende.\n\n```text\n MODALITÀ UTENTE          │ MODALITÀ SUPERVISORE\n 1 parametri e SVC ───────┼──► 2 il processore entra nel SO\n                          │    3 il SO decide ed esegue le istruzioni\n                          │      privilegiate: la stampante stampa\n 4 il programma riprende ◄┼─── il processore torna in modalità utente\n```\n\nUn **registro del processore** tiene traccia della modalità corrente. Perché due modalità? **Protezione**: un programma con un errore non può bloccare le periferiche o danneggiare gli altri.\n\n### Prova tu: utente o supervisore?\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.so.v2.x40\",\"titolo\":\"In quale modalità gira il processore?\",\"come_si_usa\":\"Leggi che cosa succede e tocca la modalità in cui si trova il processore in quel momento.\",\"cosa_osservare\":\"1. La modalità dipende da **chi** sta eseguendo: il programma (utente) o il SO (supervisore).\\n2. La SVC la esegue il programma, in modalità utente: è lei a far entrare nel SO.\\n3. Un programma non diventa supervisore perché tocca una periferica: semplicemente non può farlo.\",\"categorie\":[\"Modalità utente\",\"Modalità supervisore\"],\"elementi\":[{\"testo\":\"Il programma di videoscrittura calcola come impaginare il testo.\",\"in\":\"Modalità utente\",\"perche\":\"È normale esecuzione di un processo applicativo: modalità utente.\"},{\"testo\":\"Il SO esegue le istruzioni privilegiate che muovono la stampante.\",\"in\":\"Modalità supervisore\",\"perche\":\"Le operazioni sulle periferiche sono riservate al SO: modalità supervisore.\"},{\"testo\":\"Il programma prepara i parametri della stampa (che cosa stampare).\",\"in\":\"Modalità utente\",\"perche\":\"Passo 1 della chiamata: lo fa ancora il programma, prima di chiedere.\"},{\"testo\":\"Il programma esegue l'istruzione SVC.\",\"in\":\"Modalità utente\",\"perche\":\"La SVC la esegue il **programma**, in modalità utente: è proprio l'istruzione che fa passare il processore in modalità supervisore, **dopo**.\",\"indizio\":\"Chi esegue la SVC: il programma che chiede o il SO che risponde?\"},{\"testo\":\"Il SO controlla la richiesta e decide quando e come soddisfarla.\",\"in\":\"Modalità supervisore\",\"perche\":\"Passo 3: il processore è entrato nel SO, che decide l'ordine e le modalità.\"},{\"testo\":\"Un programma con un errore prova a scrivere direttamente sulla stampante, senza SVC.\",\"in\":\"Modalità utente\",\"perche\":\"Il programma gira in modalità utente, dove le operazioni sulle periferiche sono **vietate**: per questo non ci riesce. La modalità non cambia perché il programma «ci prova».\",\"indizio\":\"Chi sta eseguendo? Il processore cambia modalità da solo?\"},{\"testo\":\"Il processore entra nel SO nel punto d'ingresso stabilito.\",\"in\":\"Modalità supervisore\",\"perche\":\"Passo 2: con la SVC il processore passa in modalità supervisore ed entra nel SO.\"},{\"testo\":\"Finita la stampa, il programma riprende dall'istruzione dopo la SVC.\",\"in\":\"Modalità utente\",\"perche\":\"Passo 4: il processore torna in modalità utente prima che il programma riprenda.\"},{\"testo\":\"Il SO di un'automobile, monolitico, legge i parametri della SVC appena arrivata.\",\"in\":\"Modalità supervisore\",\"perche\":\"Chi lavora è il SO, che risponde alla chiamata: modalità supervisore, anche se l'applicazione è una sola.\",\"indizio\":\"Chi lavora in questo momento: l'applicazione o il SO?\"}]}\n```"
+    },
+    {
+      "id": "prg.so.v2.s13",
+      "livello": "definizione",
+      "titolo": "Il modello a strati",
+      "testo": "Nel **modello a strati** il SO è una **successione di livelli**, ognuno costruito su quelli sotto.\n- La gestione delle risorse è fatta da **procedure** che lavorano su **dati comuni**, condivisi tra i processi.\n- Il **nucleo** è **semplice**: contiene solo i dati per descrivere i processi e gestire la concorrenza.\n\nPregi: **modularità**; separa i **meccanismi** (*come* si fa) dalle **politiche** (*quale* scelta fare); favorisce la **portabilità**.\n\nDifetto: **protezione dei dati limitata**, perché ogni processo accede liberamente ai dati comuni, con il rischio di interazioni imprevedibili."
+    },
+    {
+      "id": "prg.so.v2.s14",
+      "livello": "definizione",
+      "titolo": "Il modello a livelli: nucleo e memoria",
+      "testo": "I SO attuali usano spesso un **modello evoluto a livelli**: ogni strato è una **macchina virtuale** che usa i servizi del livello sotto per offrirne di più astratti.\n\nFigura 3, dall'interno verso l'esterno, **da sapere in ordine**:\n```text\n┌ applicazioni ──────────────────────────┐   7 esterno: i tuoi programmi\n│┌ interprete dei comandi ──────────────┐│   6 dialoga con te\n││┌ file system ───────────────────────┐││   5 file con nome e permessi\n│││┌ gestore delle periferiche ───────┐│││   4 periferiche virtuali\n││││┌ gestore della memoria ─────────┐││││   3 memoria virtuale\n│││││┌ nucleo ──────────────────────┐│││││   2 processi\n││││││           HARDWARE           ││││││   1 al centro\n│││││└──────────────────────────────┘│││││\n││││└────────────────────────────────┘││││\n│││└──────────────────────────────────┘│││\n││└────────────────────────────────────┘││\n│└──────────────────────────────────────┘│\n└────────────────────────────────────────┘\n```\nPer ricordarlo: «**H**o **N**uove **M**ele, **P**ere, **F**ragole: **I**o **A**ssaggio» (Hardware, Nucleo, Memoria, Periferiche, File system, Interprete, Applicazioni).\n\n**Nucleo**: lo strato più interno. Parla con l'hardware, esegue i programmi, risponde agli eventi delle periferiche, gestisce i **processi** attivi. Agli strati sopra dà l'illusione di **più unità di elaborazione virtuali**, una per processo.\n\n**Gestore della memoria**: fa lavorare i programmi in uno **spazio di indirizzamento virtuale**, senza pensare alle posizioni fisiche (*Gestione della memoria*). Funzioni:\n- **proteggere** programmi e dati, isolando ogni processo nella sua area;\n- **virtualizzare** la posizione dei dati, fino a offrire più memoria di quella reale usando la memoria di massa;\n- permettere la **condivisione** di aree tra programmi."
+    },
+    {
+      "id": "prg.so.v2.s15",
+      "livello": "definizione",
+      "titolo": "Il modello a livelli: periferiche, file, comandi",
+      "testo": "**Gestore delle periferiche**: offre ai processi **periferiche virtuali**; con i **driver** nasconde interfacce e dettagli, così i processi leggono e scrivono, anche insieme, senza occuparsi di indirizzamento e sincronizzazione.\n\n**File system**: la memoria di massa è una periferica così particolare da avere un modulo suo. Organizza dati e programmi in **file**, contenitori logici con un **nome**, e stabilisce i **permessi** di accesso. (Figura 4: processi con CPU, memoria e I/O **virtuali** su un file system ad albero.)\n\n**Interprete dei comandi**: interpreta i comandi (di solito da tastiera) e avvia i programmi. Quando scrivi il nome di un programma:\n| passo | che cosa fa il SO | con quale strato |\n| --- | --- | --- |\n| **1** | legge il programma dal disco | file system |\n| **2** | gli assegna la memoria | gestore della memoria |\n| **3** | carica programma e dati | gestore della memoria |\n| **4** | crea il processo | nucleo |\nOgni strato usa quelli **sotto**: è il modello a livelli in azione.\n\n**Programmi di utilità**: compilatori, debugger, backup, ottimizzazione dello spazio su disco, editor di sistema.\n\n### Prova tu: chi fa che cosa tra gli strati\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.so.v2.x41\",\"titolo\":\"Quale strato del SO se ne occupa?\",\"come_si_usa\":\"Leggi la situazione e tocca lo strato che fa quel lavoro.\",\"cosa_osservare\":\"1. Il **disco** compare in tre strati: file (file system), pagine della memoria virtuale (gestore della memoria), letture del dispositivo (gestore delle periferiche).\\n2. Gli eventi che arrivano dalle periferiche li gestisce per primo il **nucleo**, il più interno.\\n3. La protezione delle **aree di memoria** è del gestore della memoria; quella dei **file** del file system.\",\"categorie\":[\"nucleo\",\"gestore della memoria\",\"gestore delle periferiche\",\"file system\",\"interprete dei comandi\"],\"elementi\":[{\"testo\":\"Mostra il prompt e aspetta che tu scriva il nome di un programma.\",\"in\":\"interprete dei comandi\",\"perche\":\"Dialogare con l'utente è il compito dell'interprete dei comandi.\"},{\"testo\":\"Due documenti con lo stesso nome stanno in due cartelle diverse.\",\"in\":\"file system\",\"perche\":\"Nomi, cartelle e permessi dei file: file system.\"},{\"testo\":\"Un programma di videoscrittura stampa allo stesso modo su due stampanti di marche diverse.\",\"in\":\"gestore delle periferiche\",\"perche\":\"Le **periferiche virtuali** e i driver nascondono le differenze tra i dispositivi.\"},{\"testo\":\"A fine quanto salva i registri del processo interrotto e ne fa partire un altro.\",\"in\":\"nucleo\",\"perche\":\"Gestire i processi attivi, una CPU virtuale per ciascuno, è il compito del nucleo.\"},{\"testo\":\"Un processo prova a scrivere nell'area di memoria di un altro e viene fermato.\",\"in\":\"gestore della memoria\",\"perche\":\"Isolare ogni processo nella sua area è la **protezione** del gestore della memoria.\",\"indizio\":\"Di chi è il compito di tenere separate le aree dei processi?\"},{\"testo\":\"La RAM è piena: una pagina di un processo viene spostata sul disco.\",\"in\":\"gestore della memoria\",\"perche\":\"È la **memoria virtuale**: il gestore della memoria usa la memoria di massa per offrire più memoria di quella reale. Il disco non basta a fare di un'azione un lavoro del file system.\",\"indizio\":\"Si sta salvando un file con un nome, o si sta facendo spazio in RAM?\"},{\"testo\":\"Il driver del disco ripete una lettura fallita prima di segnalare un guasto.\",\"in\":\"gestore delle periferiche\",\"perche\":\"Il driver fa parte del gestore delle periferiche, anche quando la periferica è un disco.\",\"indizio\":\"Chi parla con il controller del disco: il file system o il driver?\"},{\"testo\":\"Arriva l'interruzione della tastiera: il SO interrompe il processo in corso per gestirla.\",\"in\":\"nucleo\",\"perche\":\"Il nucleo «risponde agli eventi delle periferiche»: il gestore delle periferiche sta sopra di lui.\",\"indizio\":\"Chi risponde agli eventi che arrivano dall'hardware: lo strato più interno o uno sopra?\"},{\"testo\":\"Un utente prova ad aprire il file di un collega, ma non ha il permesso di lettura.\",\"in\":\"file system\",\"perche\":\"Stabilire i permessi di accesso ai file è compito del file system.\"},{\"testo\":\"Scrivi un comando sbagliato e ti risponde «comando non riconosciuto».\",\"in\":\"interprete dei comandi\",\"perche\":\"Interpretare i comandi scritti da tastiera è il lavoro dell'interprete.\"}]}\n```"
+    },
+    {
+      "id": "prg.so.v2.s16",
+      "livello": "definizione",
+      "titolo": "Il middleware",
+      "testo": "I produttori hanno raccolto funzioni di alto livello in **librerie**, fornite con il SO o in ambienti **multipiattaforma** (per più SO). Organizzate in **framework**, formano un nuovo livello, il **middleware** («software intermedio»), **mediatore** tra il SO e le applicazioni. Le applicazioni diventano più **indipendenti dall'hardware** e si costruiscono con componenti pronti: sviluppo più efficiente, software più affidabile e sicuro.\n\nDue **strategie** dei produttori:\n- legato a **un SO**: **.NET** di Microsoft, per Windows (per fidelizzare gli sviluppatori);\n- **indipendente** dal SO: il **Java Runtime Environment** di Sun Microsystems, su molte piattaforme.\n\nAggiungendo strumenti che tradizionalmente non gli appartengono, il middleware rende **discussa** la definizione stessa di SO."
+    },
+    {
+      "id": "prg.so.v2.s17",
+      "livello": "definizione",
+      "titolo": "Classificare le periferiche",
+      "testo": "Le **periferiche** (dispositivi di I/O) collegano il calcolatore al mondo esterno. I comandi di lettura e scrittura del SO **non dipendono** dall'hardware: un programma di videoscrittura stampa allo stesso modo su qualsiasi stampante.\n\nLe **quattro classificazioni** del docente:\n| criterio | tipo | esempi |\n| --- | --- | --- |\n| **1. accesso** | sequenziale | nastri, cassette |\n| | diretto (semicasuale) | hard disk, SSD |\n| **2. operazioni** | input | tastiera, mouse, sensori |\n| | output | monitor, stampante |\n| | input/output | touch screen, modem, memorie di massa |\n| **3. funzione** | con l'utente | tastiere, schermi |\n| | con apparati elettronici | sensori, attuatori |\n| | remota | modem, rete |\n| | memorizzazione | dischi, nastri |\n| **4. trasferimento** | a blocchi | dischi, SSD |\n| | a caratteri | tastiera, mouse |\nPer funzione i nomi completi sono: dispositivi di **comunicazione con l'utente**, di **comunicazione con apparati elettronici**, di **comunicazione remota** e **unità di memorizzazione**.\n- **Sequenziale**: per arrivare a un dato passi da tutti i precedenti; tempi molto variabili. **Semicasuale o diretto**: vai subito al settore che vuoi; tempi poco variabili.\n- **A blocchi**: blocchi fissi, multipli di **512 byte o 4 KB**. **A caratteri**: un carattere alla volta.\n- Un **attuatore** agisce sul mondo fisico (un motore, una valvola)."
+    },
+    {
+      "id": "prg.so.v2.s18",
+      "livello": "definizione",
+      "titolo": "Driver, controller e Plug&Play",
+      "testo": "Il percorso di una richiesta, da sinistra a destra:\n| programma | → driver | → controller | → periferica |\n| --- | --- | --- | --- |\n| chiede «scrivi» | **software**, parte del SO | **hardware**: fa il trasferimento | per esempio il disco |\n- **Driver**: programma che gestisce una periferica e **fa parte del SO**, anche se spesso lo scrive il produttore. Nasconde i dettagli del controller e offre **primitive di alto livello** (leggi, scrivi); per l'**affidabilità** può **ripetere** un'operazione fallita e segnalare i guasti. I SO includono già i driver più comuni (tastiera, video, modem, dischi, stampanti).\n- **Controller**: dispositivo **hardware** che esegue il trasferimento, attivato di solito con **interruzioni**; dipende dalla periferica. Nelle periferiche complesse ha **microprocessore e memoria** propri (nei dischi: comandi per la testina, lettura, scrittura, diagnosi).\n\n**Plug&Play** (PnP, «collega e usa»): in **MS-DOS** i driver si installavano a mano; nei sistemi PnP all'avvio le periferiche, progettate per il PnP, vengono **rilevate** e si scelgono i driver adatti. Esempi: i **Macintosh** e Microsoft **da Windows 95**. Attenzione: anche una periferica PnP **ha bisogno di un driver**."
+    },
+    {
+      "id": "prg.so.v2.s19",
+      "livello": "ragionamento",
+      "titolo": "Polling, interruzioni e DMA",
+      "testo": "Lo ripetiamo da *Architetture dei calcolatori*, dal lato del SO: tre modi di comunicare con le periferiche, tutti gestiti dal **controller**.\n\n**Polling**: un programma interroga **ciclicamente** le periferiche. Spreca CPU ed energia, ha latenza variabile, è difficile con molte periferiche: oggi è raro, salvo sistemi *embedded* (dentro un apparecchio).\n\n**Interruzioni** (*interrupt*): è la periferica ad avvisare il processore. Esempio del docente, la stampante:\n| tempo | CPU | stampante |\n| --- | --- | --- |\n| **1** | mette un blocco nel buffer | aspetta |\n| **2** | fa altro (altri programmi) | stampa il blocco |\n| **3** | fa altro | buffer vuoto: **interruzione** |\n| **4** | avvia la routine, che manda il blocco successivo | aspetta |\n| **5** | fa altro | stampa il blocco successivo |\nIl **buffer** è una piccola memoria d'appoggio: la CPU lavora solo mentre lo riempie, poi CPU e stampante vanno **in parallelo**. Vantaggi: CPU usata bene, risposta rapida, priorità, multitasking efficiente.\n\n**DMA** (*Direct Memory Access*): la periferica accede **direttamente alla memoria** senza impegnare continuamente il processore. Ideale per **grandi quantità di dati** e operazioni veloci."
+    },
+    {
+      "id": "prg.so.v2.s20",
+      "livello": "definizione",
+      "titolo": "Allocazione delle periferiche e file speciali",
+      "testo": "**Allocazione seriale**: la periferica è data **in esclusiva** a un processo per tutto il tempo d'uso. Pro: niente interferenze, prestazioni prevedibili, gestione semplice, sicurezza dei dati. Contro: **sottoutilizzo** quando il processo non la usa.\n\n**Allocazione condivisa**: più processi la usano **a turno**. Pro: uso ottimale, più **throughput** (lavori completati nel tempo), meno costi hardware, flessibilità.\n\nL'**interfaccia uniforme** del SO offre **astrazione hardware**, **portabilità**, **standardizzazione** (API uniformi, cioè le stesse funzioni per tutti i programmi) e **file speciali**: i dispositivi appaiono come file. In **Unix** scrivere sul file speciale `lp1` manda i dati al driver della stampante: al programma è indifferente scrivere su un file, su una periferica o verso un altro programma."
+    },
+    {
+      "id": "prg.so.v2.s21",
+      "livello": "ragionamento",
+      "titolo": "Redirezione e pipe",
+      "testo": "Comandi e programmi mandano i risultati **al video**, ma a volte li vuoi altrove.\n\n**Redirezione dell'uscita** con `>` (già in MS-DOS): i dati del comando a sinistra vanno all'oggetto a destra (file, periferica o comando).\n- `TREE e:\\ > PRN`: l'albero delle cartelle dell'unità e: va alla **stampante** (file speciale PRN) invece che sul video.\n- `DIR > dati.txt`: l'elenco prodotto da DIR finisce nel file `dati.txt`.\n\n**Redirezione dell'ingresso** con `<`: il comando legge **da un file** invece che dalla tastiera.\n\n**Pipe** `|`: come in una catena di montaggio, l'**uscita** del comando a sinistra diventa l'**ingresso** di quello a destra.\n\nRiassunto (A e B sono due comandi qualsiasi):\n| scrivi | dove vanno i dati | nome |\n| --- | --- | --- |\n| `DIR` | DIR → video | normale |\n| `DIR > dati.txt` | DIR → file `dati.txt` | **redirezione dell'uscita** |\n| `TREE e:\\ > PRN` | TREE → stampante | **redirezione dell'uscita** |\n| `A < dati.txt` | file `dati.txt` → A | **redirezione dell'ingresso** |\n| `A | B` | A → B → video | **pipe** |\nNelle interfacce grafiche «**stampa su file**» redirige l'uscita; **trascinare** un file su un programma redirige l'ingresso.\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"prg.so.v2.x24\",\"titolo\":\"Redirezione doppia\",\"domanda\":\"Che cosa fa il comando `SORT < nomi.txt > ordinati.txt`? (SORT ordina le righe che riceve.)\",\"opzioni\":[{\"testo\":\"Legge le righe da nomi.txt, le ordina e scrive il risultato nel file ordinati.txt.\",\"giusta\":true,\"perche\":\"Sì: `<` redirige l'**ingresso** (SORT legge dal file invece che dalla tastiera), `>` redirige l'**uscita** (il risultato va nel file invece che sul video).\"},{\"testo\":\"Ordina il file ordinati.txt e lo copia in nomi.txt.\",\"giusta\":false,\"perche\":\"Le frecce indicano dove vanno i dati: `<` porta il file **dentro** il comando, `>` porta il risultato **fuori**, nel file a destra.\"},{\"testo\":\"Mostra le righe ordinate sul video.\",\"giusta\":false,\"perche\":\"Senza `>` andrebbero sul video. Qui l'uscita è rediretta nel file ordinati.txt.\"},{\"testo\":\"È una pipe tra due comandi.\",\"giusta\":false,\"perche\":\"La pipe è `|` e collega **due comandi**. Qui c'è un comando solo, con due file.\"}]}\n```"
+    },
+    {
+      "id": "prg.so.v2.s22",
+      "livello": "ragionamento",
+      "titolo": "Unità virtuali e SPOOL",
+      "testo": "La **stampante** non si può usare da più processi insieme: due stampe mescolate sarebbero illeggibili. Un'**unità virtuale** è un software che simula l'unità fisica e permette a più applicazioni di usarla «contemporaneamente».\n\nPer stampanti e nastri si usa lo **SPOOL** (*Simultaneous Peripheral Operations On-Line*):\n1. un processo chiede la stampante: si crea un **file temporaneo** su disco;\n2. ciò che va stampato finisce in questo **file di spool**, nella **directory di spooling**;\n3. un processo dedicato, lo **spooler**, gestisce la **coda** e manda i lavori alla stampante **uno alla volta**; a coda vuota aspetta;\n4. i programmi di SPOOL collegano periferica virtuale e reale.\n```text\n processo A    processo B    processo C\n     │             │             │        ognuno scrive il suo file\n     ▼             ▼             ▼        e riparte subito\n  [A.tmp]       [B.tmp]       [C.tmp]     la coda, nella directory di spooling\n     └─────────────┼─────────────┘\n                   ▼  uno alla volta\n        SPOOLER ──► STAMPANTE\n```\nIl processo aspetta solo il tempo di **scrivere il file**, non la stampa. Ogni utente vede **tutta** la coda ma toglie **solo i propri** documenti: per il SO vuol dire **cancellare un file** dalla directory di spooling.\n\nVantaggi: stampante alla **massima velocità**, processi che **non aspettano**, **gestione delle code**, **affidabilità**, **condivisione** senza conflitti.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.so.v2.x23\",\"titolo\":\"Stampare con e senza SPOOL\",\"come_si_usa\":\"Premi **Passo successivo**: le due colonne vanno avanti agli stessi istanti. A, B e C chiedono insieme di stampare (A 1 minuto, B 2, C 4). Nei passi chiave scegli prima tu.\",\"cosa_osservare\":\"1. Senza SPOOL ogni processo resta **bloccato** finché non finisce la **sua** stampa: C per 7 minuti.\\n2. Con lo SPOOL tutti sono **liberi dopo 10 secondi**: aspettano solo di scrivere il file.\\n3. La stampante finisce più o meno **allo stesso momento**: lo SPOOL non stampa più in fretta, libera i processi.\",\"colonne\":[\"senza SPOOL\",\"con SPOOL\"],\"passi\":[{\"note\":[\"Minuto 0:00. Tocca ad A: la stampante è sua finché non ha finito; B e C sono bloccati ad aspettare.\",\"Minuto 0:00. I processi scrivono il loro file di spool.\"],\"colonne\":[[{\"titolo\":\"stampante\",\"intestazione\":[\"stampante\"],\"righe\":[[\"stampa A\"]]},{\"titolo\":\"processi\",\"intestazione\":[\"\",\"stato\",\"che cosa fa\"],\"righe\":[[\"A\",\"bloccato\",\"stampa\"],[\"B\",\"bloccato\",\"aspetta il suo turno\"],[\"C\",\"bloccato\",\"aspetta il suo turno\"]],\"toni\":{\"bloccato\":\"rosso\",\"libero\":\"verde\"}}],[{\"titolo\":\"stampante e coda\",\"intestazione\":[\"stampante\",\"coda di spool\"],\"righe\":[[\"libera\",\"(vuota)\"]]},{\"titolo\":\"processi\",\"intestazione\":[\"\",\"stato\",\"che cosa fa\"],\"righe\":[[\"A\",\"bloccato\",\"scrive il suo file di spool\"],[\"B\",\"bloccato\",\"scrive il suo file di spool\"],[\"C\",\"bloccato\",\"scrive il suo file di spool\"]],\"toni\":{\"bloccato\":\"rosso\",\"libero\":\"verde\"}}]]},{\"note\":[\"Minuto 0:10. La stampante sta ancora stampando.\",\"Minuto 0:10. File scritti: **tutti liberi**. Lo spooler manda alla stampante il primo file della coda.\"],\"colonne\":[[{\"titolo\":\"stampante\",\"intestazione\":[\"stampante\"],\"righe\":[[\"stampa A\"]]},{\"titolo\":\"processi\",\"intestazione\":[\"\",\"stato\",\"che cosa fa\"],\"righe\":[[\"A\",\"bloccato\",\"stampa\"],[\"B\",\"bloccato\",\"aspetta il suo turno\"],[\"C\",\"bloccato\",\"aspetta il suo turno\"]],\"toni\":{\"bloccato\":\"rosso\",\"libero\":\"verde\"}}],[{\"titolo\":\"stampante e coda\",\"intestazione\":[\"stampante\",\"coda di spool\"],\"righe\":[[\"stampa A\",\"B.tmp C.tmp\"]]},{\"titolo\":\"processi\",\"intestazione\":[\"\",\"stato\",\"che cosa fa\"],\"righe\":[[\"A\",\"libero\",\"lavora\"],[\"B\",\"libero\",\"lavora\"],[\"C\",\"libero\",\"lavora\"]],\"toni\":{\"bloccato\":\"rosso\",\"libero\":\"verde\"}}]],\"prevedi\":{\"domanda\":\"Con lo SPOOL, dopo 10 secondi i file di spool sono scritti. In che stato sono A, B e C?\",\"opzioni\":[{\"testo\":\"Tutti e tre liberi\",\"giusta\":true,\"perche\":\"Ognuno aspetta solo di **scrivere il suo file**: poi la stampa la fa lo spooler.\"},{\"testo\":\"A libero; B e C bloccati finché non tocca a loro\",\"giusta\":false,\"perche\":\"Sarebbe così senza SPOOL. Qui B e C hanno già consegnato il loro lavoro: a chi?\"},{\"testo\":\"Tutti bloccati finché la stampante non ha finito\",\"giusta\":false,\"perche\":\"Lo SPOOL esiste proprio per evitarlo: il processo non aspetta la stampa.\"}]}},{\"note\":[\"Minuto 1:00. Finisce la stampa di A: **A si libera dopo 1 min**. La stampante passa al prossimo.\",\"Minuto 1:00. La stampante sta ancora stampando.\"],\"colonne\":[[{\"titolo\":\"stampante\",\"intestazione\":[\"stampante\"],\"righe\":[[\"stampa B\"]]},{\"titolo\":\"processi\",\"intestazione\":[\"\",\"stato\",\"che cosa fa\"],\"righe\":[[\"A\",\"libero\",\"lavora\"],[\"B\",\"bloccato\",\"stampa\"],[\"C\",\"bloccato\",\"aspetta il suo turno\"]],\"toni\":{\"bloccato\":\"rosso\",\"libero\":\"verde\"}}],[{\"titolo\":\"stampante e coda\",\"intestazione\":[\"stampante\",\"coda di spool\"],\"righe\":[[\"stampa A\",\"B.tmp C.tmp\"]]},{\"titolo\":\"processi\",\"intestazione\":[\"\",\"stato\",\"che cosa fa\"],\"righe\":[[\"A\",\"libero\",\"lavora\"],[\"B\",\"libero\",\"lavora\"],[\"C\",\"libero\",\"lavora\"]],\"toni\":{\"bloccato\":\"rosso\",\"libero\":\"verde\"}}]]},{\"note\":[\"Minuto 1:10. La stampante sta ancora stampando.\",\"Minuto 1:10. Finisce la stampa di A: lo spooler prende il file successivo.\"],\"colonne\":[[{\"titolo\":\"stampante\",\"intestazione\":[\"stampante\"],\"righe\":[[\"stampa B\"]]},{\"titolo\":\"processi\",\"intestazione\":[\"\",\"stato\",\"che cosa fa\"],\"righe\":[[\"A\",\"libero\",\"lavora\"],[\"B\",\"bloccato\",\"stampa\"],[\"C\",\"bloccato\",\"aspetta il suo turno\"]],\"toni\":{\"bloccato\":\"rosso\",\"libero\":\"verde\"}}],[{\"titolo\":\"stampante e coda\",\"intestazione\":[\"stampante\",\"coda di spool\"],\"righe\":[[\"stampa B\",\"C.tmp\"]]},{\"titolo\":\"processi\",\"intestazione\":[\"\",\"stato\",\"che cosa fa\"],\"righe\":[[\"A\",\"libero\",\"lavora\"],[\"B\",\"libero\",\"lavora\"],[\"C\",\"libero\",\"lavora\"]],\"toni\":{\"bloccato\":\"rosso\",\"libero\":\"verde\"}}]]},{\"note\":[\"Minuto 3:00. Finisce la stampa di B: **B si libera dopo 3 min**. La stampante passa al prossimo.\",\"Minuto 3:00. La stampante sta ancora stampando.\"],\"colonne\":[[{\"titolo\":\"stampante\",\"intestazione\":[\"stampante\"],\"righe\":[[\"stampa C\"]]},{\"titolo\":\"processi\",\"intestazione\":[\"\",\"stato\",\"che cosa fa\"],\"righe\":[[\"A\",\"libero\",\"lavora\"],[\"B\",\"libero\",\"lavora\"],[\"C\",\"bloccato\",\"stampa\"]],\"toni\":{\"bloccato\":\"rosso\",\"libero\":\"verde\"}}],[{\"titolo\":\"stampante e coda\",\"intestazione\":[\"stampante\",\"coda di spool\"],\"righe\":[[\"stampa B\",\"C.tmp\"]]},{\"titolo\":\"processi\",\"intestazione\":[\"\",\"stato\",\"che cosa fa\"],\"righe\":[[\"A\",\"libero\",\"lavora\"],[\"B\",\"libero\",\"lavora\"],[\"C\",\"libero\",\"lavora\"]],\"toni\":{\"bloccato\":\"rosso\",\"libero\":\"verde\"}}]]},{\"note\":[\"Minuto 3:10. La stampante sta ancora stampando.\",\"Minuto 3:10. Finisce la stampa di B: lo spooler prende il file successivo.\"],\"colonne\":[[{\"titolo\":\"stampante\",\"intestazione\":[\"stampante\"],\"righe\":[[\"stampa C\"]]},{\"titolo\":\"processi\",\"intestazione\":[\"\",\"stato\",\"che cosa fa\"],\"righe\":[[\"A\",\"libero\",\"lavora\"],[\"B\",\"libero\",\"lavora\"],[\"C\",\"bloccato\",\"stampa\"]],\"toni\":{\"bloccato\":\"rosso\",\"libero\":\"verde\"}}],[{\"titolo\":\"stampante e coda\",\"intestazione\":[\"stampante\",\"coda di spool\"],\"righe\":[[\"stampa C\",\"(vuota)\"]]},{\"titolo\":\"processi\",\"intestazione\":[\"\",\"stato\",\"che cosa fa\"],\"righe\":[[\"A\",\"libero\",\"lavora\"],[\"B\",\"libero\",\"lavora\"],[\"C\",\"libero\",\"lavora\"]],\"toni\":{\"bloccato\":\"rosso\",\"libero\":\"verde\"}}]]},{\"note\":[\"Minuto 7:00. Finisce la stampa di C: **C si libera dopo 7 min**. Stampante libera.\",\"Minuto 7:00. La stampante sta ancora stampando.\"],\"colonne\":[[{\"titolo\":\"stampante\",\"intestazione\":[\"stampante\"],\"righe\":[[\"libera\"]]},{\"titolo\":\"processi\",\"intestazione\":[\"\",\"stato\",\"che cosa fa\"],\"righe\":[[\"A\",\"libero\",\"lavora\"],[\"B\",\"libero\",\"lavora\"],[\"C\",\"libero\",\"lavora\"]],\"toni\":{\"bloccato\":\"rosso\",\"libero\":\"verde\"}}],[{\"titolo\":\"stampante e coda\",\"intestazione\":[\"stampante\",\"coda di spool\"],\"righe\":[[\"stampa C\",\"(vuota)\"]]},{\"titolo\":\"processi\",\"intestazione\":[\"\",\"stato\",\"che cosa fa\"],\"righe\":[[\"A\",\"libero\",\"lavora\"],[\"B\",\"libero\",\"lavora\"],[\"C\",\"libero\",\"lavora\"]],\"toni\":{\"bloccato\":\"rosso\",\"libero\":\"verde\"}}]],\"prevedi\":{\"domanda\":\"Senza SPOOL, C (stampa di 4 minuti) è in fondo alla fila. Dopo quanto si libera?\",\"opzioni\":[{\"testo\":\"7 minuti\",\"giusta\":true,\"perche\":\"C aspetta le stampe di A (1 min) e di B (2 min), poi fa la sua (4 min): 1 + 2 + 4 = 7.\"},{\"testo\":\"4 minuti\",\"giusta\":false,\"perche\":\"4 minuti è solo la sua stampa. Prima che tocchi a lui, la stampante era occupata.\"},{\"testo\":\"3 minuti\",\"giusta\":false,\"perche\":\"3 minuti è l'attesa del suo turno. Senza SPOOL resta bloccato anche **durante** la sua stampa.\"}]}},{\"note\":[\"Minuto 7:10. Qui la stampante è libera da 7:00.\",\"Minuto 7:10. Finisce la stampa di C: lo spooler trova la coda vuota. Stampante libera.\"],\"colonne\":[[{\"titolo\":\"stampante\",\"intestazione\":[\"stampante\"],\"righe\":[[\"libera\"]]},{\"titolo\":\"processi\",\"intestazione\":[\"\",\"stato\",\"che cosa fa\"],\"righe\":[[\"A\",\"libero\",\"lavora\"],[\"B\",\"libero\",\"lavora\"],[\"C\",\"libero\",\"lavora\"]],\"toni\":{\"bloccato\":\"rosso\",\"libero\":\"verde\"}}],[{\"titolo\":\"stampante e coda\",\"intestazione\":[\"stampante\",\"coda di spool\"],\"righe\":[[\"libera\",\"(vuota)\"]]},{\"titolo\":\"processi\",\"intestazione\":[\"\",\"stato\",\"che cosa fa\"],\"righe\":[[\"A\",\"libero\",\"lavora\"],[\"B\",\"libero\",\"lavora\"],[\"C\",\"libero\",\"lavora\"]],\"toni\":{\"bloccato\":\"rosso\",\"libero\":\"verde\"}}]],\"prevedi\":{\"domanda\":\"Con lo SPOOL, quando finisce di stampare la stampante?\",\"opzioni\":[{\"testo\":\"Verso 7 minuti, quasi come senza SPOOL\",\"giusta\":true,\"perche\":\"Le stampe sono le stesse e la stampante ne fa una alla volta: lo SPOOL **libera i processi**, non accelera la stampa.\"},{\"testo\":\"Dopo 10 secondi\",\"giusta\":false,\"perche\":\"Dopo 10 secondi sono liberi i **processi**. La stampante ha ancora tutto da stampare.\"},{\"testo\":\"Molto prima: lo spooler stampa i tre file in parallelo\",\"giusta\":false,\"perche\":\"Lo spooler manda i lavori alla stampante **uno alla volta**: due stampe mescolate sarebbero illeggibili.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.so.v2.s23",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- Per il docente la modalità del SO è la **modalità supervisore**; le richieste sono **supervisor call** (SVC).\n- **MS-DOS** è l'esempio di sistema **uniprogrammato**.\n- Il **monitor** dei batch è un **programma**, non lo schermo.\n- Un quanto **troppo breve** non rende più veloci: pesa la commutazione.\n- Il modello a strati è portabile ma con **protezione dei dati limitata**.\n- Sopra il nucleo c'è il gestore della **memoria**, poi quello delle **periferiche**.\n- Il **driver** è software, il **controller** è hardware; il Plug&Play **non** elimina i driver.\n- Hard disk e SSD: accesso **diretto**, trasferimento **a blocchi**; tastiera: **a caratteri**."
+    },
+    {
+      "id": "prg.so.v2.s24",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Il SO (software di base) fornisce servizi e virtualizza l'hardware in una macchina astratta.\n- Storia: seriale → batch (monitor, JCL) → multiprogrammazione → time-sharing (quanti, round-robin).\n- Modelli: monolitico (SVC, utente/supervisore), a strati, a livelli (H-N-M-P-F-I-A), middleware.\n- Periferiche: 4 classificazioni, driver e controller, PnP, polling, interruzioni, DMA.\n- Allocazione seriale o condivisa, file speciali, redirezione e pipe, SPOOL."
+    }
+  ],
+  "tecniche": [],
+  "esercizi": [
+    {
+      "id": "prg.so.v2.e01",
+      "livello": "base",
+      "testo": "Classifica: (a) nastro magnetico per accesso e funzione; (b) tastiera per operazioni, funzione e trasferimento; (c) modem per operazioni e funzione.",
+      "suggerimento": "Accesso, operazioni, funzione, trasferimento.",
+      "passi": [
+        "Nastro: scorri tutti i dati precedenti (**sequenziale**); conserva dati (**unità di memorizzazione**).",
+        "Tastiera: inserisce dati (**input**), parla con l'utente, manda un carattere alla volta (**a caratteri**).",
+        "Modem: riceve e trasmette (**I/O**), collega a sistemi lontani (**comunicazione remota**)."
+      ],
+      "soluzione": "(a) sequenziale, unità di memorizzazione; (b) input, comunicazione con l'utente, a caratteri; (c) I/O, comunicazione remota.",
+      "dopo_sezione": "prg.so.v2.s17",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Nastro: accesso",
+            "tipo": "scelta",
+            "opzioni": [
+              "sequenziale",
+              "diretto"
+            ],
+            "accettate": [
+              "sequenziale"
+            ]
+          },
+          {
+            "etichetta": "(a) Nastro: funzione",
+            "tipo": "scelta",
+            "opzioni": [
+              "comunicazione con l'utente",
+              "comunicazione con apparati elettronici",
+              "comunicazione remota",
+              "unità di memorizzazione"
+            ],
+            "accettate": [
+              "unità di memorizzazione"
+            ]
+          },
+          {
+            "etichetta": "(b) Tastiera: operazioni",
+            "tipo": "scelta",
+            "opzioni": [
+              "input",
+              "output",
+              "input/output"
+            ],
+            "accettate": [
+              "input"
+            ]
+          },
+          {
+            "etichetta": "(b) Tastiera: funzione",
+            "tipo": "scelta",
+            "opzioni": [
+              "comunicazione con l'utente",
+              "comunicazione con apparati elettronici",
+              "comunicazione remota",
+              "unità di memorizzazione"
+            ],
+            "accettate": [
+              "comunicazione con l'utente"
+            ]
+          },
+          {
+            "etichetta": "(b) Tastiera: trasferimento",
+            "tipo": "scelta",
+            "opzioni": [
+              "a blocchi",
+              "a caratteri"
+            ],
+            "accettate": [
+              "a caratteri"
+            ],
+            "errori": {
+              "a blocchi": "La tastiera manda un carattere alla volta."
+            }
+          },
+          {
+            "etichetta": "(c) Modem: operazioni",
+            "tipo": "scelta",
+            "opzioni": [
+              "input",
+              "output",
+              "input/output"
+            ],
+            "accettate": [
+              "input/output"
+            ],
+            "errori": {
+              "output": "Il modem riceve e trasmette."
+            }
+          },
+          {
+            "etichetta": "(c) Modem: funzione",
+            "tipo": "scelta",
+            "opzioni": [
+              "comunicazione con l'utente",
+              "comunicazione con apparati elettronici",
+              "comunicazione remota",
+              "unità di memorizzazione"
+            ],
+            "accettate": [
+              "comunicazione remota"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.so.v2.e02",
+      "livello": "base",
+      "testo": "Metti in ordine, dal più interno: file system, nucleo, applicazioni, gestore della memoria, interprete dei comandi, hardware, gestore delle periferiche.",
+      "suggerimento": "«Ho Nuove Mele, Pere, Fragole: Io Assaggio».",
+      "passi": [
+        "Al centro l'hardware; subito sopra il nucleo, che parla con l'hardware.",
+        "Poi le risorse gestite: memoria, periferiche, file system (che usa una periferica speciale, il disco).",
+        "Poi chi parla con l'utente, l'interprete dei comandi; fuori, le applicazioni."
+      ],
+      "soluzione": "Hardware, nucleo, gestore della memoria, gestore delle periferiche, file system, interprete dei comandi, applicazioni.",
+      "dopo_sezione": "prg.so.v2.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1° dall'interno",
+            "tipo": "scelta",
+            "opzioni": [
+              "file system",
+              "nucleo",
+              "applicazioni",
+              "gestore della memoria",
+              "interprete dei comandi",
+              "hardware",
+              "gestore delle periferiche"
+            ],
+            "accettate": [
+              "hardware"
+            ]
+          },
+          {
+            "etichetta": "2° dall'interno",
+            "tipo": "scelta",
+            "opzioni": [
+              "file system",
+              "nucleo",
+              "applicazioni",
+              "gestore della memoria",
+              "interprete dei comandi",
+              "hardware",
+              "gestore delle periferiche"
+            ],
+            "accettate": [
+              "nucleo"
+            ]
+          },
+          {
+            "etichetta": "3° dall'interno",
+            "tipo": "scelta",
+            "opzioni": [
+              "file system",
+              "nucleo",
+              "applicazioni",
+              "gestore della memoria",
+              "interprete dei comandi",
+              "hardware",
+              "gestore delle periferiche"
+            ],
+            "accettate": [
+              "gestore della memoria"
+            ],
+            "errori": {
+              "gestore delle periferiche": "Sopra il nucleo c'è prima la memoria, poi le periferiche."
+            }
+          },
+          {
+            "etichetta": "4° dall'interno",
+            "tipo": "scelta",
+            "opzioni": [
+              "file system",
+              "nucleo",
+              "applicazioni",
+              "gestore della memoria",
+              "interprete dei comandi",
+              "hardware",
+              "gestore delle periferiche"
+            ],
+            "accettate": [
+              "gestore delle periferiche"
+            ],
+            "errori": {
+              "gestore della memoria": "Il gestore della memoria è già al terzo posto: qui va quello delle periferiche."
+            }
+          },
+          {
+            "etichetta": "5° dall'interno",
+            "tipo": "scelta",
+            "opzioni": [
+              "file system",
+              "nucleo",
+              "applicazioni",
+              "gestore della memoria",
+              "interprete dei comandi",
+              "hardware",
+              "gestore delle periferiche"
+            ],
+            "accettate": [
+              "file system"
+            ]
+          },
+          {
+            "etichetta": "6° dall'interno",
+            "tipo": "scelta",
+            "opzioni": [
+              "file system",
+              "nucleo",
+              "applicazioni",
+              "gestore della memoria",
+              "interprete dei comandi",
+              "hardware",
+              "gestore delle periferiche"
+            ],
+            "accettate": [
+              "interprete dei comandi"
+            ]
+          },
+          {
+            "etichetta": "7° dall'interno",
+            "tipo": "scelta",
+            "opzioni": [
+              "file system",
+              "nucleo",
+              "applicazioni",
+              "gestore della memoria",
+              "interprete dei comandi",
+              "hardware",
+              "gestore delle periferiche"
+            ],
+            "accettate": [
+              "applicazioni"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.so.v2.e03",
+      "livello": "base",
+      "testo": "Che tipo di sistema descrive ciascuna frase? (a) Un monitor avvia i job descritti in JCL. (b) In memoria c'è al massimo un programma utente oltre al SO. (c) La CPU è divisa in quanti assegnati a rotazione. (d) La macchina si prenota a ore e i job si eseguono uno alla volta.",
+      "suggerimento": "Ripercorri la storia: seriale, batch, uniprogrammato, multiprogrammato, time-sharing.",
+      "passi": [
+        "Monitor e JCL: sistemi **batch**.",
+        "Un solo programma utente: **uniprogrammato** (MS-DOS).",
+        "Quanti a rotazione: **time-sharing**.",
+        "Prenotazione manuale, nessun SO: **elaborazione seriale**."
+      ],
+      "soluzione": "(a) batch; (b) uniprogrammato; (c) time-sharing; (d) elaborazione seriale.",
+      "dopo_sezione": "prg.so.v2.s9",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Un monitor avvia i job descritti in JCL",
+            "tipo": "scelta",
+            "opzioni": [
+              "elaborazione seriale",
+              "batch",
+              "uniprogrammato",
+              "time-sharing"
+            ],
+            "accettate": [
+              "batch"
+            ]
+          },
+          {
+            "etichetta": "(b) In memoria al massimo un programma utente oltre al SO",
+            "tipo": "scelta",
+            "opzioni": [
+              "elaborazione seriale",
+              "batch",
+              "uniprogrammato",
+              "time-sharing"
+            ],
+            "accettate": [
+              "uniprogrammato"
+            ]
+          },
+          {
+            "etichetta": "(c) La CPU è divisa in quanti assegnati a rotazione",
+            "tipo": "scelta",
+            "opzioni": [
+              "elaborazione seriale",
+              "batch",
+              "uniprogrammato",
+              "time-sharing"
+            ],
+            "accettate": [
+              "time-sharing"
+            ]
+          },
+          {
+            "etichetta": "(d) Macchina prenotata a ore, job uno alla volta",
+            "tipo": "scelta",
+            "opzioni": [
+              "elaborazione seriale",
+              "batch",
+              "uniprogrammato",
+              "time-sharing"
+            ],
+            "accettate": [
+              "elaborazione seriale"
+            ],
+            "errori": {
+              "batch": "Nel batch i job partono da soli, senza prenotazione manuale."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.so.v2.e04",
+      "livello": "medio",
+      "testo": "Un programma alterna 10 ms di calcolo e 40 ms di attesa I/O. Per quale percentuale di tempo lavora la CPU (a) con un solo programma, (b) con 3 programmi uguali sfasati in modo ideale? (c) Quanti programmi servono per tenerla sempre occupata? Ignora la commutazione.",
+      "suggerimento": "In ogni periodo di 50 ms ogni programma usa la CPU per 10 ms.",
+      "passi": [
+        "(a) $10 / (10 + 40) = 0{,}2$: 20%. Per l'80% la CPU aspetta.",
+        "(b) Mentre uno aspetta, gli altri calcolano: $3 \\cdot 10 / 50 = 0{,}6$, cioè 60%.",
+        "(c) Serve $n \\cdot 10 \\geq 50$: $n = 5$.",
+        "Nella realtà ogni commutazione costa: per questo il SO deve commutare velocissimo."
+      ],
+      "soluzione": "(a) 20%; (b) 60%; (c) 5 programmi.",
+      "dopo_sezione": "prg.so.v2.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Un programma: % di tempo in cui lavora la CPU",
+            "tipo": "numero",
+            "accettate": [
+              20
+            ],
+            "errori": {
+              "25": "Il ciclo dura 10 + 40 = 50 ms, non 40."
+            }
+          },
+          {
+            "etichetta": "(b) Tre programmi: %",
+            "tipo": "numero",
+            "accettate": [
+              60
+            ],
+            "errori": {
+              "75": "Il ciclo dura 50 ms: in 50 ms la CPU lavora 3 × 10 ms."
+            }
+          },
+          {
+            "etichetta": "(c) Programmi per tenerla sempre occupata",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "4": "Ci vogliono 4 programmi per coprire l'attesa di 40 ms, più quello che calcola."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.so.v2.e05",
+      "livello": "medio",
+      "testo": "Scrivi nell'interprete dei comandi il nome di un programma. Quali quattro operazioni fa il SO per avviarlo, e con quale modulo? Perché in quest'ordine?",
+      "suggerimento": "Il programma sta sul disco; per eseguirlo deve stare in memoria; poi diventa un processo.",
+      "passi": [
+        "Legge il programma dal disco con il **file system**: prima bisogna trovarlo.",
+        "Assegna la memoria centrale con il **gestore della memoria**: serve un posto dove metterlo.",
+        "Carica programma e dati nella memoria assegnata (**gestore della memoria**).",
+        "Crea e attiva il processo con il **nucleo**: solo ora c'è qualcosa da eseguire."
+      ],
+      "soluzione": "Lettura (file system), assegnazione della memoria e caricamento (gestore della memoria), creazione del processo (nucleo). Ogni passo usa il risultato del precedente.",
+      "dopo_sezione": "prg.so.v2.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. Legge il programma dal disco",
+            "tipo": "scelta",
+            "opzioni": [
+              "file system",
+              "gestore della memoria",
+              "gestore delle periferiche",
+              "nucleo",
+              "interprete dei comandi"
+            ],
+            "accettate": [
+              "file system"
+            ]
+          },
+          {
+            "etichetta": "2. Gli assegna la memoria",
+            "tipo": "scelta",
+            "opzioni": [
+              "file system",
+              "gestore della memoria",
+              "gestore delle periferiche",
+              "nucleo",
+              "interprete dei comandi"
+            ],
+            "accettate": [
+              "gestore della memoria"
+            ]
+          },
+          {
+            "etichetta": "3. Carica programma e dati",
+            "tipo": "scelta",
+            "opzioni": [
+              "file system",
+              "gestore della memoria",
+              "gestore delle periferiche",
+              "nucleo",
+              "interprete dei comandi"
+            ],
+            "accettate": [
+              "gestore della memoria"
+            ]
+          },
+          {
+            "etichetta": "4. Crea il processo",
+            "tipo": "scelta",
+            "opzioni": [
+              "file system",
+              "gestore della memoria",
+              "gestore delle periferiche",
+              "nucleo",
+              "interprete dei comandi"
+            ],
+            "accettate": [
+              "nucleo"
+            ],
+            "errori": {
+              "interprete dei comandi": "L'interprete riceve il comando, ma il processo lo crea lo strato più interno."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.so.v2.e06",
+      "livello": "medio",
+      "testo": "Che cosa fanno questi comandi MS-DOS? (a) `DIR > elenco.txt`; (b) `TREE e:\\ > PRN`; (c) `SORT < nomi.txt`; (d) `DIR | MORE`. SORT ordina le righe che riceve; MORE le mostra una schermata alla volta.",
+      "suggerimento": "`>` manda l'uscita a destra; `<` prende l'ingresso da destra; `|` collega uscita e ingresso.",
+      "passi": [
+        "(a) L'elenco dei file va nel file `elenco.txt` invece che sul video.",
+        "(b) L'albero delle cartelle di e: va alla stampante, il file speciale PRN.",
+        "(c) SORT legge le righe da `nomi.txt` invece che dalla tastiera e le mostra ordinate.",
+        "(d) L'uscita di DIR diventa l'ingresso di MORE: l'elenco appare una schermata alla volta."
+      ],
+      "soluzione": "(a) redirezione dell'uscita su file; (b) redirezione dell'uscita sulla stampante; (c) redirezione dell'ingresso; (d) pipe.",
+      "dopo_sezione": "prg.so.v2.s21",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) DIR > elenco.txt",
+            "tipo": "scelta",
+            "opzioni": [
+              "redirezione dell'uscita su file",
+              "redirezione dell'uscita sulla stampante",
+              "redirezione dell'ingresso",
+              "pipe"
+            ],
+            "accettate": [
+              "redirezione dell'uscita su file"
+            ]
+          },
+          {
+            "etichetta": "(b) TREE e:\\ > PRN",
+            "tipo": "scelta",
+            "opzioni": [
+              "redirezione dell'uscita su file",
+              "redirezione dell'uscita sulla stampante",
+              "redirezione dell'ingresso",
+              "pipe"
+            ],
+            "accettate": [
+              "redirezione dell'uscita sulla stampante"
+            ],
+            "errori": {
+              "redirezione dell'uscita su file": "PRN non è un file normale: è il file speciale della stampante."
+            }
+          },
+          {
+            "etichetta": "(c) SORT < nomi.txt",
+            "tipo": "scelta",
+            "opzioni": [
+              "redirezione dell'uscita su file",
+              "redirezione dell'uscita sulla stampante",
+              "redirezione dell'ingresso",
+              "pipe"
+            ],
+            "accettate": [
+              "redirezione dell'ingresso"
+            ],
+            "errori": {
+              "redirezione dell'uscita su file": "La freccia < porta il file dentro il comando: è l'ingresso."
+            }
+          },
+          {
+            "etichetta": "(d) DIR | MORE",
+            "tipo": "scelta",
+            "opzioni": [
+              "redirezione dell'uscita su file",
+              "redirezione dell'uscita sulla stampante",
+              "redirezione dell'ingresso",
+              "pipe"
+            ],
+            "accettate": [
+              "pipe"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.so.v2.e07",
+      "livello": "difficile",
+      "testo": "Time-sharing con 3 programmi a rotazione; ogni commutazione costa 1 ms. Confronta quanto di 4 ms e di 99 ms: (a) percentuale di tempo persa in commutazioni; (b) attesa di un programma tra la fine del suo quanto e il successivo.",
+      "suggerimento": "Ogni quanto è seguito da una commutazione. Tra due turni di P1 ci sono i quanti di P2 e P3 e tre commutazioni.",
+      "passi": [
+        "(a) Ogni quanto più commutazione dura $q + 1$ ms, di cui 1 perso: $q = 4$ dà $1/5 = 20\\%$; $q = 99$ dà $1/100 = 1\\%$.",
+        "(b) Attesa $2q + 3$ ms: con $q = 4$ sono 11 ms, con $q = 99$ sono 201 ms.",
+        "Quanto breve: risposta pronta ma 20% sprecato. Quanto lungo: poco spreco ma 0,2 s di attesa, e il parallelismo simulato si nota meno. È il compromesso del docente."
+      ],
+      "soluzione": "q = 4 ms: 20% perso, attesa 11 ms. q = 99 ms: 1% perso, attesa 201 ms.",
+      "dopo_sezione": "prg.so.v2.s9",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quanto 4 ms: % di tempo perso",
+            "tipo": "numero",
+            "accettate": [
+              20
+            ],
+            "errori": {
+              "25": "La commutazione si aggiunge al quanto: 1 ms ogni 4 + 1 = 5 ms."
+            }
+          },
+          {
+            "etichetta": "Quanto 99 ms: % di tempo perso",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "tolleranza": 0.05
+          },
+          {
+            "etichetta": "Quanto 4 ms: attesa tra un quanto e il successivo (ms)",
+            "tipo": "numero",
+            "accettate": [
+              11
+            ],
+            "errori": {
+              "8": "Mancano le commutazioni: tra i due quanti degli altri ce ne sono 3.",
+              "10": "Le commutazioni sono 3: dopo il tuo quanto, tra gli altri due, e prima del tuo."
+            }
+          },
+          {
+            "etichetta": "Quanto 99 ms: attesa (ms)",
+            "tipo": "numero",
+            "accettate": [
+              201
+            ],
+            "errori": {
+              "198": "Mancano le commutazioni: tra i due quanti degli altri ce ne sono 3.",
+              "200": "Le commutazioni sono 3: dopo il tuo quanto, tra gli altri due, e prima del tuo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.so.v2.e08",
+      "livello": "difficile",
+      "testo": "A, B e C chiedono insieme di stampare; ogni stampa dura 2 minuti. Senza SPOOL (allocazione seriale) un processo resta bloccato fino alla fine della sua stampa; con lo SPOOL scrivere il file di spool richiede 5 s. Quanto resta bloccato ciascuno nei due casi? Quando finisce la stampante?",
+      "suggerimento": "Senza SPOOL la stampante serve un processo alla volta, e gli altri aspettano.",
+      "passi": [
+        "Senza SPOOL: A 2 min; B aspetta A e poi stampa, 4 min; C aspetta A e B, 6 min. Totale 12 minuti di blocco.",
+        "Con SPOOL: ognuno scrive il suo file e riparte dopo circa 5 s. Totale circa 15 s.",
+        "La stampante stampa comunque tre lavori da 2 minuti: finisce dopo circa 6 minuti.",
+        "Lo SPOOL non accelera la stampante: libera i processi."
+      ],
+      "soluzione": "Senza SPOOL: A 2 min, B 4 min, C 6 min. Con SPOOL: circa 5 s ciascuno. La stampante finisce dopo circa 6 minuti in entrambi i casi.",
+      "dopo_sezione": "prg.so.v2.s22",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Senza SPOOL: A resta bloccato (minuti)",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ]
+          },
+          {
+            "etichetta": "Senza SPOOL: B (minuti)",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "2": "B deve aspettare anche la stampa di A."
+            }
+          },
+          {
+            "etichetta": "Senza SPOOL: C (minuti)",
+            "tipo": "numero",
+            "accettate": [
+              6
+            ],
+            "errori": {
+              "2": "C aspetta le stampe di A e di B, poi la sua.",
+              "4": "Oltre alle stampe di A e B c'è anche la sua."
+            }
+          },
+          {
+            "etichetta": "Con SPOOL: ciascuno resta bloccato (secondi)",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "120": "Con lo SPOOL il processo aspetta solo di scrivere il file di spool."
+            }
+          },
+          {
+            "etichetta": "Quando finisce la stampante (minuti, circa)",
+            "tipo": "numero",
+            "accettate": [
+              6
+            ],
+            "tolleranza": 0.1,
+            "errori": {
+              "2": "La stampante deve fare tutte e tre le stampe, una alla volta."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega perché il sistema operativo e le applicazioni, pur essendo tutti programmi sullo stesso processore, hanno poteri diversi (modalità utente e supervisore, SVC).",
+      "Racconta l'evoluzione dall'elaborazione seriale al time-sharing: quale problema risolve ogni passo?",
+      "Spiega come lo SPOOL permette a più processi di usare una stampante che non si può condividere."
+    ],
+    "quiz": [
+      {
+        "id": "prg.so.v2.q1",
+        "domanda": "Quale sistema il docente cita come esempio di sistema uniprogrammato?",
+        "opzioni": [
+          "Unix",
+          "MS-DOS",
+          "Windows 95",
+          "Linux"
+        ],
+        "corretta": 1,
+        "spiegazione": "MS-DOS teneva in memoria un solo programma utente oltre al SO. Unix, Linux e Windows sono SO moderni; Windows 95 è citato per il Plug&Play."
+      },
+      {
+        "id": "prg.so.v2.q2",
+        "domanda": "Nei sistemi batch, con quale linguaggio si descrivono le operazioni del monitor?",
+        "opzioni": [
+          "Job Control Language (JCL)",
+          "Linguaggio assembly",
+          "SPOOL"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il JCL descrive i job al monitor. L'assembly è la forma simbolica del linguaggio macchina; SPOOL è una tecnica per le periferiche."
+      },
+      {
+        "id": "prg.so.v2.q3",
+        "domanda": "Nel modello a livelli (Figura 3), quale strato sta subito sopra il nucleo?",
+        "opzioni": [
+          "Il file system",
+          "Il gestore delle periferiche",
+          "L'interprete dei comandi",
+          "Il gestore della memoria"
+        ],
+        "corretta": 3,
+        "spiegazione": "Ordine: hardware, nucleo, gestore della memoria, gestore delle periferiche, file system, interprete dei comandi, applicazioni."
+      },
+      {
+        "id": "prg.so.v2.q4",
+        "domanda": "Nel time-sharing, che cosa succede se il quanto è troppo breve?",
+        "opzioni": [
+          "Il parallelismo simulato si riduce",
+          "Il tempo di commutazione pesa sulle prestazioni",
+          "Un programma può monopolizzare la CPU"
+        ],
+        "corretta": 1,
+        "spiegazione": "Si commuta spesso e la commutazione pesa. Il parallelismo si riduce con quanti troppo lunghi; il quanto serve proprio a evitare la monopolizzazione."
+      },
+      {
+        "id": "prg.so.v2.q5",
+        "domanda": "Qual è il principale difetto del modello a strati?",
+        "opzioni": [
+          "Il nucleo è molto complesso",
+          "Non è portabile su hardware diversi",
+          "La protezione dei dati è limitata, perché ogni processo accede ai dati comuni"
+        ],
+        "corretta": 2,
+        "spiegazione": "Le procedure lavorano su dati comuni accessibili a tutti. Il nucleo invece è semplice, e la portabilità è un pregio."
+      },
+      {
+        "id": "prg.so.v2.q6",
+        "domanda": "Un hard disk è un dispositivo:",
+        "opzioni": [
+          "ad accesso diretto e a blocchi",
+          "ad accesso sequenziale e a caratteri",
+          "ad accesso diretto e a caratteri",
+          "di solo input"
+        ],
+        "corretta": 0,
+        "spiegazione": "Raggiunge subito qualsiasi settore e trasferisce settori interi. Sequenziali sono i nastri, a caratteri tastiera e mouse; il disco è di I/O."
+      },
+      {
+        "id": "prg.so.v2.q7",
+        "domanda": "Quale affermazione sul Plug&Play è corretta?",
+        "opzioni": [
+          "Elimina la necessità dei driver",
+          "Era già presente in MS-DOS",
+          "All'avvio le periferiche vengono rilevate e si scelgono i driver adatti, che restano necessari"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il PnP automatizza la configurazione, ma il driver serve comunque. In MS-DOS i driver si installavano a mano."
+      },
+      {
+        "id": "prg.so.v2.q8",
+        "domanda": "Che cosa fa il simbolo | (pipe) in una riga di comando?",
+        "opzioni": [
+          "Manda l'uscita del comando a sinistra in un file",
+          "Legge l'ingresso da un file invece che dalla tastiera",
+          "Esegue due comandi senza collegarli",
+          "Fa diventare l'uscita del comando a sinistra l'ingresso di quello a destra"
+        ],
+        "corretta": 3,
+        "spiegazione": "La pipe collega due comandi come una catena di montaggio. Uscita su file è la redirezione con >, ingresso da file è la redirezione con <."
+      },
+      {
+        "id": "prg.so.v2.q9",
+        "domanda": "Con lo SPOOL, quanto aspetta un processo che vuole stampare?",
+        "opzioni": [
+          "Fino alla fine della propria stampa",
+          "Il tempo per scrivere il file nella directory di spooling",
+          "Finché la coda di stampa non è vuota"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il processo scrive il file di spool e riparte; alla stampa pensa lo spooler. Aspettare la fine della stampa è ciò che lo SPOOL evita."
+      },
+      {
+        "id": "prg.so.v2.q10",
+        "domanda": "Che cosa si intende per contabilizzazione, tra le funzioni di servizio del SO?",
+        "opzioni": [
+          "Il monitoraggio dell'uso delle risorse, per ottimizzare i tempi di risposta o addebitare i costi agli utenti",
+          "Il calcolo delle operazioni aritmetiche nell'ALU",
+          "La gestione della coda di stampa"
+        ],
+        "corretta": 0,
+        "spiegazione": "È la definizione della dispensa. I calcoli li fa l'ALU; la coda di stampa è compito dello spooler."
+      }
+    ]
+  }
+}

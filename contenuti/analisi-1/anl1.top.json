@@ -1,0 +1,537 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "anl1",
+  "id": "anl1.top",
+  "titolo": "Intervalli, intorni e principio di induzione",
+  "fonte": "Programma Mercatorum, videolezione 3",
+  "incerto": [
+    "Nella definizione di intorno uso $|x - x_0|$, cioè la distanza. Il valore assoluto nel corso arriva alla lezione 6: qui basta leggerlo come «distanza tra $x$ e $x_0$»."
+  ],
+  "prossimo_passo": "Leggi intorni e punti di accumulazione (servono per i limiti), poi fai l'esercizio e03 sull'induzione.",
+  "sezioni": [
+    {
+      "id": "anl1.top.s1",
+      "livello": "intuizione",
+      "titolo": "Pezzi di retta, zone attorno a un punto, domino",
+      "testo": "Questo argomento mette insieme tre attrezzi che useremo continuamente.\n\n- **Intervallo**: un pezzo di retta **senza buchi**, come un segmento o una semiretta.\n- **Intorno**: una zona piccola **attorno a un punto**, larga quanto vuoi tu. È il mattone dei limiti: «$f(x)$ si avvicina a $L$» vorrà dire «$f(x)$ entra in ogni intorno di $L$, per quanto piccolo».\n- **Induzione**: un modo per dimostrare una cosa per **tutti** i numeri naturali in due mosse. È come una fila di tessere del domino: se cade la prima, e ogni tessera che cade fa cadere la successiva, allora cadono tutte."
+    },
+    {
+      "id": "anl1.top.s2",
+      "livello": "definizione",
+      "titolo": "Gli intervalli e come si scrivono",
+      "testo": "Con $a < b$ numeri reali:\n\n- $[a, b] = \\{x : a \\le x \\le b\\}$: **chiuso**, entrambi gli estremi inclusi.\n- $(a, b) = \\{x : a < x < b\\}$: **aperto**, entrambi esclusi. Alcuni libri scrivono $]a, b[$.\n- $[a, b) = \\{x : a \\le x < b\\}$ e $(a, b] = \\{x : a < x \\le b\\}$: **semiaperti**.\n- $(a, +\\infty) = \\{x : x > a\\}$, $[a, +\\infty) = \\{x : x \\ge a\\}$, e allo stesso modo $(-\\infty, b)$, $(-\\infty, b]$.\n\nRegola per ricordarle: **quadra = incluso, tonda = escluso**. Dalla parte di $\\pm\\infty$ la parentesi è **sempre tonda**, perché $\\infty$ non è un numero reale e non può appartenere a un insieme di reali."
+    },
+    {
+      "id": "anl1.top.s3",
+      "livello": "definizione",
+      "titolo": "Intorni, punti interni, isolati e di accumulazione",
+      "testo": "**Intorno.** L'intorno di centro $x_0$ e raggio $r > 0$ è\n$$I_r(x_0) = (x_0 - r,\\ x_0 + r) = \\{x \\in \\mathbb{R} : |x - x_0| < r\\}.$$\n$|x - x_0|$ è la **distanza** tra $x$ e $x_0$: l'intorno contiene i punti che distano meno di $r$ da $x_0$. Un intorno di $+\\infty$ è una semiretta $(M, +\\infty)$; un intorno di $-\\infty$ è $(-\\infty, M)$.\n\nSia $A \\subseteq \\mathbb{R}$ e $x_0 \\in \\mathbb{R}$.\n\n- $x_0$ è **interno** ad $A$ se esiste un intorno di $x_0$ tutto contenuto in $A$: c'è un po' di spazio attorno a lui, tutto dentro $A$.\n- $x_0$ è **isolato** in $A$ se $x_0 \\in A$ ed esiste un intorno di $x_0$ che non contiene **altri** punti di $A$.\n- $x_0$ è **di accumulazione** per $A$ se **ogni** intorno di $x_0$ contiene almeno un punto di $A$ **diverso da $x_0$**. Attenzione: $x_0$ può anche non appartenere ad $A$.\n\n**Aperti e chiusi.** $A$ è **aperto** se ogni suo punto è interno. $A$ è **chiuso** se contiene tutti i suoi punti di accumulazione (equivalentemente, se il suo complementare è aperto).\n\n**Perché i punti di accumulazione contano.** Il limite di $f$ per $x \\to x_0$ ha senso solo se $x_0$ è di accumulazione per il dominio di $f$: ci devono essere punti del dominio vicini quanto vuoi a $x_0$, altrimenti non ci si può «avvicinare».\n\n### Prova tu: due domande per ogni punto\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"anl1.top.x40\",\"titolo\":\"Di accumulazione? Sta in A?\",\"come_si_usa\":\"Per ogni punto tocca la casella giusta: la **riga** dice se è di accumulazione per $A$, la **colonna** se appartiene ad $A$.\",\"cosa_osservare\":\"1. «Di accumulazione» e «sta in $A$» sono due domande **indipendenti**: esistono tutte e quattro le combinazioni.\\n2. **Isolato** vuol dire: sta in $A$ ma non è di accumulazione.\\n3. Un punto interno è sempre di accumulazione; un insieme finito ha solo punti isolati.\\n4. Non basta avere punti di $A$ attorno: servono punti diversi da $x_0$ **vicini quanto vuoi**.\",\"griglia\":{\"righe\":[\"Di accumulazione\",\"Non di accumulazione\"],\"colonne\":[\"Sta in A\",\"Non sta in A\"]},\"elementi\":[{\"testo\":\"$x_0 = 2$, $A = (0, 5)$\",\"in\":[\"Di accumulazione\",\"Sta in A\"],\"perche\":\"$2$ è **interno**: l'intorno $(1, 3)$ sta tutto in $A$. Un punto interno è sempre anche di accumulazione.\"},{\"testo\":\"$x_0 = 7$, $A = [0, 2]$\",\"in\":[\"Non di accumulazione\",\"Non sta in A\"],\"perche\":\"$7$ è lontano da $A$: l'intorno $(6, 8)$ non contiene nessun punto di $A$.\"},{\"testo\":\"$x_0 = 3$, $A = [1, 3]$\",\"in\":[\"Di accumulazione\",\"Sta in A\"],\"perche\":\"$3$ sta in $A$ (quadra) e ogni intorno $(3 - r,\\\\ 3 + r)$ contiene punti di $A$ appena a sinistra di $3$. Non è interno, ma è di accumulazione.\"},{\"testo\":\"$x_0 = 3$, $A = (1, 3)$\",\"in\":[\"Di accumulazione\",\"Non sta in A\"],\"perche\":\"$3$ non sta in $A$ (tonda), ma ogni intorno contiene punti di $A$, come $3 - \\\\frac{r}{2}$: è di accumulazione lo stesso.\",\"indizio\":\"Per essere di accumulazione bisogna appartenere ad $A$?\"},{\"testo\":\"$x_0 = 1$, $A = \\\\mathbb{N}$\",\"in\":[\"Non di accumulazione\",\"Sta in A\"],\"perche\":\"$1$ sta in $\\\\mathbb{N}$, ma l'intorno $(0{,}5;\\\\ 1{,}5)$ non contiene altri naturali: è **isolato**.\",\"indizio\":\"Quanto dista da $1$ il naturale più vicino? Si può avvicinare quanto vuoi?\"},{\"testo\":\"$x_0 = \\\\frac{1}{2}$, $A = \\\\mathbb{Z}$\",\"in\":[\"Non di accumulazione\",\"Non sta in A\"],\"perche\":\"Gli interi più vicini, $0$ e $1$, distano $\\\\frac{1}{2}$: l'intorno di raggio $\\\\frac{1}{4}$ non contiene interi. Non sta in $A$ e non è di accumulazione.\",\"indizio\":\"Gli interi vicini a $\\\\frac{1}{2}$ si avvicinano quanto vuoi?\"},{\"testo\":\"$x_0 = 2$, $A = \\\\{1, 2, 3\\\\}$\",\"in\":[\"Non di accumulazione\",\"Sta in A\"],\"perche\":\"Un insieme **finito** ha solo punti isolati: l'intorno $(1{,}5;\\\\ 2{,}5)$ contiene solo $2$. Avere punti di $A$ ai lati non basta: devono esserci punti vicini **quanto vuoi**.\",\"indizio\":\"Gli altri punti di $A$ si avvicinano a $2$ quanto vuoi, o restano a distanza $1$?\"},{\"testo\":\"$x_0 = \\\\sqrt{2}$, $A = \\\\mathbb{Q}$\",\"in\":[\"Di accumulazione\",\"Non sta in A\"],\"perche\":\"$\\\\sqrt{2}$ non è razionale, ma in ogni intorno ci sono razionali, per esempio i troncamenti $1{,}4$; $1{,}41$; $1{,}414$… che si avvicinano quanto vuoi: è di accumulazione per $\\\\mathbb{Q}$.\",\"indizio\":\"In un intervallo piccolo quanto vuoi attorno a $\\\\sqrt{2}$ c'è sempre una frazione?\"}]}\n```"
+    },
+    {
+      "id": "anl1.top.s4",
+      "livello": "definizione",
+      "titolo": "Il principio di induzione",
+      "testo": "Sia $P(n)$ un'affermazione che dipende da un naturale $n$, per esempio «$1 + 2 + \\dots + n = \\frac{n(n+1)}{2}$». Se:\n\n1. **Base:** $P(n_0)$ è vera, cioè vale per il primo valore che ci interessa (di solito $n_0 = 0$ o $n_0 = 1$);\n2. **Passo induttivo:** per ogni $n \\ge n_0$, **supponendo** vera $P(n)$ (si chiama **ipotesi induttiva**) si dimostra $P(n+1)$;\n\nallora $P(n)$ è vera **per ogni** $n \\ge n_0$.\n\n**Perché funziona.** La base dà $P(n_0)$. Il passo con $n = n_0$ dà $P(n_0 + 1)$. Il passo con $n = n_0 + 1$ dà $P(n_0 + 2)$, e così via: non c'è nessun naturale che resti fuori.\n\n**Nel passo non stai dando per buono quello che vuoi dimostrare.** Dimostri un collegamento: «*se* vale per $n$, *allora* vale per $n+1$». È la base che mette in moto la catena."
+    },
+    {
+      "id": "anl1.top.s5",
+      "livello": "ragionamento",
+      "titolo": "Induzione svolta: la somma dei primi n numeri",
+      "testo": "**Tesi:** per ogni $n \\ge 1$, $\\ 1 + 2 + \\dots + n = \\frac{n(n+1)}{2}$.\n\n**Base ($n = 1$).** A sinistra c'è solo $1$. A destra $\\frac{1 \\cdot 2}{2} = 1$. Uguali: la base è vera.\n\n**Ipotesi induttiva.** Supponiamo vera la formula per un certo $n$: $1 + \\dots + n = \\frac{n(n+1)}{2}$.\n\n**Obiettivo.** Ottenere la formula per $n + 1$, cioè $1 + \\dots + n + (n+1) = \\frac{(n+1)(n+2)}{2}$. Conviene scrivere l'obiettivo prima di cominciare, così sai dove devi arrivare.\n\n**Passo 1.** Nella somma fino a $n+1$ riconosco la somma fino a $n$ più l'ultimo termine:\n$$1 + \\dots + n + (n+1) = \\underbrace{(1 + \\dots + n)}_{\\text{ipotesi induttiva}} + (n+1).$$\n\n**Passo 2.** Uso l'ipotesi induttiva: $= \\frac{n(n+1)}{2} + (n+1)$.\n\n**Passo 3.** Raccolgo $(n+1)$, che compare in entrambi i termini: $= (n+1)\\left(\\frac{n}{2} + 1\\right) = (n+1) \\cdot \\frac{n+2}{2}$.\n\n**Passo 4.** È esattamente $\\frac{(n+1)(n+2)}{2}$, l'obiettivo. Base e passo valgono, quindi la formula vale per ogni $n \\ge 1$. $\\blacksquare$\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"anl1.top.x22\",\"titolo\":\"Base e passo: perché servono tutti e due\",\"colonne\":[\"formula vera\",\"base falsa\"],\"come_si_usa\":\"Premi **Passo successivo**. A sinistra la formula vera, a destra una formula sbagliata che ha **lo stesso passo induttivo**. In due passi ti chiedo prima che cosa succederà.\",\"cosa_osservare\":\"1. Il passo funziona **in tutte e due** le colonne: da solo non dimostra niente.\\n2. A destra la base è falsa, quindi la catena non parte: infatti la formula sbaglia **sempre di 1**.\\n3. Nel passo non si dà per buona la tesi: si dimostra solo il collegamento «se vale per $n$, vale per $n+1$».\",\"passi\":[{\"note\":[\"La formula vera.\",\"Una «formula» inventata: la stessa, più $1$.\"],\"colonne\":[[{\"titolo\":\"l'affermazione\",\"righe\":[\"P(n): 1 + ... + n = n(n+1)/2\"]}],[{\"titolo\":\"l'affermazione\",\"righe\":[\"Q(n): 1 + ... + n = n(n+1)/2 + 1\"]}]]},{\"note\":[\"**Base**: a sinistra c'è $1$, a destra $\\\\frac{1 \\\\cdot 2}{2} = 1$. Vale.\",\"**Base**: a destra $\\\\frac{1 \\\\cdot 2}{2} + 1 = 2$, ma la somma è $1$. Non vale.\"],\"colonne\":[[{\"titolo\":\"l'affermazione\",\"righe\":[\"P(n): 1 + ... + n = n(n+1)/2\",\"BASE n = 1: 1 = 1   vera\"],\"evidenzia\":[1]}],[{\"titolo\":\"l'affermazione\",\"righe\":[\"Q(n): 1 + ... + n = n(n+1)/2 + 1\",\"BASE n = 1: 1 = 2   FALSA\"],\"evidenzia\":[1]}]]},{\"note\":[\"**Passo**: aggiungo il termine $n + 1$ e ottengo la formula per $n + 1$.\",\"**Passo**: anche qui aggiungo $n + 1$, e il «$+1$» resta com'è: il passo **funziona lo stesso**.\"],\"colonne\":[[{\"titolo\":\"l'affermazione\",\"righe\":[\"P(n): 1 + ... + n = n(n+1)/2\",\"BASE n = 1: 1 = 1   vera\",\"PASSO: n(n+1)/2 + (n+1)\",\"     = (n+1)(n+2)/2   funziona\"],\"evidenzia\":[2,3]}],[{\"titolo\":\"l'affermazione\",\"righe\":[\"Q(n): 1 + ... + n = n(n+1)/2 + 1\",\"BASE n = 1: 1 = 2   FALSA\",\"PASSO: n(n+1)/2 + 1 + (n+1)\",\"     = (n+1)(n+2)/2 + 1   funziona!\"],\"evidenzia\":[2,3]}]],\"prevedi\":{\"domanda\":\"Ora il passo induttivo per $Q$: supponendo vera $Q(n)$, si arriva a $Q(n+1)$?\",\"opzioni\":[{\"testo\":\"Sì: il passo funziona anche per $Q$\",\"giusta\":true,\"perche\":\"Sì. $\\\\frac{n(n+1)}{2} + 1 + (n + 1) = \\\\frac{(n+1)(n+2)}{2} + 1$: il «$+1$» passa da $n$ a $n + 1$ senza cambiare. Il passo dimostra solo il collegamento «se vale per $n$, vale per $n + 1$».\"},{\"testo\":\"No, perché $Q$ è falsa\",\"giusta\":false,\"perche\":\"Il passo non controlla se $Q$ è vera: **suppone** $Q(n)$ e guarda se ne segue $Q(n+1)$. Rifai il conto aggiungendo $n + 1$ a tutti e due i lati.\"},{\"testo\":\"No: il $+1$ diventa $+2$\",\"giusta\":false,\"perche\":\"Si aggiunge $n + 1$ a sinistra e a destra; il $+1$ della formula resta uno solo: $\\\\frac{n(n+1)}{2} + (n + 1) + 1 = \\\\frac{(n+1)(n+2)}{2} + 1$.\"}]}},{\"note\":[\"Base vera e passo vero: $P(n)$ vale per **ogni** $n \\\\ge 1$. I numeri lo confermano.\",\"Base falsa: la catena non parte, e $Q(n)$ non è dimostrata per **nessun** $n$. Infatti sbaglia sempre di $1$.\"],\"colonne\":[[{\"titolo\":\"l'affermazione\",\"righe\":[\"P(n): 1 + ... + n = n(n+1)/2\",\"BASE n = 1: 1 = 1   vera\",\"PASSO: n(n+1)/2 + (n+1)\",\"     = (n+1)(n+2)/2   funziona\"]},{\"titolo\":\"controllo con i numeri\",\"intestazione\":[\"n\",\"1 + … + n\",\"formula\",\"uguali?\"],\"righe\":[[\"1\",\"1\",\"1\",\"sì\"],[\"2\",\"3\",\"3\",\"sì\"],[\"3\",\"6\",\"6\",\"sì\"],[\"4\",\"10\",\"10\",\"sì\"],[\"5\",\"15\",\"15\",\"sì\"],[\"6\",\"21\",\"21\",\"sì\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"rosso\"}}],[{\"titolo\":\"l'affermazione\",\"righe\":[\"Q(n): 1 + ... + n = n(n+1)/2 + 1\",\"BASE n = 1: 1 = 2   FALSA\",\"PASSO: n(n+1)/2 + 1 + (n+1)\",\"     = (n+1)(n+2)/2 + 1   funziona!\"]},{\"titolo\":\"controllo con i numeri\",\"intestazione\":[\"n\",\"1 + … + n\",\"formula\",\"uguali?\"],\"righe\":[[\"1\",\"1\",\"2\",\"no\"],[\"2\",\"3\",\"4\",\"no\"],[\"3\",\"6\",\"7\",\"no\"],[\"4\",\"10\",\"11\",\"no\"],[\"5\",\"15\",\"16\",\"no\"],[\"6\",\"21\",\"22\",\"no\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"rosso\"}}]],\"prevedi\":{\"domanda\":\"A destra la base è falsa e il passo funziona. Per quali $n$ risulta dimostrata $Q(n)$?\",\"opzioni\":[{\"testo\":\"Per nessun $n$\",\"giusta\":true,\"perche\":\"Sì. La catena parte dalla base: il passo dà $Q(2)$ solo **partendo** da $Q(1)$, che è falsa. Infatti la formula sbaglia sempre di $1$.\"},{\"testo\":\"Per $n \\\\ge 2$\",\"giusta\":false,\"perche\":\"Per avere $Q(2)$ il passo vuole $Q(1)$ come punto di partenza, e $Q(1)$ è falsa: la catena non parte.\"},{\"testo\":\"Per tutti gli $n$, perché il passo funziona\",\"giusta\":false,\"perche\":\"Il passo da solo dimostra solo implicazioni «se $Q(n)$, allora $Q(n+1)$». Servono la base **e** il passo.\"}]}}]}\n```"
+    },
+    {
+      "id": "anl1.top.s6",
+      "livello": "ragionamento",
+      "titolo": "La disuguaglianza di Bernoulli",
+      "testo": "**Tesi:** se $x \\ge -1$, allora per ogni $n \\in \\mathbb{N}$ vale $(1 + x)^n \\ge 1 + nx$.\n\nTorna spesso in Analisi, per esempio con le successioni e con il numero $e$.\n\n**Base ($n = 0$).** $(1+x)^0 = 1$ e $1 + 0 \\cdot x = 1$: vale $1 \\ge 1$.\n\n**Ipotesi induttiva.** $(1+x)^n \\ge 1 + nx$.\n\n**Passo 1.** Scrivo $(1+x)^{n+1} = (1+x)^n \\cdot (1+x)$.\n\n**Passo 2.** Moltiplico l'ipotesi induttiva per $(1+x)$: $(1+x)^n (1+x) \\ge (1 + nx)(1 + x)$.\n*Perché posso:* moltiplicare entrambi i lati di una disuguaglianza per un numero **non negativo** non cambia il verso. Qui $1 + x \\ge 0$ proprio perché $x \\ge -1$: ecco a cosa serve l'ipotesi. Con $1 + x < 0$ il verso si ribalterebbe e il passo non funzionerebbe.\n\n**Passo 3.** Sviluppo il prodotto: $(1 + nx)(1 + x) = 1 + x + nx + nx^2 = 1 + (n+1)x + nx^2$.\n\n**Passo 4.** $nx^2 \\ge 0$, perché $n \\ge 0$ e un quadrato non è mai negativo. Quindi $1 + (n+1)x + nx^2 \\ge 1 + (n+1)x$.\n\n**Conclusione.** Mettendo in fila i passi: $(1+x)^{n+1} \\ge 1 + (n+1)x$, cioè $P(n+1)$. $\\blacksquare$\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"anl1.top.x23\",\"titolo\":\"Bernoulli con x = −3: dove si rompe?\",\"domanda\":\"Con $x = -3$, fuori dall'ipotesi, la disuguaglianza vale per $n = 4$ ($16 \\\\ge -11$) ma **non** per $n = 5$: $(-2)^5 = -32$, mentre $1 + 5x = -14$. Nella dimostrazione, quale passo non funziona più andando da $n = 4$ a $n = 5$?\",\"opzioni\":[{\"testo\":\"Il passo 2: si moltiplica per $1 + x = -2$, che è negativo\",\"giusta\":true,\"perche\":\"Sì. Moltiplicando $16 \\\\ge -11$ per $-2$ il verso si ribalta: $-32 \\\\le 22$. Non si arriva più a $(1 + x)^5 \\\\ge (1 + 4x)(1 + x)$ e la catena si spezza. È il compito dell'ipotesi $x \\\\ge -1$: garantire $1 + x \\\\ge 0$.\"},{\"testo\":\"La base: con $x = -3$ non vale per $n = 0$\",\"giusta\":false,\"perche\":\"La base vale per ogni $x$: $(1 + x)^0 = 1$ e $1 + 0 \\\\cdot x = 1$.\"},{\"testo\":\"Il passo 4: $nx^2$ diventa negativo\",\"giusta\":false,\"perche\":\"Con $n = 4$ e $x = -3$: $nx^2 = 4 \\\\cdot 9 = 36 \\\\ge 0$. Un quadrato non è mai negativo, qualunque sia $x$.\"},{\"testo\":\"Il passo 3: lo sviluppo del prodotto cambia\",\"giusta\":false,\"perche\":\"$(1 + nx)(1 + x) = 1 + (n+1)x + nx^2$ è solo algebra: vale per ogni $x$.\"}]}\n```"
+    },
+    {
+      "id": "anl1.top.s7",
+      "livello": "errori_comuni",
+      "titolo": "Dove si sbaglia di solito",
+      "testo": "- **Mettere la parentesi quadra vicino a $\\infty$**, come in $[2, +\\infty]$: è sbagliato, va sempre tonda.\n- **Pensare che un punto di accumulazione debba stare nell'insieme.** $0$ è di accumulazione per $\\left\\{\\frac{1}{n}\\right\\}$ ma non ci appartiene.\n- **Dimenticare «diverso da $x_0$»** nella definizione di accumulazione. Senza quella condizione, ogni punto isolato sarebbe di accumulazione.\n- **Saltare la base dell'induzione.** Senza base, la catena non parte: si può «dimostrare» il passo anche per affermazioni false, come $n = n + 1$.\n- **Nel passo, partire dalla tesi per $n+1$ e trattarla come vera.** Si parte da quello che si sa (l'ipotesi induttiva) e si arriva alla tesi.\n- **Moltiplicare una disuguaglianza per un numero di cui non si conosce il segno**, come nel passo 2 di Bernoulli."
+    },
+    {
+      "id": "anl1.top.s8",
+      "livello": "riepilogo",
+      "titolo": "In cinque righe",
+      "testo": "- Intervalli: quadra = incluso, tonda = escluso; vicino a $\\infty$ sempre tonda.\n- Intorno di $x_0$: $(x_0 - r, x_0 + r)$, cioè i punti a distanza minore di $r$.\n- Accumulazione: ogni intorno contiene punti dell'insieme diversi da $x_0$; serve per parlare di limiti.\n- Induzione: base + passo «se vale per $n$ vale per $n+1$» ⇒ vale per tutti.\n- Bernoulli: $(1+x)^n \\ge 1 + nx$ per $x \\ge -1$."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "anl1.top.t1",
+      "nome": "Schema fisso per una dimostrazione per induzione",
+      "quando": "Quando una tesi deve valere «per ogni $n \\ge n_0$», soprattutto con somme, disuguaglianze e divisibilità.",
+      "esempio": {
+        "testo": "Dimostra che $2^n \\ge n + 1$ per ogni $n \\in \\mathbb{N}$.",
+        "passi": [
+          "**Base**, $n = 0$: $2^0 = 1$ e $0 + 1 = 1$. Vale $1 \\ge 1$.",
+          "**Scrivo ipotesi e obiettivo.** Ipotesi: $2^n \\ge n + 1$. Obiettivo: $2^{n+1} \\ge n + 2$.",
+          "**Riconosco il caso $n$ dentro il caso $n+1$:** $2^{n+1} = 2 \\cdot 2^n$.",
+          "**Uso l'ipotesi:** $2 \\cdot 2^n \\ge 2(n+1) = 2n + 2$. Il verso resta, perché moltiplico per $2 > 0$.",
+          "**Arrivo all'obiettivo:** $2n + 2 \\ge n + 2$, perché $n \\ge 0$. Quindi $2^{n+1} \\ge n + 2$."
+        ]
+      }
+    },
+    {
+      "id": "anl1.top.t2",
+      "nome": "Trovare i punti di accumulazione",
+      "quando": "Esercizi che chiedono punti interni, isolati e di accumulazione di un insieme.",
+      "esempio": {
+        "testo": "$A = (0, 1) \\cup \\{2\\}$",
+        "passi": [
+          "Disegno $A$ sulla retta: un segmento da $0$ a $1$ senza estremi, più il punto $2$ da solo.",
+          "Ogni punto di $[0, 1]$ ha punti del segmento vicini quanto vuoi: sono tutti di accumulazione, **anche $0$ e $1$**, che non stanno in $A$.",
+          "Il punto $2$: l'intorno $(1{,}5;\\ 2{,}5)$ non contiene altri punti di $A$, quindi $2$ è **isolato** e non di accumulazione.",
+          "Punti interni: quelli di $(0, 1)$. Il $2$ non è interno, perché attorno a lui non c'è un intervallo dentro $A$.",
+          "Conclusione: punti di accumulazione $[0, 1]$; punto isolato $2$; punti interni $(0, 1)$."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "anl1.top.e01",
+      "livello": "base",
+      "testo": "Scrivi con la notazione degli intervalli: (a) $\\{x : -1 \\le x < 3\\}$; (b) $\\{x : x > 2\\}$; (c) $\\{x : x \\le 0\\}$.",
+      "suggerimento": "Quadra = incluso, tonda = escluso, vicino a ∞ sempre tonda.",
+      "passi": [
+        "(a) $-1$ è incluso ($\\le$), $3$ escluso ($<$): $[-1, 3)$.",
+        "(b) Da $2$ escluso fino all'infinito: $(2, +\\infty)$.",
+        "(c) Da $-\\infty$ fino a $0$ incluso: $(-\\infty, 0]$."
+      ],
+      "soluzione": "(a) $[-1, 3)$; (b) $(2, +\\infty)$; (c) $(-\\infty, 0]$.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "testo",
+            "formato": "es. [0,5)",
+            "accettate": [
+              "[-1,3)",
+              "[-1;3)",
+              "[-1,3[",
+              "[-1;3["
+            ],
+            "errori": {
+              "[-1,3]": "3 è escluso (c'è <): ci va la tonda.",
+              "(-1,3)": "−1 è incluso (c'è ≤): ci va la quadra.",
+              "(-1,3]": "Gli estremi sono al contrario: −1 incluso (≤), 3 escluso (<)."
+            }
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "testo",
+            "formato": "es. (1,+∞)",
+            "accettate": [
+              "(2,+∞)",
+              "(2;+∞)",
+              "(2,∞)",
+              "(2;∞)",
+              "(2,+inf)",
+              "(2;+inf)",
+              "(2,inf)",
+              "(2;inf)",
+              "(2,+infinito)",
+              "(2;+infinito)",
+              "(2,infinito)",
+              "(2;infinito)",
+              "(2,+∞[",
+              "(2;+∞[",
+              "(2,∞[",
+              "(2;∞[",
+              "(2,+inf[",
+              "(2;+inf[",
+              "(2,inf[",
+              "(2;inf[",
+              "(2,+infinito[",
+              "(2;+infinito[",
+              "(2,infinito[",
+              "(2;infinito[",
+              "]2,+∞)",
+              "]2;+∞)",
+              "]2,∞)",
+              "]2;∞)",
+              "]2,+inf)",
+              "]2;+inf)",
+              "]2,inf)",
+              "]2;inf)",
+              "]2,+infinito)",
+              "]2;+infinito)",
+              "]2,infinito)",
+              "]2;infinito)",
+              "]2,+∞[",
+              "]2;+∞[",
+              "]2,∞[",
+              "]2;∞[",
+              "]2,+inf[",
+              "]2;+inf[",
+              "]2,inf[",
+              "]2;inf[",
+              "]2,+infinito[",
+              "]2;+infinito[",
+              "]2,infinito[",
+              "]2;infinito["
+            ],
+            "errori": {
+              "[2,+∞)": "2 è escluso (c'è >): ci va la tonda.",
+              "(2,+∞]": "Vicino a ∞ la parentesi è sempre tonda: ∞ non è un numero."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "testo",
+            "formato": "es. (-∞,1]",
+            "accettate": [
+              "(-∞,0]",
+              "(-∞;0]",
+              "(-inf,0]",
+              "(-inf;0]",
+              "(-infinito,0]",
+              "(-infinito;0]",
+              "]-∞,0]",
+              "]-∞;0]",
+              "]-inf,0]",
+              "]-inf;0]",
+              "]-infinito,0]",
+              "]-infinito;0]"
+            ],
+            "errori": {
+              "(-∞,0)": "0 è incluso (c'è ≤): ci va la quadra.",
+              "[-∞,0]": "Vicino a ∞ la parentesi è sempre tonda: ∞ non è un numero."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "anl1.top.e02",
+      "livello": "base",
+      "testo": "Scrivi l'intorno di $3$ di raggio $\\frac{1}{2}$. Contiene $3{,}4$? E $2{,}5$?",
+      "suggerimento": "$I_r(x_0) = (x_0 - r, x_0 + r)$, con gli estremi esclusi.",
+      "passi": [
+        "$I_{1/2}(3) = (3 - 0{,}5;\\ 3 + 0{,}5) = (2{,}5;\\ 3{,}5)$.",
+        "$3{,}4$: sta tra $2{,}5$ e $3{,}5$, quindi sì.",
+        "$2{,}5$: è un estremo, escluso perché l'intervallo è aperto (distanza da $3$ uguale a $0{,}5$, non minore). Quindi no."
+      ],
+      "soluzione": "$(2{,}5;\\ 3{,}5)$; contiene $3{,}4$ ma non $2{,}5$.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Estremo sinistro dell'intorno",
+            "tipo": "numero",
+            "formato": "es. 1,5",
+            "accettate": [
+              "5/2"
+            ],
+            "errori": {
+              "2": "Il raggio è 1/2, non 1: togli 0,5 da 3."
+            }
+          },
+          {
+            "etichetta": "Estremo destro dell'intorno",
+            "tipo": "numero",
+            "formato": "es. 4,5",
+            "accettate": [
+              "7/2"
+            ],
+            "errori": {
+              "4": "Il raggio è 1/2, non 1: aggiungi 0,5 a 3."
+            }
+          },
+          {
+            "etichetta": "Contiene 3,4?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "Sì"
+            ],
+            "errori": {
+              "no": "Quanto dista 3,4 da 3? Confrontalo con il raggio."
+            }
+          },
+          {
+            "etichetta": "Contiene 2,5?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "sì": "2,5 dista da 3 esattamente 0,5: serve una distanza minore del raggio, perché l'intorno è aperto."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "anl1.top.e03",
+      "livello": "medio",
+      "testo": "Dimostra per induzione che $1 + 3 + 5 + \\dots + (2n - 1) = n^2$ per ogni $n \\ge 1$.",
+      "suggerimento": "Il termine numero $n+1$ della somma è $2(n+1) - 1 = 2n + 1$.",
+      "passi": [
+        "Base, $n = 1$: a sinistra $1$, a destra $1^2 = 1$. Vale.",
+        "Ipotesi: $1 + 3 + \\dots + (2n-1) = n^2$. Obiettivo: $1 + 3 + \\dots + (2n+1) = (n+1)^2$.",
+        "La somma fino al termine $n+1$ è la somma fino a $n$ più $(2n + 1)$: per l'ipotesi vale $n^2 + 2n + 1$.",
+        "$n^2 + 2n + 1 = (n+1)^2$, che è l'obiettivo."
+      ],
+      "soluzione": "Base vera; nel passo $n^2 + (2n+1) = (n+1)^2$.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Il termine numero n + 1 della somma",
+            "tipo": "testo",
+            "formato": "in funzione di n",
+            "accettate": [
+              "2n+1",
+              "1+2n",
+              "2*n+1",
+              "2(n+1)-1",
+              "2n+2-1"
+            ],
+            "errori": {
+              "2n-1": "Questo è il termine numero n: al posto di n metti n + 1.",
+              "2n": "I termini sono dispari: controlla con n = 0, che deve dare 1."
+            }
+          },
+          {
+            "etichetta": "Controllo: 1 + 3 + 5 + … + 19 = ?",
+            "tipo": "numero",
+            "accettate": [
+              "100"
+            ],
+            "errori": {
+              "81": "Da 1 a 19 i dispari sono 10, non 9.",
+              "121": "Ti sei fermato a 21: l'ultimo termine è 19."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "anl1.top.e04",
+      "livello": "medio",
+      "testo": "Trova i punti di accumulazione di $A = \\left\\{ \\frac{1}{n} : n \\ge 1 \\right\\}$ e dimostra che ogni elemento di $A$ è isolato.",
+      "suggerimento": "Per un elemento $\\frac{1}{n}$, l'elemento più vicino a lui è $\\frac{1}{n+1}$: quanto distano?",
+      "passi": [
+        "Candidato: $0$, perché gli elementi si ammucchiano lì.",
+        "$0$ è di accumulazione: dato un intorno $(-r, r)$, scelgo $n > \\frac{1}{r}$; allora $0 < \\frac{1}{n} < r$, e $\\frac{1}{n} \\ne 0$.",
+        "Ogni $\\frac{1}{n}$ è isolato: i vicini sono $\\frac{1}{n+1}$ e (se $n \\ge 2$) $\\frac{1}{n-1}$. La distanza dal più vicino è $\\frac{1}{n} - \\frac{1}{n+1} = \\frac{1}{n(n+1)}$.",
+        "Con raggio $r = \\frac{1}{n(n+1)}$, l'intorno di $\\frac{1}{n}$ non contiene altri elementi di $A$.",
+        "Altri punti di accumulazione non ce ne sono: lontano da $0$ gli elementi sono separati da distanze fisse."
+      ],
+      "soluzione": "L'unico punto di accumulazione è $0$, che non appartiene ad $A$; tutti gli elementi di $A$ sono isolati.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "L'unico punto di accumulazione",
+            "tipo": "numero",
+            "accettate": [
+              "0"
+            ],
+            "errori": {
+              "1": "1 sta in A, ma vicino a 1 non ci sono altri elementi di A: è isolato."
+            }
+          },
+          {
+            "etichetta": "Il punto di accumulazione appartiene ad A?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "sì": "Esiste un n con 1/n uguale a quel punto?"
+            }
+          },
+          {
+            "etichetta": "Raggio massimo di un intorno che isola 1/3",
+            "tipo": "numero",
+            "formato": "es. 1/20",
+            "accettate": [
+              "1/12"
+            ],
+            "tolleranza": 0.0005,
+            "errori": {
+              "1/6": "1/6 è la distanza da 1/2: il vicino più vicino a 1/3 è 1/4.",
+              "1/3": "Il raggio va misurato fino all'elemento di A più vicino a 1/3, non fino a 0."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "anl1.top.e05",
+      "livello": "difficile",
+      "testo": "Dimostra per induzione che $n! \\ge 2^{n-1}$ per ogni $n \\ge 1$.",
+      "suggerimento": "$(n+1)! = (n+1) \\cdot n!$, e per $n \\ge 1$ vale $n + 1 \\ge 2$.",
+      "passi": [
+        "Base, $n = 1$: $1! = 1$ e $2^0 = 1$. Vale $1 \\ge 1$.",
+        "Ipotesi: $n! \\ge 2^{n-1}$. Obiettivo: $(n+1)! \\ge 2^n$.",
+        "$(n+1)! = (n+1) \\cdot n! \\ge (n+1) \\cdot 2^{n-1}$, usando l'ipotesi e moltiplicando per $n + 1 > 0$.",
+        "Poiché $n \\ge 1$, vale $n + 1 \\ge 2$, quindi $(n+1) \\cdot 2^{n-1} \\ge 2 \\cdot 2^{n-1} = 2^n$."
+      ],
+      "soluzione": "Base vera; nel passo $(n+1)! \\ge (n+1)\\,2^{n-1} \\ge 2^n$.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Base, n = 1: quanto vale 1! (e quanto vale 2⁰)?",
+            "tipo": "numero",
+            "accettate": [
+              "1"
+            ],
+            "errori": {
+              "0": "1! = 1 e anche 2⁰ = 1: qualunque numero (non nullo) alla zero fa 1."
+            }
+          },
+          {
+            "etichetta": "Nel passo, con n ≥ 1, vale n + 1 ≥ …",
+            "tipo": "numero",
+            "accettate": [
+              "2"
+            ],
+            "errori": {
+              "1": "Con n ≥ 1, il più piccolo n + 1 possibile è 1 + 1."
+            }
+          },
+          {
+            "etichetta": "Controllo: 5! = ?",
+            "tipo": "numero",
+            "accettate": [
+              "120"
+            ],
+            "errori": {
+              "24": "24 è 4!: 5! = 5 · 4 · 3 · 2 · 1.",
+              "15": "Il fattoriale è un prodotto, non una somma."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "anl1.top.e06",
+      "livello": "difficile",
+      "testo": "Dimostra per induzione che $n^3 - n$ è divisibile per $6$ per ogni $n \\in \\mathbb{N}$.",
+      "suggerimento": "Sviluppa $(n+1)^3 - (n+1)$ e cerca dentro $n^3 - n$. Ti servirà che il prodotto di due interi consecutivi è sempre pari.",
+      "passi": [
+        "Base, $n = 0$: $0 - 0 = 0$, divisibile per $6$.",
+        "Sviluppo: $(n+1)^3 - (n+1) = n^3 + 3n^2 + 3n + 1 - n - 1 = (n^3 - n) + 3n^2 + 3n$.",
+        "Raccolgo: $3n^2 + 3n = 3n(n+1)$.",
+        "$n(n+1)$ è pari: dei due interi consecutivi $n$ e $n+1$, uno è pari. Quindi $3n(n+1) = 3 \\cdot 2k = 6k$.",
+        "$(n^3 - n)$ è multiplo di $6$ per ipotesi, $6k$ lo è: la somma è multiplo di $6$."
+      ],
+      "soluzione": "$(n+1)^3 - (n+1) = (n^3 - n) + 3n(n+1)$: entrambi i pezzi sono multipli di $6$.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(n+1)³ − (n+1) − (n³ − n) = ?",
+            "tipo": "testo",
+            "formato": "in funzione di n, es. 2n^2+n",
+            "accettate": [
+              "3n^2+3n",
+              "3n²+3n",
+              "3n+3n^2",
+              "3n+3n²",
+              "3n(n+1)",
+              "3n*(n+1)",
+              "3(n^2+n)",
+              "3(n²+n)",
+              "3n**2+3n",
+              "3*n^2+3*n",
+              "3n(1+n)",
+              "3(n+1)n"
+            ],
+            "errori": {
+              "3n^2+3n+1": "Hai calcolato (n+1)³ − n³: manca il pezzo −(n+1) + n, che toglie 1.",
+              "3n²+3n+1": "Hai calcolato (n+1)³ − n³: manca il pezzo −(n+1) + n, che toglie 1."
+            }
+          },
+          {
+            "etichetta": "Controllo con n = 5: (n³ − n) / 6 = ?",
+            "tipo": "numero",
+            "accettate": [
+              "20"
+            ],
+            "errori": {
+              "120": "120 è n³ − n: dividilo per 6."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega con le tessere del domino perché base e passo bastano a dimostrare una cosa per tutti i naturali.",
+      "Perché nella disuguaglianza di Bernoulli serve l'ipotesi $x \\ge -1$?"
+    ],
+    "quiz": [
+      {
+        "id": "anl1.top.q1",
+        "domanda": "L'intervallo $[2, 5)$ contiene:",
+        "opzioni": [
+          "sia $2$ sia $5$",
+          "$2$ ma non $5$",
+          "$5$ ma non $2$"
+        ],
+        "corretta": 1,
+        "spiegazione": "La parentesi quadra include l'estremo, quella tonda lo esclude."
+      },
+      {
+        "id": "anl1.top.q2",
+        "domanda": "Per l'insieme $\\left\\{ \\frac{1}{n} : n \\ge 1 \\right\\}$, il punto $0$ è:",
+        "opzioni": [
+          "un punto di accumulazione che non appartiene all'insieme",
+          "un punto isolato",
+          "il minimo dell'insieme"
+        ],
+        "corretta": 0,
+        "spiegazione": "Ogni intorno di $0$ contiene qualche $\\frac{1}{n}$, ma $0$ non è uno degli elementi."
+      },
+      {
+        "id": "anl1.top.q3",
+        "domanda": "Nel passo induttivo bisogna:",
+        "opzioni": [
+          "dimostrare $P(n+1)$ supponendo vera $P(n)$",
+          "verificare $P(1)$ e $P(2)$",
+          "dimostrare $P(n)$ direttamente per ogni $n$"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il passo è il collegamento tra un caso e il successivo. La verifica di un caso iniziale è la base, non il passo."
+      },
+      {
+        "id": "anl1.top.q4",
+        "domanda": "Nella dimostrazione di Bernoulli, l'ipotesi $x \\ge -1$ serve per:",
+        "opzioni": [
+          "far funzionare la base",
+          "moltiplicare la disuguaglianza per $1+x$ senza cambiarne il verso",
+          "è solo una convenzione"
+        ],
+        "corretta": 1,
+        "spiegazione": "Con $x \\ge -1$ si ha $1 + x \\ge 0$, e moltiplicare per un numero non negativo conserva il verso."
+      },
+      {
+        "id": "anl1.top.q5",
+        "domanda": "L'intorno di $0$ di raggio $1$ è:",
+        "opzioni": [
+          "$(-1, 1)$",
+          "$[-1, 1]$",
+          "$(0, 1)$"
+        ],
+        "corretta": 0,
+        "spiegazione": "Sono i punti a distanza **minore** di $1$ da $0$, su entrambi i lati: estremi esclusi."
+      }
+    ]
+  }
+}

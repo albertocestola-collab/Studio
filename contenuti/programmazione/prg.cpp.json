@@ -1,0 +1,740 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.cpp",
+  "titolo": "Da C a C++ e introduzione alla programmazione a oggetti",
+  "fonte": "Dispensa prof. M. Bellone, modulo 4, lezione 1 («Differenze tra C e C++, introduzione OOP»)",
+  "incerto": [
+    "La dispensa non contiene codice C o C++ (solo due diagrammi PlantUML): tutti i programmi sono scritti per questo argomento e compilati.",
+    "Figura 1: la OOP come sottoinsieme della programmazione procedurale è lo schema del docente; vale per il C++, non per ogni linguaggio a oggetti. Segnalato come semplificazione.",
+    "Codice 2: gli attributi di Veicolo sono pubblici (+), mentre il testo parla di incapsulamento. Segnalato nel testo.",
+    "stampaSuono(Veicolo a) per valore: in C++ così si perde la parte derivata (slicing) e il polimorfismo non funziona; servono riferimento o puntatore e virtual. Aggiunto come precisazione.",
+    "«C++ mantiene la compatibilità con C»: quasi totale; l'esempio di malloc senza cast (errore in C++) è un approfondimento.",
+    "«Messaggi» tra oggetti: interpretati come chiamate di metodo (precisazione)."
+  ],
+  "prossimo_passo": "Leggi le prime tre sezioni ed e03; poi oggetto, classe e il confronto C/C++ con lo strumento affiancato (e01, e04, e05); infine i pilastri e il C++ (e06-e09).",
+  "mappa": "**Dove siamo.** Si apre il modulo 4: dal C, procedurale, al C++, che aggiunge la **programmazione orientata agli oggetti** (OOP). Questa lezione dà il quadro; i dettagli arrivano negli argomenti dopo.\n\nModulo 3: strutture dati e algoritmi, in C. **Modulo 4: dal C al C++.**\n\n| argomento | che cosa |\n| --- | --- |\n| **[[prg.cpp]]** (sei qui) | paradigmi, OOP, il C++ come estensione del C |\n| [[prg.cla]] | classi, oggetti, incapsulamento |\n| [[prg.costr]] | costruttori e distruttori |\n| [[prg.poli]] | polimorfismo e overloading |\n| [[prg.ered]] | ereditarietà |\n| [[prg.thr]], [[prg.link]] | thread; compilazione |\n\n**I pezzi:** i paradigmi (imperativo, strutturato, procedurale) e i limiti del C; oggetto e classe; i tre pilastri (incapsulamento, ereditarietà, polimorfismo); vantaggi e ciclo di vita del software; il C++: storia, differenze dal C, nuove parole chiave, STL, standard.",
+  "prerequisiti": [
+    {
+      "rif": "prg.ling.s5",
+      "perche": "Che cos'è un paradigma."
+    },
+    {
+      "rif": "prg.ling.s17",
+      "perche": "La prima idea di programmazione orientata agli oggetti."
+    },
+    {
+      "rif": "prg.flux.s2",
+      "perche": "Sequenza, selezione, iterazione: la programmazione strutturata."
+    },
+    {
+      "rif": "prg.arch.v2.s8",
+      "perche": "Il modello di von Neumann, base del paradigma imperativo."
+    },
+    {
+      "rif": "prg.uml.s6",
+      "perche": "Il diagramma delle classi, usato dal docente in PlantUML."
+    },
+    {
+      "rif": "prg.file.s17",
+      "perche": "struct: il punto di partenza della classe."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.cpp.g.imperativo",
+      "termine": "paradigma imperativo",
+      "inglese": "imperative programming",
+      "tipo": "ufficiale",
+      "docente": "Il programmatore descrive come ottenere un risultato, con istruzioni che modificano lo stato della memoria.",
+      "spiegato_in": "prg.cpp.s1"
+    },
+    {
+      "id": "prg.cpp.g.strutturata",
+      "termine": "programmazione strutturata",
+      "inglese": "structured programming",
+      "tipo": "ufficiale",
+      "docente": "Imperativa con flusso di controllo fatto solo di sequenza, selezione e iterazione, senza salti arbitrari (goto).",
+      "spiegato_in": "prg.cpp.s2"
+    },
+    {
+      "id": "prg.cpp.g.procedurale",
+      "termine": "programmazione procedurale",
+      "inglese": "procedural programming",
+      "tipo": "ufficiale",
+      "docente": "Strutturata con il codice organizzato in procedure (funzioni) riutilizzabili; il paradigma del C.",
+      "spiegato_in": "prg.cpp.s2"
+    },
+    {
+      "id": "prg.cpp.g.oggetto",
+      "termine": "oggetto",
+      "inglese": "object",
+      "tipo": "ufficiale",
+      "docente": "Astrazione di un'entità reale o concettuale, con attributi (stato) e metodi (azioni).",
+      "spiegato_in": "prg.cpp.s4"
+    },
+    {
+      "id": "prg.cpp.g.classe",
+      "termine": "classe",
+      "inglese": "class",
+      "tipo": "ufficiale",
+      "docente": "Modello o stampo da cui si creano gli oggetti; ne definisce struttura e comportamento comuni.",
+      "spiegato_in": "prg.cpp.s5"
+    },
+    {
+      "id": "prg.cpp.g.incapsulamento",
+      "termine": "incapsulamento",
+      "inglese": "encapsulation",
+      "tipo": "ufficiale",
+      "docente": "Nascondere i dettagli interni di un oggetto e renderlo accessibile solo tramite interfacce ben definite.",
+      "spiegato_in": "prg.cpp.s7"
+    },
+    {
+      "id": "prg.cpp.g.ereditarieta",
+      "termine": "ereditarietà",
+      "inglese": "inheritance",
+      "tipo": "ufficiale",
+      "docente": "Definire una classe derivata (sottoclasse) da una classe base (superclasse), ereditandone attributi e metodi; singola o multipla.",
+      "spiegato_in": "prg.cpp.s8"
+    },
+    {
+      "id": "prg.cpp.g.polimorfismo",
+      "termine": "polimorfismo",
+      "inglese": "polymorphism",
+      "tipo": "ufficiale",
+      "docente": "Trattare in modo uniforme oggetti di classi diverse con la stessa interfaccia o classe base; statico (overloading) o dinamico (override, binding a runtime).",
+      "spiegato_in": "prg.cpp.s9"
+    },
+    {
+      "id": "prg.cpp.g.raii",
+      "termine": "RAII",
+      "inglese": "Resource Acquisition Is Initialization",
+      "tipo": "ufficiale",
+      "docente": "Resource Acquisition Is Initialization: una risorsa si prende quando nasce un oggetto e si rilascia quando l'oggetto finisce.",
+      "spiegato_in": "prg.cpp.s14"
+    },
+    {
+      "id": "prg.cpp.g.stl",
+      "termine": "STL",
+      "inglese": "Standard Template Library",
+      "tipo": "ufficiale",
+      "docente": "Standard Template Library: classi e algoritmi generici per strutture dati comuni (vettori, liste, code, insiemi, mappe).",
+      "spiegato_in": "prg.cpp.s16"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.cpp.s1",
+      "livello": "definizione",
+      "titolo": "Il paradigma imperativo",
+      "testo": "Un **paradigma** è uno stile di programmazione, con il suo **modello concettuale** ([[prg.ling.s5]]). Il percorso del docente: il paradigma **imperativo** e le sue forme **strutturata** e **procedurale** (quelle del C), i **limiti** del C, la **OOP**, il **C++**.\n\n**Imperativo (docente):** storicamente il più vicino al funzionamento delle macchine classiche, la **macchina di Turing** e il **modello di von Neumann**. Il programmatore descrive **come** ottenere un risultato, con una **sequenza di istruzioni** che agiscono sulla memoria e ne **modificano lo stato** durante l'esecuzione.\n\nLo **stato** è l'insieme dei valori in memoria in un certo istante. Con `a = 5`, `b = 2`, `c = a + b`:\n\n| istruzione | `a` | `b` | `c` |\n| --- | --- | --- | --- |\n| `a = 5` | **5** | – | – |\n| `b = 2` | 5 | **2** | – |\n| `c = a + b` | 5 | 2 | **7** |\n\nOgni riga è lo stato **dopo** l'istruzione; in grassetto il valore appena cambiato.\n\nPerché è «vicino alla macchina», con le parole della dispensa:\n- nella **macchina di Turing** il programma è una serie di **regole** che agiscono su un **nastro**, modificando simboli e spostando la **testina** di lettura e scrittura (un modello teorico di calcolatore, non un computer reale);\n- nel **modello di von Neumann** ([[prg.arch.v2.s8]]) **programma e dati** stanno **nella stessa memoria** e una CPU esegue **un'istruzione alla volta**.\n\nIn tutti e due l'esecuzione è una **sequenza di comandi che manipolano dati in memoria**: esattamente quello che fa un programma imperativo."
+    },
+    {
+      "id": "prg.cpp.s2",
+      "livello": "definizione",
+      "titolo": "Strutturata e procedurale",
+      "testo": "- **Programmazione strutturata:** una forma di programmazione imperativa con **regole** per organizzare il **flusso di controllo** in modo leggibile e manutenibile. Si basa su **tre strutture**: **sequenza**, **selezione**, **iterazione** (come nel teorema di Böhm e Jacopini, [[prg.flux.s2]]), ed evita i **salti arbitrari** come il `goto`, preferendo `if`, `else` e `while`.\n- **Programmazione procedurale:** una **specializzazione** della strutturata, in cui il codice è organizzato in **procedure** (o funzioni) che **incapsulano comportamenti riutilizzabili**. È alla base del **C**: il programma si divide in **moduli funzionali**.\n\nIl modello di von Neumann ha influenzato i primi linguaggi, C compreso, fondati su **sequenze**, **selezione** (`if`, `switch`), **iterazione** (`for`, `while`) e **modularità** (sottofunzioni riutilizzabili, come le funzioni matematiche).\n\nLa **Figura 1** mette i paradigmi uno dentro l'altro: imperativa ⊃ strutturata ⊃ procedurale ⊃ **OOP**, che è un **sottoinsieme** della procedurale. È lo schema del docente, adatto al C++ (oggetti aggiunti a un linguaggio procedurale); non vale per ogni linguaggio a oggetti.\n\n| paradigma | che cosa aggiunge al precedente | dove lo trovi |\n| --- | --- | --- |\n| **imperativa** | istruzioni in sequenza che **modificano lo stato**: si descrive **come** | macchina di Turing, von Neumann |\n| **strutturata** | solo **sequenza, selezione, iterazione**; niente salti arbitrari (`goto`) | `if`, `else`, `while` |\n| **procedurale** | codice organizzato in **procedure** (funzioni) riutilizzabili | il **C** |\n| **OOP** | **oggetti** che uniscono dati (attributi) e comportamenti (metodi) | il **C++** |\n\nLeggila dall'alto in basso: ogni riga è un **sottoinsieme** di quella sopra."
+    },
+    {
+      "id": "prg.cpp.s3",
+      "livello": "ragionamento",
+      "titolo": "I limiti del C procedurale",
+      "testo": "Il paradigma procedurale mostra i suoi limiti con i **sistemi complessi**, dove lo **stato** e le **interazioni tra componenti** diventano difficili da mantenere e scalare. Per il C la dispensa elenca:\n- **scarsa modularità:** la **separazione tra dati e funzioni** rende difficile organizzare il codice in componenti riutilizzabili;\n- **difficoltà di astrazione:** nessun meccanismo **nativo** per modellare concetti del mondo reale;\n- **gestione manuale della memoria:** `malloc` e `free` portano facilmente a **memory leak** (memoria mai liberata) o **dangling pointer** (puntatori a memoria già liberata);\n- **mancanza di meccanismi di riusabilità:** niente **ereditarietà** né **polimorfismo** per estendere componenti esistenti.\n\nIl primo limite in un programma. I dati stanno in una `struct`, le funzioni fuori:\n\n```c\n#include <stdio.h>\n\ntypedef struct {\n    int velocita;\n} Automobile;\n\nvoid accelera(Automobile* a) {\n    a->velocita += 10;\n}\n\nint main(void) {\n    Automobile a = {100};\n    accelera(&a);\n    printf(\"%d\\n\", a.velocita);\n    a.velocita = -50;     // nessuno lo impedisce\n    printf(\"%d\\n\", a.velocita);\n    return 0;\n}\n```\n1. righe 3-5: la struct ha solo il dato `velocita`.\n2. righe 7-9: `accelera` è **fuori** dalla struct; riceve un puntatore per modificare l'automobile di `main`.\n3. riga 13: `accelera(&a)` porta la velocità a 110.\n4. riga 15: chiunque abbia `a` può scrivere `-50`, anche se una velocità negativa non ha senso. Niente lega il dato alle funzioni pensate per gestirlo.\n\nUscita:\n```text\n110\n-50\n```\n**Che cosa si cercava** (docente): modellare entità come **oggetti con stato e comportamento**; **moduli ben definiti**, facili da estendere (manutenzione ed evoluzione); **riusabilità** con generalizzazione e specializzazione; **meno errori** nella gestione esplicita delle risorse. Da qui nasce la **programmazione orientata agli oggetti** (OOP), per **superare i limiti del modello procedurale**."
+    },
+    {
+      "id": "prg.cpp.s4",
+      "livello": "definizione",
+      "titolo": "L'oggetto: attributi e metodi",
+      "testo": "La OOP nasce come **naturale evoluzione** della programmazione **imperativa-procedurale**: organizza il codice attorno a **oggetti**, entità che **combinano dati e comportamenti**. Per il docente è anche una **forma di organizzazione mentale**: con l'**astrazione** si rappresentano concetti e relazioni indipendentemente dal linguaggio, soprattutto in **progettazione**.\n\n**Definizione (docente).** Un **oggetto** è un'**astrazione** che rappresenta un'entità del mondo reale o concettuale. Ogni oggetto possiede:\n- **attributi**, che descrivono il suo **stato** (es. colore, dimensione, posizione);\n- **metodi**, che definiscono le **azioni** che può compiere (es. muoversi, calcolare, stampare).\n\nGli oggetti **interagiscono scambiandosi messaggi**: questa interazione è il **cuore del programma**. In C++ un messaggio è una **chiamata di metodo**: `a.accelera()` manda «accelera» all'oggetto `a`."
+    },
+    {
+      "id": "prg.cpp.s5",
+      "livello": "definizione",
+      "titolo": "Classe e istanza",
+      "testo": "Una **classe** è il **modello** o lo **stampo** da cui vengono creati gli oggetti. Definisce **struttura e comportamento comuni** a tutti gli oggetti dello stesso tipo: è la **categoria di classificazione**. Se un oggetto è un'**istanza**, la classe è la sua **definizione**; una classe raggruppa dati con le **stesse caratteristiche**.\n\nEsempio della dispensa: la classe `Automobile` definisce attributi come `marca`, `modello`, `velocita` e metodi come `accelera()` o `frena()`; ogni automobile concreta è un **oggetto** di questa classe.\n\nIl **Codice 1** la descrive in PlantUML con un **diagramma delle classi** ([[prg.uml.s6]]); questo è il disegno che produce:\n```text\n ┌─────────────────────────────┐\n │      (C) Automobile         │\n ├─────────────────────────────┤\n │ - colore : String = \"Rosso\" │    - privato\n │ - marca : String = \"Ferrari\"│    + pubblico\n │ - velocita : Integer = 100  │\n ├─────────────────────────────┤\n │ + accelera() : void         │\n │ + frena() : void            │\n │ + clacson() : void          │\n └─────────────────────────────┘\n```\n- in alto il **nome** della classe, al centro gli **attributi** (nome : tipo = valore iniziale), in basso i **metodi** (nome() : tipo restituito);\n- `-` vuol dire **privato** (visibile solo dentro la classe), `+` **pubblico** (usabile da fuori);\n- `String` e `Integer` sono i tipi scritti alla maniera di UML (testo e intero), non tipi del C."
+    },
+    {
+      "id": "prg.cpp.s6",
+      "livello": "ragionamento",
+      "titolo": "La stessa automobile in C e in C++",
+      "testo": "La dispensa non ha codice C++. Riprendiamo l'automobile della sezione sui limiti e la scriviamo come **classe**:\n\n```cpp\n#include <iostream>\n\nclass Automobile {\nprivate:\n    int velocita = 100;\npublic:\n    void accelera() {\n        velocita += 10;   // this->velocita\n    }\n    int getVelocita() const {\n        return velocita;\n    }\n};\n\nint main() {\n    Automobile a;\n    a.accelera();\n    std::cout << a.getVelocita() << \"\\n\";\n    std::cout << sizeof(Automobile) << \"\\n\";\n    return 0;\n}\n```\n1. riga 3: `class` definisce la classe: dati e metodi **insieme**.\n2. righe 4-5: `private:` rende `velocita` **privata**; `= 100` è il valore iniziale.\n3. righe 6-9: `public:` e il metodo `accelera`, scritto **dentro** la classe. `velocita` qui è quella dell'oggetto su cui il metodo è chiamato.\n4. righe 10-12: `getVelocita` restituisce la velocità; `const` promette che non modifica l'oggetto.\n5. riga 17: `a.accelera()`: chiamata di metodo, cioè il **messaggio** «accelera» ad `a`.\n6. righe 18-19: `std::cout <<` stampa (lo vediamo più avanti). `sizeof(Automobile)` è **4**: l'oggetto contiene solo l'`int`; i metodi non occupano spazio dentro di lui.\n\nUscita:\n```text\n110\n4\n```\nCome fa `accelera()` a sapere **quale** automobile modificare, senza parametri? Il compilatore le passa di nascosto l'indirizzo dell'oggetto, in un parametro chiamato **`this`** («l'istanza corrente», dice la dispensa). È lo stesso meccanismo del C, fatto in automatico:\n\n| | C (procedurale) | C++ (a oggetti) |\n| --- | --- | --- |\n| **dove stanno** | `struct`: solo i dati | `class`: dati **e** metodi insieme |\n| **la funzione** | `void accelera(Automobile* a)` | `void accelera()`, dentro la classe |\n| **il corpo** | `a->velocita += 10;` | `velocita += 10;` (cioè `this->velocita`) |\n| **la chiamata** | `accelera(&a);` | `a.accelera();` con `this = &a` |\n| **`a.velocita = -50;`** | compila | **errore**: `velocita` è private |\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.cpp.x2\",\"titolo\":\"accelera(&a) in C, a.accelera() in C++: chi passa l'indirizzo?\",\"colonne\":[\"C: struct + funzione\",\"C++: classe + metodo\"],\"come_si_usa\":\"Premi **Passo successivo**: le due colonne fanno la stessa operazione; nei passi chiave prima scegli che cosa succede.\",\"cosa_osservare\":\"1. In tutti e due i casi la funzione riceve **l'indirizzo** di `a`: in C lo passi tu, in C++ lo passa il compilatore come `this`.\\n2. In memoria `a` è la stessa cosa: un `int`. Il metodo non sta dentro l'oggetto.\\n3. All'ultima riga il C++ si ferma **in compilazione**: è l'incapsulamento, controllato prima di eseguire.\",\"passi\":[{\"note\":[\"`Automobile a = {100};`: una struct con un campo.\",\"`Automobile a;`: un oggetto con un attributo, che parte da 100.\"],\"colonne\":[[{\"titolo\":\"codice C\",\"righe\":[\"void accelera(Automobile* a) {\",\"    a->velocita += 10;\",\"}\",\"\",\"Automobile a = {100};\",\"accelera(&a);\",\"a.velocita = -50;\"],\"evidenzia\":[4]},{\"titolo\":\"memoria (a sta a 0x1000)\",\"intestazione\":[\"dove\",\"nome\",\"valore\"],\"righe\":[[\"in main\",\"`a.velocita`\",\"100\"]],\"toni\":{\"**errore**\":\"rosso\"}}],[{\"titolo\":\"codice C++\",\"righe\":[\"void accelera() {      // nella classe\",\"    velocita += 10;\",\"}\",\"\",\"Automobile a;\",\"a.accelera();\",\"a.velocita = -50;\"],\"evidenzia\":[4]},{\"titolo\":\"memoria (a sta a 0x1000)\",\"intestazione\":[\"dove\",\"nome\",\"valore\"],\"righe\":[[\"in main\",\"`a.velocita`\",\"100\"]],\"toni\":{\"**errore**\":\"rosso\"}}]]},{\"note\":[\"`accelera(&a);`: il parametro `a` riceve **l'indirizzo** di `a`.\",\"`a.accelera();`: il parametro **nascosto** `this` riceve l'indirizzo di `a`.\"],\"colonne\":[[{\"titolo\":\"codice C\",\"righe\":[\"void accelera(Automobile* a) {\",\"    a->velocita += 10;\",\"}\",\"\",\"Automobile a = {100};\",\"accelera(&a);\",\"a.velocita = -50;\"],\"evidenzia\":[5]},{\"titolo\":\"memoria (a sta a 0x1000)\",\"intestazione\":[\"dove\",\"nome\",\"valore\"],\"righe\":[[\"in main\",\"`a.velocita`\",\"100\"],[\"frame di `accelera`\",\"`a`\",\"0x1000\"]],\"toni\":{\"**errore**\":\"rosso\"},\"celle\":[[1,2]]}],[{\"titolo\":\"codice C++\",\"righe\":[\"void accelera() {      // nella classe\",\"    velocita += 10;\",\"}\",\"\",\"Automobile a;\",\"a.accelera();\",\"a.velocita = -50;\"],\"evidenzia\":[5]},{\"titolo\":\"memoria (a sta a 0x1000)\",\"intestazione\":[\"dove\",\"nome\",\"valore\"],\"righe\":[[\"in main\",\"`a.velocita`\",\"100\"],[\"frame di `accelera`\",\"`this`\",\"0x1000\"]],\"toni\":{\"**errore**\":\"rosso\"},\"celle\":[[1,2]]}]],\"prevedi\":{\"domanda\":\"Ora la chiamata. In C passi tu `&a`; in C++ `a.accelera()` non ha argomenti. Come fa il metodo a sapere **quale** automobile modificare?\",\"opzioni\":[{\"testo\":\"Il compilatore gli passa di nascosto l'indirizzo di `a`, nel parametro `this`\",\"giusta\":true,\"perche\":\"È lo stesso meccanismo del C, fatto in automatico: `this` vale `&a`.\"},{\"testo\":\"Ogni oggetto contiene una sua copia del codice di `accelera`\",\"giusta\":false,\"perche\":\"Il codice del metodo è **uno** per tutta la classe, non uno per oggetto: allora come sa su quale oggetto lavorare?\"},{\"testo\":\"Modifica una `velocita` unica, condivisa da tutte le automobili\",\"giusta\":false,\"perche\":\"Ogni oggetto ha il **suo** attributo `velocita`: due automobili possono andare a velocità diverse. Serve sapere di quale si parla.\"}]}},{\"note\":[\"`a->velocita += 10`: scrive all'indirizzo 0x1000.\",\"`velocita += 10` vuol dire `this->velocita += 10`: stesso indirizzo.\"],\"colonne\":[[{\"titolo\":\"codice C\",\"righe\":[\"void accelera(Automobile* a) {\",\"    a->velocita += 10;\",\"}\",\"\",\"Automobile a = {100};\",\"accelera(&a);\",\"a.velocita = -50;\"],\"evidenzia\":[1]},{\"titolo\":\"memoria (a sta a 0x1000)\",\"intestazione\":[\"dove\",\"nome\",\"valore\"],\"righe\":[[\"in main\",\"`a.velocita`\",\"110\"],[\"frame di `accelera`\",\"`a`\",\"0x1000\"]],\"toni\":{\"**errore**\":\"rosso\"},\"celle\":[[0,2]]}],[{\"titolo\":\"codice C++\",\"righe\":[\"void accelera() {      // nella classe\",\"    velocita += 10;\",\"}\",\"\",\"Automobile a;\",\"a.accelera();\",\"a.velocita = -50;\"],\"evidenzia\":[1]},{\"titolo\":\"memoria (a sta a 0x1000)\",\"intestazione\":[\"dove\",\"nome\",\"valore\"],\"righe\":[[\"in main\",\"`a.velocita`\",\"110\"],[\"frame di `accelera`\",\"`this`\",\"0x1000\"]],\"toni\":{\"**errore**\":\"rosso\"},\"celle\":[[0,2]]}]]},{\"note\":[\"La funzione finisce: il frame sparisce, `a` vale 110.\",\"Il metodo finisce: stesso risultato, 110.\"],\"colonne\":[[{\"titolo\":\"codice C\",\"righe\":[\"void accelera(Automobile* a) {\",\"    a->velocita += 10;\",\"}\",\"\",\"Automobile a = {100};\",\"accelera(&a);\",\"a.velocita = -50;\"],\"evidenzia\":[2]},{\"titolo\":\"memoria (a sta a 0x1000)\",\"intestazione\":[\"dove\",\"nome\",\"valore\"],\"righe\":[[\"in main\",\"`a.velocita`\",\"110\"]],\"toni\":{\"**errore**\":\"rosso\"}}],[{\"titolo\":\"codice C++\",\"righe\":[\"void accelera() {      // nella classe\",\"    velocita += 10;\",\"}\",\"\",\"Automobile a;\",\"a.accelera();\",\"a.velocita = -50;\"],\"evidenzia\":[2]},{\"titolo\":\"memoria (a sta a 0x1000)\",\"intestazione\":[\"dove\",\"nome\",\"valore\"],\"righe\":[[\"in main\",\"`a.velocita`\",\"110\"]],\"toni\":{\"**errore**\":\"rosso\"}}]]},{\"note\":[\"`a.velocita = -50`: il C **non lo impedisce**.\",\"`a.velocita = -50`: **errore di compilazione**, `velocita` è private. Con questa riga il programma non si compila, e niente di quello che hai visto verrebbe eseguito: toglila, e tutto il resto funziona.\"],\"colonne\":[[{\"titolo\":\"codice C\",\"righe\":[\"void accelera(Automobile* a) {\",\"    a->velocita += 10;\",\"}\",\"\",\"Automobile a = {100};\",\"accelera(&a);\",\"a.velocita = -50;\"],\"evidenzia\":[6]},{\"titolo\":\"memoria (a sta a 0x1000)\",\"intestazione\":[\"dove\",\"nome\",\"valore\"],\"righe\":[[\"in main\",\"`a.velocita`\",\"-50\"]],\"toni\":{\"**errore**\":\"rosso\"},\"celle\":[[0,2]]}],[{\"titolo\":\"codice C++\",\"righe\":[\"void accelera() {      // nella classe\",\"    velocita += 10;\",\"}\",\"\",\"Automobile a;\",\"a.accelera();\",\"a.velocita = -50;\"],\"evidenzia\":[6]},{\"titolo\":\"memoria (a sta a 0x1000)\",\"intestazione\":[\"dove\",\"nome\",\"valore\"],\"righe\":[[\"in main\",\"`a.velocita`\",\"110\"],[\"compilatore\",\"riga `a.velocita = -50;`\",\"**errore**\"]],\"toni\":{\"**errore**\":\"rosso\"}}]],\"prevedi\":{\"domanda\":\"Ultima riga, uguale nei due programmi: `a.velocita = -50;`. Che cosa succede?\",\"opzioni\":[{\"testo\":\"C: compila, `a.velocita` vale -50. C++: il compilatore rifiuta la riga\",\"giusta\":true,\"perche\":\"In C nessuno protegge il campo della struct. In C++ `velocita` è **private**: lo controlla il compilatore, prima di eseguire.\"},{\"testo\":\"Compilano tutti e due; in C++ il valore resta 110\",\"giusta\":false,\"perche\":\"`private` non è un controllo che scatta mentre il programma gira: **quando** si accorge del problema il C++?\"},{\"testo\":\"Errore in tutti e due\",\"giusta\":false,\"perche\":\"Il C ha `private`? Che cosa protegge un campo di una `struct`?\"},{\"testo\":\"C++: il programma si blocca quando arriva a quella riga\",\"giusta\":false,\"perche\":\"Il controllo dei membri privati non avviene durante l'esecuzione: il programma, con quella riga, non arriva nemmeno a esistere.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.cpp.s7",
+      "livello": "definizione",
+      "titolo": "Incapsulamento",
+      "testo": "**Incapsulamento (docente):** uno dei principi fondamentali della OOP. Consiste nel **nascondere i dettagli interni** di un oggetto e rendere accessibili **solo le informazioni necessarie** attraverso **interfacce ben definite**. Vantaggi:\n- **protegge lo stato** interno da modifiche non controllate, evitando **dati inconsistenti**;\n- favorisce **modularità** e **sicurezza** del codice: le **interfacce pubbliche** (i metodi) **filtrano** le operazioni consentite, riducendo gli errori;\n- semplifica **manutenzione** ed **evoluzione**: si possono cambiare gli attributi interni **senza toccare il codice che usa la classe**, purché l'interfaccia resti la stessa.\n\nDi solito gli attributi sono **privati** e i metodi **pubblici** permettono di interagire in modo controllato (non tutti i linguaggi lo prevedono). Spesso con metodi **getter/setter** (leggi e imposta), come `getVelocita`.\n\nIn C++ il controllo lo fa il **compilatore**. Questo programma prova a scrivere `velocita` da fuori:\n\n```cpp\nclass Automobile {\nprivate:\n    int velocita = 100;\npublic:\n    void accelera() { velocita += 10; }\n};\n\nint main() {\n    Automobile a;\n    a.accelera();\n    a.velocita = -50;\n    return 0;\n}\n```\n```text\nprivato.cpp:11:7: error: 'velocita' is a private member of 'Automobile'\n```\nIl messaggio dice file, **riga 11**, colonna 7: `velocita` è un **membro privato**. Il programma non viene nemmeno prodotto: l'errore è fermato **prima** dell'esecuzione."
+    },
+    {
+      "id": "prg.cpp.s8",
+      "livello": "definizione",
+      "titolo": "Ereditarietà",
+      "testo": "**Ereditarietà (docente):** permette di definire una nuova classe, detta **classe derivata** o **sottoclasse**, a partire da una esistente, detta **classe base** o **superclasse**. La derivata **eredita automaticamente attributi e metodi** della superclasse, favorendo il **riuso del codice**, la **modularità** e la **gerarchizzazione** delle classi.\n\nEsempio: una classe `Veicoli` con metodi generici come `movimento()` o `emettiSuono()`, e sottoclassi `Automobile` o `Bicicletta` che ereditano questi comportamenti, aggiungendo funzionalità specifiche.\n\n- **Ereditarietà singola:** una classe eredita da **una sola** superclasse.\n- **Ereditarietà multipla:** eredita da **più** superclassi, **se il linguaggio lo consente** (il C++ sì; Java, un altro linguaggio a oggetti, no).\n\nLe sottoclassi possono **sovrascrivere** (*override*) i metodi della superclasse, cambiandone il comportamento. Così si modellano relazioni del tipo «**è un tipo di**»: un'automobile **è un tipo di** veicolo. I dettagli in [[prg.ered]]."
+    },
+    {
+      "id": "prg.cpp.s9",
+      "livello": "definizione",
+      "titolo": "Polimorfismo",
+      "testo": "**Polimorfismo (docente):** consente di **trattare oggetti di classi diverse in modo uniforme**, purché condividano una **stessa interfaccia o classe base**. Dal greco, «**molte forme**»: la capacità di un metodo o di un oggetto di **comportarsi in modi diversi a seconda del contesto**.\n\nL'esempio della dispensa: una funzione `stampaSuono(Veicolo a)` accetta **qualsiasi oggetto derivato** da `Veicolo`, come `Automobile` o `Bicicletta`, e chiama `emettiSuono()`. Ogni sottoclasse ne fornisce la sua implementazione, e `stampaSuono` chiama quella giusta **senza conoscere il tipo esatto** dell'oggetto.\n\nDue forme:\n- **statico** (o *ad hoc*): per esempio l'**overloading** dei metodi, più funzioni con lo stesso nome e parametri diversi. Il compilatore sceglie **mentre compila**;\n- **dinamico**: basato sull'**override** e sul **binding a runtime**: quale metodo chiamare si decide **mentre il programma gira**, guardando l'oggetto vero.\n\nIl **binding** è il collegamento tra una chiamata e il codice da eseguire. Il polimorfismo rende il codice più flessibile ed estensibile, aderente ad **astrazione** e **incapsulamento**. In C++ c'è un dettaglio che la dispensa non dice:\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"prg.cpp.x3\",\"domanda\":\"La dispensa scrive `stampaSuono(Veicolo a)`. In C++, se passi un'`Automobile` così, **per valore**, quale `emettiSuono()` viene chiamato?\",\"opzioni\":[{\"testo\":\"Quello di Automobile: il polimorfismo funziona sempre.\",\"giusta\":false,\"perche\":\"No. Per valore il parametro `a` è un **nuovo oggetto di tipo Veicolo**, copiato dalla sola parte Veicolo dell'automobile: la parte Automobile si perde (*slicing*).\"},{\"testo\":\"Quello di Veicolo, perché il parametro è una copia di tipo Veicolo.\",\"giusta\":true,\"perche\":\"Sì. Per avere il comportamento dell'Automobile servono un **riferimento** (`const Veicolo& a`) o un **puntatore**, e il metodo dichiarato `virtual`. Lo vedrai in [[prg.poli]].\"},{\"testo\":\"Nessuno: è un errore di compilazione.\",\"giusta\":false,\"perche\":\"No, compila: un'Automobile **è un** Veicolo, quindi si può copiare in un Veicolo. Il problema è che si perde la parte specifica.\"}]}\n```"
+    },
+    {
+      "id": "prg.cpp.s10",
+      "livello": "ragionamento",
+      "titolo": "Il Codice 2: la gerarchia dei veicoli",
+      "testo": "Il **Codice 2** (PlantUML) mette insieme i tre principi. Il disegno che produce:\n```text\n        (A) Veicolo   «classe astratta»\n        + colore, + marca\n        + Veicolo(colore, marca), + muovi()\n          ▲                         ▲\n          │ eredita                 │ eredita\n (C) Automobile              (C) Bicicletta\n + velocitaMax               + tipoPedali\n + muovi(), + clacson()      + muovi()\n```\n- `Veicolo` è una **classe astratta**: definisce l'**interfaccia comune**, gli attributi condivisi (`colore`, `marca`) e un **metodo astratto** `muovi()`, senza corpo, da implementare nelle sottoclassi. Di una classe astratta non si creano oggetti.\n- `Automobile` e `Bicicletta` **estendono** `Veicolo`: ereditano gli attributi e **ridefiniscono** `muovi()` (accelerare, pedalare). Lo stesso metodo invocato su oggetti diversi dà comportamenti diversi: **polimorfismo**.\n- Ogni sottoclasse aggiunge attributi propri (`velocitaMax`, `tipoPedali`), **non visibili** nella superclasse; `clacson()` mostra che una sottoclasse può **estendere** le funzionalità.\n- L'**incapsulamento**: ogni classe gestisce i propri dati; l'accesso può passare da metodi **getter/setter**, non mostrati nel diagramma. (Nel diagramma però gli attributi hanno `+`, pubblici: per proteggerli dovrebbero essere privati o protetti.)\n\nLo stesso schema in C++, come **anteprima** (ogni riga nuova tornerà in [[prg.cla]], [[prg.costr]], [[prg.ered]], [[prg.poli]]):\n\n```cpp\n#include <iostream>\n#include <string>\n\nclass Veicolo {                  // astratta\nprotected:\n    std::string marca;\npublic:\n    Veicolo(std::string m) : marca(m) {}\n    virtual void muovi() const = 0;\n};\n\nclass Automobile : public Veicolo {\npublic:\n    Automobile(std::string m) : Veicolo(m) {}\n    void muovi() const override {\n        std::cout << marca << \": accelera\\n\";\n    }\n};\n\nclass Bicicletta : public Veicolo {\npublic:\n    Bicicletta(std::string m) : Veicolo(m) {}\n    void muovi() const override {\n        std::cout << marca << \": pedala\\n\";\n    }\n};\n\nvoid stampa(const Veicolo& v) {  // riferimento\n    v.muovi();\n}\n\nint main() {\n    Automobile a(\"Ferrari\");\n    Bicicletta b(\"Bianchi\");\n    stampa(a);\n    stampa(b);\n    return 0;\n}\n```\n1. righe 4-10: `protected` = visibile alla classe e alle derivate; riga 8 il **costruttore**, che riceve la marca ([[prg.costr]]); `= 0` rende `muovi` **astratto**; `virtual` chiede il **binding a runtime**.\n2. riga 12: `: public Veicolo` = `Automobile` **eredita da** `Veicolo`.\n3. riga 15: `override` dichiara che si **ridefinisce** `muovi`.\n4. righe 28-30: `stampa` riceve un **riferimento** a `Veicolo` (`&`): lavora sull'oggetto vero, non su una copia.\n\nUscita: la stessa `stampa`, due comportamenti.\n```text\nFerrari: accelera\nBianchi: pedala\n```"
+    },
+    {
+      "id": "prg.cpp.s11",
+      "livello": "riepilogo",
+      "titolo": "I tre pilastri e i vantaggi",
+      "testo": "I **tre pilastri** della OOP: **ereditarietà**, **polimorfismo**, **incapsulamento**. Prima di guardare i vantaggi, prova a riconoscerli nel codice:\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.cpp.x40\",\"titolo\":\"Quale pilastro è all'opera?\",\"come_si_usa\":\"Leggi la situazione e tocca il pilastro: chiediti che cosa rende possibile quello che succede.\",\"cosa_osservare\":\"1. **Incapsulamento**: dati nascosti e un'interfaccia che filtra; si cambia l'interno senza toccare chi usa la classe.\\n2. **Ereditarietà**: una classe riceve attributi e metodi da un'altra e li estende («è un tipo di»).\\n3. **Polimorfismo**: lo stesso nome o la stessa chiamata con comportamenti diversi; anche l'overloading (statico) è polimorfismo.\",\"categorie\":[\"Incapsulamento\",\"Ereditarietà\",\"Polimorfismo\"],\"elementi\":[{\"testo\":\"`velocita` è private: da fuori si cambia solo chiamando `accelera()`.\",\"in\":\"Incapsulamento\",\"perche\":\"Il dato è nascosto e si raggiunge solo attraverso l'**interfaccia** pubblica: è incapsulamento.\"},{\"testo\":\"`Bicicletta` ha già `colore` e `marca` di `Veicolo`, senza riscriverli.\",\"in\":\"Ereditarietà\",\"perche\":\"La sottoclasse **eredita automaticamente** gli attributi della superclasse: riuso del codice.\"},{\"testo\":\"La stessa funzione `stampa(v)` scrive «accelera» se riceve un'`Automobile` e «pedala» se riceve una `Bicicletta`.\",\"in\":\"Polimorfismo\",\"perche\":\"Oggetti di classi diverse trattati **in modo uniforme**, ognuno con il suo comportamento: polimorfismo (dinamico).\"},{\"testo\":\"Dentro la classe `velocita` passa da `int` a `double`, e il codice che usa la classe non va toccato.\",\"in\":\"Incapsulamento\",\"perche\":\"Si cambia un dettaglio **interno** senza toccare chi usa la classe, perché l'interfaccia resta la stessa: è il vantaggio dell'incapsulamento.\",\"indizio\":\"Che cosa vede, della classe, il codice che la usa?\"},{\"testo\":\"Esistono `stampa(int)` e `stampa(double)`; con `stampa(2.5)` il compilatore sceglie la seconda.\",\"in\":\"Polimorfismo\",\"perche\":\"È l'**overloading**: stesso nome, parametri diversi, scelta in compilazione. Per la dispensa è il polimorfismo **statico**.\",\"indizio\":\"Uno stesso nome che si comporta in modi diversi secondo il contesto: come si chiama questo pilastro?\"},{\"testo\":\"`Automobile` aggiunge il metodo `clacson()`, che `Veicolo` non ha.\",\"in\":\"Ereditarietà\",\"perche\":\"La sottoclasse parte da quello che eredita e lo **estende** con funzionalità proprie.\"},{\"testo\":\"`getVelocita()` permette di leggere la velocità da fuori, ma non c'è un modo per scriverla direttamente.\",\"in\":\"Incapsulamento\",\"perche\":\"L'interfaccia **filtra** le operazioni consentite: si legge, non si scrive. È incapsulamento.\"},{\"testo\":\"`std::cout << x` stampa, ma `6 << 1` vale 12: lo stesso simbolo fa due cose diverse secondo i tipi.\",\"in\":\"Polimorfismo\",\"perche\":\"È l'**overloading dell'operatore** `<<`: un simbolo, più comportamenti scelti dal tipo degli operandi. Polimorfismo statico.\",\"indizio\":\"È una questione di dati nascosti, di classi derivate, o di un nome che si comporta in più modi?\"},{\"testo\":\"Un'automobile **è un tipo di** veicolo: `class Automobile : public Veicolo`.\",\"in\":\"Ereditarietà\",\"perche\":\"La relazione «è un tipo di» tra sottoclasse e superclasse è quella che si modella con l'ereditarietà.\"}]}\n```\n\nI **vantaggi** rispetto alla programmazione procedurale (docente):\n- **modularità:** codice suddiviso in classi e oggetti, più facile da capire e gestire;\n- **riutilizzabilità:** classi riusate in contesti diversi, meno duplicazione;\n- **estendibilità:** nuove classi da quelle esistenti, con l'ereditarietà;\n- **manutenibilità:** incapsulamento e **separazione delle responsabilità**;\n- **astrazione:** concetti complessi modellati in modo naturale.\n\nLa OOP è un'**evoluzione** dei paradigmi imperativo, strutturato e procedurale, e cambia il **ciclo di vita del software**."
+    },
+    {
+      "id": "prg.cpp.s12",
+      "livello": "definizione",
+      "titolo": "Il ciclo di vita del software",
+      "testo": "Le fasi del **ciclo di vita del software** nella dispensa:\n\n| fase | che cosa si fa | che cosa cambia con la OOP |\n| --- | --- | --- |\n| **1. Pianificazione** | obiettivi, risorse, tempi | si progettano già **classi, oggetti e relazioni** |\n| **2. Analisi** | requisiti funzionali e non funzionali | le **entità del dominio** diventano oggetti con le loro **responsabilità**; aiuta il dialogo con gli **stakeholder** (chi ha interesse nel progetto) |\n| **3. Progettazione** | architettura e componenti | si distingue da quella strutturata per l'uso di **UML** (classi, interfacce, relazioni) |\n| **4. Implementazione** | codice secondo le specifiche | classi e metodi rispecchiano il progetto |\n| **5. Testing e integrazione** | verifica del funzionamento, integrazione delle componenti | si testano **singole unità** (classi, metodi) in isolamento |\n| **6. Manutenzione** | correzioni, miglioramenti, adattamenti | modularità ed ereditarietà permettono modifiche **controllate e progressive** |"
+    },
+    {
+      "id": "prg.cpp.s13",
+      "livello": "intuizione",
+      "titolo": "Nasce il C++",
+      "testo": "Il **C++** nasce nei **primi anni '80** per iniziativa di **Bjarne Stroustrup**, ai **laboratori Bell** (gli stessi del C, [[prg.cintro.s2]]), per **estendere il C** con il paradigma a oggetti. Si chiamava **C with Classes**; poi **C++**: l'operatore `++` simboleggia l'**incremento**, un'evoluzione del C.\n\nIl C++ **mantiene la compatibilità con il C**: si riusa codice esistente e si mescolano approcci procedurali e a oggetti. Per questo è adatto sia alla programmazione di **basso livello** (di sistema) sia a software **complesso e modulare**.\n\n**Precisazione (approfondimento, non nella dispensa):** la compatibilità è **quasi** totale. Questo programma è C valido, ma in C++ non compila:\n\n```cpp\n#include <stdlib.h>\n\nint main(void) {\n    int* p = malloc(sizeof(int));\n    free(p);\n    return 0;\n}\n```\n```text\nmalloc.cpp:4:10: error: cannot initialize a variable of type 'int *'\n      with an rvalue of type 'void *'\n```\n`malloc` restituisce un `void*`. Il C lo converte da solo in `int*`; il C++, più severo sui tipi, chiede un cast esplicito: `(int*)malloc(sizeof(int))`, come fa il docente nel Codice 3 dei grafi ([[prg.graf]])."
+    },
+    {
+      "id": "prg.cpp.s14",
+      "livello": "definizione",
+      "titolo": "Le differenze logico-concettuali",
+      "testo": "Le principali differenze tra C e C++ secondo la dispensa:\n- **supporto nativo alla OOP:** classi, oggetti, ereditarietà, polimorfismo e incapsulamento, assenti in C;\n- **tipi di dato astratti e incapsulamento:** strutture dati complesse **con metodi associati**, più modulari e riusabili;\n- **overloading degli operatori e delle funzioni:** comportamenti personalizzati per operatori e funzioni **in base ai tipi degli argomenti**;\n- **gestione della memoria:** resta l'allocazione manuale del C, ma arrivano **costruttori**, **distruttori** e il **RAII** (*Resource Acquisition Is Initialization*) per una gestione più sicura delle risorse;\n- **template e programmazione generica:** codice **parametrico** (che funziona per più tipi), più flessibile e riusabile.\n\nIl **RAII**, in una riga: una risorsa (memoria, file) si prende quando nasce un oggetto e si rilascia **automaticamente** quando l'oggetto finisce, nel suo distruttore. Lo vedrai in [[prg.costr]] e [[prg.smart]].\n\n**Sintassi:** il C++ conserva la struttura del C (blocchi tra **graffe**, istruzioni chiuse dal **punto e virgola**, **tipi dichiarati** esplicitamente) e aggiunge nuove parole chiave e costrutti."
+    },
+    {
+      "id": "prg.cpp.s15",
+      "livello": "definizione",
+      "titolo": "Nuove parole chiave, iostream e overloading",
+      "testo": "Le principali **estensioni sintattiche**:\n- `class` e `public`, `private`, `protected`: classi e **visibilità** dei membri;\n- `new` e `delete`: memoria dinamica, in alternativa a `malloc` e `free`;\n- `this`: l'**istanza corrente** di un oggetto;\n- `virtual`: abilita il **polimorfismo dinamico**;\n- `template`: la **programmazione generica**.\n\nL'**input/output** passa dagli **stream** di `<iostream>`:\n\n| | C | C++ |\n| --- | --- | --- |\n| **libreria** | `#include <stdio.h>` | `#include <iostream>` |\n| **stampare `x`** | `printf(\"%d\\n\", x);` | `std::cout << x << \"\\n\";` |\n| **il tipo** | lo dice il formato `%d` | lo capisce il compilatore |\n\n`std::` dice che `cout` appartiene alla **libreria standard** (il suo *namespace*, cioè la sua famiglia di nomi).\n\nUn esempio di **overloading delle funzioni** e degli **operatori**:\n\n```cpp\n#include <iostream>\n\nvoid stampa(int x) {\n    std::cout << \"int: \" << x << \"\\n\";\n}\n\nvoid stampa(double x) {\n    std::cout << \"double: \" << x << \"\\n\";\n}\n\nint main() {\n    stampa(5);\n    stampa(2.5);\n    std::cout << (6 << 1) << \"\\n\";\n    return 0;\n}\n```\n1. righe 3-9: due funzioni con lo **stesso nome** e parametri di tipo diverso. In C sarebbe un errore.\n2. righe 12-13: il compilatore sceglie la versione **dal tipo dell'argomento**: `5` è `int`, `2.5` è `double`. È polimorfismo **statico**.\n3. riga 14: `<<` tra due interi è lo **shift a sinistra** del C ([[prg.fun.s15]]): `6 << 1` vale 12. Accanto a `std::cout` lo stesso simbolo vuol dire «manda allo stream»: **overloading dell'operatore**.\n\nUscita:\n```text\nint: 5\ndouble: 2.5\n12\n```"
+    },
+    {
+      "id": "prg.cpp.s16",
+      "livello": "definizione",
+      "titolo": "La STL e le librerie standard",
+      "testo": "La **Standard Template Library** (STL) è una raccolta di **classi e algoritmi generici** per le strutture dati comuni: **vettori, liste, code, insiemi, mappe**; include algoritmi di **ricerca, ordinamento, trasformazione** e manipolazione dei dati.\n\nLe librerie standard sono organizzate in moduli, tra cui:\n- `<iostream>`: input/output con **stream**;\n- `<vector>`, `<list>`, `<map>`: **strutture dati**;\n- `<algorithm>`: **algoritmi generici**;\n- `<string>`: **stringhe**;\n- `<memory>`: gestione **avanzata delle risorse**.\n\nCon le **classi** cambia l'idea stessa di **libreria**: in C era una **raccolta di funzioni** ([[prg.lib.s11]]); in C++ diventa un insieme coerente di **classi, oggetti e metodi** che incapsulano dati e comportamenti. `vector`, `list`, `map` sono **classi template**, istanziabili con **qualsiasi tipo** di dato, ed estendibili con ereditarietà, polimorfismo e **composizione** (un oggetto che ne contiene altri).\n\n```cpp\n#include <iostream>\n#include <vector>\n#include <algorithm>\n\nint main() {\n    std::vector<int> v = {5, 2, 8};\n    v.push_back(1);\n    std::sort(v.begin(), v.end());\n    for (int x : v)\n        std::cout << x << \" \";\n    std::cout << \"\\n\" << v.size() << \"\\n\";\n    return 0;\n}\n```\n1. riga 6: `std::vector<int>` è un array che **cresce da solo**; `<int>` sceglie il tipo degli elementi (template).\n2. riga 7: `push_back` aggiunge in fondo: lo spazio lo gestisce il vettore, niente `malloc`.\n3. riga 8: `std::sort` ordina; `begin()` ed `end()` indicano l'intervallo.\n4. righe 9-10: il **range-based for** (C++11) scorre tutti gli elementi.\n\nUscita:\n```text\n1 2 5 8 \n4\n```"
+    },
+    {
+      "id": "prg.cpp.s17",
+      "livello": "definizione",
+      "titolo": "Da C++98 a C++23",
+      "testo": "Dopo la prima **standardizzazione** nel **1998** (C++98), il linguaggio evolve verso una programmazione più **moderna, sicura ed espressiva**: C++98/03, **C++11** (la svolta: `auto`, `nullptr`, lambda, smart pointer, range-based for, move semantics), C++14, C++17, **C++20** (una delle revisioni più significative), C++23. Le novità secondo la dispensa:\n\n| standard | novità |\n| --- | --- |\n| **C++98 / C++03** | prima standardizzazione: OOP completa e STL |\n| **C++11** | la svolta: `auto`, `nullptr`, lambda, smart pointer, range-based for, move semantics |\n| **C++14** | lambda più semplici, `decltype(auto)` |\n| **C++17** | `std::optional`, `std::variant`, `if constexpr`, più parallelismo |\n| **C++20** | concepts, coroutines, ranges, modules |\n| **C++23** | consolida: libreria standard, stringhe e container |\n\nPerché il C++ resta centrale accanto a **Python**: dove contano **prestazioni**, **controllo della memoria** e **vicinanza all'hardware**. Python privilegia leggibilità e rapidità di sviluppo; il C++ **granularità** e potenza espressiva. Integra più paradigmi (procedurale, a oggetti, generico, funzionale): sistemi, videogiochi, motori grafici, software scientifico, **embedded**. E aiuta a capire il **funzionamento interno** dei linguaggi più astratti."
+    },
+    {
+      "id": "prg.cpp.s18",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **«Classe e oggetto sono la stessa cosa».** La classe è lo stampo, l'oggetto un'istanza con i suoi valori.\n- **«I metodi stanno dentro ogni oggetto».** L'oggetto contiene gli **attributi**; il codice dei metodi è uno solo e riceve l'oggetto con `this`.\n- **«Incapsulamento = tutto private».** È nascondere i dettagli **ed esporre un'interfaccia** controllata.\n- **«Overloading e override sono sinonimi».** Overloading: stesso nome, parametri diversi, scelta in compilazione. Override: la sottoclasse ridefinisce un metodo, scelta a runtime.\n- **«Il polimorfismo funziona anche per valore».** In C++ servono riferimento o puntatore, e `virtual`.\n- **«Il C++ compila tutto il C».** Quasi: `int* p = malloc(...)` senza cast è un errore in C++."
+    },
+    {
+      "id": "prg.cpp.s19",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Imperativo (come, stato) ⊃ strutturato (sequenza, selezione, iterazione) ⊃ procedurale (funzioni, il C) ⊃ OOP (per il docente).\n- **Oggetto** = attributi (stato) + metodi (azioni); **classe** = stampo, oggetto = istanza.\n- Pilastri: **incapsulamento**, **ereditarietà**, **polimorfismo** (statico: overloading; dinamico: override e binding a runtime).\n- **C++:** Stroustrup, Bell, anni '80, «C with Classes»; class, new/delete, this, virtual, template, STL; standard da C++98 a C++23."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.cpp.t1",
+      "nome": "Da struct + funzioni a classe",
+      "quando": "Hai dati in una struct e funzioni che li ricevono per puntatore.",
+      "esempio": {
+        "testo": "`struct Automobile` + `void accelera(Automobile* a)` → `class Automobile`.",
+        "passi": [
+          "Metti i campi della struct nella classe, sotto `private:`.",
+          "Sposta le funzioni dentro la classe, sotto `public:`, togliendo il parametro puntatore: lo sostituisce `this`.",
+          "Dentro i metodi scrivi `velocita` invece di `a->velocita`.",
+          "Le chiamate `accelera(&a)` diventano `a.accelera()`."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.cpp.e03",
+      "livello": "medio",
+      "dopo_sezione": "prg.cpp.s3",
+      "testo": "Nel programma C della sezione sui limiti, quanto vale `a.velocita` alla fine? Quale limite del C, tra quelli della dispensa, mostra la riga 15?",
+      "suggerimento": "Segui le righe 12-16. Chi può scrivere nel campo?",
+      "passi": [
+        "Riga 12: 100. Riga 13: 110.",
+        "Riga 15: qualsiasi codice può scrivere -50: dati e funzioni sono separati."
+      ],
+      "soluzione": "**-50**; mostra la **scarsa modularità**: la separazione tra dati e funzioni non protegge il dato.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Valore finale",
+            "tipo": "numero",
+            "accettate": [
+              -50
+            ],
+            "errori": {
+              "110": "Dopo la stampa di 110 c'è ancora la riga 15."
+            }
+          },
+          {
+            "etichetta": "Limite",
+            "tipo": "scelta",
+            "opzioni": [
+              "scarsa modularità",
+              "gestione manuale della memoria",
+              "mancanza di ereditarietà"
+            ],
+            "accettate": [
+              "scarsa modularità"
+            ],
+            "errori": {
+              "gestione manuale della memoria": "Qui non c'è malloc: il problema è chi può toccare il dato.",
+              "mancanza di ereditarietà": "Qui non serve estendere una classe: il problema è il dato non protetto."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cpp.e01",
+      "livello": "base",
+      "dopo_sezione": "prg.cpp.s5",
+      "testo": "Nel diagramma del Codice 1 (classe `Automobile`), quanti attributi sono **privati**? Quanti metodi sono **pubblici**?",
+      "suggerimento": "Guarda il primo carattere di ogni riga.",
+      "passi": [
+        "Attributi con `-`: colore, marca, velocita → 3.",
+        "Metodi con `+`: accelera, frena, clacson → 3.",
+        "`-` = privato."
+      ],
+      "soluzione": "**3** attributi privati (`-`), **3** metodi pubblici (`+`).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Attributi privati",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "0": "Il `-` davanti agli attributi vuol dire privato."
+            }
+          },
+          {
+            "etichetta": "Metodi pubblici",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "6": "Conta solo i metodi, non gli attributi."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cpp.e04",
+      "livello": "medio",
+      "dopo_sezione": "prg.cpp.s6",
+      "testo": "Il programma C++ con `class Automobile` stampa due righe. Quali? Perché la seconda non è più grande?",
+      "suggerimento": "La prima è la velocità dopo `accelera`; la seconda è la dimensione dell'oggetto.",
+      "passi": [
+        "`velocita` parte da 100, `accelera` aggiunge 10: 110.",
+        "L'oggetto contiene solo un `int` (4 byte); i metodi non stanno nell'oggetto."
+      ],
+      "soluzione": "```text\n110\n4\n```\n**110** e **4**: i metodi non occupano spazio nell'oggetto.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima riga",
+            "tipo": "numero",
+            "accettate": [
+              110
+            ],
+            "errori": {
+              "100": "La riga 17 chiama `accelera`, che aggiunge 10."
+            }
+          },
+          {
+            "etichetta": "Seconda riga",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "8": "Due metodi non aggiungono byte: c'è solo l'int.",
+              "12": "I metodi non sono dati dell'oggetto: resta solo l'int da 4 byte."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cpp.e05",
+      "livello": "base",
+      "dopo_sezione": "prg.cpp.s7",
+      "testo": "Nel programma con l'errore `'velocita' is a private member`, quale **riga** causa l'errore? Il programma viene eseguito fino a quella riga?",
+      "suggerimento": "Leggi il messaggio: file, riga, colonna.",
+      "passi": [
+        "`privato.cpp:11:7`: riga 11, `a.velocita = -50;`.",
+        "È un errore di **compilazione**: l'eseguibile non viene creato."
+      ],
+      "soluzione": "Riga **11**; **no**, il programma non viene nemmeno compilato.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Riga",
+            "tipo": "numero",
+            "accettate": [
+              11
+            ],
+            "errori": {
+              "3": "La riga 3 dichiara velocita: lì è lecito, è dentro la classe.",
+              "7": "7 è la colonna, non la riga."
+            }
+          },
+          {
+            "etichetta": "Viene eseguito?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì, fino alla riga 10",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "Sì, fino alla riga 10": "L'incapsulamento lo controlla il compilatore: senza compilazione non c'è niente da eseguire."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cpp.e06",
+      "livello": "difficile",
+      "dopo_sezione": "prg.cpp.s10",
+      "testo": "Che cosa stampa questo programma? Poi: che cosa stamperebbe la **seconda** riga se `muovi` di `Veicolo` fosse dichiarato `virtual`?\n\n```cpp\n#include <iostream>\n\nclass Veicolo {\npublic:\n    void muovi() const {\n        std::cout << \"si muove\\n\";\n    }\n};\n\nclass Automobile : public Veicolo {\npublic:\n    void muovi() const {\n        std::cout << \"accelera\\n\";\n    }\n};\n\nvoid stampa(const Veicolo& v) {\n    v.muovi();\n}\n\nint main() {\n    Automobile a;\n    a.muovi();\n    stampa(a);\n    return 0;\n}\n```",
+      "suggerimento": "Senza virtual il compilatore sceglie dal tipo del parametro; con virtual si guarda l'oggetto vero.",
+      "passi": [
+        "`a.muovi()`: `a` è un'Automobile → «accelera».",
+        "`stampa(a)`: `v` è un `const Veicolo&`; senza virtual si chiama `Veicolo::muovi` → «si muove» (binding statico).",
+        "Con virtual il binding è a runtime: `v` si riferisce a un'Automobile → «accelera»."
+      ],
+      "soluzione": "```text\naccelera\nsi muove\n```\nCon `virtual` la seconda riga diventa **accelera** (verificato compilandolo).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima riga",
+            "tipo": "scelta",
+            "opzioni": [
+              "accelera",
+              "si muove"
+            ],
+            "accettate": [
+              "accelera"
+            ],
+            "errori": {
+              "si muove": "`a` è dichiarata Automobile: si chiama il suo metodo."
+            }
+          },
+          {
+            "etichetta": "Seconda riga",
+            "tipo": "scelta",
+            "opzioni": [
+              "accelera",
+              "si muove"
+            ],
+            "accettate": [
+              "si muove"
+            ],
+            "errori": {
+              "accelera": "Senza `virtual` il metodo si sceglie dal tipo del **riferimento** (Veicolo), non dell'oggetto."
+            }
+          },
+          {
+            "etichetta": "Seconda riga con virtual",
+            "tipo": "scelta",
+            "opzioni": [
+              "accelera",
+              "si muove"
+            ],
+            "accettate": [
+              "accelera"
+            ],
+            "errori": {
+              "si muove": "Con `virtual` il binding è a runtime: conta l'oggetto vero, un'Automobile."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cpp.e07",
+      "livello": "base",
+      "dopo_sezione": "prg.cpp.s12",
+      "testo": "Qual è la **terza** fase del ciclo di vita del software? In quale fase, secondo la dispensa, la OOP usa **UML** per rappresentare classi e relazioni?",
+      "suggerimento": "Pianificazione, analisi, …",
+      "passi": [
+        "Fasi: pianificazione, analisi, progettazione, implementazione, testing e integrazione, manutenzione.",
+        "UML distingue la progettazione orientata agli oggetti da quella strutturata."
+      ],
+      "soluzione": "La terza è la **progettazione**, ed è lì che si usa UML.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Terza fase",
+            "tipo": "scelta",
+            "opzioni": [
+              "Analisi",
+              "Progettazione",
+              "Implementazione"
+            ],
+            "accettate": [
+              "Progettazione"
+            ],
+            "errori": {
+              "Analisi": "L'analisi è la seconda.",
+              "Implementazione": "L'implementazione è la quarta."
+            }
+          },
+          {
+            "etichetta": "Fase di UML",
+            "tipo": "scelta",
+            "opzioni": [
+              "Pianificazione",
+              "Progettazione",
+              "Testing e integrazione"
+            ],
+            "accettate": [
+              "Progettazione"
+            ],
+            "errori": {
+              "Pianificazione": "UML descrive l'architettura: è progettazione.",
+              "Testing e integrazione": "Nel testing si verificano le unità; UML serve prima, a progettarle."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cpp.e08",
+      "livello": "medio",
+      "dopo_sezione": "prg.cpp.s15",
+      "testo": "Nel programma con le due funzioni `stampa`, che cosa stampa la chiamata `stampa(2.5)`? E la terza riga di uscita?",
+      "suggerimento": "Il tipo di 2.5 decide la versione. `<<` tra due interi è lo shift.",
+      "passi": [
+        "`2.5` è un double → `stampa(double)` → «double: 2.5».",
+        "`6 << 1`: 6 = 110 in binario, spostato di un posto → 1100 = 12."
+      ],
+      "soluzione": "**double: 2.5** e **12**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "stampa(2.5)",
+            "tipo": "testo",
+            "formato": "la riga esatta",
+            "accettate": [
+              "double: 2.5",
+              "double:2.5"
+            ],
+            "errori": {
+              "int: 2": "2.5 è un double: il compilatore sceglie la versione con double.",
+              "int: 2.5": "Le due funzioni stampano un'etichetta diversa: «double: » per il double."
+            }
+          },
+          {
+            "etichetta": "Terza riga",
+            "tipo": "numero",
+            "accettate": [
+              12
+            ],
+            "errori": {
+              "61": "Non stampa 6 e poi 1: tra due interi `<<` è lo shift.",
+              "3": "Lo shift **a sinistra** moltiplica per 2; a destra dividerebbe."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cpp.e09",
+      "livello": "difficile",
+      "dopo_sezione": "prg.cpp.s16",
+      "testo": "Che cosa stampa questo programma?\n\n```cpp\n#include <iostream>\n#include <vector>\n#include <algorithm>\n\nint main() {\n    std::vector<int> v = {4, 1, 3};\n    v.push_back(2);\n    v.push_back(5);\n    std::sort(v.begin(), v.end());\n    std::cout << v[0] << \" \" << v[v.size() - 1]\n              << \" \" << v.size() << \"\\n\";\n    return 0;\n}\n```",
+      "suggerimento": "Prima i due push_back, poi l'ordinamento. v[v.size() - 1] è l'ultimo.",
+      "passi": [
+        "Dopo i push_back: {4, 1, 3, 2, 5}.",
+        "Dopo sort: {1, 2, 3, 4, 5}.",
+        "v[0] = 1, ultimo = 5, size = 5."
+      ],
+      "soluzione": "```text\n1 5 5\n```",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "v[0]",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "4": "Prima della stampa c'è `std::sort`: il primo è il minimo."
+            }
+          },
+          {
+            "etichetta": "Ultimo elemento",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "3": "Hai guardato l'ultimo dei tre iniziali: dopo push_back e sort l'ultimo è il massimo."
+            }
+          },
+          {
+            "etichetta": "size",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "3": "I due push_back aggiungono elementi: 3 + 2."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega come fa un metodo come `a.accelera()` a sapere quale oggetto modificare, confrontandolo con `accelera(&a)` in C.",
+      "Spiega la differenza tra polimorfismo statico e dinamico, con un esempio di overloading e uno di override.",
+      "Spiega quali limiti del C procedurale la OOP vuole superare e con quale principio risponde a ciascuno."
+    ],
+    "quiz": [
+      {
+        "id": "prg.cpp.q1",
+        "domanda": "Nel paradigma imperativo, il programmatore descrive:",
+        "opzioni": [
+          "che cosa vuole ottenere, non come",
+          "come ottenere il risultato, con istruzioni che modificano lo stato",
+          "solo relazioni logiche tra fatti",
+          "solo funzioni matematiche senza stato"
+        ],
+        "corretta": 1,
+        "spiegazione": "Imperativo = come, cambiando la memoria. «Che cosa e non come» è il dichiarativo."
+      },
+      {
+        "id": "prg.cpp.q2",
+        "domanda": "Su quali tre strutture si basa la programmazione strutturata?",
+        "opzioni": [
+          "Sequenza, selezione, iterazione",
+          "Classe, oggetto, metodo",
+          "Goto, label, salto",
+          "Incapsulamento, ereditarietà, polimorfismo"
+        ],
+        "corretta": 0,
+        "spiegazione": "Le tre strutture di controllo; il goto si evita."
+      },
+      {
+        "id": "prg.cpp.q3",
+        "domanda": "Secondo la dispensa, un oggetto possiede:",
+        "opzioni": [
+          "solo dati",
+          "solo funzioni",
+          "una classe base obbligatoria",
+          "attributi, che descrivono lo stato, e metodi, che definiscono le azioni"
+        ],
+        "corretta": 3,
+        "spiegazione": "Dati e comportamenti insieme: ciò che manca alla struct del C."
+      },
+      {
+        "id": "prg.cpp.q4",
+        "domanda": "Che rapporto c'è tra classe e oggetto?",
+        "opzioni": [
+          "Sono sinonimi",
+          "La classe è il modello, l'oggetto un'istanza",
+          "L'oggetto è il modello, la classe l'istanza",
+          "Una classe ha un solo oggetto"
+        ],
+        "corretta": 1,
+        "spiegazione": "La classe è lo stampo; se ne creano quanti oggetti si vuole."
+      },
+      {
+        "id": "prg.cpp.q5",
+        "domanda": "Che cos'è l'incapsulamento?",
+        "opzioni": [
+          "Nascondere i dettagli interni ed esporre solo interfacce ben definite",
+          "Ereditare da più classi",
+          "Ridefinire un metodo nella sottoclasse",
+          "Allocare oggetti nello heap"
+        ],
+        "corretta": 0,
+        "spiegazione": "Protegge lo stato. Più classi base = ereditarietà multipla; ridefinire = override."
+      },
+      {
+        "id": "prg.cpp.q6",
+        "domanda": "L'overloading dei metodi è un esempio di:",
+        "opzioni": [
+          "polimorfismo dinamico",
+          "ereditarietà multipla",
+          "polimorfismo statico (ad hoc)",
+          "incapsulamento"
+        ],
+        "corretta": 2,
+        "spiegazione": "Stesso nome, parametri diversi, scelta in compilazione. Il dinamico usa override e binding a runtime."
+      },
+      {
+        "id": "prg.cpp.q7",
+        "domanda": "Chi ha creato il C++, e come si chiamava all'inizio?",
+        "opzioni": [
+          "Dennis Ritchie, «New C»",
+          "Bjarne Stroustrup, «C with Classes»",
+          "James Gosling, «Oak»",
+          "Ken Thompson, «B++»"
+        ],
+        "corretta": 1,
+        "spiegazione": "Stroustrup, laboratori Bell, primi anni '80. Ritchie ha creato il C."
+      },
+      {
+        "id": "prg.cpp.q8",
+        "domanda": "Quale parola chiave del C++ abilita il polimorfismo dinamico?",
+        "opzioni": [
+          "template",
+          "this",
+          "protected",
+          "virtual"
+        ],
+        "corretta": 3,
+        "spiegazione": "virtual chiede il binding a runtime; template è la programmazione generica."
+      },
+      {
+        "id": "prg.cpp.q9",
+        "domanda": "In quale standard arrivano auto, nullptr, lambda e smart pointer?",
+        "opzioni": [
+          "C++11",
+          "C++98",
+          "C++17",
+          "C++20"
+        ],
+        "corretta": 0,
+        "spiegazione": "C++11. C++17: optional e variant; C++20: concepts, coroutines, ranges, modules."
+      },
+      {
+        "id": "prg.cpp.q10",
+        "domanda": "Che cosa vuol dire RAII?",
+        "opzioni": [
+          "Una regola di sintassi per le classi",
+          "Una risorsa si acquisisce con l'inizializzazione di un oggetto e si rilascia alla sua fine",
+          "Un modulo della STL",
+          "Un tipo di ereditarietà"
+        ],
+        "corretta": 1,
+        "spiegazione": "Costruttori e distruttori gestiscono le risorse in automatico."
+      }
+    ]
+  }
+}

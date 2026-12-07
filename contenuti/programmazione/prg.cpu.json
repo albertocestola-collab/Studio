@@ -1,0 +1,808 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.cpu",
+  "titolo": "La CPU: struttura interna e ciclo fetch-decode-execute",
+  "fonte": "Dispensa M1 L7 (prof. R. Pietrini), «CPU: struttura interna, ciclo fetch-decode-execute», paragrafi 1, 2, 3 (3.1 Il clock, 3.2 Prestazioni) e 4",
+  "incerto": [
+    "MIPS e MFLOPS (p. 14): la dispensa stampa «× 10^6», ma va diviso per 10^6 (con 2 GHz e CPI 2 si ottengono 1000 MIPS, non 10^15). Nel testo uso la formula corretta e segnalo il refuso.",
+    "Tabella 1.1: i codici binari sotto R01 e R03 sembrano scambiati; faccio ricordare solo la struttura dei campi.",
+    "Figura 4: l'ultimo stadio di lw e add è scritto «LR» invece di «SR». Inoltre le due lw caricano entrambe R01, mentre il testo parla di R01 e R02: seguo il testo, i tempi non cambiano.",
+    "Figura 7: la pipeline ignora le dipendenze (l'add legge i registri nel ciclo 4, le lw li scrivono nei cicli 5 e 6). Per il test vale 80 ns.",
+    "Il docente non dice di quanto aumenta il PC: come nella Figura 2 uso +1 (altri testi: +4). IPC = 1/CPI e la formula (k + N − 1)·T non sono scritte nella dispensa: le presento come note di calcolo."
+  ],
+  "prossimo_passo": "Leggi fino a «Traccia completa: 5 + 7 ciclo per ciclo» e fai l'esercizio e04; poi studia prestazioni e pipeline e prova e05 ed e07.",
+  "sezioni": [
+    {
+      "id": "prg.cpu.v2.s1",
+      "livello": "intuizione",
+      "titolo": "La CPU: chi esegue davvero il programma",
+      "testo": "La **CPU** (*Central Processing Unit*, unità centrale di elaborazione), detta anche **processore**, **interpreta ed esegue le istruzioni** dei programmi: operazioni aritmetiche, logiche e di controllo (decidere quale istruzione fare dopo). Il docente la chiama il «cervello» del computer: **riceve** dati e istruzioni dalla memoria, li **elabora** in una sequenza stabilita, **restituisce** i risultati.\n\nLo ripetiamo perché qui serve tutto: nel modello di **von Neumann** (visto in *Architetture dei calcolatori*) dati e istruzioni stanno **nella stessa memoria** e la CPU li preleva **uno alla volta**, in sequenza. Gli elementi sono CPU, memoria centrale, input/output e i **bus** che li collegano.\n\nEcco la memoria dell'esempio del docente che seguiremo in tutto il capitolo, sommare 5 e 7 (a sinistra il numero di cella):\n```text\n ┌─────┐  ┌───────────────────────┐  ┌─────┐\n │ CPU │  │ MEMORIA               │  │ I/O │\n └──┬──┘  │ 0    LOAD  R1, 100    │  └──┬──┘\n    │     │ 1    LOAD  R2, 101    │     │\n    │     │ 2    ADD   R3, R1, R2 │     │\n    │     │ 3    STORE 102, R3    │     │\n    │     │ 100  5                │     │\n    │     │ 101  7                │     │\n    │     │ 102  (vuota)          │     │\n    │     └───────────┬───────────┘     │\n ───┴─────────────────┴─────────────────┴─── bus\n```\nLe celle 0–3 contengono le **istruzioni**, le celle 100–102 i **dati**: stessa memoria, come vuole von Neumann.\n\nOra apriamo la scatola «CPU»: com'è fatta e che cosa fa, ciclo dopo ciclo."
+    },
+    {
+      "id": "prg.cpu.v2.s2",
+      "livello": "definizione",
+      "titolo": "Il linguaggio macchina",
+      "testo": "La CPU capisce solo il suo linguaggio «nativo», il **linguaggio macchina**:\n- i **tipi di dato** sono quasi assenti (vede solo bit);\n- ogni istruzione ha **pochi operandi**, di solito due;\n- le **operazioni** sono poche e semplici.\n\nUn'istruzione è una sequenza di bit divisa in campi: il **codice operativo** dice *che cosa fare*, gli **operandi** dicono *su che cosa* (da dove prendere i dati, dove mettere il risultato).\n\nTabella 1.1: l'istruzione `add R01, R02, R03` («somma R02 e R03, metti il risultato in R01») divisa nei suoi campi, in forma simbolica e in bit:\n| campo | codice operativo | dest | src1 | src2 |\n| --- | --- | --- | --- | --- |\n| **assembly** | `add` | `R01` | `R02` | `R03` |\n| **linguaggio macchina** | `000000 00000 100000` | `00011` | `00010` | `00001` |\n`dest` è la **destinazione** (dove va il risultato), `src1` e `src2` (*source*) le due **sorgenti** (da dove si prendono i dati). R01, R02, R03 sono **registri**, piccole memorie velocissime dentro la CPU. La riga «assembly» è la forma simbolica (livello 4, visto in *Introduzione, storia ed evoluzione*), che l'**assembler** traduce nella riga di bit: in tutto 17 + 5 + 5 + 5 = 32 bit. Nella dispensa i codici sotto R01 e R03 sembrano scambiati: ricorda solo la **struttura**.\n\nIl linguaggio macchina definisce che cosa una CPU sa fare: CPU fisicamente diverse sono **compatibili** se eseguono le stesse istruzioni, come i **Pentium** di **Intel** e di **AMD** (è l'idea di ISA)."
+    },
+    {
+      "id": "prg.cpu.v2.s3",
+      "livello": "definizione",
+      "titolo": "Tre categorie di istruzioni",
+      "testo": "1. **Aritmetico-logiche**: calcolano su dati nei registri. Con `addi` un operando è un numero scritto nell'istruzione (*immediato*).\n2. **Trasferimento dati**: tra registri e memoria. `lw` (*load word*, carica una parola, cioè 32 bit) e `sw` (*store word*, salva una parola).\n3. **Salto**: cambiano l'ordine di esecuzione. `j` salta sempre (**non condizionato**); `beq` (*branch if equal*) salta solo se due registri sono uguali (**condizionato**).\n\n`←` vuol dire «riceve»; `M[x]` è la cella di memoria di indirizzo x. Tabella 1.2:\n| istruzione | significato | categoria |\n| --- | --- | --- |\n| `add R01,R02,R03` | R01 ← R02 + R03 | **aritmetico-logica** |\n| `addi R01,R02,421` | R01 ← R02 + 421 | **aritmetico-logica** |\n| `lw R01,R02,421` | R01 ← M[R02 + 421] | **trasferimento** |\n| `sw R01,R02,421` | M[R02 + 421] ← R01 | **trasferimento** |\n| `beq R01,R02,+421` | se R01 = R02 vai a PC + 421 | **salto condizionato** |\n| `j 84210` | vai a 84210 | **salto non condizionato** |\nL'indirizzo `R02+421` è un **indirizzo base** (in R02) più un numero fisso, l'**offset**. Esempio con R02 = 1000 (numero inventato): `lw R01,R02,421` calcola 1000 + 421 = 1421 e copia in R01 il contenuto della cella 1421.\n\nI salti servono a costruire **cicli e condizioni**: li ritroverai nei programmi in C."
+    },
+    {
+      "id": "prg.cpu.v2.s4",
+      "livello": "intuizione",
+      "titolo": "Un primo esempio: 5 + 7",
+      "testo": "Obiettivo: la cella 100 contiene 5, la 101 contiene 7; il risultato va nella cella 102. Ecco le quattro istruzioni e lo stato dopo ciascuna (`-` vuol dire «ancora vuoto»):\n| istruzione | significato | R1 | R2 | R3 | M[102] |\n| --- | --- | --- | --- | --- | --- |\n| *(all'inizio)* | | - | - | - | - |\n| **1** `LOAD R1, 100` | R1 ← M[100] | **5** | - | - | - |\n| **2** `LOAD R2, 101` | R2 ← M[101] | 5 | **7** | - | - |\n| **3** `ADD R3, R1, R2` | R3 ← R1 + R2 | 5 | 7 | **12** | - |\n| **4** `STORE 102, R3` | M[102] ← R3 | 5 | 7 | 12 | **12** |\nPerché non sommare direttamente le celle? Perché il circuito che calcola, l'**ALU**, qui lavora **solo sui registri**: prima carico, poi calcolo, poi salvo. Il viaggio dei numeri:\n```text\n MEMORIA                  REGISTRI (nella CPU)\n cella 100: 5  ──LOAD──►  R1 = 5  ──┐\n                                    ├──►  ALU: 5 + 7  ──►  R3 = 12\n cella 101: 7  ──LOAD──►  R2 = 7  ──┘                         │\n cella 102: 12 ◄──────────────────── STORE ───────────────────┘\n```\nLeggere un registro non lo svuota: dopo l'ADD, R1 e R2 valgono ancora 5 e 7. Per ogni istruzione la CPU ripete le stesse tre fasi: **fetch**, **decode**, **execute**."
+    },
+    {
+      "id": "prg.cpu.v2.s5",
+      "livello": "definizione",
+      "titolo": "Il ciclo fetch-decode-execute",
+      "testo": "Con istruzioni e dati in memoria, la CPU lavora **in ciclo** fino all'ultima istruzione, ripetendo tre fasi:\n- **Fetch** (lettura): acquisire dalla memoria un'istruzione del programma.\n- **Decode** (decodifica): riconoscerla e capire quali operazioni svolgere.\n- **Execute** (esecuzione): svolgerle, **compreso** il recupero degli operandi o la modifica dell'ordine delle istruzioni (i salti).\n\nLa versione del docente in **6 passi**, da sapere:\n1. prendi l'istruzione corrente, mettila nel registro IR e incrementa il PC;\n2. determina il tipo dell'istruzione;\n3. se usa dati in memoria, determinane l'indirizzo;\n4. carica i dati, se serve, in un registro;\n5. esegui l'istruzione;\n6. torna al punto 1.\n\nLe due versioni messe insieme:\n```text\n ┌─► FETCH (passo 1) ─► DECODE (passo 2) ─► EXECUTE (passi 3-5) ─┐\n └──────────────────── passo 6: si ricomincia ◄──────────────────┘\n```\nPC e IR li vediamo fra poco."
+    },
+    {
+      "id": "prg.cpu.v2.s6",
+      "livello": "definizione",
+      "titolo": "Dentro la CPU: unità di controllo e data path",
+      "testo": "Il docente distingue **due parti**:\n- l'**unità di controllo** (UC), il «regista»: coordina il processore, regola il flusso dei dati, sceglie quali registri collegare all'ALU, le manda il codice dell'operazione e riceve l'**esito**;\n- il **data path** (percorso dei dati): l'**ALU** (*Arithmetic Logic Unit*) e i registri, che formano il **banco dei registri** (R00, R01…).\n\nIn *Architetture* hai visto «ALU, unità di controllo, registri»: è la stessa CPU, con ALU e registri nel data path.\n\nFigura 1, il percorso dei dati in una somma. Seguiamo `add R01, R02, R03` con R02 = 5 e R03 = 7 (i numeri del nostro esempio 5 + 7):\n```text\n                BANCO DEI REGISTRI\n ┌───────────────────────────────────────┐\n │  R00     R01     R02     R03     ...  │\n │          12       5       7           │\n └───────────▲───────┬───────┬───────────┘\n             │       ▼       ▼\n             │     [X=5]   [Y=7]    registri d'ingresso dell'ALU\n             │       └───┬───┘\n             │     ┌─────▼─────┐\n             │     │    ALU    │ ◄── «add» ───  UNITÀ DI\n             │     │           │ ─── esito ──►  CONTROLLO\n             │     └─────┬─────┘\n             └───────────┘ 5 + 7 = 12\n```\nLeggilo dall'alto: il valore di R02 (X = 5) e quello di R03 (Y = 7) scendono nei **registri d'ingresso dell'ALU**. L'UC manda all'ALU il codice dell'operazione, `add`. L'ALU calcola 5 + 7 = 12, manda l'**esito** all'UC e il risultato **risale** nel banco, in R01."
+    },
+    {
+      "id": "prg.cpu.v2.s7",
+      "livello": "definizione",
+      "titolo": "PC, IR e PSW",
+      "testo": "Tre registri speciali dell'unità di controllo:\n- **PC** (*Program Counter*): contiene **l'indirizzo** dell'istruzione da prelevare. È un segnalibro.\n- **IR** (*Instruction Register*): contiene **l'istruzione** appena prelevata, da decodificare.\n- **PSW** (*Program Status Word*): registra le informazioni sull'**esito** delle operazioni dell'ALU (per esempio: risultato zero?). Serve anche per i salti condizionati.\n\nFigura 2, con dentro il nostro programma 5 + 7 (indirizzi in esadecimale, visti in *Rappresentazione binaria*: 0x03 è la cella 3):\n```text\n                       MEMORIA\n                 ┌──────┬──────────────────┐\n                 │ 0x00 │ LOAD  R1, 100    │\n   PC            │ 0x01 │ LOAD  R2, 101    │          IR\n ┌──────┐        │ 0x02 │ ADD   R3, R1, R2 │       ┌───────────────┐\n │ 0x03 │ ─────► │ 0x03 │ STORE 102, R3    │ ────► │ STORE 102, R3 │\n └──────┘        │ ...  │                  │       └───────────────┘\n                 │ 0xFF │                  │\n                 └──────┴──────────────────┘\n```\nIl PC vale 0x03 e **indica** quella cella; il suo contenuto, `STORE 102, R3`, viene **copiato** nell'IR. Da ricordare: il PC contiene un **indirizzo**, l'IR un'**istruzione**, il PSW un **esito** (dopo l'ADD: «il risultato non è zero»)."
+    },
+    {
+      "id": "prg.cpu.v2.s8",
+      "livello": "ragionamento",
+      "titolo": "Il fetch passo per passo, con i bus",
+      "testo": "Lo ripetiamo perché qui serve: il **bus indirizzi** porta «quale cella», il **bus dati** il contenuto, il **bus di controllo** i comandi (*Architetture dei calcolatori*). Figura 3: PSW, IR e PC stanno nell'UC, collegati alla memoria dai tre bus. Il fetch con PC = 0x03, in quattro mosse:\n1. il PC manda l'indirizzo 0x03 sul **bus indirizzi**; sul **bus di controllo** va il comando «leggi»;\n2. la memoria legge la cella 0x03;\n3. il contenuto, l'istruzione `STORE 102, R3`, viaggia sul **bus dati** e arriva nell'IR;\n4. nel frattempo il PC passa a 0x04.\n```text\n UNITÀ DI CONTROLLO                                MEMORIA\n ┌──────────────────┐                              ┌────────────────────────┐\n │ PC  0x03 → 0x04  │ (1) bus indirizzi: 0x03 ───► │ 0x02  ADD R3,R1,R2     │\n │                  │ (1) bus controllo: leggi ──► │ 0x03  STORE 102,R3 (2) │\n │ IR  STORE 102,R3 │ ◄── (3) bus dati: istruzione │ 0x04  ...              │\n └──────────────────┘                              └────────────────────────┘\n```\nIl PC si aggiorna «nel frattempo»: così, finita l'istruzione, indica già la prossima. Se è un salto, l'execute **sovrascrive** il PC.\n\n### Prova tu: PC, IR, PSW o registro?\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.cpu.v2.x40\",\"titolo\":\"Dove sta questo valore?\",\"come_si_usa\":\"Leggi il valore e il momento del programma 5 + 7, poi tocca il registro che lo contiene.\",\"cosa_osservare\":\"1. Il **PC** contiene un indirizzo, ma solo quello della prossima **istruzione**; è già avanti durante l'execute.\\n2. L'**IR** contiene l'istruzione intera, compresi i numeri scritti dentro (anche un indirizzo di dato).\\n3. Il **PSW** non tiene i risultati, ma un'informazione sul loro esito; i risultati vanno nei registri.\",\"categorie\":[\"PC\",\"IR\",\"PSW\",\"banco dei registri\"],\"elementi\":[{\"testo\":\"`ADD R3, R1, R2`, mentre l'unità di controllo la decodifica.\",\"in\":\"IR\",\"perche\":\"È un'**istruzione** appena prelevata: sta nell'IR finché non è decodificata ed eseguita.\"},{\"testo\":\"5, subito dopo l'execute di `LOAD R1, 100`.\",\"in\":\"banco dei registri\",\"perche\":\"È un **dato** caricato dalla memoria in un registro: R1.\"},{\"testo\":\"«il risultato non è zero», dopo l'ADD.\",\"in\":\"PSW\",\"perche\":\"È un'informazione sull'**esito** dell'operazione dell'ALU: la registra il PSW.\"},{\"testo\":\"4, alla fine del programma.\",\"in\":\"PC\",\"perche\":\"Il PC indica la **prossima** istruzione da prelevare: dopo la cella 3, la 4.\"},{\"testo\":\"3, mentre la CPU esegue l'istruzione della cella 2.\",\"in\":\"PC\",\"perche\":\"Il PC è stato incrementato **nel fetch**: durante l'execute dell'istruzione 2 indica già la 3.\",\"indizio\":\"Il PC si aggiorna nel fetch o alla fine dell'istruzione?\"},{\"testo\":\"100: il numero scritto dentro `LOAD R1, 100`, mentre la CPU la decodifica.\",\"in\":\"IR\",\"perche\":\"100 è un indirizzo, ma di un **dato**, e fa parte dell'istruzione: sta nell'IR insieme al resto. Il PC tiene solo l'indirizzo della prossima **istruzione**.\",\"indizio\":\"È l'indirizzo della prossima istruzione, o un pezzo dell'istruzione che si sta decodificando?\"},{\"testo\":\"12, subito dopo l'execute dell'ADD.\",\"in\":\"banco dei registri\",\"perche\":\"È il **risultato** della somma, scritto in R3. Il PSW non tiene il risultato, ma un'informazione su di lui (zero o no).\",\"indizio\":\"Il PSW registra il risultato o un'informazione sul risultato?\"},{\"testo\":\"«il risultato è zero», dopo una sottrazione 7 − 7.\",\"in\":\"PSW\",\"perche\":\"Di nuovo un **esito** dell'ALU: è quello che usano i salti condizionati.\"},{\"testo\":\"`LOAD R2, 101`, appena arrivata dal bus dati durante il fetch.\",\"in\":\"IR\",\"perche\":\"Nel fetch l'istruzione viaggia sul bus dati e **arriva nell'IR**.\"}]}\n```"
+    },
+    {
+      "id": "prg.cpu.v2.s9",
+      "livello": "definizione",
+      "titolo": "L'architettura load/store",
+      "testo": "Il docente usa un'architettura **load/store**:\n- le operazioni aritmetico-logiche lavorano **solo su dati già nei registri**;\n- solo **load** (memoria → registro) e **store** (registro → memoria) toccano la memoria dei dati.\n| tratto | da | a | chi lo fa |\n| --- | --- | --- | --- |\n| **1** | memoria | registri | **load** |\n| **2** | registri | ALU, poi di nuovo registri | istruzione aritmetico-logica |\n| **3** | registri | memoria | **store** |\nÈ il percorso che hai visto in «Un primo esempio: 5 + 7»: l'ALU sta **in mezzo ai registri** e non tocca mai la memoria. Perché? Istruzioni semplici e simili, ognuna con al massimo un accesso ai dati. Il prezzo: servono più istruzioni (per 5 + 7 ne servono quattro). È il compromesso che ritroverai tra RISC e CISC."
+    },
+    {
+      "id": "prg.cpu.v2.s10",
+      "livello": "ragionamento",
+      "titolo": "Traccia completa: 5 + 7 ciclo per ciclo",
+      "testo": "Programma nelle celle 0–3, dati nelle celle 100–102: stessa memoria, come vuole von Neumann.\n\n**Istruzione 1** (cella 0)\n| fase | che cosa succede |\n| --- | --- |\n| **FETCH** | PC = 0 → bus indirizzi → memoria; M[0] → bus dati → IR. Ora IR = `LOAD R1, 100` e **PC = 1** |\n| **DECODE** | l'UC capisce: «carica in R1 il contenuto della cella 100» |\n| **EXECUTE** | 100 → bus indirizzi → memoria; M[100] = 5 → bus dati → **R1** |\n**Istruzione 2**: uguale; PC = 2, R2 = 7.\n\n**Istruzione 3**\n| fase | che cosa succede |\n| --- | --- |\n| **FETCH** | ora IR = `ADD R3, R1, R2` e **PC = 3** |\n| **DECODE** | l'UC capisce: «somma R1 e R2, metti il risultato in R3» |\n| **EXECUTE** | R1 = 5 e R2 = 7 → ALU (add) → 12 in **R3**; PSW: «non zero» |\n**Istruzione 4**\n| fase | che cosa succede |\n| --- | --- |\n| **FETCH** | ora IR = `STORE 102, R3` e **PC = 4** |\n| **DECODE** | l'UC capisce: «scrivi R3 nella cella 102» |\n| **EXECUTE** | 102 → bus indirizzi → memoria; R3 = 12 → bus dati → **M[102]** |\nStato finale: PC = 4, R1 = 5, R2 = 7, R3 = 12, M[102] = 12.\n\nL'ADD, dopo il fetch, lavora tutta dentro la CPU; LOAD e STORE usano la memoria **due volte** (istruzione e dato).\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.cpu.v2.x20\",\"titolo\":\"La CPU esegue 5 + 7, fase per fase\",\"come_si_usa\":\"Premi **Passo successivo**: nei passi chiave scegli prima tu. In alto il programma (blu = l'istruzione in corso), sotto registri, memoria dati e bus; bordate di verde le caselle appena cambiate.\",\"cosa_osservare\":\"1. Ogni istruzione fa **fetch, decode, execute**, sempre in quest'ordine.\\n2. Il PC cambia **già nel fetch**: quando l'istruzione è finita, indica la prossima.\\n3. LOAD e STORE usano i bus due volte (istruzione e dato), l'ADD una volta sola (il fetch).\\n4. Leggere un registro o una cella non li svuota: si copia.\",\"passi\":[{\"nota\":\"All'inizio: PC = 0, registri vuoti. Istruzioni nelle celle 0–3, dati nelle 100–102. Nei passi chiave scegli prima tu.\",\"pannelli\":[{\"titolo\":\"programma (celle 0–3)\",\"righe\":[\"0  LOAD  R1, 100\",\"1  LOAD  R2, 101\",\"2  ADD   R3, R1, R2\",\"3  STORE 102, R3\"]},{\"titolo\":\"registri\",\"intestazione\":[\"PC\",\"IR\",\"R1\",\"R2\",\"R3\",\"PSW\"],\"righe\":[[\"0\",\"-\",\"-\",\"-\",\"-\",\"-\"]]},{\"titolo\":\"memoria dati\",\"intestazione\":[\"M[100]\",\"M[101]\",\"M[102]\"],\"righe\":[[\"5\",\"7\",\"-\"]]},{\"titolo\":\"bus\",\"intestazione\":[\"bus indirizzi\",\"bus controllo\",\"bus dati\"],\"righe\":[[\"-\",\"-\",\"-\"]]}]},{\"nota\":\"**FETCH** dell'istruzione 1: il PC manda 0 sul bus indirizzi con «leggi»; l'istruzione arriva nell'IR e il PC passa **subito** a 1.\",\"pannelli\":[{\"titolo\":\"programma (celle 0–3)\",\"righe\":[\"0  LOAD  R1, 100\",\"1  LOAD  R2, 101\",\"2  ADD   R3, R1, R2\",\"3  STORE 102, R3\"],\"evidenzia\":[0]},{\"titolo\":\"registri\",\"intestazione\":[\"PC\",\"IR\",\"R1\",\"R2\",\"R3\",\"PSW\"],\"righe\":[[\"1\",\"LOAD  R1, 100\",\"-\",\"-\",\"-\",\"-\"]],\"celle\":[[0,0],[0,1]]},{\"titolo\":\"memoria dati\",\"intestazione\":[\"M[100]\",\"M[101]\",\"M[102]\"],\"righe\":[[\"5\",\"7\",\"-\"]]},{\"titolo\":\"bus\",\"intestazione\":[\"bus indirizzi\",\"bus controllo\",\"bus dati\"],\"righe\":[[\"0\",\"leggi\",\"LOAD  R1, 100\"]]}],\"prevedi\":{\"domanda\":\"Fetch della prima istruzione, che sta nella cella 0. Alla fine del fetch quanto vale il PC?\",\"opzioni\":[{\"testo\":\"1\",\"giusta\":true,\"perche\":\"Il PC si incrementa **nel fetch**: appena l'istruzione è nell'IR, indica già la prossima.\"},{\"testo\":\"0, perché l'istruzione non è ancora stata eseguita\",\"giusta\":false,\"perche\":\"Nel passo 1 del docente: «mettila nel registro IR e **incrementa il PC**». Non si aspetta l'execute.\"},{\"testo\":\"100, la cella che l'istruzione deve leggere\",\"giusta\":false,\"perche\":\"100 è l'indirizzo di un **dato**, scritto dentro l'istruzione. Il PC tiene l'indirizzo della prossima **istruzione**.\"}]}},{\"nota\":\"**DECODE**: l'unità di controllo legge l'IR e capisce che cosa fare. Nessun bus.\",\"pannelli\":[{\"titolo\":\"programma (celle 0–3)\",\"righe\":[\"0  LOAD  R1, 100\",\"1  LOAD  R2, 101\",\"2  ADD   R3, R1, R2\",\"3  STORE 102, R3\"],\"evidenzia\":[0]},{\"titolo\":\"registri\",\"intestazione\":[\"PC\",\"IR\",\"R1\",\"R2\",\"R3\",\"PSW\"],\"righe\":[[\"1\",\"LOAD  R1, 100\",\"-\",\"-\",\"-\",\"-\"]]},{\"titolo\":\"memoria dati\",\"intestazione\":[\"M[100]\",\"M[101]\",\"M[102]\"],\"righe\":[[\"5\",\"7\",\"-\"]]},{\"titolo\":\"bus\",\"intestazione\":[\"bus indirizzi\",\"bus controllo\",\"bus dati\"],\"righe\":[[\"-\",\"-\",\"-\"]]}]},{\"nota\":\"**EXECUTE**: l'indirizzo 100 va sul bus indirizzi; il dato 5 torna sul bus dati ed entra in R1.\",\"pannelli\":[{\"titolo\":\"programma (celle 0–3)\",\"righe\":[\"0  LOAD  R1, 100\",\"1  LOAD  R2, 101\",\"2  ADD   R3, R1, R2\",\"3  STORE 102, R3\"],\"evidenzia\":[0]},{\"titolo\":\"registri\",\"intestazione\":[\"PC\",\"IR\",\"R1\",\"R2\",\"R3\",\"PSW\"],\"righe\":[[\"1\",\"LOAD  R1, 100\",\"5\",\"-\",\"-\",\"-\"]],\"celle\":[[0,2]]},{\"titolo\":\"memoria dati\",\"intestazione\":[\"M[100]\",\"M[101]\",\"M[102]\"],\"righe\":[[\"5\",\"7\",\"-\"]]},{\"titolo\":\"bus\",\"intestazione\":[\"bus indirizzi\",\"bus controllo\",\"bus dati\"],\"righe\":[[\"100\",\"leggi\",\"5\"]]}],\"prevedi\":{\"domanda\":\"Execute di `LOAD R1, 100`. Che cosa viaggia sul bus indirizzi e che cosa sul bus dati?\",\"opzioni\":[{\"testo\":\"indirizzi: 100; dati: 5\",\"giusta\":true,\"perche\":\"Il bus indirizzi porta **quale cella** (100), il bus dati il suo **contenuto** (5).\"},{\"testo\":\"indirizzi: 1 (il PC); dati: 5\",\"giusta\":false,\"perche\":\"Il PC serve solo nel fetch, per prendere l'istruzione. Ora serve la cella del **dato**: dove è scritta?\"},{\"testo\":\"indirizzi: 5; dati: 100\",\"giusta\":false,\"perche\":\"Sono invertiti: l'indirizzo dice **dove**, il dato è **che cosa** c'è dentro.\"}]}},{\"nota\":\"**FETCH** dell'istruzione 2: il PC manda 1 sul bus indirizzi con «leggi»; l'istruzione arriva nell'IR e il PC passa **subito** a 2.\",\"pannelli\":[{\"titolo\":\"programma (celle 0–3)\",\"righe\":[\"0  LOAD  R1, 100\",\"1  LOAD  R2, 101\",\"2  ADD   R3, R1, R2\",\"3  STORE 102, R3\"],\"evidenzia\":[1]},{\"titolo\":\"registri\",\"intestazione\":[\"PC\",\"IR\",\"R1\",\"R2\",\"R3\",\"PSW\"],\"righe\":[[\"2\",\"LOAD  R2, 101\",\"5\",\"-\",\"-\",\"-\"]],\"celle\":[[0,0],[0,1]]},{\"titolo\":\"memoria dati\",\"intestazione\":[\"M[100]\",\"M[101]\",\"M[102]\"],\"righe\":[[\"5\",\"7\",\"-\"]]},{\"titolo\":\"bus\",\"intestazione\":[\"bus indirizzi\",\"bus controllo\",\"bus dati\"],\"righe\":[[\"1\",\"leggi\",\"LOAD  R2, 101\"]]}]},{\"nota\":\"**DECODE**: l'unità di controllo legge l'IR e capisce che cosa fare. Nessun bus.\",\"pannelli\":[{\"titolo\":\"programma (celle 0–3)\",\"righe\":[\"0  LOAD  R1, 100\",\"1  LOAD  R2, 101\",\"2  ADD   R3, R1, R2\",\"3  STORE 102, R3\"],\"evidenzia\":[1]},{\"titolo\":\"registri\",\"intestazione\":[\"PC\",\"IR\",\"R1\",\"R2\",\"R3\",\"PSW\"],\"righe\":[[\"2\",\"LOAD  R2, 101\",\"5\",\"-\",\"-\",\"-\"]]},{\"titolo\":\"memoria dati\",\"intestazione\":[\"M[100]\",\"M[101]\",\"M[102]\"],\"righe\":[[\"5\",\"7\",\"-\"]]},{\"titolo\":\"bus\",\"intestazione\":[\"bus indirizzi\",\"bus controllo\",\"bus dati\"],\"righe\":[[\"-\",\"-\",\"-\"]]}]},{\"nota\":\"**EXECUTE**: l'indirizzo 101 va sul bus; il dato 7 torna sul bus dati ed entra in R2.\",\"pannelli\":[{\"titolo\":\"programma (celle 0–3)\",\"righe\":[\"0  LOAD  R1, 100\",\"1  LOAD  R2, 101\",\"2  ADD   R3, R1, R2\",\"3  STORE 102, R3\"],\"evidenzia\":[1]},{\"titolo\":\"registri\",\"intestazione\":[\"PC\",\"IR\",\"R1\",\"R2\",\"R3\",\"PSW\"],\"righe\":[[\"2\",\"LOAD  R2, 101\",\"5\",\"7\",\"-\",\"-\"]],\"celle\":[[0,3]]},{\"titolo\":\"memoria dati\",\"intestazione\":[\"M[100]\",\"M[101]\",\"M[102]\"],\"righe\":[[\"5\",\"7\",\"-\"]]},{\"titolo\":\"bus\",\"intestazione\":[\"bus indirizzi\",\"bus controllo\",\"bus dati\"],\"righe\":[[\"101\",\"leggi\",\"7\"]]}]},{\"nota\":\"**FETCH** dell'istruzione 3: il PC manda 2 sul bus indirizzi con «leggi»; l'istruzione arriva nell'IR e il PC passa **subito** a 3.\",\"pannelli\":[{\"titolo\":\"programma (celle 0–3)\",\"righe\":[\"0  LOAD  R1, 100\",\"1  LOAD  R2, 101\",\"2  ADD   R3, R1, R2\",\"3  STORE 102, R3\"],\"evidenzia\":[2]},{\"titolo\":\"registri\",\"intestazione\":[\"PC\",\"IR\",\"R1\",\"R2\",\"R3\",\"PSW\"],\"righe\":[[\"3\",\"ADD   R3, R1, R2\",\"5\",\"7\",\"-\",\"-\"]],\"celle\":[[0,0],[0,1]]},{\"titolo\":\"memoria dati\",\"intestazione\":[\"M[100]\",\"M[101]\",\"M[102]\"],\"righe\":[[\"5\",\"7\",\"-\"]]},{\"titolo\":\"bus\",\"intestazione\":[\"bus indirizzi\",\"bus controllo\",\"bus dati\"],\"righe\":[[\"2\",\"leggi\",\"ADD   R3, R1, R2\"]]}]},{\"nota\":\"**DECODE**: l'unità di controllo legge l'IR e capisce che cosa fare. Nessun bus.\",\"pannelli\":[{\"titolo\":\"programma (celle 0–3)\",\"righe\":[\"0  LOAD  R1, 100\",\"1  LOAD  R2, 101\",\"2  ADD   R3, R1, R2\",\"3  STORE 102, R3\"],\"evidenzia\":[2]},{\"titolo\":\"registri\",\"intestazione\":[\"PC\",\"IR\",\"R1\",\"R2\",\"R3\",\"PSW\"],\"righe\":[[\"3\",\"ADD   R3, R1, R2\",\"5\",\"7\",\"-\",\"-\"]]},{\"titolo\":\"memoria dati\",\"intestazione\":[\"M[100]\",\"M[101]\",\"M[102]\"],\"righe\":[[\"5\",\"7\",\"-\"]]},{\"titolo\":\"bus\",\"intestazione\":[\"bus indirizzi\",\"bus controllo\",\"bus dati\"],\"righe\":[[\"-\",\"-\",\"-\"]]}]},{\"nota\":\"**EXECUTE**: R1 = 5 e R2 = 7 vanno all'ALU, che calcola 12: va in R3. Il PSW registra l'esito. **Nessun bus**: tutto dentro la CPU.\",\"pannelli\":[{\"titolo\":\"programma (celle 0–3)\",\"righe\":[\"0  LOAD  R1, 100\",\"1  LOAD  R2, 101\",\"2  ADD   R3, R1, R2\",\"3  STORE 102, R3\"],\"evidenzia\":[2]},{\"titolo\":\"registri\",\"intestazione\":[\"PC\",\"IR\",\"R1\",\"R2\",\"R3\",\"PSW\"],\"righe\":[[\"3\",\"ADD   R3, R1, R2\",\"5\",\"7\",\"12\",\"non zero\"]],\"celle\":[[0,4],[0,5]]},{\"titolo\":\"memoria dati\",\"intestazione\":[\"M[100]\",\"M[101]\",\"M[102]\"],\"righe\":[[\"5\",\"7\",\"-\"]]},{\"titolo\":\"bus\",\"intestazione\":[\"bus indirizzi\",\"bus controllo\",\"bus dati\"],\"righe\":[[\"-\",\"-\",\"-\"]]}],\"prevedi\":{\"domanda\":\"Execute di `ADD R3, R1, R2`. Quali bus si usano?\",\"opzioni\":[{\"testo\":\"Nessuno\",\"giusta\":true,\"perche\":\"R1 e R2 sono registri, dentro la CPU, e il risultato va in R3, dentro la CPU: l'ALU lavora solo sui registri.\"},{\"testo\":\"Bus indirizzi e bus dati, per leggere R1 e R2\",\"giusta\":false,\"perche\":\"I bus collegano la CPU alla **memoria**. Dove stanno R1 e R2?\"},{\"testo\":\"Il bus dati, per portare 12 in memoria\",\"giusta\":false,\"perche\":\"L'ADD mette il risultato in un **registro**. In memoria lo porterà un'altra istruzione.\"}]}},{\"nota\":\"**FETCH** dell'istruzione 4: il PC manda 3 sul bus indirizzi con «leggi»; l'istruzione arriva nell'IR e il PC passa **subito** a 4.\",\"pannelli\":[{\"titolo\":\"programma (celle 0–3)\",\"righe\":[\"0  LOAD  R1, 100\",\"1  LOAD  R2, 101\",\"2  ADD   R3, R1, R2\",\"3  STORE 102, R3\"],\"evidenzia\":[3]},{\"titolo\":\"registri\",\"intestazione\":[\"PC\",\"IR\",\"R1\",\"R2\",\"R3\",\"PSW\"],\"righe\":[[\"4\",\"STORE 102, R3\",\"5\",\"7\",\"12\",\"non zero\"]],\"celle\":[[0,0],[0,1]]},{\"titolo\":\"memoria dati\",\"intestazione\":[\"M[100]\",\"M[101]\",\"M[102]\"],\"righe\":[[\"5\",\"7\",\"-\"]]},{\"titolo\":\"bus\",\"intestazione\":[\"bus indirizzi\",\"bus controllo\",\"bus dati\"],\"righe\":[[\"3\",\"leggi\",\"STORE 102, R3\"]]}]},{\"nota\":\"**DECODE**: l'unità di controllo legge l'IR e capisce che cosa fare. Nessun bus.\",\"pannelli\":[{\"titolo\":\"programma (celle 0–3)\",\"righe\":[\"0  LOAD  R1, 100\",\"1  LOAD  R2, 101\",\"2  ADD   R3, R1, R2\",\"3  STORE 102, R3\"],\"evidenzia\":[3]},{\"titolo\":\"registri\",\"intestazione\":[\"PC\",\"IR\",\"R1\",\"R2\",\"R3\",\"PSW\"],\"righe\":[[\"4\",\"STORE 102, R3\",\"5\",\"7\",\"12\",\"non zero\"]]},{\"titolo\":\"memoria dati\",\"intestazione\":[\"M[100]\",\"M[101]\",\"M[102]\"],\"righe\":[[\"5\",\"7\",\"-\"]]},{\"titolo\":\"bus\",\"intestazione\":[\"bus indirizzi\",\"bus controllo\",\"bus dati\"],\"righe\":[[\"-\",\"-\",\"-\"]]}]},{\"nota\":\"**EXECUTE**: l'indirizzo 102 e il valore 12 vanno sui bus con «scrivi»: la cella 102 ora vale 12. R3 vale ancora 12: leggere un registro non lo svuota.\",\"pannelli\":[{\"titolo\":\"programma (celle 0–3)\",\"righe\":[\"0  LOAD  R1, 100\",\"1  LOAD  R2, 101\",\"2  ADD   R3, R1, R2\",\"3  STORE 102, R3\"],\"evidenzia\":[3]},{\"titolo\":\"registri\",\"intestazione\":[\"PC\",\"IR\",\"R1\",\"R2\",\"R3\",\"PSW\"],\"righe\":[[\"4\",\"STORE 102, R3\",\"5\",\"7\",\"12\",\"non zero\"]]},{\"titolo\":\"memoria dati\",\"intestazione\":[\"M[100]\",\"M[101]\",\"M[102]\"],\"righe\":[[\"5\",\"7\",\"12\"]],\"celle\":[[0,2]]},{\"titolo\":\"bus\",\"intestazione\":[\"bus indirizzi\",\"bus controllo\",\"bus dati\"],\"righe\":[[\"102\",\"scrivi\",\"12\"]]}],\"prevedi\":{\"domanda\":\"Execute di `STORE 102, R3`. Dopo, quanto valgono R3 e la cella 102?\",\"opzioni\":[{\"testo\":\"R3 = 12 e M[102] = 12\",\"giusta\":true,\"perche\":\"La store **copia**: il valore resta anche nel registro.\"},{\"testo\":\"R3 vuoto e M[102] = 12\",\"giusta\":false,\"perche\":\"Leggere un registro non lo svuota: la store fa una copia, non uno spostamento.\"},{\"testo\":\"R3 = 12 e M[102] = 102\",\"giusta\":false,\"perche\":\"102 è l'**indirizzo** della cella; dentro ci va il **contenuto** di R3.\"}]}},{\"nota\":\"**Finito.** PC = 4, R1 = 5, R2 = 7, R3 = 12, cella 102 = 12.\",\"pannelli\":[{\"titolo\":\"programma (celle 0–3)\",\"righe\":[\"0  LOAD  R1, 100\",\"1  LOAD  R2, 101\",\"2  ADD   R3, R1, R2\",\"3  STORE 102, R3\"]},{\"titolo\":\"registri\",\"intestazione\":[\"PC\",\"IR\",\"R1\",\"R2\",\"R3\",\"PSW\"],\"righe\":[[\"4\",\"STORE 102, R3\",\"5\",\"7\",\"12\",\"non zero\"]]},{\"titolo\":\"memoria dati\",\"intestazione\":[\"M[100]\",\"M[101]\",\"M[102]\"],\"righe\":[[\"5\",\"7\",\"12\"]]},{\"titolo\":\"bus\",\"intestazione\":[\"bus indirizzi\",\"bus controllo\",\"bus dati\"],\"righe\":[[\"-\",\"-\",\"-\"]]}]}]}\n```"
+    },
+    {
+      "id": "prg.cpu.v2.s11",
+      "livello": "ragionamento",
+      "titolo": "I passi di ogni tipo di istruzione",
+      "testo": "I primi due passi sono **sempre uguali**: (1) fetch nell'IR con PC incrementato; (2) lettura di uno o due registri, scelti con i campi dell'IR.\n\n**add R2, RX, RY**, 4 passi: fetch; lettura di RX e RY; l'ALU esegue; il risultato va in R2.\n\n**lw RV, RX, BASE**, 5 passi: fetch; lettura di RX; l'ALU calcola l'**indirizzo effettivo** (RX + BASE); l'indirizzo va alla memoria dati; il dato letto va in RV.\n\n**beq RX, RY, SALTO**, 4 passi: fetch; lettura di RX e RY; l'ALU li confronta e **contemporaneamente** si calcola PC + SALTO; l'esito decide che cosa va nel PC.\n\nTabella 1.3, le **unità funzionali** che ogni tipo di istruzione usa (una x = la usa):\n| tipo di istruzione | memoria istruzioni | banco registri | ALU | memoria dati |\n| --- | --- | --- | --- | --- |\n| **aritmetico-logica** | x | x | x | |\n| **trasferimento memoria → registri** | x | x | x | x |\n| **trasferimento registri → memoria** | x | x | x | x |\n| **salto condizionato** | x | x | x | |\n| **salto non condizionato** | x | | | |\nLeggi per colonne: la memoria istruzioni la usano **tutti** (c'è sempre il fetch); la memoria dati solo i trasferimenti. Il salto non condizionato usa **solo la memoria istruzioni**."
+    },
+    {
+      "id": "prg.cpu.v2.s12",
+      "livello": "ragionamento",
+      "titolo": "Banco dei registri e segnali di controllo",
+      "testo": "Una **lettura** di registro chiede 1 ingresso (il numero del registro) e dà 1 uscita (il valore). Una **scrittura** chiede 2 ingressi (numero e valore). L'aritmetico-logica legge due registri e ne scrive uno: **4 ingressi e 2 uscite**.\n\nCon `add R01, R02, R03` e i numeri di prima (R02 = 5, R03 = 7):\n```text\n                           ┌──────────────┐\n leggi il registro R02 ──► │              │ ──► valore letto: 5\n leggi il registro R03 ──► │    BANCO     │ ──► valore letto: 7\n scrivi nel registro R01 ► │ DEI REGISTRI │\n il valore 12 ───────────► │              │\n                           └───────▲──────┘\n                                   │ WR, dall'unità di controllo\n```\n- Il banco dà **sempre** in uscita i registri indicati in lettura; scrive solo quando l'UC attiva il segnale **WR** (*write*).\n- Il segnale **OP** dice all'ALU quale operazione fare.\n- Un operando può stare **nell'IR** (l'immediato): l'UC lo collega all'ALU.\n- Load e store calcolano prima l'indirizzo, poi spostano il dato tra memoria e banco.\n- **Salto condizionato**: un **sommatore aggiuntivo** calcola la destinazione dal PC già incrementato; l'ALU confronta, ma il risultato non si salva: se ne guarda solo l'esito.\n- **Salto non condizionato**: una parte del PC viene sostituita con alcuni bit dell'IR."
+    },
+    {
+      "id": "prg.cpu.v2.s13",
+      "livello": "ragionamento",
+      "titolo": "Quanto dura un'istruzione",
+      "testo": "Ipotesi del docente, «indicativa»: memoria (istruzioni o dati) e ALU **10 ns**; registri **5 ns**; PC, IR e UC trascurabili. 1 ns = $10^{-9}$ s.\n\nTabella 1.4 (MI memoria istruzioni, LR lettura registri, AL ALU, MD memoria dati, SR scrittura registri):\n| tipo di istruzione | MI | LR | AL | MD | SR | totale |\n| --- | --- | --- | --- | --- | --- | --- |\n| **aritmetico-logica** | 10 | 5 | 10 | - | 5 | **30 ns** |\n| **load (memoria → registro)** | 10 | 5 | 10 | 10 | 5 | **40 ns** |\n| **store (registro → memoria)** | 10 | 5 | 10 | 10 | - | **35 ns** |\n| **salto condizionato** | 10 | 5 | 10 | - | - | **25 ns** |\n| **salto non condizionato** | 10 | - | - | - | - | **10 ns** |\nLa store non ha SR perché scrive in memoria; il salto non tocca i dati, quindi niente MD.\n\nFigura 4: lw, lw, add, sw **una dopo l'altra**. Ognuna parte solo quando la precedente è finita:\n| istruzione | stadi usati | dura | finisce a |\n| --- | --- | --- | --- |\n| `lw` | MI LR AL MD SR | 40 ns | **40 ns** |\n| `lw` | MI LR AL MD SR | 40 ns | **80 ns** |\n| `add` | MI LR AL SR | 30 ns | **110 ns** |\n| `sw` | MI LR AL MD | 35 ns | **145 ns** |\nNella figura della dispensa l'ultimo stadio di lw e add è scritto «LR»: è un refuso per «SR»."
+    },
+    {
+      "id": "prg.cpu.v2.s14",
+      "livello": "definizione",
+      "titolo": "Il clock",
+      "testo": "Il **clock** è il metronomo della CPU: un segnale periodico, generato da un **oscillatore**, che scandisce tutte le attività interne.\n```text\n     ├── un ciclo: T ──┤\n     ┌────────┐        ┌────────┐        ┌────────┐\n ────┘        └────────┘        └────────┘        └──\n     ↑                 ↑                 ↑\n     fronte di salita  fronte di salita  fronte di salita\n```\nUn **ciclo** va da un fronte di salita al successivo; dura un **periodo** $T$. La **frequenza** $f$ è il numero di cicli al secondo, in **hertz** (Hz): 3 GHz = 3 miliardi di cicli al secondo.\n$$T = \\frac{1}{f}$$\nEsempio: $f = 2$ GHz $= 2 \\cdot 10^9$ Hz, quindi $T = 0{,}5$ ns.\n\nIn ogni ciclo la CPU fa una o più operazioni elementari. Ma **più GHz non vuol dire per forza più veloce**: contano architettura, numero di core, efficienza della pipeline. E più frequenza vuol dire più **consumo e calore**."
+    },
+    {
+      "id": "prg.cpu.v2.s15",
+      "livello": "definizione",
+      "titolo": "Tempo di CPU e CPI",
+      "testo": "Per l'**utente** è più veloce chi finisce prima lo stesso compito; per un centro di calcolo conta il **throughput**, i lavori completati nell'unità di tempo.\n- **Elapsed time** (tempo complessivo): include attese, memoria, I/O, sistema operativo, altri processi.\n- **Tempo di CPU**: solo il tempo di elaborazione dedicato al compito.\n\n$$t_{CPU} = n_{CIC} \\cdot T_{ck} = \\frac{n_{CIC}}{f_{ck}}$$\nIl **CPI** (*Clock cycles Per Instruction*) è il numero **medio** di cicli per istruzione; $n_I$ è il numero di istruzioni eseguite:\n$$CPI = \\frac{n_{CIC}}{n_I} \\qquad t_{CPU} = \\frac{CPI \\cdot n_I}{f_{ck}}$$\n**Tre fattori**: frequenza (dipende da tecnologia e struttura interna), CPI e numero di istruzioni (dipendono da architettura e set di istruzioni).\n\nNota: l'**IPC** di *Architetture* (istruzioni per ciclo) è l'inverso: IPC = 1/CPI."
+    },
+    {
+      "id": "prg.cpu.v2.s16",
+      "livello": "ragionamento",
+      "titolo": "CISC e RISC",
+      "testo": "- **CISC** (*Complex Instruction Set Computer*): funzioni complesse in hardware, istruzioni che chiedono **molti cicli**, ma ne servono **meno**. Esempio: **x86** di Intel e AMD.\n- **RISC** (*Reduced Instruction Set Computer*): istruzioni **semplici e veloci**, CPI basso, clock alto, ma ne servono **di più**; pipeline più semplice e veloce. Esempio: **ARM**.\n\nTabella 1.5, da sapere:\n| | CISC | RISC |\n| --- | --- | --- |\n| **CPI** (cicli per istruzione) | **alto** | basso |\n| **numero di istruzioni** del programma | basso | **alto** |\n| **frequenza di clock** | media | **alta** |\nChi vince? Nella formula $t_{CPU} = \\frac{CPI \\cdot n_I}{f}$ il CISC ha $n_I$ piccolo ma CPI grande, il RISC il contrario: dipende dal programma.\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.cpu.v2.x41\",\"titolo\":\"CISC o RISC?\",\"come_si_usa\":\"Leggi la caratteristica e tocca l'architettura a cui appartiene.\",\"cosa_osservare\":\"1. CISC: **CPI alto**, **poche** istruzioni, frequenza **media**; RISC il contrario, con frequenza **alta**.\\n2. «Ridotto» (*reduced*) è il set di istruzioni, non il programma: il programma RISC è più **lungo**.\\n3. Nessuno dei due vince sempre: nella formula $t_{CPU} = CPI \\\\cdot n_I / f$ i fattori si compensano.\",\"categorie\":[\"CISC\",\"RISC\"],\"elementi\":[{\"testo\":\"Ogni istruzione chiede molti cicli di clock.\",\"in\":\"CISC\",\"perche\":\"Istruzioni complesse, fatte in hardware: CPI **alto**.\"},{\"testo\":\"I processori ARM.\",\"in\":\"RISC\",\"perche\":\"ARM è l'esempio di RISC del docente.\"},{\"testo\":\"Funzioni complesse realizzate direttamente in hardware.\",\"in\":\"CISC\",\"perche\":\"È la definizione di CISC: *Complex Instruction Set*.\"},{\"testo\":\"Clock a frequenza alta.\",\"in\":\"RISC\",\"perche\":\"Istruzioni semplici e veloci permettono un clock **alto** (CISC: frequenza media).\"},{\"testo\":\"Per lo stesso compito, il programma compilato ha **più** istruzioni.\",\"in\":\"RISC\",\"perche\":\"Ogni istruzione RISC fa poco, quindi ne servono **di più**: $n_I$ alto.\",\"indizio\":\"Se ogni istruzione fa poco, quante ne servono per lo stesso lavoro?\"},{\"testo\":\"I processori x86 di Intel e AMD.\",\"in\":\"CISC\",\"perche\":\"x86 è l'esempio di CISC del docente.\"},{\"testo\":\"Per lo stesso compito, il programma compilato ha **poche** istruzioni.\",\"in\":\"CISC\",\"perche\":\"«Reduced» nel RISC riguarda il **set** di istruzioni (semplici), non la lunghezza del programma: è il CISC a fare tanto con una sola istruzione, quindi gliene servono poche.\",\"indizio\":\"«Reduced» si riferisce al set di istruzioni o alla lunghezza del programma?\"},{\"testo\":\"Pipeline più semplice e veloce.\",\"in\":\"RISC\",\"perche\":\"Istruzioni semplici e simili tra loro passano meglio negli stadi della pipeline.\"},{\"testo\":\"Clock a frequenza media.\",\"in\":\"CISC\",\"perche\":\"È la riga della Tabella 1.5 che si dimentica più spesso: CISC media, RISC alta.\",\"indizio\":\"Nella Tabella 1.5 il CISC ha frequenza bassa, media o alta?\"}]}\n```"
+    },
+    {
+      "id": "prg.cpu.v2.s17",
+      "livello": "definizione",
+      "titolo": "MIPS e MFLOPS",
+      "testo": "Il parametro migliore resta il **tempo di esecuzione di programmi reali**, ma cambia con il programma: si usano anche indicatori più semplici, spesso però fuori contesto.\n\n**MIPS** (*Million Instructions Per Second*), milioni di istruzioni al secondo:\n$$MIPS = \\frac{n_I}{t_{CPU} \\cdot 10^6} = \\frac{f}{CPI \\cdot 10^6}$$\nSi divide per $10^6$ perché si contano i milioni: 2 GHz e CPI = 2 danno $10^9$ istruzioni al secondo, cioè **1000 MIPS**. **Refuso**: la dispensa stampa «× 10⁶»; moltiplicando verrebbe $10^{15}$. Se la trovi così, intende questa formula.\n\nLimiti dei MIPS:\n- dipendono dal set di istruzioni: non servono a confrontare architetture diverse;\n- cambiano con il programma;\n- i **MIPS di picco** valgono solo con le istruzioni più veloci;\n- senza **coprocessore** per la virgola mobile, i calcoli si simulano con tante istruzioni semplici: i MIPS **salgono** ma il programma **rallenta**.\n\n**MFLOPS**, milioni di operazioni in virgola mobile al secondo (virgola mobile: *Rappresentazione binaria*):\n$$MFLOPS = \\frac{n_{FLOP}}{t_{CPU} \\cdot 10^6}$$\nPiù precisi dei MIPS per i calcoli in virgola mobile, ma inadatti ad altri programmi (i compilatori la usano poco); variano tra macchine; e una divisione costa più di una moltiplicazione."
+    },
+    {
+      "id": "prg.cpu.v2.s18",
+      "livello": "ragionamento",
+      "titolo": "La pipeline: la catena di montaggio",
+      "testo": "Due strade per andare più veloci: ridurre il tempo di ogni istruzione, o eseguirne **più insieme** (parallelismo).\n\nIl **pipelining** divide l'esecuzione in **stadi**: a ogni ciclo di clock ogni stadio lavora su un'istruzione diversa, come una **catena di montaggio**. I 5 stadi del docente (Figura 6):\n| stadio | MI | LR | AL | MD | SR |\n| --- | --- | --- | --- | --- | --- |\n| **che cosa** | memoria istruzioni | lettura registri | ALU | memoria dati | scrittura registri |\n| **durata** | 10 ns | 5 ns | 10 ns | 10 ns | 5 ns |\n\n- Gli stadi sono **sincronizzati**: il ciclo è fissato dallo **stadio più lento**, come un convoglio di navi va alla velocità della più lenta. Qui 10 ns, anche per gli stadi da 5 ns.\n- Idealmente $n$ stadi danno fino a $n$ volte la velocità; in pratica meno, per **bilanciamento** degli stadi, **riempimento** della pipeline, **dipendenze** tra istruzioni.\n\nUna pipeline a 5 stadi **non quintuplica** le prestazioni: al meglio finisce un'istruzione ogni 10 ns, **3 o 4 volte** meglio di una CPU senza pipeline (nell'esempio: 145 / 4 ≈ 36 ns per istruzione)."
+    },
+    {
+      "id": "prg.cpu.v2.s19",
+      "livello": "ragionamento",
+      "titolo": "Esempio del docente: da 145 a 80 ns",
+      "testo": "Le istruzioni della Figura 4 in pipeline (Figura 7). Ogni colonna è un ciclo da 10 ns; `..` = stadio attraversato senza lavoro.\n| ciclo | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| **lw** | MI | LR | AL | MD | SR |  |  |  |\n| **lw** |  | MI | LR | AL | MD | SR |  |  |\n| **add** |  |  | MI | LR | AL | .. | SR |  |\n| **sw** |  |  |  | MI | LR | AL | MD | .. |\n| esce finita |  |  |  |  | lw | lw | add | sw |\nAl ciclo 4 lavorano tutte e quattro, ognuna in uno stadio diverso.\n\nOgni istruzione entra un ciclo dopo la precedente; la prima finisce al ciclo 5, poi ne esce **una per ciclo**; l'ultima finisce al ciclo 8: $8 \\cdot 10 = 80$ ns. In formula, con $k$ stadi e $N$ istruzioni:\n$$t = (k + N - 1) \\cdot T = (5 + 4 - 1) \\cdot 10 = 80 \\text{ ns}$$\nDa 145 a 80 ns: $145 / 80 \\approx 1{,}8$, **meno del doppio**. Con 4 istruzioni pesa il **riempimento**: nei primi cicli molti stadi sono inattivi. E LR e SR (5 ns) occupano comunque 10 ns.\n\nNota: la figura ignora le **dipendenze**: l'add legge i registri nel ciclo 4, ma le lw li scrivono nei cicli 5 e 6. Una CPU reale aspetterebbe. Per il test vale 80 ns.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.cpu.v2.x22\",\"titolo\":\"La pipeline, ciclo per ciclo\",\"come_si_usa\":\"Premi **Passo successivo**: si aggiunge un ciclo alla volta (riga blu). Nei passi chiave scegli prima tu.\",\"cosa_osservare\":\"1. Al ciclo 4 lavorano tutte e quattro le istruzioni, **ognuna in uno stadio diverso**.\\n2. Dal ciclo 5 esce **un'istruzione per ciclo**.\\n3. I primi cicli sono di **riempimento**: per questo con poche istruzioni il guadagno è piccolo.\",\"passi\":[{\"nota\":\"Quattro istruzioni, pipeline a **5 stadi** da 10 ns. Ognuna entra un ciclo dopo la precedente. Qui ogni **riga** è un ciclo, ogni **colonna** un'istruzione. Nei passi chiave scegli prima tu.\",\"pannelli\":[{\"titolo\":\"diagramma della pipeline (una riga per ciclo)\",\"intestazione\":[\"ciclo\",\"lw (1ª)\",\"lw (2ª)\",\"add\",\"sw\",\"esce finita\"],\"righe\":[[\"–\",\"\",\"\",\"\",\"\",\"\"]]}]},{\"nota\":\"Ciclo 1 (10 ns): lw in MI.\",\"pannelli\":[{\"titolo\":\"diagramma della pipeline (una riga per ciclo)\",\"intestazione\":[\"ciclo\",\"lw (1ª)\",\"lw (2ª)\",\"add\",\"sw\",\"esce finita\"],\"righe\":[[\"1 (10 ns)\",\"MI\",\"\",\"\",\"\",\"\"]],\"evidenzia\":[0],\"celle\":[[0,1]]}]},{\"nota\":\"Ciclo 2 (20 ns): lw in LR, lw in MI.\",\"pannelli\":[{\"titolo\":\"diagramma della pipeline (una riga per ciclo)\",\"intestazione\":[\"ciclo\",\"lw (1ª)\",\"lw (2ª)\",\"add\",\"sw\",\"esce finita\"],\"righe\":[[\"1 (10 ns)\",\"MI\",\"\",\"\",\"\",\"\"],[\"2 (20 ns)\",\"LR\",\"MI\",\"\",\"\",\"\"]],\"evidenzia\":[1],\"celle\":[[1,1],[1,2]]}]},{\"nota\":\"Ciclo 3 (30 ns): lw in AL, lw in LR, add in MI.\",\"pannelli\":[{\"titolo\":\"diagramma della pipeline (una riga per ciclo)\",\"intestazione\":[\"ciclo\",\"lw (1ª)\",\"lw (2ª)\",\"add\",\"sw\",\"esce finita\"],\"righe\":[[\"1 (10 ns)\",\"MI\",\"\",\"\",\"\",\"\"],[\"2 (20 ns)\",\"LR\",\"MI\",\"\",\"\",\"\"],[\"3 (30 ns)\",\"AL\",\"LR\",\"MI\",\"\",\"\"]],\"evidenzia\":[2],\"celle\":[[2,1],[2,2],[2,3]]}]},{\"nota\":\"Ciclo 4 (40 ns): lw in MD, lw in AL, add in LR, sw in MI.\",\"pannelli\":[{\"titolo\":\"diagramma della pipeline (una riga per ciclo)\",\"intestazione\":[\"ciclo\",\"lw (1ª)\",\"lw (2ª)\",\"add\",\"sw\",\"esce finita\"],\"righe\":[[\"1 (10 ns)\",\"MI\",\"\",\"\",\"\",\"\"],[\"2 (20 ns)\",\"LR\",\"MI\",\"\",\"\",\"\"],[\"3 (30 ns)\",\"AL\",\"LR\",\"MI\",\"\",\"\"],[\"4 (40 ns)\",\"MD\",\"AL\",\"LR\",\"MI\",\"\"]],\"evidenzia\":[3],\"celle\":[[3,1],[3,2],[3,3],[3,4]]}],\"prevedi\":{\"domanda\":\"Ciclo 4: dove si trova ciascuna istruzione?\",\"opzioni\":[{\"testo\":\"lw in MD, lw in AL, add in LR, sw in MI\",\"giusta\":true,\"perche\":\"Ogni istruzione entra un ciclo dopo la precedente: al ciclo 4 la prima è al 4° stadio, l'ultima appena entrata.\"},{\"testo\":\"lw in SR, lw in MD, add in AL, sw in LR\",\"giusta\":false,\"perche\":\"Sei avanti di un ciclo: al ciclo 1 la prima lw era in MI, il 1° stadio. Al ciclo 4 in quale stadio è?\"},{\"testo\":\"Solo le due lw lavorano: add e sw aspettano che la prima lw sia finita\",\"giusta\":false,\"perche\":\"Questo è il funzionamento **senza** pipeline. Con la pipeline un'istruzione nuova entra **a ogni ciclo**.\"}]}},{\"nota\":\"Ciclo 5 (50 ns): lw in SR, lw in MD, add in AL, sw in LR. Esce finita: **lw**.\",\"pannelli\":[{\"titolo\":\"diagramma della pipeline (una riga per ciclo)\",\"intestazione\":[\"ciclo\",\"lw (1ª)\",\"lw (2ª)\",\"add\",\"sw\",\"esce finita\"],\"righe\":[[\"1 (10 ns)\",\"MI\",\"\",\"\",\"\",\"\"],[\"2 (20 ns)\",\"LR\",\"MI\",\"\",\"\",\"\"],[\"3 (30 ns)\",\"AL\",\"LR\",\"MI\",\"\",\"\"],[\"4 (40 ns)\",\"MD\",\"AL\",\"LR\",\"MI\",\"\"],[\"5 (50 ns)\",\"SR\",\"MD\",\"AL\",\"LR\",\"lw\"]],\"evidenzia\":[4],\"celle\":[[4,1],[4,2],[4,3],[4,4],[4,5]]}],\"prevedi\":{\"domanda\":\"Ciclo 5: che cosa succede?\",\"opzioni\":[{\"testo\":\"La prima lw finisce ed esce\",\"giusta\":true,\"perche\":\"La prima lw ha attraversato tutti e 5 gli stadi: esce al ciclo 5, cioè a 50 ns.\"},{\"testo\":\"Escono le due lw insieme\",\"giusta\":false,\"perche\":\"La seconda lw è entrata un ciclo dopo: le manca ancora uno stadio.\"},{\"testo\":\"Non esce niente: si esce solo quando tutte hanno finito\",\"giusta\":false,\"perche\":\"Ogni istruzione esce appena ha finito il suo ultimo stadio; da qui in poi ne esce una per ciclo.\"}]}},{\"nota\":\"Ciclo 6 (60 ns): lw in SR, sw in AL; add in uno stadio senza lavoro (..). Esce finita: **lw**.\",\"pannelli\":[{\"titolo\":\"diagramma della pipeline (una riga per ciclo)\",\"intestazione\":[\"ciclo\",\"lw (1ª)\",\"lw (2ª)\",\"add\",\"sw\",\"esce finita\"],\"righe\":[[\"1 (10 ns)\",\"MI\",\"\",\"\",\"\",\"\"],[\"2 (20 ns)\",\"LR\",\"MI\",\"\",\"\",\"\"],[\"3 (30 ns)\",\"AL\",\"LR\",\"MI\",\"\",\"\"],[\"4 (40 ns)\",\"MD\",\"AL\",\"LR\",\"MI\",\"\"],[\"5 (50 ns)\",\"SR\",\"MD\",\"AL\",\"LR\",\"lw\"],[\"6 (60 ns)\",\"\",\"SR\",\"..\",\"AL\",\"lw\"]],\"evidenzia\":[5],\"celle\":[[5,2],[5,3],[5,4],[5,5]]}]},{\"nota\":\"Ciclo 7 (70 ns): add in SR, sw in MD. Esce finita: **add**.\",\"pannelli\":[{\"titolo\":\"diagramma della pipeline (una riga per ciclo)\",\"intestazione\":[\"ciclo\",\"lw (1ª)\",\"lw (2ª)\",\"add\",\"sw\",\"esce finita\"],\"righe\":[[\"1 (10 ns)\",\"MI\",\"\",\"\",\"\",\"\"],[\"2 (20 ns)\",\"LR\",\"MI\",\"\",\"\",\"\"],[\"3 (30 ns)\",\"AL\",\"LR\",\"MI\",\"\",\"\"],[\"4 (40 ns)\",\"MD\",\"AL\",\"LR\",\"MI\",\"\"],[\"5 (50 ns)\",\"SR\",\"MD\",\"AL\",\"LR\",\"lw\"],[\"6 (60 ns)\",\"\",\"SR\",\"..\",\"AL\",\"lw\"],[\"7 (70 ns)\",\"\",\"\",\"SR\",\"MD\",\"add\"]],\"evidenzia\":[6],\"celle\":[[6,3],[6,4],[6,5]]}]},{\"nota\":\"Ciclo 8 (80 ns): sw in uno stadio senza lavoro (..). Esce finita: **sw**.\",\"pannelli\":[{\"titolo\":\"diagramma della pipeline (una riga per ciclo)\",\"intestazione\":[\"ciclo\",\"lw (1ª)\",\"lw (2ª)\",\"add\",\"sw\",\"esce finita\"],\"righe\":[[\"1 (10 ns)\",\"MI\",\"\",\"\",\"\",\"\"],[\"2 (20 ns)\",\"LR\",\"MI\",\"\",\"\",\"\"],[\"3 (30 ns)\",\"AL\",\"LR\",\"MI\",\"\",\"\"],[\"4 (40 ns)\",\"MD\",\"AL\",\"LR\",\"MI\",\"\"],[\"5 (50 ns)\",\"SR\",\"MD\",\"AL\",\"LR\",\"lw\"],[\"6 (60 ns)\",\"\",\"SR\",\"..\",\"AL\",\"lw\"],[\"7 (70 ns)\",\"\",\"\",\"SR\",\"MD\",\"add\"],[\"8 (80 ns)\",\"\",\"\",\"\",\"..\",\"sw\"]],\"evidenzia\":[7],\"celle\":[[7,4],[7,5]]}],\"prevedi\":{\"domanda\":\"In quale ciclo finisce la sw, l'ultima istruzione?\",\"opzioni\":[{\"testo\":\"Al ciclo 8: 80 ns\",\"giusta\":true,\"perche\":\"Dal ciclo 5 esce un'istruzione per ciclo: lw 5, lw 6, add 7, sw 8. In formula $(k + N - 1) \\\\cdot T = (5 + 4 - 1) \\\\cdot 10$.\"},{\"testo\":\"Al ciclo 9: 90 ns\",\"giusta\":false,\"perche\":\"$k + N$ conta un ciclo di troppo: la prima istruzione esce al ciclo $k$, le altre $N - 1$ escono una per ciclo.\"},{\"testo\":\"Al ciclo 20: 4 istruzioni per 5 stadi\",\"giusta\":false,\"perche\":\"Così le istruzioni andrebbero **una dopo l'altra**: nella pipeline si sovrappongono.\"},{\"testo\":\"Dopo 145 ns\",\"giusta\":false,\"perche\":\"145 ns è il tempo **senza** pipeline (Figura 4).\"}]}},{\"nota\":\"Finito al ciclo 8: **80 ns**, contro 145 ns senza pipeline: $145 / 80 \\\\approx 1{,}8$ volte, non 5.\",\"pannelli\":[{\"titolo\":\"il conto\",\"intestazione\":[\"\",\"tempo\"],\"righe\":[[\"con pipeline: (5 + 4 − 1) × 10\",\"**80 ns**\"],[\"senza: 40 + 40 + 30 + 35\",\"145 ns\"],[\"rapporto\",\"circa 1,8\"]]}]}]}\n```"
+    },
+    {
+      "id": "prg.cpu.v2.s20",
+      "livello": "definizione",
+      "titolo": "Superpipeline, superscalarità e multicore",
+      "testo": "- **Superpipeline**: tanti stadi molto brevi, quindi **frequenza di clock più alta**.\n- **Superscalarità**: **più pipeline in parallelo**, più istruzioni per ciclo di clock; alcune **specializzate** (virgola mobile, vettori).\n\nQuante pipeline e quanti stadi? Dipende dal **mercato** del processore e dal **mix di istruzioni** che statisticamente eseguirà.\n\nLe sigle dei processori indicano frequenza e **parallelismo di elaborazione**: «a 16 bit» si riferisce ai **registri interni**, spesso larghi quanto il bus dati.\n\n**Multicore** (lo ripetiamo da *Architetture*, con i dettagli del docente): due o più **core** indipendenti nello stesso chip, ognuno equivalente a un processore single core. Un dual o quad core è **in teoria** 2 o 4 volte più veloce, **in pratica** meno. Vantaggio: più prestazioni **anche abbassando la frequenza**, quindi meno consumo e calore (portatili).\n\n**Tre strategie**:\n1. realizzare tutti i core insieme, affiancati nel package (il contenitore del chip);\n2. realizzarli separatamente e montarli nello stesso package;\n3. progettare il multicore da zero, ottimizzando le risorse condivise.\n\nRispetto al **multiprocessore** (più processori sulla stessa scheda madre), il multicore è migliore nell'**interazione tra i core**."
+    },
+    {
+      "id": "prg.cpu.v2.s21",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- Il PC contiene l'*indirizzo* dell'istruzione, l'IR l'*istruzione*; il PSW l'*esito* dell'ALU.\n- In load/store l'ALU **non** legge la memoria: prima serve una load.\n- «Più GHz, più veloce» è falso: contano anche CPI e numero di istruzioni.\n- **CISC**: CPI alto, poche istruzioni, frequenza media. Non invertirlo con RISC.\n- MIPS: si **divide** per $10^6$; e più MIPS non vuol dire più veloce.\n- 5 stadi non vuol dire 5 volte più veloce; il clock lo fissa lo stadio **più lento**.\n- Il salto non condizionato usa **solo** la memoria istruzioni."
+    },
+    {
+      "id": "prg.cpu.v2.s22",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Ciclo fetch, decode, execute; UC + data path (ALU e banco dei registri); PC, IR, PSW.\n- Load/store: l'ALU lavora solo sui registri. Tempi: 30, 40, 35, 25, 10 ns.\n- $t_{CPU} = CPI \\cdot n_I / f$, MIPS $= f / (CPI \\cdot 10^6)$; CISC CPI alto, RISC basso.\n- Pipeline MI, LR, AL, MD, SR: clock dello stadio più lento; 145 → 80 ns.\n- Superpipeline (più stadi), superscalare (più pipeline), multicore (più core)."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.cpu.v2.t1",
+      "nome": "Tracciare un'istruzione nel ciclo fetch-decode-execute",
+      "quando": "Quando ti chiedono che cosa succede a PC, IR, registri e memoria durante un'istruzione.",
+      "esempio": {
+        "testo": "PC = 5, R4 = 10, R6 = 3, nella cella 5 c'è `ADD R7, R4, R6`.",
+        "passi": [
+          "Fetch: il PC (5) va sul bus indirizzi, la cella 5 arriva sul bus dati nell'IR; il PC diventa 6.",
+          "Decode: l'UC legge codice operativo (add) e campi: dest R7, src R4 e R6.",
+          "Execute: 10 e 3 vanno all'ALU, l'UC manda OP = add, l'ALU calcola 13.",
+          "Scrittura: l'UC attiva WR, 13 va in R7; il PSW registra l'esito (non zero).",
+          "Fine: PC = 6, R7 = 13; R4 e R6 non cambiano, perché leggere un registro non lo svuota."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.cpu.v2.e01",
+      "livello": "base",
+      "testo": "Categoria e significato di: `addi R05,R01,8`; `sw R02,R03,16`; `j 500`; `beq R01,R00,+12`; `lw R04,R07,0`.",
+      "suggerimento": "Confronta il codice operativo con la Tabella 1.2.",
+      "passi": [
+        "`addi`: calcolo con immediato, aritmetico-logica.",
+        "`sw` e `lw`: spostano dati tra registri e memoria, trasferimento.",
+        "`j`: salta sempre, non condizionato; `beq`: salta solo se R01 = R00, condizionato."
+      ],
+      "soluzione": "addi aritmetico-logica (R05 ← R01+8); sw trasferimento (M[R03+16] ← R02); j salto non condizionato (vai a 500); beq salto condizionato (se R01 = R00 vai a PC+12); lw trasferimento (R04 ← M[R07]).",
+      "dopo_sezione": "prg.cpu.v2.s3",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "addi R05,R01,8",
+            "tipo": "scelta",
+            "opzioni": [
+              "aritmetico-logica",
+              "trasferimento",
+              "salto condizionato",
+              "salto non condizionato"
+            ],
+            "accettate": [
+              "aritmetico-logica"
+            ],
+            "errori": {
+              "trasferimento": "addi non tocca la memoria: somma un registro e un numero scritto nell'istruzione."
+            }
+          },
+          {
+            "etichetta": "sw R02,R03,16",
+            "tipo": "scelta",
+            "opzioni": [
+              "aritmetico-logica",
+              "trasferimento",
+              "salto condizionato",
+              "salto non condizionato"
+            ],
+            "accettate": [
+              "trasferimento"
+            ],
+            "errori": {
+              "aritmetico-logica": "sw sposta un dato da un registro alla memoria: la somma serve solo a calcolare l'indirizzo."
+            }
+          },
+          {
+            "etichetta": "j 500",
+            "tipo": "scelta",
+            "opzioni": [
+              "aritmetico-logica",
+              "trasferimento",
+              "salto condizionato",
+              "salto non condizionato"
+            ],
+            "accettate": [
+              "salto non condizionato"
+            ],
+            "errori": {
+              "salto condizionato": "j salta sempre, senza confrontare niente."
+            }
+          },
+          {
+            "etichetta": "beq R01,R00,+12",
+            "tipo": "scelta",
+            "opzioni": [
+              "aritmetico-logica",
+              "trasferimento",
+              "salto condizionato",
+              "salto non condizionato"
+            ],
+            "accettate": [
+              "salto condizionato"
+            ],
+            "errori": {
+              "salto non condizionato": "beq salta solo se i due registri sono uguali."
+            }
+          },
+          {
+            "etichetta": "lw R04,R07,0",
+            "tipo": "scelta",
+            "opzioni": [
+              "aritmetico-logica",
+              "trasferimento",
+              "salto condizionato",
+              "salto non condizionato"
+            ],
+            "accettate": [
+              "trasferimento"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cpu.v2.e02",
+      "livello": "base",
+      "testo": "Con la Tabella 1.4, quanto dura **senza pipeline** la sequenza add, add, lw, beq, j? Quali unità funzionali usa il j?",
+      "suggerimento": "Senza pipeline ogni istruzione parte quando la precedente è finita: somma.",
+      "passi": [
+        "add: 10 + 5 + 10 + 5 = 30 ns, due volte: 60 ns.",
+        "lw: 10 + 5 + 10 + 10 + 5 = 40 ns. beq: 10 + 5 + 10 = 25 ns.",
+        "j: solo la memoria istruzioni (sostituisce parte del PC con bit dell'IR): 10 ns.",
+        "Totale: $60 + 40 + 25 + 10 = 135$ ns."
+      ],
+      "soluzione": "**135 ns**; il j usa solo la memoria istruzioni.",
+      "dopo_sezione": "prg.cpu.v2.s13",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Durata senza pipeline (ns)",
+            "tipo": "numero",
+            "accettate": [
+              135
+            ],
+            "errori": {
+              "125": "La lw dura 40 ns: usa anche la memoria dati.",
+              "150": "Ogni tipo di istruzione ha la sua durata: guarda la Tabella 1.4."
+            }
+          },
+          {
+            "etichetta": "Unità funzionali usate dal j",
+            "tipo": "scelta",
+            "opzioni": [
+              "solo la memoria istruzioni",
+              "memoria istruzioni e banco dei registri",
+              "memoria istruzioni, registri e ALU",
+              "tutte e quattro"
+            ],
+            "accettate": [
+              "solo la memoria istruzioni"
+            ],
+            "errori": {
+              "memoria istruzioni, registri e ALU": "Così fa il salto condizionato, che deve confrontare due registri. Il j no."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cpu.v2.e03",
+      "livello": "base",
+      "testo": "(a) Quanto dura un ciclo a 2,5 GHz? (b) E a 800 MHz? (c) Quanto dura a 2,5 GHz un programma di $4 \\cdot 10^9$ cicli?",
+      "suggerimento": "$T = 1/f$; G = $10^9$, M = $10^6$, ns = $10^{-9}$ s.",
+      "passi": [
+        "(a) $T = \\frac{1}{2{,}5 \\cdot 10^9}$ s $= 0{,}4$ ns.",
+        "(b) $T = \\frac{1}{8 \\cdot 10^8}$ s $= 1{,}25$ ns: frequenza più bassa, ciclo più lungo.",
+        "(c) $t = \\frac{4 \\cdot 10^9}{2{,}5 \\cdot 10^9} = 1{,}6$ s."
+      ],
+      "soluzione": "(a) 0,4 ns; (b) 1,25 ns; (c) 1,6 s.",
+      "dopo_sezione": "prg.cpu.v2.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Ciclo a 2,5 GHz (ns)",
+            "tipo": "numero",
+            "accettate": [
+              0.4
+            ],
+            "formato": "in ns",
+            "errori": {
+              "2.5": "Questa è la frequenza: il periodo è 1 diviso la frequenza."
+            }
+          },
+          {
+            "etichetta": "(b) Ciclo a 800 MHz (ns)",
+            "tipo": "numero",
+            "accettate": [
+              1.25
+            ],
+            "formato": "in ns",
+            "errori": {
+              "0.8": "Questa è la frequenza in GHz: il periodo è 1 diviso la frequenza."
+            }
+          },
+          {
+            "etichetta": "(c) Programma di 4·10^9 cicli a 2,5 GHz (s)",
+            "tipo": "numero",
+            "accettate": [
+              1.6
+            ],
+            "formato": "in secondi",
+            "errori": {
+              "0.625": "Hai diviso al contrario: tempo = cicli / frequenza.",
+              "10": "Hai moltiplicato: i cicli si dividono per la frequenza."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cpu.v2.e04",
+      "livello": "medio",
+      "testo": "Celle 0–3: `LOAD R1, 50`, `LOAD R2, 51`, `ADD R3, R1, R2`, `STORE 52, R3`. M[50] = 20, M[51] = 22, PC = 0. Scrivi PC, R1, R2, R3, M[52] dopo ogni istruzione. Quanti accessi alla memoria in tutto?",
+      "suggerimento": "Ogni fetch è un accesso; LOAD e STORE ne fanno uno in più per il dato.",
+      "passi": [
+        "Istr. 1: fetch dalla cella 0 (PC → 1), M[50] = 20 va in R1. 2 accessi.",
+        "Istr. 2: fetch dalla cella 1 (PC → 2), M[51] = 22 va in R2. 2 accessi.",
+        "Istr. 3: fetch (PC → 3); l'ALU fa 20 + 22 = 42, in R3. 1 accesso.",
+        "Istr. 4: fetch (PC → 4); R3 = 42 va in M[52]. 2 accessi. Totale $2 + 2 + 1 + 2 = 7$."
+      ],
+      "soluzione": "```text\ndopo     PC  R1  R2  R3  M[52]\nLOAD R1  1   20  -   -   -\nLOAD R2  2   20  22  -   -\nADD      3   20  22  42  -\nSTORE    4   20  22  42  42\n```\n7 accessi (4 fetch + 3 dati).",
+      "dopo_sezione": "prg.cpu.v2.s10",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "PC alla fine",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "3": "Il PC punta già alla cella dopo l'ultima istruzione eseguita."
+            }
+          },
+          {
+            "etichetta": "R3 alla fine",
+            "tipo": "numero",
+            "accettate": [
+              42
+            ]
+          },
+          {
+            "etichetta": "M[52] alla fine",
+            "tipo": "numero",
+            "accettate": [
+              42
+            ]
+          },
+          {
+            "etichetta": "Accessi alla memoria in tutto",
+            "tipo": "numero",
+            "accettate": [
+              7
+            ],
+            "errori": {
+              "4": "Hai contato solo i fetch: anche LOAD e STORE vanno in memoria per il dato.",
+              "3": "Hai contato solo i dati: anche ogni fetch è un accesso.",
+              "8": "L'ADD lavora solo sui registri: dopo il fetch non tocca la memoria."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cpu.v2.e05",
+      "livello": "medio",
+      "testo": "Un programma esegue $10^8$ istruzioni con CPI medio 4 su una CPU a 2 GHz. Tempo di CPU e MIPS?",
+      "suggerimento": "$t_{CPU} = \\frac{CPI \\cdot n_I}{f}$, poi $MIPS = \\frac{f}{CPI \\cdot 10^6}$.",
+      "passi": [
+        "Cicli: $4 \\cdot 10^8$. Tempo: $\\frac{4 \\cdot 10^8}{2 \\cdot 10^9} = 0{,}2$ s.",
+        "MIPS: $\\frac{2 \\cdot 10^9}{4 \\cdot 10^6} = 500$.",
+        "Controllo: $\\frac{10^8}{0{,}2 \\cdot 10^6} = 500$."
+      ],
+      "soluzione": "0,2 s; **500 MIPS**.",
+      "dopo_sezione": "prg.cpu.v2.s17",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Tempo di CPU (s)",
+            "tipo": "numero",
+            "accettate": [
+              0.2
+            ],
+            "errori": {
+              "0.05": "Manca il CPI: ogni istruzione chiede in media 4 cicli."
+            }
+          },
+          {
+            "etichetta": "MIPS",
+            "tipo": "numero",
+            "accettate": [
+              500
+            ],
+            "errori": {
+              "2000": "Manca il CPI: MIPS = f / (CPI · 10^6).",
+              "500000000": "Si contano i milioni: dividi per 10^6."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cpu.v2.e06",
+      "livello": "medio",
+      "testo": "Stesso compito. CISC: $10^9$ istruzioni, CPI 4, 2 GHz. RISC: $2{,}5 \\cdot 10^9$ istruzioni, CPI 1,2, 3 GHz. Chi finisce prima? MIPS di ciascuna? I dati rispettano la Tabella 1.5?",
+      "suggerimento": "Calcola $t_{CPU}$ per tutte e due.",
+      "passi": [
+        "CISC: $t = \\frac{4 \\cdot 10^9}{2 \\cdot 10^9} = 2$ s; MIPS $= \\frac{2 \\cdot 10^9}{4 \\cdot 10^6} = 500$.",
+        "RISC: $t = \\frac{1{,}2 \\cdot 2{,}5 \\cdot 10^9}{3 \\cdot 10^9} = 1$ s; MIPS $= \\frac{3 \\cdot 10^9}{1{,}2 \\cdot 10^6} = 2500$.",
+        "Il RISC esegue 2,5 volte più istruzioni ma CPI basso e clock alto compensano.",
+        "Tabella 1.5: CISC CPI alto, poche istruzioni, frequenza media; RISC il contrario. Rispettata."
+      ],
+      "soluzione": "RISC 1 s e 2500 MIPS; CISC 2 s e 500 MIPS. Il RISC è 2 volte più veloce **su questo programma**.",
+      "dopo_sezione": "prg.cpu.v2.s17",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "CISC: tempo (s)",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "0.5": "Manca il CPI: t = CPI · istruzioni / frequenza."
+            }
+          },
+          {
+            "etichetta": "RISC: tempo (s)",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ]
+          },
+          {
+            "etichetta": "Chi finisce prima?",
+            "tipo": "scelta",
+            "opzioni": [
+              "CISC",
+              "RISC",
+              "nello stesso tempo"
+            ],
+            "accettate": [
+              "RISC"
+            ]
+          },
+          {
+            "etichetta": "CISC: MIPS",
+            "tipo": "numero",
+            "accettate": [
+              500
+            ]
+          },
+          {
+            "etichetta": "RISC: MIPS",
+            "tipo": "numero",
+            "accettate": [
+              2500
+            ]
+          },
+          {
+            "etichetta": "I dati rispettano la Tabella 1.5?",
+            "tipo": "scelta",
+            "opzioni": [
+              "sì",
+              "no"
+            ],
+            "accettate": [
+              "sì"
+            ],
+            "errori": {
+              "no": "Controlla le tre righe: CPI (CISC più alto), numero di istruzioni (CISC meno), frequenza (CISC più bassa)."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cpu.v2.e07",
+      "livello": "difficile",
+      "testo": "Sole istruzioni aritmetico-logiche (30 ns l'una senza pipeline), nessuna dipendenza. Confronta senza pipeline e con pipeline a 5 stadi da 10 ns, per 10 e per 100 istruzioni. Verso quale rapporto si va? Perché non 5?",
+      "suggerimento": "Con pipeline $t = (k + N - 1) \\cdot T$; senza, $N \\cdot 30$ ns.",
+      "passi": [
+        "10 istruzioni: $300$ ns contro $(5 + 10 - 1) \\cdot 10 = 140$ ns; rapporto $\\approx 2{,}14$.",
+        "100 istruzioni: $3000$ contro $(5 + 100 - 1) \\cdot 10 = 1040$ ns; rapporto $\\approx 2{,}88$.",
+        "Con tante istruzioni il riempimento conta poco: un'istruzione ogni 10 ns contro 30, rapporto verso **3**.",
+        "Non 5 perché gli stadi non sono bilanciati: LR e SR durano 5 ns ma occupano 10, e l'add attraversa MD senza lavorare. In pipeline l'add impiega 50 ns, non 30."
+      ],
+      "soluzione": "300 contro 140 ns (≈ 2,1 volte); 3000 contro 1040 ns (≈ 2,9). Il rapporto tende a 3, non a 5, per il bilanciamento imperfetto degli stadi.",
+      "dopo_sezione": "prg.cpu.v2.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "10 istruzioni senza pipeline (ns)",
+            "tipo": "numero",
+            "accettate": [
+              300
+            ]
+          },
+          {
+            "etichetta": "10 istruzioni con pipeline (ns)",
+            "tipo": "numero",
+            "accettate": [
+              140
+            ],
+            "errori": {
+              "100": "Manca il riempimento: servono k + N - 1 cicli.",
+              "150": "I cicli sono k + N - 1, non k + N."
+            }
+          },
+          {
+            "etichetta": "100 istruzioni senza pipeline (ns)",
+            "tipo": "numero",
+            "accettate": [
+              3000
+            ]
+          },
+          {
+            "etichetta": "100 istruzioni con pipeline (ns)",
+            "tipo": "numero",
+            "accettate": [
+              1040
+            ],
+            "errori": {
+              "1000": "Manca il riempimento: servono k + N - 1 cicli.",
+              "1050": "I cicli sono k + N - 1, non k + N."
+            }
+          },
+          {
+            "etichetta": "Verso quale rapporto si va?",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "5": "5 sarebbe con stadi tutti uguali: qui l'istruzione dura 30 ns senza pipeline e il ciclo 10 ns."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cpu.v2.e08",
+      "livello": "difficile",
+      "testo": "Un programma fa $10^6$ operazioni in virgola mobile a 1 GHz. A, senza coprocessore: ogni operazione = 40 istruzioni semplici, CPI 1. B, con coprocessore: 1 istruzione per operazione, CPI 10. Tempo e MIPS di A e B?",
+      "suggerimento": "Calcola $n_I$, poi $t_{CPU}$, poi MIPS $= \\frac{n_I}{t \\cdot 10^6}$.",
+      "passi": [
+        "A: $n_I = 4 \\cdot 10^7$, cicli $4 \\cdot 10^7$, $t = 0{,}04$ s; MIPS $= \\frac{4 \\cdot 10^7}{0{,}04 \\cdot 10^6} = 1000$.",
+        "B: $n_I = 10^6$, cicli $10^7$, $t = 0{,}01$ s; MIPS $= \\frac{10^6}{0{,}01 \\cdot 10^6} = 100$.",
+        "A ha MIPS 10 volte più alti ma impiega 4 volte di più: i MIPS contano istruzioni, non lavoro utile."
+      ],
+      "soluzione": "A: 0,04 s, 1000 MIPS. B: 0,01 s, 100 MIPS. B è 4 volte più veloce con un decimo dei MIPS: è il limite dei MIPS descritto dal docente.",
+      "dopo_sezione": "prg.cpu.v2.s17",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "A: tempo (s)",
+            "tipo": "numero",
+            "accettate": [
+              0.04
+            ],
+            "errori": {
+              "0.001": "Ogni operazione in virgola mobile sono 40 istruzioni semplici."
+            }
+          },
+          {
+            "etichetta": "A: MIPS",
+            "tipo": "numero",
+            "accettate": [
+              1000
+            ]
+          },
+          {
+            "etichetta": "B: tempo (s)",
+            "tipo": "numero",
+            "accettate": [
+              0.01
+            ],
+            "errori": {
+              "0.001": "Con il coprocessore ogni istruzione chiede 10 cicli: moltiplica per il CPI."
+            }
+          },
+          {
+            "etichetta": "B: MIPS",
+            "tipo": "numero",
+            "accettate": [
+              100
+            ],
+            "errori": {
+              "1000": "Con CPI 10 la CPU completa un'istruzione ogni 10 cicli."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.cpu.v2.e09",
+      "livello": "medio",
+      "testo": "Traccia `beq R01, R02, +3` che si trova nella cella 10, con R01 = 7 e R02 = 7. Che cosa contiene il PC alla fine? E se R02 = 8?",
+      "suggerimento": "Il PC viene incrementato già nel fetch; il salto si somma al PC incrementato.",
+      "passi": [
+        "Fetch: l'istruzione della cella 10 va nell'IR; il PC diventa 11.",
+        "Lettura di R01 = 7 e R02 = 7.",
+        "L'ALU confronta: uguali (l'esito va nel PSW). Intanto il sommatore aggiuntivo calcola $11 + 3 = 14$.",
+        "Esito «uguali»: nel PC va 14. Se R02 = 8 l'esito è «diversi» e il PC resta 11."
+      ],
+      "soluzione": "Con R01 = R02 il PC diventa **14**; con R02 = 8 resta **11** (istruzione successiva).",
+      "dopo_sezione": "prg.cpu.v2.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "R02 = 7: PC alla fine",
+            "tipo": "numero",
+            "accettate": [
+              14
+            ],
+            "errori": {
+              "13": "Il salto parte dal PC già incrementato nel fetch.",
+              "3": "Il PC riceve PC + SALTO, non solo il salto."
+            }
+          },
+          {
+            "etichetta": "R02 = 8: PC alla fine",
+            "tipo": "numero",
+            "accettate": [
+              11
+            ],
+            "errori": {
+              "10": "Nel fetch il PC è già passato alla cella dopo.",
+              "14": "Con R01 diverso da R02 il salto non avviene."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Racconta passo per passo che cosa succede dentro la CPU quando esegue ADD R3, R1, R2: che cosa fanno PC, IR, unità di controllo, banco dei registri, ALU e PSW.",
+      "Spiega perché una CPU con il clock più alto può essere più lenta di un'altra, usando la formula del tempo di CPU.",
+      "Spiega perché una pipeline a 5 stadi non rende la CPU 5 volte più veloce, usando l'esempio 145 → 80 ns."
+    ],
+    "quiz": [
+      {
+        "id": "prg.cpu.v2.q1",
+        "domanda": "Che cosa contiene il Program Counter (PC)?",
+        "opzioni": [
+          "L'istruzione in corso di decodifica",
+          "L'indirizzo dell'istruzione da prelevare",
+          "L'esito dell'ultima operazione dell'ALU",
+          "Il numero di cicli eseguiti"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il PC contiene un indirizzo. L'istruzione prelevata sta nell'IR, l'esito dell'ALU nel PSW; i cicli eseguiti non stanno in questi registri."
+      },
+      {
+        "id": "prg.cpu.v2.q2",
+        "domanda": "A che cosa serve il registro PSW (Program Status Word)?",
+        "opzioni": [
+          "A contenere l'indirizzo della prossima istruzione",
+          "A contenere l'istruzione appena prelevata",
+          "A registrare le informazioni sull'esito delle operazioni dell'ALU"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il PSW registra l'esito delle operazioni aritmetico-logiche. L'indirizzo è nel PC, l'istruzione nell'IR."
+      },
+      {
+        "id": "prg.cpu.v2.q3",
+        "domanda": "In un'architettura load/store:",
+        "opzioni": [
+          "le operazioni aritmetico-logiche lavorano solo su dati già nei registri",
+          "l'ALU legge gli operandi direttamente dalla memoria",
+          "non esistono istruzioni di salto",
+          "ogni istruzione usa la memoria dati"
+        ],
+        "corretta": 0,
+        "spiegazione": "Solo load e store toccano la memoria dati; l'ALU lavora sui registri. I salti esistono (beq, j); add e beq non usano la memoria dati."
+      },
+      {
+        "id": "prg.cpu.v2.q4",
+        "domanda": "Quali unità funzionali usa un salto non condizionato (j)?",
+        "opzioni": [
+          "Memoria istruzioni, banco registri e ALU",
+          "Memoria istruzioni e memoria dati",
+          "Solo la memoria istruzioni"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il j sostituisce parte del PC con bit dell'IR: basta il fetch (10 ns). La prima opzione è il salto condizionato; la memoria dati serve ai trasferimenti."
+      },
+      {
+        "id": "prg.cpu.v2.q5",
+        "domanda": "Secondo la Tabella 1.4, quanto dura una load (lw)?",
+        "opzioni": [
+          "30 ns",
+          "40 ns",
+          "35 ns",
+          "25 ns"
+        ],
+        "corretta": 1,
+        "spiegazione": "10 + 5 + 10 + 10 + 5 = 40 ns. 30 ns è l'aritmetico-logica, 35 ns la store, 25 ns il salto condizionato."
+      },
+      {
+        "id": "prg.cpu.v2.q6",
+        "domanda": "Rispetto a un'architettura RISC, una CISC ha:",
+        "opzioni": [
+          "CPI alto, poche istruzioni per programma, frequenza media",
+          "CPI basso, molte istruzioni per programma, frequenza alta",
+          "CPI alto, molte istruzioni per programma, frequenza alta"
+        ],
+        "corretta": 0,
+        "spiegazione": "Tabella 1.5: CISC CPI alto, numero di istruzioni basso, frequenza media. La seconda opzione è il RISC; la terza mescola i due."
+      },
+      {
+        "id": "prg.cpu.v2.q7",
+        "domanda": "Una CPU a 2 GHz ha CPI medio 2. Quanti MIPS fa?",
+        "opzioni": [
+          "4000",
+          "1 000 000 000",
+          "1000"
+        ],
+        "corretta": 2,
+        "spiegazione": "MIPS = f / (CPI · 10⁶) = 2·10⁹ / (2·10⁶) = 1000. 4000 viene moltiplicando per il CPI; 1 000 000 000 sono le istruzioni al secondo non divise per un milione."
+      },
+      {
+        "id": "prg.cpu.v2.q8",
+        "domanda": "In una pipeline, la durata del ciclo di clock è determinata:",
+        "opzioni": [
+          "dallo stadio più veloce",
+          "dalla media delle durate degli stadi",
+          "dal numero di stadi",
+          "dallo stadio più lento"
+        ],
+        "corretta": 3,
+        "spiegazione": "Gli stadi sono sincronizzati: il ciclo deve bastare all'operazione più lenta, come il convoglio di navi. Né la media né il numero di stadi lo garantiscono."
+      },
+      {
+        "id": "prg.cpu.v2.q9",
+        "domanda": "Che cosa si intende per superscalarità?",
+        "opzioni": [
+          "Una pipeline con moltissimi stadi molto brevi",
+          "Più pipeline in parallelo, con più istruzioni eseguite per ciclo di clock",
+          "Più processori indipendenti sulla stessa scheda madre"
+        ],
+        "corretta": 1,
+        "spiegazione": "Superscalare = più pipeline parallele. Tanti stadi brevi è la superpipeline; più processori sulla scheda madre è il multiprocessore."
+      },
+      {
+        "id": "prg.cpu.v2.q10",
+        "domanda": "L'espressione «processore a 64 bit» si riferisce a:",
+        "opzioni": [
+          "la frequenza di clock",
+          "il numero di core",
+          "la dimensione dei registri interni",
+          "il numero di stadi della pipeline"
+        ],
+        "corretta": 2,
+        "spiegazione": "Per il docente indica la dimensione dei registri interni, che spesso coincide con quella del bus dati. Frequenza, core e stadi sono altre caratteristiche."
+      }
+    ]
+  }
+}

@@ -1,0 +1,728 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.compl",
+  "titolo": "Analisi della complessità computazionale",
+  "fonte": "Dispensa prof. M. Bellone, modulo 3, lezione 10 («Analisi della complessità computazionale»)",
+  "incerto": [
+    "La dispensa dice che O «descrive il caso peggiore» e Ω «il caso migliore». È la semplificazione d'uso: O è un limite superiore di una funzione e si può dare per ogni caso. Riportata la frase del docente, con la precisazione.",
+    "Inversione di SHA-256: la dispensa dice che non è noto se sia in NP perché la verifica non sarebbe efficiente. La verifica è facile (si calcola SHA-256 del candidato e si confronta): la versione decisionale è in NP. Corretto nel testo.",
+    "«Un algoritmo efficiente per invertire SHA-256 suggerirebbe P = NP»: non lo dimostrerebbe, l'inversione non è un problema NP-completo noto. Precisato nel testo.",
+    "SHA-256: la dispensa usa n sia per la lunghezza del messaggio (O(n)) sia per i bit dell'hash (O(2^n) = O(2^256)). Segnalato nel testo.",
+    "TSP a forza bruta tra gli esempi O(2^n): gli ordini delle città sono n!, che cresce più di 2^n. Precisato.",
+    "«Per n = 100, 2^n supera 10^24»: vero, ma la Tabella 1 della stessa dispensa dà 1,27 · 10^30.",
+    "Definizione formale di O con c e n0: approfondimento, non nella dispensa (non citata da un libro)."
+  ],
+  "prossimo_passo": "Leggi le prime quattro sezioni e fai e01 ed e06; poi notazioni e Tabella 1 (e02-e04); infine power set, SHA-256 e P/NP (e05, e07, e08).",
+  "mappa": "**Dove siamo.** Ultima lezione del modulo 3. Hai visto algoritmi di ricerca e ordinamento e i loro costi; qui c'è il **linguaggio** per misurarli e confrontarli.\n\n| algoritmo già visto | dove | costo |\n| --- | --- | --- |\n| **ricerca** lineare, binaria | [[prg.ric]] | $O(n)$, $O(\\log n)$ |\n| **bubble, selection, insertion** sort | [[prg.ord]] | $O(n^2)$ |\n| **quicksort, mergesort** | [[prg.ordav]] | $O(n \\log n)$ |\n| **BFS, DFS** | [[prg.graf]] | $O(V + E)$ |\n\nQui: tempo e spazio, notazioni $O$, $\\Omega$, $\\Theta$, classi P e NP.\n\n**I pezzi:** le due risorse (tempo e spazio) e i tre casi; la notazione asintotica (O, Ω, Θ); le funzioni comuni e la Tabella 1; l'esponenziale con il power set; la complessità asimmetrica (SHA-256); le classi P, NP, NP-completi, NP-hard.",
+  "prerequisiti": [
+    {
+      "rif": "prg.ric",
+      "perche": "Ricerca lineare O(n) e binaria O(log n): i due esempi base della dispensa."
+    },
+    {
+      "rif": "prg.ord",
+      "perche": "Bubble, selection e insertion sort sono gli esempi di O(n²)."
+    },
+    {
+      "rif": "prg.ordav",
+      "perche": "Il mergesort è l'esempio di O(n log n)."
+    },
+    {
+      "rif": "prg.lib.s9",
+      "perche": "Stack frame: lo spazio delle chiamate ricorsive."
+    },
+    {
+      "rif": "prg.bin.v2.s6",
+      "perche": "Il binario e le potenze di 2: il power set è un conteggio in binario."
+    },
+    {
+      "rif": "prg.graf",
+      "perche": "Il cammino hamiltoniano è un problema su grafi."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.compl.g.complessita",
+      "termine": "complessità computazionale",
+      "inglese": "computational complexity",
+      "tipo": "ufficiale",
+      "docente": "Disciplina che studia quanto costa risolvere un problema in termini di risorse computazionali (tempo e spazio).",
+      "spiegato_in": "prg.compl.s1"
+    },
+    {
+      "id": "prg.compl.g.casi",
+      "termine": "caso peggiore, medio, migliore",
+      "inglese": "worst, average, best case",
+      "tipo": "ufficiale",
+      "docente": "Il tempo dell'algoritmo con l'input più sfavorevole, medio e più favorevole della stessa dimensione n.",
+      "spiegato_in": "prg.compl.s2"
+    },
+    {
+      "id": "prg.compl.g.spaziale",
+      "termine": "complessità spaziale",
+      "inglese": "space complexity",
+      "tipo": "ufficiale",
+      "docente": "Quantità di memoria necessaria: variabili temporanee, strutture ausiliarie, chiamate ricorsive in pila.",
+      "spiegato_in": "prg.compl.s4"
+    },
+    {
+      "id": "prg.compl.g.big-o",
+      "termine": "O grande (Big-O)",
+      "inglese": "big O notation",
+      "tipo": "ufficiale",
+      "docente": "Limite superiore alla crescita del tempo o dello spazio; per il docente descrive il caso peggiore.",
+      "nota": "Precisamente è un limite superiore di una funzione, valido da un certo n in poi a meno di una costante.",
+      "spiegato_in": "prg.compl.s5"
+    },
+    {
+      "id": "prg.compl.g.omega",
+      "termine": "Omega (Ω)",
+      "inglese": "big Omega",
+      "tipo": "ufficiale",
+      "docente": "Limite inferiore alla crescita; per il docente descrive il caso migliore.",
+      "spiegato_in": "prg.compl.s5"
+    },
+    {
+      "id": "prg.compl.g.theta",
+      "termine": "Theta (Θ)",
+      "inglese": "big Theta",
+      "tipo": "ufficiale",
+      "docente": "Stima precisa: crescita compresa tra un limite superiore e uno inferiore.",
+      "spiegato_in": "prg.compl.s5"
+    },
+    {
+      "id": "prg.compl.g.power-set",
+      "termine": "power set (insieme delle parti)",
+      "inglese": "power set",
+      "tipo": "ufficiale",
+      "docente": "L'insieme di tutti i sottoinsiemi di un insieme di n elementi: sono 2^n.",
+      "spiegato_in": "prg.compl.s9"
+    },
+    {
+      "id": "prg.compl.g.asimmetrica",
+      "termine": "complessità asimmetrica",
+      "tipo": "uso_comune",
+      "docente": "Un'operazione molto più facile in una direzione che nell'altra (es. calcolare e invertire SHA-256).",
+      "spiegato_in": "prg.compl.s11"
+    },
+    {
+      "id": "prg.compl.g.p",
+      "termine": "P",
+      "inglese": "Polynomial time",
+      "tipo": "ufficiale",
+      "docente": "Problemi risolvibili in tempo polinomiale da una macchina deterministica.",
+      "spiegato_in": "prg.compl.s13"
+    },
+    {
+      "id": "prg.compl.g.np",
+      "termine": "NP",
+      "inglese": "Non-deterministic Polynomial time",
+      "tipo": "ufficiale",
+      "docente": "Problemi per cui una soluzione può essere verificata in tempo polinomiale.",
+      "spiegato_in": "prg.compl.s13"
+    },
+    {
+      "id": "prg.compl.g.np-completo",
+      "termine": "NP-completo",
+      "inglese": "NP-complete",
+      "tipo": "ufficiale",
+      "docente": "Problema in NP almeno tanto difficile quanto ogni altro problema in NP (es. SAT).",
+      "spiegato_in": "prg.compl.s14"
+    },
+    {
+      "id": "prg.compl.g.np-hard",
+      "termine": "NP-hard",
+      "inglese": "NP-hard",
+      "tipo": "ufficiale",
+      "docente": "Problema almeno tanto difficile quanto gli NP-completi, non necessariamente in NP (es. TSP di ottimizzazione).",
+      "spiegato_in": "prg.compl.s14"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.compl.s1",
+      "livello": "intuizione",
+      "titolo": "Quanto costa un algoritmo",
+      "testo": "**Definizione (docente).** La **complessità computazionale** è la disciplina dell'informatica teorica che studia quanto «**costa**» risolvere un problema in termini di **risorse computazionali**.\n\nA che cosa serve, secondo la dispensa:\n- valutare quanto una soluzione è **efficiente** e **confrontare** strategie diverse, secondo il contesto e la scala del problema;\n- **prevedere** come si comporterà un sistema al crescere dell'input (**scalabilità**);\n- capire i **limiti teorici e pratici**: che cosa è computazionalmente **fattibile** e che cosa no.\n\nLe **due risorse** principali sono il **tempo** e lo **spazio** (la memoria). Tutte e due si esprimono in **notazione asintotica**, come $O(n)$ o $O(n^2)$: descrive il comportamento dell'algoritmo **al crescere dell'input**."
+    },
+    {
+      "id": "prg.compl.s2",
+      "livello": "definizione",
+      "titolo": "Il tempo e i tre casi",
+      "testo": "**Tempo (docente):** il tempo di esecuzione si misura **in funzione della dimensione dell'input**, indicata con $n$. Non si misura in secondi (dipendono dal computer), ma in **numero di operazioni** elementari.\n\nLo stesso algoritmo, con input diversi della stessa dimensione, può fare più o meno lavoro. Per questo si analizzano tre casi: **peggiore** (*worst-case*), **medio** (*average-case*) e **migliore** (*best-case*).\n\nRicerca lineare di `x` in un array di **8** elementi:\n\n| caso | dove sta `x` | confronti |\n| --- | --- | --- |\n| **migliore** | in posizione 0 | 1 |\n| **peggiore** | in fondo, o non c'è | 8 |\n| **medio** | in una posizione a caso | $(8 + 1) / 2 = 4{,}5$ |\n\nL'esempio del docente sugli **ordinamenti**: il caso migliore è ordinare un array **già ordinato**; il peggiore è un array ordinato **in ordine inverso** (per esempio con l'insertion sort di [[prg.ord]]: già ordinato basta un confronto per elemento, al contrario ogni elemento va spostato fino in fondo)."
+    },
+    {
+      "id": "prg.compl.s3",
+      "livello": "ragionamento",
+      "titolo": "Contare le operazioni",
+      "testo": "Come si passa dal codice a una funzione di $n$? Si conta quante volte gira l'istruzione più interna. Quattro forme tipiche di ciclo, con $n = 16$:\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int n = 16;\n    long uno = 0, due = 0, tri = 0, meta = 0;\n    for (int i = 0; i < n; i++)        // un ciclo\n        uno++;\n    for (int i = 0; i < n; i++)        // due annidati\n        for (int j = 0; j < n; j++)\n            due++;\n    for (int i = 0; i < n; i++)        // j parte da i+1\n        for (int j = i + 1; j < n; j++)\n            tri++;\n    for (int i = n; i > 1; i = i / 2)  // dimezza\n        meta++;\n    printf(\"un ciclo:     %ld\\n\", uno);\n    printf(\"due annidati: %ld\\n\", due);\n    printf(\"triangolare:  %ld\\n\", tri);\n    printf(\"dimezzando:   %ld\\n\", meta);\n    return 0;\n}\n```\n1. righe 6-7: un ciclo da 0 a $n - 1$: il corpo gira **$n$** volte.\n2. righe 8-10: per ognuno degli $n$ giri esterni, il ciclo interno fa $n$ giri: **$n \\cdot n = n^2$**.\n3. righe 11-13: il ciclo interno parte da `i + 1`: fa $n - 1$, poi $n - 2$… fino a 0 giri. In tutto $\\frac{n(n-1)}{2}$: per 16 è 120. È circa metà di $n^2$, ma **cresce sempre come $n^2$**.\n4. righe 14-15: `i` si **dimezza** a ogni giro (16, 8, 4, 2, poi 1 e si esce): i giri sono $\\log_2 n$. Il **logaritmo in base 2**, $\\log_2 n$, è proprio questo: quante volte puoi dimezzare $n$ prima di arrivare a 1. $\\log_2 16 = 4$ perché $2^4 = 16$.\n\nUscita:\n```text\nun ciclo:     16\ndue annidati: 256\ntriangolare:  120\ndimezzando:   4\n```\nRaddoppia $n$ a 32: il primo ciclo raddoppia (32), il secondo **quadruplica** (1024), l'ultimo fa **un giro in più** (5). È questo «come cresce» che la notazione asintotica cattura."
+    },
+    {
+      "id": "prg.compl.s4",
+      "livello": "definizione",
+      "titolo": "Lo spazio: la memoria in più",
+      "testo": "**Spazio (docente):** la **complessità spaziale** misura la quantità di **memoria** necessaria per eseguire l'algoritmo: **variabili temporanee**, **strutture dati ausiliarie** o **chiamate ricorsive** nella pila.\n\nL'ultimo punto è il meno visibile. Ogni chiamata di funzione mette un **frame** sullo **stack delle chiamate** ([[prg.lib.s9]]). Una funzione **ricorsiva** (che chiama sé stessa) tiene aperti **insieme** tanti frame quanti livelli di chiamata. Stessa somma, due versioni:\n\n```c\n#include <stdio.h>\n\nint sommaIter(int n) {      // spazio O(1)\n    int s = 0;\n    for (int i = 1; i <= n; i++)\n        s += i;\n    return s;\n}\n\nint sommaRic(int n) {       // spazio O(n)\n    if (n == 0) return 0;\n    return n + sommaRic(n - 1);\n}\n\nint main(void) {\n    printf(\"%d %d\\n\", sommaIter(4), sommaRic(4));\n    return 0;\n}\n```\n1. righe 3-8: `sommaIter` usa sempre **tre** variabili (`n`, `s`, `i`), qualunque sia `n`: spazio **costante**, $O(1)$.\n2. righe 10-13: `sommaRic(4)` vale `4 + sommaRic(3)`; questa a sua volta aspetta `sommaRic(2)`… fino a `sommaRic(0)`, che vale 0. Finché il caso base non risponde, **tutti** i frame restano sullo stack: per `n` servono $n + 1$ frame, spazio $O(n)$.\n\nUscita: `10 10`. Stesso risultato, stesso tempo $O(n)$, spazio diverso:\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.compl.x1\",\"titolo\":\"Somma da 1 a 4: perché la ricorsiva occupa più stack\",\"colonne\":[\"iterativa\",\"ricorsiva\"],\"come_si_usa\":\"Premi **Passo successivo**: nei passi chiave prima scegli che cosa succede allo stack, poi guardi. Riga blu = riga in esecuzione.\",\"cosa_osservare\":\"1. A sinistra il frame è **uno solo**: cambiano i valori di `s` e `i`, non il numero di frame.\\n2. A destra ogni chiamata **aggiunge** un frame e quella che ha chiamato **resta** ad aspettare.\\n3. Al caso base i frame sono $n + 1$; poi escono uno alla volta, ognuno con la sua somma.\\n4. Stesso tempo $O(n)$, spazio diverso: $O(1)$ contro $O(n)$.\",\"passi\":[{\"note\":[\"`sommaIter(4)`: **un** frame, con `n`, `s`, `i`.\",\"`sommaRic(4)` parte con il suo frame: per fare `4 + sommaRic(3)` deve chiamare `sommaRic(3)`.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"int sommaIter(int n) {\",\"    int s = 0;\",\"    for (int i = 1; i <= n; i++)\",\"        s += i;\",\"    return s;\",\"}\"],\"evidenzia\":[1]},{\"titolo\":\"stack (un solo frame)\",\"intestazione\":[\"frame\",\"n\",\"s\",\"i\"],\"righe\":[[\"`sommaIter`\",\"4\",\"0\",\"–\"]]}],[{\"titolo\":\"codice\",\"righe\":[\"int sommaRic(int n) {\",\"    if (n == 0) return 0;\",\"    return n + sommaRic(n - 1);\",\"}\"],\"evidenzia\":[2]},{\"titolo\":\"stack (cima in alto)\",\"intestazione\":[\"frame\",\"n\",\"che cosa fa\"],\"righe\":[[\"`sommaRic`\",\"4\",\"calcola `n + sommaRic(n - 1)`\"]],\"evidenzia\":[0],\"celle\":[[0,2]]}]]},{\"note\":[\"Giro con `i = 1`: `s = 1`. Il frame è sempre lo stesso, cambiano i valori.\",\"`sommaRic(3)` parte: un frame **in più**. Il frame di `sommaRic(4)` resta, in attesa.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"int sommaIter(int n) {\",\"    int s = 0;\",\"    for (int i = 1; i <= n; i++)\",\"        s += i;\",\"    return s;\",\"}\"],\"evidenzia\":[3]},{\"titolo\":\"stack (un solo frame)\",\"intestazione\":[\"frame\",\"n\",\"s\",\"i\"],\"righe\":[[\"`sommaIter`\",\"4\",\"1\",\"1\"]],\"celle\":[[0,2],[0,3]]}],[{\"titolo\":\"codice\",\"righe\":[\"int sommaRic(int n) {\",\"    if (n == 0) return 0;\",\"    return n + sommaRic(n - 1);\",\"}\"],\"evidenzia\":[2]},{\"titolo\":\"stack (cima in alto)\",\"intestazione\":[\"frame\",\"n\",\"che cosa fa\"],\"righe\":[[\"`sommaRic`\",\"3\",\"calcola `n + sommaRic(n - 1)`\"],[\"`sommaRic`\",\"4\",\"aspetta `sommaRic(3)`\"]],\"evidenzia\":[0],\"celle\":[[0,2]]}]],\"prevedi\":{\"domanda\":\"`sommaRic(4)` arriva alla riga `return n + sommaRic(n - 1)` e chiama `sommaRic(3)`. Che fine fa il frame di `sommaRic(4)`?\",\"opzioni\":[{\"testo\":\"Resta sullo stack, sotto il nuovo: aspetta il risultato per fare 4 + …\",\"giusta\":true,\"perche\":\"La somma `4 + …` non si può finire finché `sommaRic(3)` non risponde: il frame con `n = 4` deve restare.\"},{\"testo\":\"Viene tolto: la nuova chiamata prende il suo posto\",\"giusta\":false,\"perche\":\"Se venisse tolto, chi farebbe poi la somma con `n = 4`? Guarda che cosa resta da fare nella riga del `return`.\"},{\"testo\":\"Resta, ma il suo `n` diventa 3\",\"giusta\":false,\"perche\":\"Ogni chiamata ha il **suo** frame con il **suo** `n`: la nuova chiamata non tocca le variabili di quella vecchia.\"}]}},{\"note\":[\"Giro con `i = 2`: `s = 3`.\",\"`sommaRic(2)` parte: un frame in più.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"int sommaIter(int n) {\",\"    int s = 0;\",\"    for (int i = 1; i <= n; i++)\",\"        s += i;\",\"    return s;\",\"}\"],\"evidenzia\":[3]},{\"titolo\":\"stack (un solo frame)\",\"intestazione\":[\"frame\",\"n\",\"s\",\"i\"],\"righe\":[[\"`sommaIter`\",\"4\",\"3\",\"2\"]],\"celle\":[[0,2],[0,3]]}],[{\"titolo\":\"codice\",\"righe\":[\"int sommaRic(int n) {\",\"    if (n == 0) return 0;\",\"    return n + sommaRic(n - 1);\",\"}\"],\"evidenzia\":[2]},{\"titolo\":\"stack (cima in alto)\",\"intestazione\":[\"frame\",\"n\",\"che cosa fa\"],\"righe\":[[\"`sommaRic`\",\"2\",\"calcola `n + sommaRic(n - 1)`\"],[\"`sommaRic`\",\"3\",\"aspetta `sommaRic(2)`\"],[\"`sommaRic`\",\"4\",\"aspetta `sommaRic(3)`\"]],\"evidenzia\":[0],\"celle\":[[0,2]]}]]},{\"note\":[\"Giro con `i = 3`: `s = 6`.\",\"`sommaRic(1)` parte: un frame in più.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"int sommaIter(int n) {\",\"    int s = 0;\",\"    for (int i = 1; i <= n; i++)\",\"        s += i;\",\"    return s;\",\"}\"],\"evidenzia\":[3]},{\"titolo\":\"stack (un solo frame)\",\"intestazione\":[\"frame\",\"n\",\"s\",\"i\"],\"righe\":[[\"`sommaIter`\",\"4\",\"6\",\"3\"]],\"celle\":[[0,2],[0,3]]}],[{\"titolo\":\"codice\",\"righe\":[\"int sommaRic(int n) {\",\"    if (n == 0) return 0;\",\"    return n + sommaRic(n - 1);\",\"}\"],\"evidenzia\":[2]},{\"titolo\":\"stack (cima in alto)\",\"intestazione\":[\"frame\",\"n\",\"che cosa fa\"],\"righe\":[[\"`sommaRic`\",\"1\",\"calcola `n + sommaRic(n - 1)`\"],[\"`sommaRic`\",\"2\",\"aspetta `sommaRic(1)`\"],[\"`sommaRic`\",\"3\",\"aspetta `sommaRic(2)`\"],[\"`sommaRic`\",\"4\",\"aspetta `sommaRic(3)`\"]],\"evidenzia\":[0],\"celle\":[[0,2]]}]]},{\"note\":[\"Giro con `i = 4`: `s = 10`.\",\"`sommaRic(0)` parte: è il caso base, restituisce 0. In questo momento i frame sono **5**.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"int sommaIter(int n) {\",\"    int s = 0;\",\"    for (int i = 1; i <= n; i++)\",\"        s += i;\",\"    return s;\",\"}\"],\"evidenzia\":[3]},{\"titolo\":\"stack (un solo frame)\",\"intestazione\":[\"frame\",\"n\",\"s\",\"i\"],\"righe\":[[\"`sommaIter`\",\"4\",\"10\",\"4\"]],\"celle\":[[0,2],[0,3]]}],[{\"titolo\":\"codice\",\"righe\":[\"int sommaRic(int n) {\",\"    if (n == 0) return 0;\",\"    return n + sommaRic(n - 1);\",\"}\"],\"evidenzia\":[1]},{\"titolo\":\"stack (cima in alto)\",\"intestazione\":[\"frame\",\"n\",\"che cosa fa\"],\"righe\":[[\"`sommaRic`\",\"0\",\"caso base: restituisce **0**\"],[\"`sommaRic`\",\"1\",\"aspetta `sommaRic(0)`\"],[\"`sommaRic`\",\"2\",\"aspetta `sommaRic(1)`\"],[\"`sommaRic`\",\"3\",\"aspetta `sommaRic(2)`\"],[\"`sommaRic`\",\"4\",\"aspetta `sommaRic(3)`\"]],\"evidenzia\":[0],\"celle\":[[0,2]]}]],\"prevedi\":{\"domanda\":\"Ora parte `sommaRic(0)`, il caso base. Quanti frame di `sommaRic` ci sono sullo stack in questo momento?\",\"opzioni\":[{\"testo\":\"5\",\"giusta\":true,\"perche\":\"Uno per ogni valore di `n` da 4 a 0: $n + 1$ frame. Per questo lo spazio è $O(n)$.\"},{\"testo\":\"4\",\"giusta\":false,\"perche\":\"Hai contato le chiamate che **aspettano** (n = 4, 3, 2, 1). Anche `sommaRic(0)` è in esecuzione e ha il suo frame.\"},{\"testo\":\"1\",\"giusta\":false,\"perche\":\"Le chiamate precedenti non sono finite: stanno aspettando la risposta per fare la loro somma.\"}]}},{\"note\":[\"`i = 5`: la condizione `5 <= 4` è falsa, `return s`: restituisce 10. Massimo **1** frame: spazio $O(1)$.\",\"`sommaRic(0)` esce. Torna in `sommaRic(1)`: 1 + 0 = 1. Un frame in meno.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"int sommaIter(int n) {\",\"    int s = 0;\",\"    for (int i = 1; i <= n; i++)\",\"        s += i;\",\"    return s;\",\"}\"],\"evidenzia\":[4]},{\"titolo\":\"stack (un solo frame)\",\"intestazione\":[\"frame\",\"n\",\"s\",\"i\"],\"righe\":[[\"`sommaIter`\",\"4\",\"10\",\"5\"]],\"celle\":[[0,3]]}],[{\"titolo\":\"codice\",\"righe\":[\"int sommaRic(int n) {\",\"    if (n == 0) return 0;\",\"    return n + sommaRic(n - 1);\",\"}\"],\"evidenzia\":[2]},{\"titolo\":\"stack (cima in alto)\",\"intestazione\":[\"frame\",\"n\",\"che cosa fa\"],\"righe\":[[\"`sommaRic`\",\"1\",\"1 + 0 = **1**\"],[\"`sommaRic`\",\"2\",\"aspetta `sommaRic(1)`\"],[\"`sommaRic`\",\"3\",\"aspetta `sommaRic(2)`\"],[\"`sommaRic`\",\"4\",\"aspetta `sommaRic(3)`\"]],\"evidenzia\":[0],\"celle\":[[0,2]]}]],\"prevedi\":{\"domanda\":\"`sommaRic(0)` restituisce 0. Che cosa succede adesso sullo stack?\",\"opzioni\":[{\"testo\":\"Esce solo il frame di `sommaRic(0)`; `sommaRic(1)` riprende e calcola 1 + 0\",\"giusta\":true,\"perche\":\"Il valore torna a **chi ha chiamato**, che è il frame subito sotto. Gli altri aspettano ancora.\"},{\"testo\":\"Escono tutti i frame: il caso base dà il risultato finale\",\"giusta\":false,\"perche\":\"Il caso base dà 0, non 10: le somme `1 + …`, `2 + …`, `3 + …`, `4 + …` sono ancora da fare, una per frame.\"},{\"testo\":\"Il valore 0 arriva direttamente a `sommaRic(4)`\",\"giusta\":false,\"perche\":\"Chi ha chiamato `sommaRic(0)`? Il risultato torna sempre al chiamante, cioè al frame subito sotto.\"}]}},{\"note\":[\"(già finita)\",\"`sommaRic(1)` esce. Torna in `sommaRic(2)`: 2 + 1 = 3.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"int sommaIter(int n) {\",\"    int s = 0;\",\"    for (int i = 1; i <= n; i++)\",\"        s += i;\",\"    return s;\",\"}\"],\"evidenzia\":[5]},{\"titolo\":\"stack\",\"intestazione\":[\"frame\",\"n\",\"s\",\"i\"],\"righe\":[[\"finita: ha restituito **10**\",\"–\",\"–\",\"–\"]]}],[{\"titolo\":\"codice\",\"righe\":[\"int sommaRic(int n) {\",\"    if (n == 0) return 0;\",\"    return n + sommaRic(n - 1);\",\"}\"],\"evidenzia\":[2]},{\"titolo\":\"stack (cima in alto)\",\"intestazione\":[\"frame\",\"n\",\"che cosa fa\"],\"righe\":[[\"`sommaRic`\",\"2\",\"2 + 1 = **3**\"],[\"`sommaRic`\",\"3\",\"aspetta `sommaRic(2)`\"],[\"`sommaRic`\",\"4\",\"aspetta `sommaRic(3)`\"]],\"evidenzia\":[0],\"celle\":[[0,2]]}]]},{\"note\":[\"(già finita)\",\"`sommaRic(2)` esce. Torna in `sommaRic(3)`: 3 + 3 = 6.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"int sommaIter(int n) {\",\"    int s = 0;\",\"    for (int i = 1; i <= n; i++)\",\"        s += i;\",\"    return s;\",\"}\"],\"evidenzia\":[5]},{\"titolo\":\"stack\",\"intestazione\":[\"frame\",\"n\",\"s\",\"i\"],\"righe\":[[\"finita: ha restituito **10**\",\"–\",\"–\",\"–\"]]}],[{\"titolo\":\"codice\",\"righe\":[\"int sommaRic(int n) {\",\"    if (n == 0) return 0;\",\"    return n + sommaRic(n - 1);\",\"}\"],\"evidenzia\":[2]},{\"titolo\":\"stack (cima in alto)\",\"intestazione\":[\"frame\",\"n\",\"che cosa fa\"],\"righe\":[[\"`sommaRic`\",\"3\",\"3 + 3 = **6**\"],[\"`sommaRic`\",\"4\",\"aspetta `sommaRic(3)`\"]],\"evidenzia\":[0],\"celle\":[[0,2]]}]]},{\"note\":[\"(già finita)\",\"`sommaRic(3)` esce. Torna in `sommaRic(4)`: 4 + 6 = 10.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"int sommaIter(int n) {\",\"    int s = 0;\",\"    for (int i = 1; i <= n; i++)\",\"        s += i;\",\"    return s;\",\"}\"],\"evidenzia\":[5]},{\"titolo\":\"stack\",\"intestazione\":[\"frame\",\"n\",\"s\",\"i\"],\"righe\":[[\"finita: ha restituito **10**\",\"–\",\"–\",\"–\"]]}],[{\"titolo\":\"codice\",\"righe\":[\"int sommaRic(int n) {\",\"    if (n == 0) return 0;\",\"    return n + sommaRic(n - 1);\",\"}\"],\"evidenzia\":[2]},{\"titolo\":\"stack (cima in alto)\",\"intestazione\":[\"frame\",\"n\",\"che cosa fa\"],\"righe\":[[\"`sommaRic`\",\"4\",\"4 + 6 = **10**\"]],\"evidenzia\":[0],\"celle\":[[0,2]]}]]},{\"note\":[\"(già finita)\",\"`sommaRic(4)` restituisce **10**, stack vuoto. Massimo **5** frame per n = 4: con n = 1000 sarebbero 1001. Spazio $O(n)$.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"int sommaIter(int n) {\",\"    int s = 0;\",\"    for (int i = 1; i <= n; i++)\",\"        s += i;\",\"    return s;\",\"}\"],\"evidenzia\":[5]},{\"titolo\":\"stack\",\"intestazione\":[\"frame\",\"n\",\"s\",\"i\"],\"righe\":[[\"finita: ha restituito **10**\",\"–\",\"–\",\"–\"]]}],[{\"titolo\":\"codice\",\"righe\":[\"int sommaRic(int n) {\",\"    if (n == 0) return 0;\",\"    return n + sommaRic(n - 1);\",\"}\"],\"evidenzia\":[2]},{\"titolo\":\"stack (cima in alto)\",\"intestazione\":[\"frame\",\"n\",\"che cosa fa\"],\"righe\":[[\"vuoto: `sommaRic(4)` ha restituito **10**\",\"–\",\"–\"]]}]]}]}\n```"
+    },
+    {
+      "id": "prg.compl.s5",
+      "livello": "definizione",
+      "titolo": "La notazione asintotica: O, Ω, Θ",
+      "testo": "**Definizione (docente).** La **notazione asintotica** descrive il comportamento di un algoritmo **al crescere della dimensione dell'input**. Le tre notazioni principali:\n- **Big-O**, $O(f(n))$: un **limite superiore** alla crescita del tempo o dello spazio. «Descrive il **caso peggiore**.»\n- **Omega**, $\\Omega(f(n))$: un **limite inferiore**. «Descrive il **caso migliore**.»\n- **Theta**, $\\Theta(f(n))$: una **stima precisa**: la crescita è compresa tra un limite superiore e uno inferiore.\n\nPermettono di confrontare algoritmi **indipendentemente dalla macchina e dal linguaggio**. Nella pratica la più usata è **Big-O**; Ω e Θ si trovano soprattutto in contesti accademici. È buona norma dire **a quale caso** ci si riferisce (peggiore, medio, migliore).\n\n### La definizione precisa (approfondimento, non nella dispensa)\n$f(n) = O(g(n))$ vuol dire: esistono una costante $c > 0$ e un $n_0$ tali che $f(n) \\le c \\cdot g(n)$ per ogni $n \\ge n_0$. In parole: **da un certo punto in poi**, $f$ non supera $g$ moltiplicata per una costante. $\\Omega$ è lo stesso con $\\ge$; $\\Theta$ vuol dire tutte e due.\n\n**Precisazione:** $O$ è un limite superiore di **una funzione**, non «il caso peggiore». Si associa al caso peggiore perché di solito si dà il limite superiore del caso peggiore: «nel caso peggiore non fa peggio di…». Esempio: l'insertion sort è $\\Theta(n)$ nel caso migliore e $\\Theta(n^2)$ nel peggiore; $O(n^2)$ vale per **ogni** caso. Per il test, ricorda le parole del docente."
+    },
+    {
+      "id": "prg.compl.s6",
+      "livello": "ragionamento",
+      "titolo": "Perché resta solo il termine più grande",
+      "testo": "Se contando le operazioni trovi $T(n) = 3n^2 + 5n + 2$, la notazione asintotica scrive solo $O(n^2)$. Perché si possono buttare il $5n$, il $2$ e anche il $3$?\n\n$T(n) = 3n^2 + 5n + 2$:\n\n| $n$ | $3n^2$ | $5n$ | $2$ | $T(n)$ | quota di $3n^2$ |\n| --- | --- | --- | --- | --- | --- |\n| **10** | 300 | 50 | 2 | 352 | **85,2 %** |\n| **100** | 30 000 | 500 | 2 | 30 502 | **98,4 %** |\n| **1000** | 3 000 000 | 5 000 | 2 | 3 005 002 | **99,8 %** |\n\n- **I termini minori:** al crescere di $n$ il termine $n^2$ copre quasi tutto il costo (99,8 % già con $n = 1000$). Gli altri diventano trascurabili.\n- **Le costanti moltiplicative:** il 3 dipende da dettagli (quante istruzioni macchina per giro, che computer). Non cambia **come** cresce: raddoppiando $n$, $3n^2$ quadruplica esattamente come $n^2$.\n\nPer questo il docente: un algoritmo $O(n \\log_2 n)$ sarà **sempre** più efficiente di uno $O(n^2)$ **per input sufficientemente grandi**. Per $n$ piccoli le costanti possono far vincere l'altro."
+    },
+    {
+      "id": "prg.compl.s7",
+      "livello": "definizione",
+      "titolo": "Le funzioni di complessità più comuni",
+      "testo": "Le funzioni della dispensa, in ordine di crescita:\n- $O(1)$: **tempo costante**, indipendente dall'input (accesso diretto a un elemento di un array);\n- $O(\\log n)$: **logaritmica** (ricerca binaria, [[prg.ric]]);\n- $O(n)$: **lineare** (scansione di un array);\n- $O(n \\log n)$: tipica degli **ordinamenti efficienti** (mergesort, [[prg.ordav]]);\n- $O(n^2)$: **quadratica** (ordinamenti a confronto come il bubble sort, [[prg.ord]]);\n- $O(2^n)$: **esponenziale** (risoluzione esaustiva di problemi combinatori).\n\n### Prova tu: dal codice alla notazione O\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.compl.x40\",\"titolo\":\"Quanto cresce questo codice?\",\"come_si_usa\":\"Leggi il frammento e tocca la sua complessità: conta come crescono i giri dell'istruzione più interna quando $n$ cresce.\",\"cosa_osservare\":\"1. Conta solo **come crescono** i giri: due cicli in fila fanno $2n$, cioè $O(n)$; un ciclo con un numero fisso di giri è $O(1)$.\\n2. Un indice che **raddoppia** (o un $n$ che si dimezza) dà $\\\\log n$ giri.\\n3. Annidati: si **moltiplicano** i giri dei due cicli, ma solo se **tutti e due** dipendono da $n$.\\n4. «Circa metà di $n^2$» è sempre $O(n^2)$: le costanti si tolgono.\",\"categorie\":[\"O(1)\",\"O(log n)\",\"O(n)\",\"O(n log n)\",\"O(n²)\",\"O(2ⁿ)\"],\"elementi\":[{\"testo\":\"`x = a[n / 2];` legge l'elemento centrale di un array di $n$ elementi.\",\"in\":\"O(1)\",\"perche\":\"Un accesso diretto: una sola operazione, qualunque sia $n$.\"},{\"testo\":\"`for (i = 0; i < n; i++) if (a[i] == x) return i;` nel caso peggiore.\",\"in\":\"O(n)\",\"perche\":\"Ricerca lineare: nel caso peggiore guarda tutti gli $n$ elementi.\"},{\"testo\":\"`for (i = 0; i < n; i++) for (j = 0; j < n; j++) printf(\\\"%d \\\", m[i][j]);` stampa una matrice $n \\\\times n$.\",\"in\":\"O(n²)\",\"perche\":\"Due cicli annidati, **tutti e due** fino a $n$: $n \\\\cdot n$ giri.\"},{\"testo\":\"`for (i = 1; i < n; i = i * 2) c++;`\",\"in\":\"O(log n)\",\"perche\":\"`i` **raddoppia** a ogni giro: 1, 2, 4, 8… arriva a $n$ dopo circa $\\\\log_2 n$ giri. Raddoppiare `i` o dimezzare `n` è lo stesso conto.\",\"indizio\":\"Di quanto cresce `i` a ogni giro? Quanti giri servono per arrivare a $n$?\"},{\"testo\":\"`for (i = 0; i < n; i++) a[i] = 0;` e **dopo**, non dentro, `for (j = 0; j < n; j++) b[j] = 1;`\",\"in\":\"O(n)\",\"perche\":\"I due cicli sono **in fila**, non annidati: $n + n = 2n$ giri, e la costante 2 si toglie.\",\"indizio\":\"Il secondo ciclo è dentro il primo, o viene dopo?\"},{\"testo\":\"`for (i = 0; i < 1000; i++) s += a[i];` su un array di $n$ elementi, con $n \\\\ge 1000$.\",\"in\":\"O(1)\",\"perche\":\"Il ciclo fa **sempre 1000 giri**, qualunque sia $n$: un numero fisso di operazioni è costante.\",\"indizio\":\"Il numero di giri cambia se $n$ diventa un milione?\"},{\"testo\":\"`for (i = 0; i < n; i++) for (j = 0; j < i; j++) c++;`\",\"in\":\"O(n²)\",\"perche\":\"Il ciclo interno fa 0, 1, 2… fino a $n - 1$ giri: in tutto $\\\\frac{n(n-1)}{2}$. È circa metà di $n^2$, ma **cresce come** $n^2$.\",\"indizio\":\"Metà di $n^2$ cresce in un modo diverso da $n^2$?\"},{\"testo\":\"`for (i = 0; i < n; i++) for (j = 1; j < n; j = j * 2) c++;`\",\"in\":\"O(n log n)\",\"perche\":\"Il ciclo esterno fa $n$ giri; quello interno raddoppia `j`, quindi $\\\\log_2 n$ giri. In tutto $n \\\\log n$.\"},{\"testo\":\"Ordinare un array di $n$ elementi con il mergesort.\",\"in\":\"O(n log n)\",\"perche\":\"È la complessità tipica degli ordinamenti efficienti (dispensa).\"},{\"testo\":\"Provare tutte le combinazioni acceso/spento di $n$ interruttori.\",\"in\":\"O(2ⁿ)\",\"perche\":\"Due possibilità per ogni interruttore: $2 \\\\cdot 2 \\\\cdot \\\\ldots \\\\cdot 2 = 2^n$ combinazioni, come i sottoinsiemi del power set.\"}]}\n```"
+    },
+    {
+      "id": "prg.compl.s8",
+      "livello": "ragionamento",
+      "titolo": "La Tabella 1, riga per riga",
+      "testo": "Il docente sceglie una **tabella di numeri** e non un grafico: in un grafico le curve lente sarebbero schiacciate e invisibili accanto a quelle ripide.\n\n| funzione | $n = 1$ | $n = 10$ | $n = 100$ | $n = 1000$ |\n| --- | --- | --- | --- | --- |\n| $O(1)$ | 1 | 1 | 1 | 1 |\n| $O(\\log_2 n)$ | 1\\* | 3,32 | 6,64 | 9,97 |\n| $O(n)$ | 1 | 10 | 100 | 1000 |\n| $O(n \\log_2 n)$ | 1\\* | 33,22 | 664,39 | 9965,78 |\n| $O(n^2)$ | 1 | 100 | 10 000 | 1 000 000 |\n| $O(2^n)$ | 2 | 1024 | $1{,}27 \\cdot 10^{30}$ | $1{,}07 \\cdot 10^{301}$ |\n\n(Tabella 1 della dispensa: numero di operazioni.)\n\n**L'asterisco (nota del docente):** per $n = 1$, $\\log_2 1 = 0$, quindi anche $n \\log_2 n = 0$. Il docente ha scritto **1** a mano, perché anche con l'input minimo un algoritmo esegue almeno un'operazione.\n\nLe osservazioni della dispensa:\n- $O(1)$ resta **invariato**: le funzioni **più efficienti in assoluto** (accesso a un elemento noto di un array);\n- $O(\\log n)$ cresce **molto lentamente**: con $n = 100$ è ancora **sotto 10** (ricerca binaria);\n- $O(n)$ e $O(n \\log n)$ crescono di più, ma restano **gestibili** per $n$ moderati. Una ricerca che confronta un elemento con tutti è lineare; la ricerca binaria **divide** l'array a ogni passo e scende a logaritmica;\n- $O(n^2)$ **esplode**: con $n = 100$ già 10 000 operazioni (bubble, insertion, selection sort);\n- $O(2^n)$ cresce in modo **drammatico**: con $n = 100$ supera $10^{24}$ (in realtà $1{,}27 \\cdot 10^{30}$, come dice la tabella stessa), impraticabile per **qualsiasi** sistema."
+    },
+    {
+      "id": "prg.compl.s9",
+      "livello": "definizione",
+      "titolo": "Un esempio esponenziale: il power set",
+      "testo": "Il classico esempio di algoritmo $O(2^n)$: generare **tutti i sottoinsiemi** (il **power set**, insieme delle parti) di un insieme di $n$ elementi.\n\nCon $S = \\{a, b, c\\}$ i sottoinsiemi sono: $\\emptyset$ (l'insieme vuoto); $\\{a\\}, \\{b\\}, \\{c\\}$; $\\{a, b\\}, \\{a, c\\}, \\{b, c\\}$; $\\{a, b, c\\}$. In totale $2^3 = 8$.\n\n**Perché $2^n$ (docente):** per ogni elemento ci sono **due possibilità**, incluso o escluso. Con $n$ elementi: $2 \\cdot 2 \\cdot \\ldots \\cdot 2 = 2^n$ sottoinsiemi. Un algoritmo che li genera **tutti esplicitamente** deve fare almeno $2^n$ operazioni.\n\nIl meccanismo si vede bene in binario ([[prg.bin.v2.s6]]): ogni numero da 0 a $2^n - 1$ è un sottoinsieme, con un bit per elemento (1 = incluso).\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    const char nomi[] = {'a', 'b', 'c'};\n    int n = 3;\n    for (int m = 0; m < (1 << n); m++) {  // 0..7\n        printf(\"{\");\n        for (int i = 0; i < n; i++)\n            if (m & (1 << i))     // bit i acceso?\n                printf(\" %c\", nomi[i]);\n        printf(\" }\\n\");\n    }\n    return 0;\n}\n```\n1. riga 6: `1 << n` vale $2^n$ (lo **shift** a sinistra di $n$ posti, [[prg.fun.s15]]): `m` va da 0 a 7.\n2. riga 9: `m & (1 << i)` controlla il bit `i` di `m`: se è 1, l'elemento `i` è nel sottoinsieme. Per `m = 5` (binario 101) i bit accesi sono 0 e 2: $\\{a, c\\}$.\n\nUscita:\n```text\n{ }\n{ a }\n{ b }\n{ a b }\n{ c }\n{ a c }\n{ b c }\n{ a b c }\n```\nAggiungi un elemento e il ciclo esterno **raddoppia**: con 4 elementi 16 righe, con 30 elementi più di un miliardo."
+    },
+    {
+      "id": "prg.compl.s10",
+      "livello": "intuizione",
+      "titolo": "Altri problemi esponenziali",
+      "testo": "Altri esempi $O(2^n)$ della dispensa:\n- risoluzione **esaustiva** del **problema dello zaino** (*knapsack*), enumerando tutte le combinazioni di oggetti;\n- **backtracking** per problemi combinatori come il **commesso viaggiatore** (TSP) in forma **brute-force** (provando tutto);\n- problemi logici o di **soddisfacibilità booleana** (SAT) **senza ottimizzazioni**.\n\n**Precisazione:** il TSP a forza bruta prova tutti gli ordini delle città, che sono $n!$ (fattoriale: $n \\cdot (n-1) \\cdot \\ldots \\cdot 1$): cresce **ancora più** di $2^n$.\n\nPer il docente il power set è una **pietra miliare**: l'esponenziale emerge in **SAT**, nell'**ottimizzazione combinatoria** e nella **crittografia**. Questi limiti motivano l'**ottimizzazione euristica**, la **programmazione dinamica** e perfino il **calcolo quantistico**."
+    },
+    {
+      "id": "prg.compl.s11",
+      "livello": "definizione",
+      "titolo": "Complessità asimmetrica: SHA-256",
+      "testo": "**Definizione (docente).** La **complessità asimmetrica** si ha quando un'operazione è **molto più facile** da eseguire **in una direzione** che nell'altra.\n\nL'esempio: le **funzioni di hash crittografiche** come **SHA-256**. Una funzione di hash prende un messaggio di qualsiasi lunghezza e restituisce un'impronta di lunghezza fissa: per SHA-256, **256 bit**.\n\n| | calcolo diretto (*forward*) | inversione (*preimage attack*) |\n| --- | --- | --- |\n| **che cosa** | dato $M$, calcola $H = \\text{SHA-256}(M)$ | dato $H$, trova $M$ con $\\text{SHA-256}(M) = H$ |\n| **come** | un passaggio sul messaggio | nessuna scorciatoia nota: si provano i candidati |\n| **costo** | $O(n)$, $n$ = lunghezza di $M$ | $O(2^{256})$ |\n| **in pratica** | **veloce** | **fisicamente impraticabile** |\n\n- **Calcolo diretto:** dato un messaggio $M$, calcolare $H = \\text{SHA-256}(M)$ è **molto veloce**: $O(n)$, con $n$ la lunghezza del messaggio.\n- **Inversione** (*preimage attack*): dato un hash $H$, trovare un $M$ con $\\text{SHA-256}(M) = H$ richiede, nel caso peggiore, un attacco **brute-force** di complessità $O(2^n)$, cioè $O(2^{256})$.\n\n**Attenzione:** nella dispensa la stessa lettera $n$ indica due cose. Nel calcolo diretto è la **lunghezza del messaggio**; nell'inversione è il **numero di bit dell'hash** (256), cioè quante sono le uscite possibili da provare.\n\nQuesta asimmetria regge **firma digitale**, **blockchain** e **protezione delle password**: anche conoscendo l'output è praticamente impossibile risalire all'input."
+    },
+    {
+      "id": "prg.compl.s12",
+      "livello": "ragionamento",
+      "titolo": "Quanto è grande 2 alla 256",
+      "testo": "La nota del docente per dare l'idea:\n- possibili hash SHA-256: $2^{256} \\approx 1{,}16 \\cdot 10^{77}$;\n- atomi stimati nella **Via Lattea**: circa $2{,}5 \\cdot 10^{68}$;\n- rapporto: $\\frac{1{,}16 \\cdot 10^{77}}{2{,}5 \\cdot 10^{68}} \\approx 4{,}63 \\cdot 10^{8}$, cioè circa **463 milioni di volte** di più.\n\nAnche assegnando un hash a ogni atomo della galassia si coprirebbe una frazione infinitesimale dello spazio: l'inversione è **fisicamente impraticabile**.\n\nUn modo per fare i conti da solo: $2^{10} = 1024 \\approx 10^3$. Quindi $2^{256} = 2^6 \\cdot (2^{10})^{25} \\approx 64 \\cdot 10^{75}$, cioè circa $6 \\cdot 10^{76}$: lo stesso ordine di grandezza (il valore esatto è più alto perché 1024 è un po' più di 1000)."
+    },
+    {
+      "id": "prg.compl.s13",
+      "livello": "definizione",
+      "titolo": "Le classi P e NP",
+      "testo": "La teoria della complessità **classifica i problemi** (non gli algoritmi) secondo le risorse necessarie per risolverli. Le classi più studiate, con le parole del docente:\n- **P** (*Polynomial time*): problemi **risolvibili in tempo polinomiale** da una **macchina deterministica**;\n- **NP** (*Non-deterministic Polynomial time*): problemi per cui **una soluzione può essere verificata** in tempo polinomiale.\n\nLe parole: **tempo polinomiale** vuol dire $O(n^k)$ per un $k$ fisso ($n$, $n^2$, $n^3$…), non esponenziale. Una **macchina deterministica** è un computer normale, che esegue un passo alla volta senza «indovinare». Molte di queste classi parlano di problemi **decisionali**, con risposta sì o no («esiste un percorso più corto di $k$?»).\n\n**Risolvere** e **verificare** sono cose diverse: trovare i fattori di un numero enorme è difficile; controllare che due numeri dati moltiplicati lo diano è una moltiplicazione.\n\nOgni problema di P è anche in NP (se lo risolvi in fretta, verifichi in fretta). La domanda aperta è il contrario: **P = NP?** La distinzione è formalizzata negli **anni '70** con i lavori di **Stephen Cook** e **Richard Karp**. È uno dei **problemi del millennio** del **Clay Mathematics Institute**; la risposta avrebbe conseguenze in crittografia, intelligenza artificiale e ottimizzazione."
+    },
+    {
+      "id": "prg.compl.s14",
+      "livello": "definizione",
+      "titolo": "NP-completi e NP-hard",
+      "testo": "Le altre due classi:\n- **NP-completi:** problemi **in NP** che sono **almeno tanto difficili quanto ogni altro problema in NP**;\n- **NP-hard:** problemi **almeno tanto difficili quanto gli NP-completi**, ma **non necessariamente in NP** (possono **non essere decisionali**).\n\n«Almeno tanto difficile» vuol dire: se avessi un algoritmo veloce per questo problema, potresti usarlo per risolvere velocemente anche l'altro. Per questo basterebbe un solo NP-completo in P per avere P = NP. Se, come si crede, P ≠ NP:\n```text\n se P è diverso da NP (si crede, ma non è dimostrato)\n\n ┌──────────────── NP ────────────────┐\n │  ┌─────┐        ┌───────────────┐  │\n │  │  P  │        │  NP-completi  │──┼──► sono anche NP-hard\n │  └─────┘        └───────────────┘  │\n └────────────────────────────────────┘\n NP-hard fuori da NP: TSP di ottimizzazione,\n programmazione intera, scheduling\n```\n\nLe quattro classi, con gli esempi della dispensa:\n\n| classe | che cosa vuol dire | esempi della dispensa |\n| --- | --- | --- |\n| **P** | **risolvibili** in tempo polinomiale (macchina deterministica) | ordinamento (mergesort), ricerca binaria, cammino minimo con pesi non negativi (Dijkstra) |\n| **NP** | una soluzione si **verifica** in tempo polinomiale | fattorizzazione di interi; verifica di una soluzione dello zaino o di un giro del commesso viaggiatore |\n| **NP-completi** | in NP, e **almeno tanto difficili** quanto ogni problema di NP | **SAT** (il primo), zaino e commesso viaggiatore **decisionali**, cammino hamiltoniano |\n| **NP-hard** | almeno tanto difficili quanto gli NP-completi, **non necessariamente in NP** | commesso viaggiatore di **ottimizzazione**, programmazione intera, scheduling con vincoli complessi |\n\nGli esempi da ricordare: **SAT** (soddisfacibilità booleana: esiste un'assegnazione di vero e falso alle variabili che rende vera una formula in **forma normale congiuntiva**, CNF?) è il **primo problema dimostrato NP-completo**. Il **commesso viaggiatore** è NP-completo nella versione **decisionale** («esiste un giro lungo al massimo $k$?») e NP-hard in quella di **ottimizzazione** («trova il giro più breve»).\n\n### Prova tu: in che classe sta?\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.compl.x41\",\"titolo\":\"Risolvere, verificare, ottimizzare: in che classe sta?\",\"istruzioni\":\"Per ogni problema scegli la classe **più precisa** (un problema di P è anche in NP, ma qui va in P). Si assume P ≠ NP, come la dispensa.\",\"come_si_usa\":\"Leggi il problema e tocca la classe: prima chiediti se si risolve in tempo polinomiale, poi se la risposta è sì/no.\",\"cosa_osservare\":\"1. Lo **stesso** commesso viaggiatore cambia classe: decisionale (NP-completo), di ottimizzazione (NP-hard), verifica di un giro dato (P).\\n2. **Verificare** una soluzione data è facile: è questo che mette un problema in NP.\\n3. Gli NP-hard fuori da NP della dispensa sono problemi di **ottimizzazione**: chiedono la soluzione migliore, non un sì o un no.\",\"categorie\":[\"P\",\"NP-completo\",\"NP-hard, fuori da NP\"],\"elementi\":[{\"testo\":\"Ordinare un array di $n$ numeri.\",\"in\":\"P\",\"perche\":\"Il mergesort lo fa in $O(n \\\\log n)$: tempo polinomiale, quindi P.\"},{\"testo\":\"Dire se esiste un'assegnazione di vero e falso che rende vera una formula in CNF.\",\"in\":\"NP-completo\",\"perche\":\"È **SAT**, il primo problema dimostrato NP-completo.\"},{\"testo\":\"Trovare il **giro più breve** che passa una volta da tutte le città.\",\"in\":\"NP-hard, fuori da NP\",\"perche\":\"È il commesso viaggiatore di **ottimizzazione**: non si risponde sì o no, si costruisce il giro migliore. Non è decisionale: NP-hard, non in NP.\",\"indizio\":\"La risposta è un sì o un no, oppure un giro da costruire?\"},{\"testo\":\"Dire se esiste un giro che passa una volta da tutte le città lungo **al massimo 500 km**.\",\"in\":\"NP-completo\",\"perche\":\"È il commesso viaggiatore **decisionale**: risposta sì o no, e un giro proposto si verifica in fretta. NP-completo.\"},{\"testo\":\"Dato un giro **già scritto** che tocca tutte le città, controllare che sia lungo al massimo 500 km.\",\"in\":\"P\",\"perche\":\"Qui non si cerca niente: si sommano le distanze del giro dato e si confronta con 500. Tempo polinomiale, quindi P. È proprio la **verifica** che mette il problema di prima in NP.\",\"indizio\":\"Devi cercare il giro, o ne hai già uno da controllare?\"},{\"testo\":\"Trovare il cammino più breve tra **due** città su una rete stradale (distanze non negative).\",\"in\":\"P\",\"perche\":\"Sembra il commesso viaggiatore, ma non deve passare da tutte le città: lo risolve **Dijkstra** in tempo polinomiale. P.\",\"indizio\":\"Il percorso deve toccare **tutte** le città, o solo collegarne due?\"},{\"testo\":\"Dire se un grafo ha un cammino che passa da ogni vertice esattamente una volta.\",\"in\":\"NP-completo\",\"perche\":\"È il **cammino hamiltoniano**: decisionale, verifica facile, nessun algoritmo polinomiale noto. NP-completo.\"},{\"testo\":\"Trovare la soluzione **migliore** di un problema di programmazione intera.\",\"in\":\"NP-hard, fuori da NP\",\"perche\":\"Esempio della dispensa di NP-hard: si cerca un ottimo, non si risponde sì o no.\"},{\"testo\":\"Trovare il piano dei lavori che chiude un progetto con vincoli complessi nel minor tempo.\",\"in\":\"NP-hard, fuori da NP\",\"perche\":\"Scheduling con vincoli complessi: problema di ottimizzazione, NP-hard secondo la dispensa.\"}]}\n```"
+    },
+    {
+      "id": "prg.compl.s15",
+      "livello": "ragionamento",
+      "titolo": "Trovare contro verificare",
+      "testo": "Il **cammino hamiltoniano** (dispensa): dato un grafo ([[prg.graf]]), esiste un cammino che visita **ogni vertice esattamente una volta**? È NP-completo: **trovare** una soluzione è difficile, **verificarla** è facile.\n\nCon 6 vertici:\n- **verificare** un cammino proposto, per esempio A-C-B-F-E-D: controlli che ci siano tutti e 6 una volta e che ci siano i **5 archi** tra vertici consecutivi. Poche operazioni, polinomiali;\n- **trovarlo** a forza bruta: provi tutti gli ordini dei 6 vertici, che sono $6! = 720$. Con 20 vertici sono più di $2 \\cdot 10^{18}$.\n\nLo stesso schema per gli altri esempi NP: per lo **zaino** si verifica in tempo polinomiale che un sottoinsieme rispetti il **peso** e raggiunga un **valore minimo**; per il **commesso viaggiatore** che un giro dato sia lungo **al massimo** un valore. Cercare quella soluzione, invece, ricade negli NP-completi.\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"prg.compl.x4\",\"domanda\":\"Data un'assegnazione di vero e falso, verificare se una formula SAT è vera richiede tempo polinomiale. Che cosa se ne deduce?\",\"opzioni\":[{\"testo\":\"Che SAT è in P.\",\"giusta\":false,\"perche\":\"No: P chiede di **trovare** la soluzione in tempo polinomiale. Qui si **verifica** una soluzione data: è la definizione di NP.\"},{\"testo\":\"Che SAT è in NP; se fosse anche in P, avremmo P = NP.\",\"giusta\":true,\"perche\":\"Sì. Verifica facile = NP. E SAT è NP-completo: un algoritmo polinomiale per SAT risolverebbe in tempo polinomiale ogni problema di NP.\"},{\"testo\":\"Che SAT è NP-hard ma fuori da NP.\",\"giusta\":false,\"perche\":\"No: se la verifica è polinomiale, il problema è in NP. Fuori da NP stanno NP-hard come il commesso viaggiatore di ottimizzazione.\"},{\"testo\":\"Niente: verificare e trovare costano sempre uguale.\",\"giusta\":false,\"perche\":\"No, ed è il cuore della domanda P = NP: per molti problemi verificare è facile, trovare (per quanto ne sappiamo) no.\"}]}\n```"
+    },
+    {
+      "id": "prg.compl.s16",
+      "livello": "ragionamento",
+      "titolo": "SHA-256, P e NP: che cosa è preciso",
+      "testo": "Il docente usa SHA-256 per leggere P e NP:\n- il **calcolo diretto** è deterministico e $O(n)$: sta **in P**;\n- l'**inversione** non ha algoritmi polinomiali noti; l'unica strategia efficace è la forza bruta, $O(2^{256})$.\n\nDue affermazioni della dispensa vanno precisate.\n1. La dispensa dice che **non è noto** se l'inversione appartenga a NP, perché non sarebbe chiaro se una soluzione si verifichi in fretta. **In realtà si verifica in fretta:** dato un candidato $M$, calcoli $\\text{SHA-256}(M)$ (veloce, $O(n)$) e lo confronti con $H$. Quindi la versione decisionale del problema **è in NP**. Quello che non si sa è se sia **in P**.\n2. La dispensa dice che un algoritmo efficiente per invertire SHA-256 **suggerirebbe P = NP**. Non lo dimostrerebbe: l'inversione di SHA-256 non è un problema NP-completo noto. Vale il verso opposto: **se P = NP**, tutti i problemi a verifica facile diventerebbero risolvibili in tempo polinomiale, e molti sistemi crittografici diventerebbero **vulnerabili**.\n\nIl punto del docente resta valido: l'evidenza empirica (nessun algoritmo efficiente per **fattorizzazione**, **SAT** e inversione degli hash) **rafforza la convinzione che P ≠ NP**, e su questo poggia la sicurezza di privacy, finanza e comunicazioni."
+    },
+    {
+      "id": "prg.compl.s17",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Due cicli annidati = $O(n^2)$, sempre.** Solo se **tutti e due** dipendono da $n$. `for i < n` con dentro `for j < 3` è $3n$, cioè $O(n)$.\n- **Tenere le costanti.** $O(3n^2 + 5n)$ si scrive $O(n^2)$.\n- **«$O(n \\log n)$ è sempre più veloce di $O(n^2)$».** Per $n$ **abbastanza grande**; per $n$ piccoli le costanti contano.\n- **Dimenticare lo spazio della ricorsione.** Una funzione ricorsiva profonda $n$ usa $O(n)$ di stack anche senza array.\n- **Scambiare O, Ω, Θ.** O limite superiore, Ω inferiore, Θ tutti e due.\n- **NP = «non polinomiale».** No: NP vuol dire *Non-deterministic Polynomial*, **verificabile** in tempo polinomiale. P è dentro NP.\n- **NP-hard = NP-completo.** Gli NP-completi sono gli NP-hard **che stanno in NP**."
+    },
+    {
+      "id": "prg.compl.s18",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Complessità = costo in **tempo** (in funzione di $n$, casi peggiore, medio, migliore) e **spazio** (variabili, strutture, ricorsione).\n- **O** limite superiore, **Ω** inferiore, **Θ** stima precisa; si tiene il termine dominante, senza costanti.\n- Ordine: $1 < \\log n < n < n \\log n < n^2 < 2^n$; power set $2^n$; SHA-256 facile avanti, $O(2^{256})$ indietro.\n- **P** risolvibili, **NP** verificabili in tempo polinomiale; **NP-completi** i più difficili di NP (SAT); **NP-hard** anche fuori da NP."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.compl.t1",
+      "nome": "Dal codice alla notazione O",
+      "quando": "Devi dare la complessità di un frammento di codice con cicli.",
+      "esempio": {
+        "testo": "`for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) c++;`",
+        "passi": [
+          "Conta i giri dell'istruzione più interna: $(n-1) + (n-2) + \\ldots + 0 = \\frac{n(n-1)}{2}$.",
+          "Sviluppa: $\\frac{n^2}{2} - \\frac{n}{2}$.",
+          "Tieni il termine dominante e togli la costante: $O(n^2)$."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.compl.e01",
+      "livello": "base",
+      "dopo_sezione": "prg.compl.s2",
+      "testo": "Ricerca lineare in un array di **10** elementi. Quanti confronti nel **caso migliore**? E nel **caso peggiore**?",
+      "suggerimento": "Migliore: dove si trova x per finire subito? Peggiore: quando servono tutti?",
+      "passi": [
+        "Migliore: x è il primo elemento → 1 confronto.",
+        "Peggiore: x è l'ultimo o non c'è → 10 confronti."
+      ],
+      "soluzione": "Migliore **1**, peggiore **10**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Caso migliore",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "0": "Almeno un confronto serve per accorgersi che x è lì."
+            }
+          },
+          {
+            "etichetta": "Caso peggiore",
+            "tipo": "numero",
+            "accettate": [
+              10
+            ],
+            "errori": {
+              "5": "5 è circa il caso medio: nel peggiore li guardi tutti.",
+              "9": "Se x è l'ultimo, anche il decimo confronto serve."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.compl.e06",
+      "livello": "medio",
+      "dopo_sezione": "prg.compl.s3",
+      "testo": "Che cosa stampa questo programma? Qual è la complessità del doppio ciclo, in funzione di n?\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int n = 10;\n    int c = 0;\n    for (int i = 0; i < n; i++)\n        for (int j = 0; j < 3; j++)\n            c++;\n    printf(\"%d\\n\", c);\n    return 0;\n}\n```",
+      "suggerimento": "Quanti giri fa il ciclo interno? Dipende da n?",
+      "passi": [
+        "Il ciclo interno fa sempre 3 giri, per ognuno degli n giri esterni.",
+        "c = 3 · 10 = 30.",
+        "$3n$ operazioni: la costante si toglie, $O(n)$."
+      ],
+      "soluzione": "```text\n30\n```\n**30**; complessità $O(n)$: il ciclo interno ha un numero **fisso** di giri.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Uscita",
+            "tipo": "numero",
+            "accettate": [
+              30
+            ],
+            "errori": {
+              "100": "Il ciclo interno non arriva a n: si ferma a 3.",
+              "13": "I cicli sono annidati: 3 giri **per ogni** giro esterno."
+            }
+          },
+          {
+            "etichetta": "Complessità",
+            "tipo": "testo",
+            "formato": "es. O(n)",
+            "accettate": [
+              "o(n)",
+              "n"
+            ],
+            "errori": {
+              "o(n^2)": "Due cicli annidati, ma quello interno non dipende da n.",
+              "o(3n)": "La costante 3 si toglie."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.compl.e09",
+      "livello": "difficile",
+      "dopo_sezione": "prg.compl.s3",
+      "testo": "Che cosa stampa questo programma? Qual è la complessità del ciclo?\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int n = 1000000;\n    int c = 0;\n    for (int i = n; i > 1; i = i / 2)\n        c++;\n    printf(\"%d\\n\", c);\n    return 0;\n}\n```",
+      "suggerimento": "Quante volte puoi dimezzare un milione prima di arrivare a 1? $2^{20} = 1\\,048\\,576$.",
+      "passi": [
+        "`i` vale 1000000, 500000, 250000… (divisione intera).",
+        "$2^{19} = 524\\,288 \\le 10^6 < 2^{20}$: i dimezzamenti prima di arrivare a 1 sono 19.",
+        "I giri sono $\\lfloor \\log_2 n \\rfloor$: $O(\\log n)$."
+      ],
+      "soluzione": "```text\n19\n```\n**19**; complessità $O(\\log n)$.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Uscita",
+            "tipo": "numero",
+            "accettate": [
+              19
+            ],
+            "errori": {
+              "20": "$2^{20}$ supera un milione: l'ultimo dimezzamento porta a 1 dopo 19 giri.",
+              "500000": "La variabile si dimezza, non diminuisce di 1: i giri sono pochi."
+            }
+          },
+          {
+            "etichetta": "Complessità",
+            "tipo": "testo",
+            "formato": "es. O(log n)",
+            "accettate": [
+              "o(logn)",
+              "logn",
+              "o(log(n))",
+              "log(n)",
+              "o(log2n)",
+              "log2n",
+              "o(log2(n))",
+              "log2(n)",
+              "o(log_2n)",
+              "log_2n",
+              "o(log₂n)",
+              "log₂n"
+            ],
+            "errori": {
+              "o(n)": "A ogni giro il problema si dimezza: è logaritmica.",
+              "o(n/2)": "Non si toglie 1 alla volta: si divide per 2."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.compl.e02",
+      "livello": "medio",
+      "dopo_sezione": "prg.compl.s6",
+      "testo": "Un algoritmo fa $T(n) = 4n^3 + 100n^2 + 7$ operazioni. Scrivi la sua complessità in notazione O (per esempio O(n^2)).",
+      "suggerimento": "Tieni solo il termine che cresce più in fretta, senza costante.",
+      "passi": [
+        "I termini sono $n^3$, $n^2$ e una costante: il dominante è $n^3$.",
+        "Si toglie il 4: resta $O(n^3)$."
+      ],
+      "soluzione": "$O(n^3)$.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Complessità",
+            "tipo": "testo",
+            "formato": "es. O(n^2)",
+            "accettate": [
+              "o(n^3)",
+              "n^3",
+              "o(n³)",
+              "n³",
+              "o(n*n*n)",
+              "n*n*n"
+            ],
+            "errori": {
+              "o(4n^3)": "Le costanti moltiplicative si tolgono.",
+              "o(n^2)": "100 è grande, ma $n^3$ cresce più di $n^2$: per n grande vince.",
+              "o(4n^3+100n^2+7)": "Nella notazione O si tiene solo il termine dominante."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.compl.e03",
+      "livello": "base",
+      "dopo_sezione": "prg.compl.s8",
+      "testo": "Quanto vale $\\log_2 1024$? E $n \\log_2 n$ con $n = 1024$?",
+      "suggerimento": "Quante volte dimezzi 1024 per arrivare a 1? Oppure: 2 alla quanto fa 1024?",
+      "passi": [
+        "$2^{10} = 1024$, quindi $\\log_2 1024 = 10$.",
+        "$n \\log_2 n = 1024 \\cdot 10 = 10240$."
+      ],
+      "soluzione": "**10** e **10240**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "log₂ 1024",
+            "tipo": "numero",
+            "accettate": [
+              10
+            ],
+            "errori": {
+              "512": "Hai diviso per 2 una volta sola: il logaritmo conta quante volte dimezzi.",
+              "11": "1024 è esattamente $2^{10}$."
+            }
+          },
+          {
+            "etichetta": "n log₂ n",
+            "tipo": "numero",
+            "accettate": [
+              10240
+            ],
+            "errori": {
+              "1034": "È $n$ **per** $\\log_2 n$, non più."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.compl.e04",
+      "livello": "medio",
+      "dopo_sezione": "prg.compl.s8",
+      "testo": "Con $n = 1000$, quante volte $n^2$ è più grande di $n \\log_2 n$? Usa i valori della Tabella 1 e arrotonda all'intero.",
+      "suggerimento": "Dividi 1 000 000 per 9965,78.",
+      "passi": [
+        "$n^2 = 1\\,000\\,000$, $n \\log_2 n \\approx 9965{,}78$.",
+        "$1\\,000\\,000 / 9965{,}78 \\approx 100{,}3$."
+      ],
+      "soluzione": "Circa **100** volte: un mergesort fa circa un centesimo delle operazioni di un bubble sort su 1000 elementi.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Rapporto",
+            "tipo": "numero",
+            "accettate": [
+              100
+            ],
+            "tolleranza": 1,
+            "errori": {
+              "1000": "Il rapporto è $n / \\log_2 n$ = 1000 / 9,97, non 1000."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.compl.e05",
+      "livello": "base",
+      "dopo_sezione": "prg.compl.s9",
+      "testo": "Quanti sottoinsiemi ha un insieme di **5** elementi? E se ne aggiungi un sesto?",
+      "suggerimento": "Ogni elemento: dentro o fuori.",
+      "passi": [
+        "$2^5 = 32$.",
+        "Un elemento in più raddoppia: $2^6 = 64$."
+      ],
+      "soluzione": "**32**, poi **64**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Con 5 elementi",
+            "tipo": "numero",
+            "accettate": [
+              32
+            ],
+            "errori": {
+              "25": "Non è $5^2$: sono 5 scelte da 2 possibilità, $2^5$.",
+              "31": "Conta anche l'insieme vuoto."
+            }
+          },
+          {
+            "etichetta": "Con 6 elementi",
+            "tipo": "numero",
+            "accettate": [
+              64
+            ],
+            "errori": {
+              "33": "Un elemento in più **raddoppia** i sottoinsiemi, non ne aggiunge uno."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.compl.e07",
+      "livello": "medio",
+      "dopo_sezione": "prg.compl.s12",
+      "testo": "Un hash da **64 bit** ha $2^{64}$ uscite. Un computer prova $10^9$ candidati al secondo. Nel caso peggiore, circa quanti **anni** servono per provarli tutti? (Un anno ≈ 31 536 000 secondi.)",
+      "suggerimento": "Prima i secondi: $2^{64} / 10^9$. Poi dividi per i secondi di un anno.",
+      "passi": [
+        "$2^{64} \\approx 1{,}84 \\cdot 10^{19}$.",
+        "$1{,}84 \\cdot 10^{19} / 10^9 = 1{,}84 \\cdot 10^{10}$ secondi.",
+        "$1{,}84 \\cdot 10^{10} / 3{,}15 \\cdot 10^{7} \\approx 585$ anni."
+      ],
+      "soluzione": "Circa **585 anni**. Con 256 bit il numero ha 68 cifre in più: per questo SHA-256 resiste.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Anni",
+            "tipo": "numero",
+            "accettate": [
+              585
+            ],
+            "tolleranza": 5,
+            "errori": {
+              "18": "Hai calcolato $2^{64}$ in ore o con $10^{18}$? Rifai: $2^{64} \\approx 1{,}84 \\cdot 10^{19}$."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.compl.e08",
+      "livello": "difficile",
+      "dopo_sezione": "prg.compl.s15",
+      "testo": "Cammino hamiltoniano su un grafo con **6** vertici. A forza bruta, quanti ordini dei vertici devi provare al massimo? Per **verificare** un cammino proposto, quanti archi tra vertici consecutivi controlli?",
+      "suggerimento": "Gli ordini di 6 oggetti sono 6 fattoriale. Un cammino con 6 vertici ha un arco tra ogni coppia di vicini.",
+      "passi": [
+        "Ordini: $6! = 6 \\cdot 5 \\cdot 4 \\cdot 3 \\cdot 2 \\cdot 1 = 720$.",
+        "Verifica: 6 vertici in fila → 5 coppie consecutive, 5 archi."
+      ],
+      "soluzione": "**720** ordini da provare; **5** archi da controllare. Trovare è esponenziale (anzi fattoriale), verificare è lineare.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Ordini da provare",
+            "tipo": "numero",
+            "accettate": [
+              720
+            ],
+            "errori": {
+              "64": "$2^6$ sono i sottoinsiemi, non gli ordini: qui conta la sequenza.",
+              "36": "Non $6^2$: il primo vertice ha 6 scelte, il secondo 5, e così via."
+            }
+          },
+          {
+            "etichetta": "Archi da controllare",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "6": "Tra 6 vertici in fila ci sono 5 passaggi: il cammino non torna all'inizio."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega perché nella notazione O si tolgono le costanti e i termini minori, con l'esempio 3n² + 5n + 2.",
+      "Spiega perché i sottoinsiemi di un insieme di n elementi sono 2^n, e che cosa vuol dire per il tempo di un algoritmo che li genera tutti.",
+      "Spiega la differenza tra trovare e verificare una soluzione, e come la usano le definizioni di P e NP."
+    ],
+    "quiz": [
+      {
+        "id": "prg.compl.q1",
+        "domanda": "Secondo la dispensa, che cosa fornisce la notazione Big-O?",
+        "opzioni": [
+          "Un limite inferiore, il caso migliore",
+          "Una stima precisa",
+          "Un limite superiore, il caso peggiore",
+          "Il tempo in secondi"
+        ],
+        "corretta": 2,
+        "spiegazione": "Big-O = limite superiore (per il docente il caso peggiore). Il limite inferiore è Ω, la stima precisa Θ."
+      },
+      {
+        "id": "prg.compl.q2",
+        "domanda": "Quale notazione indica una crescita compresa tra un limite superiore e uno inferiore?",
+        "opzioni": [
+          "Θ (Theta)",
+          "O (Big-O)",
+          "Ω (Omega)",
+          "P"
+        ],
+        "corretta": 0,
+        "spiegazione": "Θ è la stima precisa: vale sia O sia Ω con la stessa funzione."
+      },
+      {
+        "id": "prg.compl.q3",
+        "domanda": "Quale di queste funzioni cresce più in fretta per n grande?",
+        "opzioni": [
+          "n log n",
+          "n²",
+          "log n",
+          "2ⁿ"
+        ],
+        "corretta": 3,
+        "spiegazione": "L'esponenziale supera ogni polinomio: con n = 100, n² = 10 000 e 2ⁿ ≈ 1,27 · 10^30."
+      },
+      {
+        "id": "prg.compl.q4",
+        "domanda": "Una funzione ricorsiva che si chiama n volte prima del caso base, senza array, quanto spazio usa?",
+        "opzioni": [
+          "O(1): non usa strutture dati",
+          "O(n): un frame per chiamata aperta",
+          "O(n²)",
+          "O(log n)"
+        ],
+        "corretta": 1,
+        "spiegazione": "Le chiamate ricorsive in pila sono spazio: finché il caso base non risponde, i frame restano tutti."
+      },
+      {
+        "id": "prg.compl.q5",
+        "domanda": "Quanti sottoinsiemi ha un insieme di 4 elementi?",
+        "opzioni": [
+          "8",
+          "4",
+          "16",
+          "24"
+        ],
+        "corretta": 2,
+        "spiegazione": "2⁴ = 16: per ogni elemento, dentro o fuori. 24 = 4! sono gli ordini, non i sottoinsiemi."
+      },
+      {
+        "id": "prg.compl.q6",
+        "domanda": "Che cosa definisce la classe NP?",
+        "opzioni": [
+          "I problemi che non si risolvono in tempo polinomiale",
+          "I problemi la cui soluzione si verifica in tempo polinomiale",
+          "I problemi non decisionali",
+          "I problemi risolti solo da computer quantistici"
+        ],
+        "corretta": 1,
+        "spiegazione": "NP = Non-deterministic Polynomial: verifica in tempo polinomiale. Non vuol dire «non polinomiale», e P è contenuta in NP."
+      },
+      {
+        "id": "prg.compl.q7",
+        "domanda": "Qual è stato il primo problema dimostrato NP-completo?",
+        "opzioni": [
+          "Il commesso viaggiatore",
+          "La fattorizzazione",
+          "L'ordinamento",
+          "SAT, la soddisfacibilità booleana"
+        ],
+        "corretta": 3,
+        "spiegazione": "SAT (Cook, anni '70). La fattorizzazione è in NP ma non è nota come NP-completa; l'ordinamento è in P."
+      },
+      {
+        "id": "prg.compl.q8",
+        "domanda": "Il commesso viaggiatore in versione di ottimizzazione («trova il giro più breve») è, per la dispensa:",
+        "opzioni": [
+          "NP-hard",
+          "in P",
+          "NP-completo",
+          "non classificabile"
+        ],
+        "corretta": 0,
+        "spiegazione": "La versione decisionale («esiste un giro lungo al massimo k?») è NP-completa; quella di ottimizzazione non è decisionale ed è NP-hard."
+      },
+      {
+        "id": "prg.compl.q9",
+        "domanda": "Perché SHA-256 è un esempio di complessità asimmetrica?",
+        "opzioni": [
+          "Perché l'hash ha 256 bit",
+          "Perché calcolare l'hash è O(n), ma invertirlo richiede forza bruta O(2^256)",
+          "Perché è in P",
+          "Perché usa due chiavi"
+        ],
+        "corretta": 1,
+        "spiegazione": "Facile in una direzione, impraticabile nell'altra. «Due chiavi» è un'altra cosa (crittografia asimmetrica)."
+      },
+      {
+        "id": "prg.compl.q10",
+        "domanda": "Che cosa significa la domanda aperta «P = NP?»",
+        "opzioni": [
+          "Se ogni problema verificabile in fretta è anche risolvibile in fretta",
+          "Se P contiene NP-hard",
+          "Se i computer diventeranno più veloci",
+          "Se esistono problemi esponenziali"
+        ],
+        "corretta": 0,
+        "spiegazione": "P ⊆ NP è noto; non si sa se valga anche il contrario. È uno dei problemi del millennio del Clay Mathematics Institute."
+      }
+    ]
+  }
+}

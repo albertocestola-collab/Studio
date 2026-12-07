@@ -1,0 +1,657 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.ordav",
+  "titolo": "Ordinamenti avanzati: quicksort e mergesort",
+  "fonte": "Dispensa prof. M. Bellone, modulo 3, lezione 6 («Ordinamenti avanzati: quicksort, mergesort»), paragrafi 1-4",
+  "incerto": [
+    "Esempio del quick sort: l'albero della dispensa usa le sotto-sequenze nell'ordine originale ([38, 27, 43, 82], pivot 82). La partition del Codice 3 le riordina ([38, 27, 82, 43], pivot 43): l'albero vero del codice è diverso, il risultato è lo stesso (verificato).",
+    "Dispensa (passo 2 del merge sort): la fusione «rappresenta il conquer». Nello schema che la dispensa stessa dà (divide, conquer, combine) la fusione è il **combine**; il conquer sono le chiamate ricorsive. Nel testo ci sono le due versioni.",
+    "Pseudocodice del merge: `n1 = sizeof(L[])`. In C `sizeof` dà i byte, non gli elementi; le lunghezze sono `n1 = mid - left + 1` e `n2 = right - mid`, come nel passo 1.",
+    "La dispensa non dà il codice C del merge sort: quello nel testo è scritto da noi secondo i suoi tre passi (le copie L e R si fanno dentro merge, dopo le chiamate ricorsive).",
+    "Nota del diagramma del quick sort: «array_l ... array_r contengono gli elementi rispettivamente maggiori e minori del pivot»: è al contrario (a sinistra i minori).",
+    "Dispensa: «1000 elementi ... merge sort ne impiega poco più di 10.000». 1000 · log₂ 1000 ≈ 9966: circa 10 000.",
+    "«Complessità costante anche nel caso peggiore» (merge sort) vuol dire che resta O(n log n) in ogni caso, non che è O(1).",
+    "`qsort()` del C: il nome viene da quicksort, ma lo standard non obbliga a usare quell'algoritmo."
+  ],
+  "prossimo_passo": "Leggi le sezioni fino a «La partizione passo passo», gioca con lo strumento della partizione e prova l'esercizio e01.",
+  "mappa": "Gli **ordinamenti avanzati** risolvono lo stesso problema di [[prg.ord]], ma in $O(n \\log n)$ invece di $O(n^2)$.\n\n```text\n ordinamenti semplici O(n²): bubble, selection, insertion\n       │  limite: non scalano\n       ▼\n DIVIDE-ET-IMPERA  ◄── sei qui\n   ├─ quick sort: pivot, partizione, ricorsione\n   └─ merge sort: dividi a metà, ricorsione, fusione\n       │\n       ▼\n ricerca binaria (stessa idea: dimezzare)\n```\n\nDue ingredienti nuovi: la strategia **divide-et-impera** e la **ricorsione** (una funzione che chiama sé stessa).",
+  "prerequisiti": [
+    {
+      "rif": "prg.ord",
+      "perche": "Bubble, selection e insertion sort, la notazione O, stabilità e in-place."
+    },
+    {
+      "rif": "prg.lib.s9",
+      "perche": "Stack delle chiamate e stack frame: servono per capire la ricorsione."
+    },
+    {
+      "rif": "prg.pila",
+      "perche": "Lo stack (LIFO): le chiamate ricorsive si impilano così."
+    },
+    {
+      "rif": "prg.sd",
+      "perche": "Array e indici: qui si lavora su intervalli `[low, high]`."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.ordav.g.divide-et-impera",
+      "termine": "divide-et-impera",
+      "inglese": "divide and conquer",
+      "tipo": "ufficiale",
+      "docente": "Dividere il problema in sottoproblemi più piccoli, risolverli ricorsivamente e poi combinare le soluzioni. Tre fasi: divide, conquer, combine.",
+      "spiegato_in": "prg.ordav.s3"
+    },
+    {
+      "id": "prg.ordav.g.ricorsione",
+      "termine": "ricorsione",
+      "inglese": "recursion",
+      "tipo": "ufficiale",
+      "docente": "Una funzione che chiama sé stessa su un problema più piccolo, fino a un caso elementare.",
+      "nota": "Ogni chiamata ha il suo stack frame.",
+      "spiegato_in": "prg.ordav.s4"
+    },
+    {
+      "id": "prg.ordav.g.caso-base",
+      "termine": "caso base",
+      "inglese": "base case",
+      "tipo": "ufficiale",
+      "docente": "Il caso elementare in cui la ricorsione si ferma (nel quick sort e nel merge sort: zero o un elemento).",
+      "spiegato_in": "prg.ordav.s4"
+    },
+    {
+      "id": "prg.ordav.g.pivot",
+      "termine": "pivot",
+      "inglese": "pivot",
+      "tipo": "ufficiale",
+      "docente": "L'elemento scelto dalla politica di scelta (primo, ultimo, casuale, mediana di tre) rispetto a cui si partiziona l'array.",
+      "spiegato_in": "prg.ordav.s5"
+    },
+    {
+      "id": "prg.ordav.g.partizione",
+      "termine": "partizione",
+      "inglese": "partition",
+      "tipo": "ufficiale",
+      "docente": "Riordinare l'array in modo che i minori (o uguali) del pivot stiano a sinistra e i maggiori a destra; il pivot finisce nella sua posizione definitiva.",
+      "spiegato_in": "prg.ordav.s6"
+    },
+    {
+      "id": "prg.ordav.g.fusione",
+      "termine": "fusione (merge)",
+      "inglese": "merge",
+      "tipo": "ufficiale",
+      "docente": "Unire due sotto-sequenze già ordinate in una sola sequenza ordinata, confrontando di volta in volta i primi elementi.",
+      "spiegato_in": "prg.ordav.s14"
+    },
+    {
+      "id": "prg.ordav.g.ordinamento-esterno",
+      "termine": "ordinamento esterno",
+      "inglese": "external sorting",
+      "tipo": "ufficiale",
+      "docente": "Ordinare dati che non stanno tutti in RAM (per esempio file molto grandi): uso tipico del merge sort.",
+      "spiegato_in": "prg.ordav.s17"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.ordav.s1",
+      "livello": "intuizione",
+      "titolo": "Perché servono ordinamenti avanzati",
+      "testo": "Gli ordinamenti semplici di [[prg.ord]] sono $O(n^2)$: il tempo cresce **col quadrato** di $n$. Va bene per pochi dati, ma con dataset anche solo moderatamente grandi diventa inadeguato. I numeri della dispensa:\n\n| $n$ | $n^2$ (semplici) | $n \\log_2 n$ (merge, quick) |\n| ---: | ---: | ---: |\n| 10 | 100 | 33 |\n| 100 | 10 000 | 664 |\n| 1000 | 1 000 000 | 9 966 |\n\n$\\log_2 n$ è il numero di volte che puoi **dimezzare** $n$ prima di arrivare a 1: $\\log_2 1000 \\approx 10$. Con 1000 elementi: circa un milione di operazioni contro circa diecimila.\n\nI **limiti** degli algoritmi semplici, secondo la dispensa: **crescita non scalabile** ($O(n^2)$); **esecuzione lenta su insiemi grandi**, anche con processori veloci; **scarso utilizzo della struttura dei dati** (niente divide-et-impera né strutture avanzate); **comportamento prevedibile**, cioè deterministico e poco flessibile per ottimizzazioni in casi particolari."
+    },
+    {
+      "id": "prg.ordav.s2",
+      "livello": "definizione",
+      "titolo": "Una panoramica: la Tabella 1",
+      "testo": "La dispensa elenca sei algoritmi avanzati (qui $k$ è l'ampiezza dell'intervallo dei valori, o il numero di cifre):\n\n| algoritmo | migliore | medio | peggiore | spazio | stabile |\n| --- | --- | --- | --- | --- | --- |\n| **Merge Sort** | $O(n \\log n)$ | $O(n \\log n)$ | $O(n \\log n)$ | $O(n)$ | sì |\n| **Quick Sort** | $O(n \\log n)$ | $O(n \\log n)$ | $O(n^2)$ | $O(\\log n)$ | no |\n| **Heap Sort** | $O(n \\log n)$ | $O(n \\log n)$ | $O(n \\log n)$ | $O(1)$ | no |\n| **Counting Sort** | $O(n + k)$ | $O(n + k)$ | $O(n + k)$ | $O(k)$ | sì |\n| **Radix Sort** | $O(nk)$ | $O(nk)$ | $O(nk)$ | $O(n + k)$ | sì |\n| **Bucket Sort** | $O(n + k)$ | $O(n + k)$ | $O(n^2)$ | $O(n + k)$ | sì |\n\nSi basano su tre **strategie**, riusabili anche fuori dagli ordinamenti:\n\n- **divide-et-impera**: merge sort e quick sort (questa lezione);\n- **heap-based**: un **heap** (di solito un albero binario) tiene in cima il minimo o il massimo: heap sort;\n- **counting e bucket-based**: niente confronti, solo conteggi e distribuzioni; servono dati con proprietà note (intervallo ristretto, interi): counting, radix, bucket sort.\n\nLa dispensa approfondisce solo merge e quick sort."
+    },
+    {
+      "id": "prg.ordav.s3",
+      "livello": "definizione",
+      "titolo": "Divide-et-impera",
+      "testo": "> Il metodo **divide-et-impera** consiste nel dividere il problema in sottoproblemi più piccoli, risolverli ricorsivamente e poi combinare le soluzioni.\n\nIl nome viene dal latino («dividi e comanda»). Le **tre fasi**:\n\n1. **Divide**: suddividere il problema in sotto-problemi più piccoli, della stessa natura o simili.\n2. **Conquer**: risolvere ciascun sotto-problema, eventualmente in modo **ricorsivo**, fino a casi elementari (*base case*).\n3. **Combine**: unire le soluzioni dei sotto-problemi nella soluzione complessiva.\n\nNon vale solo per ordinare: la dispensa cita la moltiplicazione rapida (**Karatsuba**), l'analisi dei segnali (**FFT**) e il problema geometrico della coppia di punti più vicina (**closest pair**).\n\nUn vantaggio in più: se i sotto-problemi sono **indipendenti**, si possono risolvere **in parallelo**. Per questo nei diagrammi della dispensa le due chiamate ricorsive stanno in un `fork` (due rami che partono insieme)."
+    },
+    {
+      "id": "prg.ordav.s4",
+      "livello": "definizione",
+      "titolo": "La ricorsione",
+      "testo": "Quick sort e merge sort risolvono i sotto-problemi **chiamando sé stessi**: è la **ricorsione**. La dispensa la usa senza spiegarla: eccola.\n\nUna funzione ricorsiva ha due parti:\n\n- il **caso base**: un problema così piccolo che la risposta è immediata (array di 0 o 1 elementi: è già ordinato), e la funzione **ritorna senza richiamarsi**;\n- il **passo ricorsivo**: la funzione chiama sé stessa su un problema **più piccolo**.\n\nSenza caso base le chiamate non finirebbero mai. Nel quick sort la **condizione di arresto** è `low < high`: se è falsa, il sotto-array ha meno di due elementi.\n\nIn memoria ogni chiamata, anche della stessa funzione, ha il suo **stack frame** con parametri e variabili locali ([[prg.lib.s9]]). Le chiamate si impilano come in uno stack ([[prg.pila]]): l'ultima è la prima a finire, poi si riprende quella sotto da dove si era fermata."
+    },
+    {
+      "id": "prg.ordav.s5",
+      "livello": "intuizione",
+      "titolo": "Quick sort: l'idea",
+      "testo": "> Il Quick Sort è un algoritmo di ordinamento basato sulla strategia divide-et-impera.\n\n1. **Scegliere un pivot**: un elemento dell'array (di solito il primo, l'ultimo o uno casuale).\n2. **Partizionare** l'array: riordinarlo in modo che i minori del pivot stiano a sinistra e i maggiori a destra.\n3. **Applicare ricorsivamente** l'algoritmo alle due parti, **escludendo il pivot**, che è già nella posizione corretta.\n\nIl PlantUML della dispensa (Codice 1), in sintesi:\n\n```text\n QuickSort(array [low, high])\n if (low < high?) then (sì)\n   pivotIndex = Partition(array [low : high])\n   fork\n     QuickSort(array [low : pivotIndex - 1])\n   fork again\n     QuickSort(array [pivotIndex + 1 : high])\n   end fork\n endif\n```\n\n`low` e `high` sono gli indici iniziale e finale del **sotto-array** da ordinare: si lavora sempre sullo **stesso** array in memoria, contiguo, delimitando un pezzo con due indici. Questo è comodo con gli array, ma è uno svantaggio se i dati stanno in un'altra struttura, come una lista collegata ([[prg.lista]]), dove non si salta a un indice."
+    },
+    {
+      "id": "prg.ordav.s6",
+      "livello": "ragionamento",
+      "titolo": "La partizione: l'idea di Lomuto",
+      "testo": "La funzione `partition` (Codice 2 della dispensa) sceglie come pivot l'**ultimo** elemento, `array[high]`: è la **politica di scelta del pivot**, la riga più importante.\n\nPoi scorre gli elementi con un indice `j` da `low` a `high - 1`, tenendo un secondo indice `i`:\n\n- `i` è la posizione dell'**ultimo elemento <= pivot** trovato finora (parte da `low - 1`: nessuno);\n- se `array[j] <= pivot`: `i` avanza di uno e `array[i]` e `array[j]` si scambiano, così l'elemento piccolo va nel gruppo di sinistra;\n- se no, non si fa niente: l'elemento grande resta nel gruppo di destra.\n\nA ogni passo l'array è diviso così:\n\n| `low` … `i` | `i + 1` … `j - 1` | `j` … `high - 1` | `high` |\n| --- | --- | --- | --- |\n| elementi **<= pivot** | elementi **> pivot** | **da esaminare** | il **pivot** |\n\nAlla fine si scambia il pivot con `array[i + 1]`, il primo dei grandi: il pivot finisce **esattamente al centro** tra i due gruppi, nella sua posizione definitiva. La funzione restituisce `i + 1`."
+    },
+    {
+      "id": "prg.ordav.s7",
+      "livello": "ragionamento",
+      "titolo": "Quick sort in C, riga per riga",
+      "testo": "Il Codice 3 della dispensa (commenti accorciati):\n\n```c\n// Funzione di partizionamento per Quick Sort\nint partition(int array[], int low, int high) {\n    int pivot = array[high]; // politica di scelta del pivot\n    int i = low - 1;\n\n    for (int j = low; j < high; j++) {\n        if (array[j] <= pivot) {\n            i++;\n            int temp = array[i];\n            array[i] = array[j];\n            array[j] = temp;\n        }\n    }\n\n    // scambia l'elemento pivot nella sua posizione naturale\n    int temp = array[i + 1];\n    array[i + 1] = array[high];\n    array[high] = temp;\n\n    return i + 1; // indice del pivot\n}\n\n// Funzione ricorsiva Quick Sort\nvoid quickSort(int array[], int low, int high) {\n    if (low < high) {\n        int pivot_idx = partition(array, low, high);\n        quickSort(array, low, pivot_idx - 1);  // metà inferiore\n        quickSort(array, pivot_idx + 1, high); // metà superiore\n    }\n}\n```\n1. riga 3: politica di scelta del pivot: l'ultimo.\n2. righe 6-13: il ciclo della partizione; righe 9-11: scambio con `temp`.\n3. righe 16-18: il pivot va in `i + 1`; riga 20: ne restituisce l'indice.\n4. riga 25: **condizione di arresto**: con meno di due elementi non si fa niente.\n5. righe 27-28: due chiamate **ricorsive**, a sinistra e a destra del pivot, che resta escluso.\n\nL'array è passato come indirizzo (come in [[prg.ord]]): tutte le chiamate lavorano **sullo stesso array**, sul posto. Con un `main` che ordina l'esempio della dispensa e lo stampa, l'uscita vera è:\n\n```text\n3 9 10 27 38 43 82 \n```"
+    },
+    {
+      "id": "prg.ordav.s8",
+      "livello": "ragionamento",
+      "titolo": "La partizione passo passo",
+      "testo": "L'esempio della dispensa: `[38, 27, 43, 3, 9, 82, 10]`, prima chiamata `partition(array, 0, 6)`, pivot 10.\n\n| `j` | `array[j]` <= 10? | `i` | array dopo il passo |\n| ---: | --- | ---: | --- |\n| 0 | 38: no | -1 | [38, 27, 43, 3, 9, 82, 10] |\n| 1 | 27: no | -1 | [38, 27, 43, 3, 9, 82, 10] |\n| 2 | 43: no | -1 | [38, 27, 43, 3, 9, 82, 10] |\n| 3 | 3: **sì**, scambio | 0 | [3, 27, 43, 38, 9, 82, 10] |\n| 4 | 9: **sì**, scambio | 1 | [3, 9, 43, 38, 27, 82, 10] |\n| 5 | 82: no | 1 | [3, 9, 43, 38, 27, 82, 10] |\n| fine | `array[2]` ↔ `array[6]` | 1 | [3, 9, **10**, 38, 27, 82, 43] |\n\nRisultato `[3, 9, 10, 38, 27, 82, 43]`, restituisce 2. A sinistra del 10 i minori, a destra i maggiori; il 10 non si muoverà più. Nota che la parte destra **non** è nell'ordine di partenza: la partizione riordina.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.ordav.x1\",\"titolo\":\"La partizione di [38, 27, 43, 3, 9, 82, 10]\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo è un giro del `for`. Nel codice sono blu le righe eseguite; nella tabella verde il gruppo <= 10, rosso il gruppo > 10, blu il pivot; il bordo verde segna uno scambio.\",\"cosa_osservare\":\"1. Le caselle da `low` a `i` contengono solo elementi **<= 10**.\\n2. Quelle da `i + 1` a `j` solo elementi **> 10**.\\n3. L'ultimo scambio mette il pivot **tra** i due gruppi, in `i + 1`, al suo posto definitivo.\",\"passi\":[{\"nota\":\"`partition(array, 0, 6)`: `pivot = array[6] = 10`, `i = low - 1 = -1`. Nella tabella, «zona» dice in quale gruppo sta ogni casella; «indici» dove sono `i` e `j`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 3)\",\"righe\":[\"// Funzione di partizionamento per Quick Sort\",\"int partition(int array[], int low, int high) {\",\"    int pivot = array[high]; // politica di scelta del pivot\",\"    int i = low - 1;\",\"\",\"    for (int j = low; j < high; j++) {\",\"        if (array[j] <= pivot) {\",\"            i++;\",\"            int temp = array[i];\",\"            array[i] = array[j];\",\"            array[j] = temp;\",\"        }\",\"    }\",\"\",\"    // scambia l'elemento pivot nella sua posizione naturale\",\"    int temp = array[i + 1];\",\"    array[i + 1] = array[high];\",\"    array[high] = temp;\",\"\",\"    return i + 1; // indice del pivot\",\"}\"],\"evidenzia\":[2,3]},{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"38\",\"27\",\"43\",\"3\",\"9\",\"82\",\"10\"],[\"zona\",\"\",\"\",\"\",\"\",\"\",\"\",\"pivot\"],[\"indici\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"]],\"toni\":{\"<= 10\":\"verde\",\"> 10\":\"rosso\",\"pivot\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"pivot\",\"i\",\"j\",\"array[j] <= pivot?\"],\"righe\":[[\"10\",\"-1\",\"–\",\"–\"]]}]},{\"nota\":\"`j = 0`: 38 <= 10? **no**: resta dov'è, nel gruppo dei grandi.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 3)\",\"righe\":[\"// Funzione di partizionamento per Quick Sort\",\"int partition(int array[], int low, int high) {\",\"    int pivot = array[high]; // politica di scelta del pivot\",\"    int i = low - 1;\",\"\",\"    for (int j = low; j < high; j++) {\",\"        if (array[j] <= pivot) {\",\"            i++;\",\"            int temp = array[i];\",\"            array[i] = array[j];\",\"            array[j] = temp;\",\"        }\",\"    }\",\"\",\"    // scambia l'elemento pivot nella sua posizione naturale\",\"    int temp = array[i + 1];\",\"    array[i + 1] = array[high];\",\"    array[high] = temp;\",\"\",\"    return i + 1; // indice del pivot\",\"}\"],\"evidenzia\":[5,6]},{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"38\",\"27\",\"43\",\"3\",\"9\",\"82\",\"10\"],[\"zona\",\"> 10\",\"\",\"\",\"\",\"\",\"\",\"pivot\"],[\"indici\",\"j\",\"\",\"\",\"\",\"\",\"\",\"\"]],\"toni\":{\"<= 10\":\"verde\",\"> 10\":\"rosso\",\"pivot\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"pivot\",\"i\",\"j\",\"array[j] <= pivot?\"],\"righe\":[[\"10\",\"-1\",\"0\",\"no\"]]}]},{\"nota\":\"`j = 1`: 27 <= 10? **no**: resta dov'è, nel gruppo dei grandi.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 3)\",\"righe\":[\"// Funzione di partizionamento per Quick Sort\",\"int partition(int array[], int low, int high) {\",\"    int pivot = array[high]; // politica di scelta del pivot\",\"    int i = low - 1;\",\"\",\"    for (int j = low; j < high; j++) {\",\"        if (array[j] <= pivot) {\",\"            i++;\",\"            int temp = array[i];\",\"            array[i] = array[j];\",\"            array[j] = temp;\",\"        }\",\"    }\",\"\",\"    // scambia l'elemento pivot nella sua posizione naturale\",\"    int temp = array[i + 1];\",\"    array[i + 1] = array[high];\",\"    array[high] = temp;\",\"\",\"    return i + 1; // indice del pivot\",\"}\"],\"evidenzia\":[5,6]},{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"38\",\"27\",\"43\",\"3\",\"9\",\"82\",\"10\"],[\"zona\",\"> 10\",\"> 10\",\"\",\"\",\"\",\"\",\"pivot\"],[\"indici\",\"\",\"j\",\"\",\"\",\"\",\"\",\"\"]],\"toni\":{\"<= 10\":\"verde\",\"> 10\":\"rosso\",\"pivot\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"pivot\",\"i\",\"j\",\"array[j] <= pivot?\"],\"righe\":[[\"10\",\"-1\",\"1\",\"no\"]]}]},{\"nota\":\"`j = 2`: 43 <= 10? **no**: resta dov'è, nel gruppo dei grandi.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 3)\",\"righe\":[\"// Funzione di partizionamento per Quick Sort\",\"int partition(int array[], int low, int high) {\",\"    int pivot = array[high]; // politica di scelta del pivot\",\"    int i = low - 1;\",\"\",\"    for (int j = low; j < high; j++) {\",\"        if (array[j] <= pivot) {\",\"            i++;\",\"            int temp = array[i];\",\"            array[i] = array[j];\",\"            array[j] = temp;\",\"        }\",\"    }\",\"\",\"    // scambia l'elemento pivot nella sua posizione naturale\",\"    int temp = array[i + 1];\",\"    array[i + 1] = array[high];\",\"    array[high] = temp;\",\"\",\"    return i + 1; // indice del pivot\",\"}\"],\"evidenzia\":[5,6]},{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"38\",\"27\",\"43\",\"3\",\"9\",\"82\",\"10\"],[\"zona\",\"> 10\",\"> 10\",\"> 10\",\"\",\"\",\"\",\"pivot\"],[\"indici\",\"\",\"\",\"j\",\"\",\"\",\"\",\"\"]],\"toni\":{\"<= 10\":\"verde\",\"> 10\":\"rosso\",\"pivot\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"pivot\",\"i\",\"j\",\"array[j] <= pivot?\"],\"righe\":[[\"10\",\"-1\",\"2\",\"no\"]]}]},{\"nota\":\"`j = 3`: 3 <= 10? **sì**: `i++` (ora 0), scambio `array[0]` ↔ `array[3]`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 3)\",\"righe\":[\"// Funzione di partizionamento per Quick Sort\",\"int partition(int array[], int low, int high) {\",\"    int pivot = array[high]; // politica di scelta del pivot\",\"    int i = low - 1;\",\"\",\"    for (int j = low; j < high; j++) {\",\"        if (array[j] <= pivot) {\",\"            i++;\",\"            int temp = array[i];\",\"            array[i] = array[j];\",\"            array[j] = temp;\",\"        }\",\"    }\",\"\",\"    // scambia l'elemento pivot nella sua posizione naturale\",\"    int temp = array[i + 1];\",\"    array[i + 1] = array[high];\",\"    array[high] = temp;\",\"\",\"    return i + 1; // indice del pivot\",\"}\"],\"evidenzia\":[5,6,7,8,9,10]},{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"3\",\"27\",\"43\",\"38\",\"9\",\"82\",\"10\"],[\"zona\",\"<= 10\",\"> 10\",\"> 10\",\"> 10\",\"\",\"\",\"pivot\"],[\"indici\",\"i\",\"\",\"\",\"j\",\"\",\"\",\"\"]],\"toni\":{\"<= 10\":\"verde\",\"> 10\":\"rosso\",\"pivot\":\"blu\"},\"celle\":[[0,1],[0,4]]},{\"titolo\":\"variabili\",\"intestazione\":[\"pivot\",\"i\",\"j\",\"array[j] <= pivot?\"],\"righe\":[[\"10\",\"0\",\"3\",\"sì\"]]}],\"prevedi\":{\"domanda\":\"`j = 3`: `array[3]` = 3 <= 10. Con `i = -1`, che cosa succede?\",\"opzioni\":[{\"testo\":\"`i` diventa 0 e il 3 si scambia con il 38 di `array[0]`\",\"giusta\":true,\"perche\":\"Prima `i++` (da -1 a 0), poi lo scambio `array[i]` ↔ `array[j]`: il 3 entra nel gruppo dei <= pivot, il 38 passa nel gruppo dei grandi.\"},{\"testo\":\"Il 3 si scambia con il pivot\",\"giusta\":false,\"perche\":\"Il pivot si muove **una volta sola**, dopo il ciclo. Dentro il `for` lo scambio è tra quali due caselle?\"},{\"testo\":\"Il 3 resta in `array[3]`; cresce solo `i`\",\"giusta\":false,\"perche\":\"Dopo `i++` ci sono tre righe con `temp`: che cosa fanno ad `array[i]` e `array[j]`?\"}]}},{\"nota\":\"`j = 4`: 9 <= 10? **sì**: `i++` (ora 1), scambio `array[1]` ↔ `array[4]`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 3)\",\"righe\":[\"// Funzione di partizionamento per Quick Sort\",\"int partition(int array[], int low, int high) {\",\"    int pivot = array[high]; // politica di scelta del pivot\",\"    int i = low - 1;\",\"\",\"    for (int j = low; j < high; j++) {\",\"        if (array[j] <= pivot) {\",\"            i++;\",\"            int temp = array[i];\",\"            array[i] = array[j];\",\"            array[j] = temp;\",\"        }\",\"    }\",\"\",\"    // scambia l'elemento pivot nella sua posizione naturale\",\"    int temp = array[i + 1];\",\"    array[i + 1] = array[high];\",\"    array[high] = temp;\",\"\",\"    return i + 1; // indice del pivot\",\"}\"],\"evidenzia\":[5,6,7,8,9,10]},{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"3\",\"9\",\"43\",\"38\",\"27\",\"82\",\"10\"],[\"zona\",\"<= 10\",\"<= 10\",\"> 10\",\"> 10\",\"> 10\",\"\",\"pivot\"],[\"indici\",\"\",\"i\",\"\",\"\",\"j\",\"\",\"\"]],\"toni\":{\"<= 10\":\"verde\",\"> 10\":\"rosso\",\"pivot\":\"blu\"},\"celle\":[[0,2],[0,5]]},{\"titolo\":\"variabili\",\"intestazione\":[\"pivot\",\"i\",\"j\",\"array[j] <= pivot?\"],\"righe\":[[\"10\",\"1\",\"4\",\"sì\"]]}],\"prevedi\":{\"domanda\":\"`j = 4`: `array[4]` = 9 <= 10, e ora `i = 0`. Con quale casella si scambia il 9?\",\"opzioni\":[{\"testo\":\"Con `array[1]`, dove c'è il 27\",\"giusta\":true,\"perche\":\"`i++` porta i a 1, poi `array[1]` ↔ `array[4]`: il 27 va tra i grandi.\"},{\"testo\":\"Con `array[0]`, dove c'è il 3\",\"giusta\":false,\"perche\":\"Prima dello scambio c'è `i++`. Quanto vale `i` nel momento dello scambio? E che fine farebbe il 3?\"},{\"testo\":\"Con nessuna: è già a sinistra del pivot\",\"giusta\":false,\"perche\":\"Conta la posizione rispetto al gruppo dei grandi, non al pivot: tra `array[1]` e `array[3]` ci sono 27 e 43, maggiori di 10. Il 9 deve passare prima di loro.\"}]}},{\"nota\":\"`j = 5`: 82 <= 10? **no**: resta dov'è, nel gruppo dei grandi.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 3)\",\"righe\":[\"// Funzione di partizionamento per Quick Sort\",\"int partition(int array[], int low, int high) {\",\"    int pivot = array[high]; // politica di scelta del pivot\",\"    int i = low - 1;\",\"\",\"    for (int j = low; j < high; j++) {\",\"        if (array[j] <= pivot) {\",\"            i++;\",\"            int temp = array[i];\",\"            array[i] = array[j];\",\"            array[j] = temp;\",\"        }\",\"    }\",\"\",\"    // scambia l'elemento pivot nella sua posizione naturale\",\"    int temp = array[i + 1];\",\"    array[i + 1] = array[high];\",\"    array[high] = temp;\",\"\",\"    return i + 1; // indice del pivot\",\"}\"],\"evidenzia\":[5,6]},{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"3\",\"9\",\"43\",\"38\",\"27\",\"82\",\"10\"],[\"zona\",\"<= 10\",\"<= 10\",\"> 10\",\"> 10\",\"> 10\",\"> 10\",\"pivot\"],[\"indici\",\"\",\"i\",\"\",\"\",\"\",\"j\",\"\"]],\"toni\":{\"<= 10\":\"verde\",\"> 10\":\"rosso\",\"pivot\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"pivot\",\"i\",\"j\",\"array[j] <= pivot?\"],\"righe\":[[\"10\",\"1\",\"5\",\"no\"]]}]},{\"nota\":\"Fine del `for`. Ultimo scambio: `array[2]` ↔ `array[6]`: il 10 va in posizione **2**, il suo posto definitivo. `return 2`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 3)\",\"righe\":[\"// Funzione di partizionamento per Quick Sort\",\"int partition(int array[], int low, int high) {\",\"    int pivot = array[high]; // politica di scelta del pivot\",\"    int i = low - 1;\",\"\",\"    for (int j = low; j < high; j++) {\",\"        if (array[j] <= pivot) {\",\"            i++;\",\"            int temp = array[i];\",\"            array[i] = array[j];\",\"            array[j] = temp;\",\"        }\",\"    }\",\"\",\"    // scambia l'elemento pivot nella sua posizione naturale\",\"    int temp = array[i + 1];\",\"    array[i + 1] = array[high];\",\"    array[high] = temp;\",\"\",\"    return i + 1; // indice del pivot\",\"}\"],\"evidenzia\":[15,16,17,19]},{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"3\",\"9\",\"10\",\"38\",\"27\",\"82\",\"43\"],[\"zona\",\"<= 10\",\"<= 10\",\"pivot\",\"> 10\",\"> 10\",\"> 10\",\"> 10\"],[\"indici\",\"\",\"i\",\"\",\"\",\"\",\"\",\"\"]],\"toni\":{\"<= 10\":\"verde\",\"> 10\":\"rosso\",\"pivot\":\"blu\"},\"celle\":[[0,3],[0,7]]},{\"titolo\":\"variabili\",\"intestazione\":[\"pivot\",\"i\",\"j\",\"array[j] <= pivot?\"],\"righe\":[[\"10\",\"1\",\"–\",\"–\"]]}],\"prevedi\":{\"domanda\":\"Il `for` è finito con `i = 1`. In quale casella va il pivot 10?\",\"opzioni\":[{\"testo\":\"In `array[2]`, cioè `i + 1`, al posto del 43\",\"giusta\":true,\"perche\":\"`array[i + 1]` è il primo dei grandi: scambiandolo con il pivot, il 10 finisce tra i due gruppi. Il 43 va in fondo, ancora tra i grandi.\"},{\"testo\":\"In `array[1]`, cioè `i`\",\"giusta\":false,\"perche\":\"`array[i]` è l'**ultimo** dei <= pivot, il 9: se lo scambi con il pivot, un elemento piccolo finisce a destra.\"},{\"testo\":\"In `array[3]`, al centro dell'array\",\"giusta\":false,\"perche\":\"Il pivot va al centro dei due **gruppi**, non dell'array: quanti elementi <= 10 ci sono?\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.ordav.s9",
+      "livello": "ragionamento",
+      "titolo": "Le chiamate ricorsive",
+      "testo": "Dopo la prima partizione, `quickSort` chiama sé stessa a sinistra del pivot (`0..1`) e a destra (`3..6`), e così via. Aggiungendo all'inizio di `quickSort` una `printf` che stampa i parametri, rientrata di due spazi per ogni livello di profondità, l'uscita vera è:\n```text\nquickSort(0, 6)\n  quickSort(0, 1)\n    quickSort(0, 0)\n    quickSort(2, 1)\n  quickSort(3, 6)\n    quickSort(3, 4)\n      quickSort(3, 2)\n      quickSort(4, 4)\n    quickSort(6, 6)\n```\nLe righe senza figli sono **casi base**: `quickSort(2, 1)` ha `low > high` (sotto-array vuoto), `quickSort(0, 0)` un solo elemento. I pivot scelti sono, in ordine: 10, 9, 43, 27. L'82 non è mai pivot: resta da solo, in `quickSort(6, 6)`.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.ordav.x2\",\"titolo\":\"Le chiamate ricorsive di quickSort\",\"come_si_usa\":\"Premi **Passo successivo**. Nell'array: blu il sotto-array della chiamata, verde il pivot appena messo a posto, grigio le caselle già definitive. Sotto, lo **stack delle chiamate**, l'ultima in alto.\",\"cosa_osservare\":\"1. Ogni partizione mette **un** pivot al suo posto definitivo.\\n2. Si va sempre prima a sinistra; una chiamata finisce solo dopo **tutte** le chiamate che ha fatto.\\n3. Le chiamate con 0 o 1 elementi sono i **casi base**: tornano subito.\",\"passi\":[{\"nota\":\"Il `main` chiama `quickSort(a, 0, 6)`. Sotto l'array, lo **stack delle chiamate**: ogni chiamata attiva ha il suo stack frame; quella in alto (blu) è quella che lavora.\",\"pannelli\":[{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"38\",\"27\",\"43\",\"3\",\"9\",\"82\",\"10\"],[\"stato\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"]],\"toni\":{\"pivot\":\"verde\",\"a posto\":\"grigio\",\"in gioco\":\"blu\"}},{\"titolo\":\"stack delle chiamate (in alto l'ultima)\",\"intestazione\":[\"chiamata\"],\"righe\":[[\"main\"]],\"evidenzia\":[0]}]},{\"nota\":\"`quickSort(0, 6)`: `low < high`, si partiziona: pivot 10 in posizione 2. Poi la chiamata sulla parte sinistra (0..1).\",\"pannelli\":[{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"3\",\"9\",\"10\",\"38\",\"27\",\"82\",\"43\"],[\"stato\",\"in gioco\",\"in gioco\",\"pivot\",\"in gioco\",\"in gioco\",\"in gioco\",\"in gioco\"]],\"toni\":{\"pivot\":\"verde\",\"a posto\":\"grigio\",\"in gioco\":\"blu\"}},{\"titolo\":\"stack delle chiamate (in alto l'ultima)\",\"intestazione\":[\"chiamata\"],\"righe\":[[\"quickSort(0, 6)\"],[\"main\"]],\"evidenzia\":[0]}]},{\"nota\":\"`quickSort(0, 1)`: `low < high`, si partiziona: pivot 9 in posizione 1. Poi la chiamata sulla parte sinistra (0..0).\",\"pannelli\":[{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"3\",\"9\",\"10\",\"38\",\"27\",\"82\",\"43\"],[\"stato\",\"in gioco\",\"pivot\",\"a posto\",\"\",\"\",\"\",\"\"]],\"toni\":{\"pivot\":\"verde\",\"a posto\":\"grigio\",\"in gioco\":\"blu\"}},{\"titolo\":\"stack delle chiamate (in alto l'ultima)\",\"intestazione\":[\"chiamata\"],\"righe\":[[\"quickSort(0, 1)\"],[\"quickSort(0, 6)\"],[\"main\"]],\"evidenzia\":[0]}],\"prevedi\":{\"domanda\":\"`quickSort(0, 6)` ha messo il 10 in posizione 2. Quale chiamata parte adesso?\",\"opzioni\":[{\"testo\":\"`quickSort(0, 1)`, la parte sinistra\",\"giusta\":true,\"perche\":\"Nel codice la chiamata sulla metà inferiore (riga 27) viene prima di quella sulla metà superiore (riga 28).\"},{\"testo\":\"`quickSort(3, 6)`, la parte destra\",\"giusta\":false,\"perche\":\"Le due chiamate sono una dopo l'altra nel codice: quale riga viene prima?\"},{\"testo\":\"Tutte e due insieme\",\"giusta\":false,\"perche\":\"Il `fork` del diagramma dice che **si potrebbero** eseguire in parallelo; il codice C della dispensa le esegue una alla volta, in ordine.\"}]}},{\"nota\":\"`quickSort(0, 0)`: un solo elemento, `low < high` è falso: **caso base**, ritorna subito.\",\"pannelli\":[{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"3\",\"9\",\"10\",\"38\",\"27\",\"82\",\"43\"],[\"stato\",\"a posto\",\"a posto\",\"a posto\",\"\",\"\",\"\",\"\"]],\"toni\":{\"pivot\":\"verde\",\"a posto\":\"grigio\",\"in gioco\":\"blu\"}},{\"titolo\":\"stack delle chiamate (in alto l'ultima)\",\"intestazione\":[\"chiamata\"],\"righe\":[[\"quickSort(0, 0)\"],[\"quickSort(0, 1)\"],[\"quickSort(0, 6)\"],[\"main\"]],\"evidenzia\":[0]}]},{\"nota\":\"`quickSort(2, 1)`: nessun elemento, `low < high` è falso: **caso base**, ritorna subito.\",\"pannelli\":[{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"3\",\"9\",\"10\",\"38\",\"27\",\"82\",\"43\"],[\"stato\",\"a posto\",\"a posto\",\"a posto\",\"\",\"\",\"\",\"\"]],\"toni\":{\"pivot\":\"verde\",\"a posto\":\"grigio\",\"in gioco\":\"blu\"}},{\"titolo\":\"stack delle chiamate (in alto l'ultima)\",\"intestazione\":[\"chiamata\"],\"righe\":[[\"quickSort(2, 1)\"],[\"quickSort(0, 1)\"],[\"quickSort(0, 6)\"],[\"main\"]],\"evidenzia\":[0]}],\"prevedi\":{\"domanda\":\"`quickSort(0, 0)` è un caso base ed è tornata. Quale chiamata parte adesso?\",\"opzioni\":[{\"testo\":\"`quickSort(2, 1)`: la seconda chiamata di `quickSort(0, 1)`\",\"giusta\":true,\"perche\":\"Si riprende `quickSort(0, 1)` da dove si era fermata: le manca la chiamata sulla parte destra del pivot (da 1 + 1 = 2 a 1), anche se è vuota.\"},{\"testo\":\"`quickSort(3, 6)`\",\"giusta\":false,\"perche\":\"`quickSort(0, 1)` non ha ancora finito: guarda lo stack. Che cosa le manca da fare?\"},{\"testo\":\"Nessuna: si torna a `main`\",\"giusta\":false,\"perche\":\"Nello stack ci sono ancora `quickSort(0, 1)` e `quickSort(0, 6)`, a metà del loro lavoro.\"}]}},{\"nota\":\"`quickSort(3, 6)`: `low < high`, si partiziona: pivot 43 in posizione 5. Poi la chiamata sulla parte sinistra (3..4).\",\"pannelli\":[{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"3\",\"9\",\"10\",\"38\",\"27\",\"43\",\"82\"],[\"stato\",\"a posto\",\"a posto\",\"a posto\",\"in gioco\",\"in gioco\",\"pivot\",\"in gioco\"]],\"toni\":{\"pivot\":\"verde\",\"a posto\":\"grigio\",\"in gioco\":\"blu\"}},{\"titolo\":\"stack delle chiamate (in alto l'ultima)\",\"intestazione\":[\"chiamata\"],\"righe\":[[\"quickSort(3, 6)\"],[\"quickSort(0, 6)\"],[\"main\"]],\"evidenzia\":[0]}]},{\"nota\":\"`quickSort(3, 4)`: `low < high`, si partiziona: pivot 27 in posizione 3. Poi la chiamata sulla parte sinistra (3..2).\",\"pannelli\":[{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"3\",\"9\",\"10\",\"27\",\"38\",\"43\",\"82\"],[\"stato\",\"a posto\",\"a posto\",\"a posto\",\"pivot\",\"in gioco\",\"a posto\",\"\"]],\"toni\":{\"pivot\":\"verde\",\"a posto\":\"grigio\",\"in gioco\":\"blu\"}},{\"titolo\":\"stack delle chiamate (in alto l'ultima)\",\"intestazione\":[\"chiamata\"],\"righe\":[[\"quickSort(3, 4)\"],[\"quickSort(3, 6)\"],[\"quickSort(0, 6)\"],[\"main\"]],\"evidenzia\":[0]}]},{\"nota\":\"`quickSort(3, 2)`: nessun elemento, `low < high` è falso: **caso base**, ritorna subito.\",\"pannelli\":[{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"3\",\"9\",\"10\",\"27\",\"38\",\"43\",\"82\"],[\"stato\",\"a posto\",\"a posto\",\"a posto\",\"a posto\",\"\",\"a posto\",\"\"]],\"toni\":{\"pivot\":\"verde\",\"a posto\":\"grigio\",\"in gioco\":\"blu\"}},{\"titolo\":\"stack delle chiamate (in alto l'ultima)\",\"intestazione\":[\"chiamata\"],\"righe\":[[\"quickSort(3, 2)\"],[\"quickSort(3, 4)\"],[\"quickSort(3, 6)\"],[\"quickSort(0, 6)\"],[\"main\"]],\"evidenzia\":[0]}],\"prevedi\":{\"domanda\":\"Parte `quickSort(3, 2)`. Quante chiamate di `quickSort` ci sono nello stack in questo momento, lei compresa?\",\"opzioni\":[{\"testo\":\"4\",\"giusta\":true,\"perche\":\"`quickSort(0, 6)`, `(3, 6)`, `(3, 4)` e `(3, 2)`: solo quelle **non ancora finite**.\"},{\"testo\":\"7, tutte quelle chiamate finora\",\"giusta\":false,\"perche\":\"Una chiamata finita ha già tolto il suo stack frame: `(0, 1)`, `(0, 0)` e `(2, 1)` sono ancora lì?\"},{\"testo\":\"2: quella di adesso e quella che l'ha chiamata\",\"giusta\":false,\"perche\":\"Anche chi ha chiamato il chiamante aspetta: una chiamata esce dallo stack solo quando ha finito tutto.\"}]}},{\"nota\":\"`quickSort(4, 4)`: un solo elemento, `low < high` è falso: **caso base**, ritorna subito.\",\"pannelli\":[{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"3\",\"9\",\"10\",\"27\",\"38\",\"43\",\"82\"],[\"stato\",\"a posto\",\"a posto\",\"a posto\",\"a posto\",\"a posto\",\"a posto\",\"\"]],\"toni\":{\"pivot\":\"verde\",\"a posto\":\"grigio\",\"in gioco\":\"blu\"}},{\"titolo\":\"stack delle chiamate (in alto l'ultima)\",\"intestazione\":[\"chiamata\"],\"righe\":[[\"quickSort(4, 4)\"],[\"quickSort(3, 4)\"],[\"quickSort(3, 6)\"],[\"quickSort(0, 6)\"],[\"main\"]],\"evidenzia\":[0]}]},{\"nota\":\"`quickSort(6, 6)`: un solo elemento, `low < high` è falso: **caso base**, ritorna subito.\",\"pannelli\":[{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"3\",\"9\",\"10\",\"27\",\"38\",\"43\",\"82\"],[\"stato\",\"a posto\",\"a posto\",\"a posto\",\"a posto\",\"a posto\",\"a posto\",\"a posto\"]],\"toni\":{\"pivot\":\"verde\",\"a posto\":\"grigio\",\"in gioco\":\"blu\"}},{\"titolo\":\"stack delle chiamate (in alto l'ultima)\",\"intestazione\":[\"chiamata\"],\"righe\":[[\"quickSort(6, 6)\"],[\"quickSort(3, 6)\"],[\"quickSort(0, 6)\"],[\"main\"]],\"evidenzia\":[0]}]},{\"nota\":\"Tutte le chiamate sono finite: l'array è ordinato **sul posto** (in-place).\",\"pannelli\":[{\"titolo\":\"array\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\",\"[5]\",\"[6]\"],\"righe\":[[\"valore\",\"3\",\"9\",\"10\",\"27\",\"38\",\"43\",\"82\"],[\"stato\",\"a posto\",\"a posto\",\"a posto\",\"a posto\",\"a posto\",\"a posto\",\"a posto\"]],\"toni\":{\"pivot\":\"verde\",\"a posto\":\"grigio\",\"in gioco\":\"blu\"}},{\"titolo\":\"stack delle chiamate (in alto l'ultima)\",\"intestazione\":[\"chiamata\"],\"righe\":[[\"main\"]],\"evidenzia\":[0]}]}]}\n```"
+    },
+    {
+      "id": "prg.ordav.s10",
+      "livello": "ragionamento",
+      "titolo": "L'albero della dispensa e quello del codice",
+      "testo": "La dispensa disegna un **albero**: ogni nodo è un pivot, sui rami le sotto-sequenze, a sinistra i minori e a destra i maggiori. Ma scrive le sotto-sequenze nell'**ordine di partenza**. La `partition` del codice invece le **riordina**, e nella parte destra l'ultimo elemento diventa 43, non 82:\n```text\n dispensa (ordine originale)      codice C (dopo partition)\n            10                               10\n          /    \\                           /    \\\n     [3, 9]    [38, 27, 43, 82]       [3, 9]    [38, 27, 82, 43]\n       9          82                    9            43\n      /          /                     /           /    \\\n    [3]   [38, 27, 43]               [3]     [38, 27]   [82]\n              43                               27\n             /                                   \\\n        [38, 27]                                 [38]\n           27\n             \\\n             [38]\n```\nGli alberi sono diversi, il risultato è lo stesso.\n\nPer **rileggere l'array ordinato** da un albero così, la dispensa usa la **visita in-order**: prima il sottoalbero sinistro, poi il nodo (il pivot), poi il sottoalbero destro, ricorsivamente. Sull'albero della dispensa: 3, 9, 10, 27, 38, 43, 82. Gli alberi li vedrai in [[prg.graf]]."
+    },
+    {
+      "id": "prg.ordav.s11",
+      "livello": "ragionamento",
+      "titolo": "Quanto costa il quick sort",
+      "testo": "Ogni partizione di $m$ elementi fa $m - 1$ confronti. Conta quanto sono **bilanciate** le divisioni.\n\n- **Caso migliore e medio**, $O(n \\log n)$: se il pivot divide più o meno a metà, i livelli di chiamate sono circa $\\log_2 n$ e ogni livello, in tutto, confronta circa $n$ elementi.\n- **Caso peggiore**, $O(n^2)$: con pivot = ultimo e array **già ordinato o quasi**, il pivot è sempre il massimo: una parte ha $m - 1$ elementi, l'altra zero. Per `[1, 2, 3, 4, 5]`: $4 + 3 + 2 + 1 = 10$ confronti, come i semplici.\n\nPer questo conta la **politica di scelta del pivot**: con dati sconosciuti si usa il **pivot casuale** o la **mediana di tre** (*median-of-three*: tra primo, centrale e ultimo).\n\nInoltre:\n\n- **in-place**: tutti gli scambi avvengono nello stesso blocco di memoria; la memoria extra è lo **stack delle chiamate**, $O(\\log n)$ nel caso medio (Tabella 1);\n- **molto veloce nella pratica**, soprattutto su array casuali; è alla base di funzioni di libreria come `qsort()` del C (il nome viene da lì; lo standard però non obbliga a usare proprio quell'algoritmo);\n- **non stabile**: gli scambi della partizione fanno saltare gli elementi, e l'ordine tra uguali non è mantenuto."
+    },
+    {
+      "id": "prg.ordav.s12",
+      "livello": "intuizione",
+      "titolo": "Merge sort: l'idea",
+      "testo": "> Il **Merge Sort** suddivide ricorsivamente l'array in sottosequenze sempre più piccole, fino a sequenze di un solo elemento (che sono per definizione ordinate), e poi le unisce (*merge*) in modo ordinato.\n\nRispetto al quick sort, il lavoro è al contrario: la **divisione** è banale (a metà, senza guardare i valori), il lavoro vero è nella **fusione**.\n\nIl PlantUML della dispensa (Codice 4), in sintesi:\n\n```text\n MergeSort(array, left, right)\n if (left < right) then (sì)\n   Passo 1: mid = (left + right) / 2\n            array_l = copia di array[left..mid]\n            array_r = copia di array[mid+1..right]\n   fork:  MergeSort(array_l, left, mid)\n          MergeSort(array_r, mid+1, right)\n   Passo 2: Merge(array_l, array_r, array, left)\n   Passo 3: copia elementi rimanenti\n endif\n```\n\n**Tre passi**: preparare le sottosequenze, fonderle, copiare gli elementi rimasti. Per la dispensa è buona progettazione: ogni fase ha una responsabilità chiara."
+    },
+    {
+      "id": "prg.ordav.s13",
+      "livello": "ragionamento",
+      "titolo": "Passo 1: preparare le sottosequenze",
+      "testo": "Dato l'intervallo `left..right` e il punto medio `mid`:\n\n- la prima metà va da `left` a `mid`: lunghezza $n_1 = mid - left + 1$;\n- la seconda da `mid + 1` a `right`: lunghezza $n_2 = right - mid$.\n\nSi creano due array temporanei `L[n1]` e `R[n2]` e ci si **copiano** gli elementi (due cicli indipendenti, nel diagramma in `fork`).\n\nCon l'esempio, `left = 0`, `right = 6`: `mid = (0 + 6) / 2 = 3` (divisione intera), $n_1 = 4$, $n_2 = 3$: `L = [38, 27, 43, 3]`, `R = [9, 82, 10]`.\n\nLa **copia fisica** dei dati è il punto chiave: il merge sort richiede **memoria aggiuntiva** pari alle sottosequenze, cioè $O(n)$. Per la dispensa questo passo è il **divide**.\n\nNel pseudocodice del passo 2 la dispensa scrive `n1 = sizeof(L[])`: in C `sizeof` darebbe i **byte**, non gli elementi. Le lunghezze giuste sono quelle calcolate qui."
+    },
+    {
+      "id": "prg.ordav.s14",
+      "livello": "ragionamento",
+      "titolo": "Passi 2 e 3: la fusione",
+      "testo": "**Passo 2**: tre indici, `i` per scorrere `L`, `j` per `R`, `k` per scrivere nell'array (la dispensa lo chiama `M`), da `left`. Finché **tutte e due** hanno elementi: se `L[i] <= R[j]` si scrive `L[i]` e avanzano `i` e `k`; altrimenti si scrive `R[j]` e avanzano `j` e `k`.\n\n**Passo 3**: quando una delle due è finita, si copiano gli elementi rimasti dell'altra (se `i < n1` quelli di `L`, se `j < n2` quelli di `R`). Sono già in ordine e tutti più grandi di quelli scritti.\n\nLa dispensa chiama il passo 2 **conquer** e il passo 3 **combine**. Nello schema delle tre fasi, però, il **conquer** sono le chiamate ricorsive, e tutta la fusione (passi 2 e 3) è il **combine**: tienilo presente se una domanda chiede «in quale fase si fondono le sottosequenze».\n\nL'ultima fusione dell'esempio, `L = [3, 27, 38, 43]` e `R = [9, 10, 82]`: 6 confronti e 7 inserimenti, l'ultimo (82) copiato al passo 3.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.ordav.x3\",\"titolo\":\"La fusione di [3, 27, 38, 43] e [9, 10, 82]\",\"come_si_usa\":\"Premi **Passo successivo**. In `L` e `R` «i» e «j» (blu) sono i primi elementi non ancora copiati, «copiato» (grigio) quelli già in M; in M il bordo verde è l'elemento appena scritto.\",\"cosa_osservare\":\"1. Si confrontano sempre e solo i **primi** non copiati: sono i più piccoli rimasti.\\n2. Ogni confronto copia **un** elemento: al massimo $n - 1$ confronti per $n$ elementi.\\n3. Quando una delle due finisce, il resto dell'altra si copia senza confronti.\",\"passi\":[{\"nota\":\"Ultima fusione dell'esempio: `L` e `R` sono già ordinati. `i = 0`, `j = 0`, `k = 0`: si scrive in M dalla posizione 0.\",\"pannelli\":[{\"titolo\":\"L\",\"intestazione\":[\"L[0]\",\"L[1]\",\"L[2]\",\"L[3]\"],\"righe\":[[\"3\",\"27\",\"38\",\"43\"],[\"i\",\"\",\"\",\"\"]],\"toni\":{\"copiato\":\"grigio\",\"i\":\"blu\"}},{\"titolo\":\"R\",\"intestazione\":[\"R[0]\",\"R[1]\",\"R[2]\"],\"righe\":[[\"9\",\"10\",\"82\"],[\"j\",\"\",\"\"]],\"toni\":{\"copiato\":\"grigio\",\"j\":\"blu\"}},{\"titolo\":\"M (l'array in cui si scrive)\",\"intestazione\":[\"M[0]\",\"M[1]\",\"M[2]\",\"M[3]\",\"M[4]\",\"M[5]\",\"M[6]\"],\"righe\":[[\"\",\"\",\"\",\"\",\"\",\"\",\"\"]]},{\"titolo\":\"indici\",\"intestazione\":[\"i\",\"j\",\"k\",\"confronti\"],\"righe\":[[\"0\",\"0\",\"0\",\"0\"]]}]},{\"nota\":\"3 (L) <= 9 (R)? **sì**: si copia 3, `i++`. `k = 1`.\",\"pannelli\":[{\"titolo\":\"L\",\"intestazione\":[\"L[0]\",\"L[1]\",\"L[2]\",\"L[3]\"],\"righe\":[[\"3\",\"27\",\"38\",\"43\"],[\"copiato\",\"i\",\"\",\"\"]],\"toni\":{\"copiato\":\"grigio\",\"i\":\"blu\"}},{\"titolo\":\"R\",\"intestazione\":[\"R[0]\",\"R[1]\",\"R[2]\"],\"righe\":[[\"9\",\"10\",\"82\"],[\"j\",\"\",\"\"]],\"toni\":{\"copiato\":\"grigio\",\"j\":\"blu\"}},{\"titolo\":\"M (l'array in cui si scrive)\",\"intestazione\":[\"M[0]\",\"M[1]\",\"M[2]\",\"M[3]\",\"M[4]\",\"M[5]\",\"M[6]\"],\"righe\":[[\"3\",\"\",\"\",\"\",\"\",\"\",\"\"]],\"celle\":[[0,0]]},{\"titolo\":\"indici\",\"intestazione\":[\"i\",\"j\",\"k\",\"confronti\"],\"righe\":[[\"1\",\"0\",\"1\",\"1\"]]}]},{\"nota\":\"27 (L) <= 9 (R)? **no**: si copia 9, `j++`. `k = 2`.\",\"pannelli\":[{\"titolo\":\"L\",\"intestazione\":[\"L[0]\",\"L[1]\",\"L[2]\",\"L[3]\"],\"righe\":[[\"3\",\"27\",\"38\",\"43\"],[\"copiato\",\"i\",\"\",\"\"]],\"toni\":{\"copiato\":\"grigio\",\"i\":\"blu\"}},{\"titolo\":\"R\",\"intestazione\":[\"R[0]\",\"R[1]\",\"R[2]\"],\"righe\":[[\"9\",\"10\",\"82\"],[\"copiato\",\"j\",\"\"]],\"toni\":{\"copiato\":\"grigio\",\"j\":\"blu\"}},{\"titolo\":\"M (l'array in cui si scrive)\",\"intestazione\":[\"M[0]\",\"M[1]\",\"M[2]\",\"M[3]\",\"M[4]\",\"M[5]\",\"M[6]\"],\"righe\":[[\"3\",\"9\",\"\",\"\",\"\",\"\",\"\"]],\"celle\":[[0,1]]},{\"titolo\":\"indici\",\"intestazione\":[\"i\",\"j\",\"k\",\"confronti\"],\"righe\":[[\"1\",\"1\",\"2\",\"2\"]]}],\"prevedi\":{\"domanda\":\"Il 3 è stato copiato in M e `i` è passato a 1. Quali due elementi si confrontano adesso?\",\"opzioni\":[{\"testo\":\"27 e 9\",\"giusta\":true,\"perche\":\"Si confrontano sempre i **primi non copiati**: `L[1]` = 27 e `R[0]` = 9, che non si è mosso.\"},{\"testo\":\"27 e 10\",\"giusta\":false,\"perche\":\"`j` avanza solo quando si copia un elemento di `R`. Finora da `R` è stato copiato qualcosa?\"},{\"testo\":\"3 e 9, di nuovo\",\"giusta\":false,\"perche\":\"Dopo la copia `i` è avanzato: il 3 è già in M e non si guarda più.\"}]}},{\"nota\":\"27 (L) <= 10 (R)? **no**: si copia 10, `j++`. `k = 3`.\",\"pannelli\":[{\"titolo\":\"L\",\"intestazione\":[\"L[0]\",\"L[1]\",\"L[2]\",\"L[3]\"],\"righe\":[[\"3\",\"27\",\"38\",\"43\"],[\"copiato\",\"i\",\"\",\"\"]],\"toni\":{\"copiato\":\"grigio\",\"i\":\"blu\"}},{\"titolo\":\"R\",\"intestazione\":[\"R[0]\",\"R[1]\",\"R[2]\"],\"righe\":[[\"9\",\"10\",\"82\"],[\"copiato\",\"copiato\",\"j\"]],\"toni\":{\"copiato\":\"grigio\",\"j\":\"blu\"}},{\"titolo\":\"M (l'array in cui si scrive)\",\"intestazione\":[\"M[0]\",\"M[1]\",\"M[2]\",\"M[3]\",\"M[4]\",\"M[5]\",\"M[6]\"],\"righe\":[[\"3\",\"9\",\"10\",\"\",\"\",\"\",\"\"]],\"celle\":[[0,2]]},{\"titolo\":\"indici\",\"intestazione\":[\"i\",\"j\",\"k\",\"confronti\"],\"righe\":[[\"1\",\"2\",\"3\",\"3\"]]}]},{\"nota\":\"27 (L) <= 82 (R)? **sì**: si copia 27, `i++`. `k = 4`.\",\"pannelli\":[{\"titolo\":\"L\",\"intestazione\":[\"L[0]\",\"L[1]\",\"L[2]\",\"L[3]\"],\"righe\":[[\"3\",\"27\",\"38\",\"43\"],[\"copiato\",\"copiato\",\"i\",\"\"]],\"toni\":{\"copiato\":\"grigio\",\"i\":\"blu\"}},{\"titolo\":\"R\",\"intestazione\":[\"R[0]\",\"R[1]\",\"R[2]\"],\"righe\":[[\"9\",\"10\",\"82\"],[\"copiato\",\"copiato\",\"j\"]],\"toni\":{\"copiato\":\"grigio\",\"j\":\"blu\"}},{\"titolo\":\"M (l'array in cui si scrive)\",\"intestazione\":[\"M[0]\",\"M[1]\",\"M[2]\",\"M[3]\",\"M[4]\",\"M[5]\",\"M[6]\"],\"righe\":[[\"3\",\"9\",\"10\",\"27\",\"\",\"\",\"\"]],\"celle\":[[0,3]]},{\"titolo\":\"indici\",\"intestazione\":[\"i\",\"j\",\"k\",\"confronti\"],\"righe\":[[\"2\",\"2\",\"4\",\"4\"]]}]},{\"nota\":\"38 (L) <= 82 (R)? **sì**: si copia 38, `i++`. `k = 5`.\",\"pannelli\":[{\"titolo\":\"L\",\"intestazione\":[\"L[0]\",\"L[1]\",\"L[2]\",\"L[3]\"],\"righe\":[[\"3\",\"27\",\"38\",\"43\"],[\"copiato\",\"copiato\",\"copiato\",\"i\"]],\"toni\":{\"copiato\":\"grigio\",\"i\":\"blu\"}},{\"titolo\":\"R\",\"intestazione\":[\"R[0]\",\"R[1]\",\"R[2]\"],\"righe\":[[\"9\",\"10\",\"82\"],[\"copiato\",\"copiato\",\"j\"]],\"toni\":{\"copiato\":\"grigio\",\"j\":\"blu\"}},{\"titolo\":\"M (l'array in cui si scrive)\",\"intestazione\":[\"M[0]\",\"M[1]\",\"M[2]\",\"M[3]\",\"M[4]\",\"M[5]\",\"M[6]\"],\"righe\":[[\"3\",\"9\",\"10\",\"27\",\"38\",\"\",\"\"]],\"celle\":[[0,4]]},{\"titolo\":\"indici\",\"intestazione\":[\"i\",\"j\",\"k\",\"confronti\"],\"righe\":[[\"3\",\"2\",\"5\",\"5\"]]}]},{\"nota\":\"43 (L) <= 82 (R)? **sì**: si copia 43, `i++`. `k = 6`.\",\"pannelli\":[{\"titolo\":\"L\",\"intestazione\":[\"L[0]\",\"L[1]\",\"L[2]\",\"L[3]\"],\"righe\":[[\"3\",\"27\",\"38\",\"43\"],[\"copiato\",\"copiato\",\"copiato\",\"copiato\"]],\"toni\":{\"copiato\":\"grigio\",\"i\":\"blu\"}},{\"titolo\":\"R\",\"intestazione\":[\"R[0]\",\"R[1]\",\"R[2]\"],\"righe\":[[\"9\",\"10\",\"82\"],[\"copiato\",\"copiato\",\"j\"]],\"toni\":{\"copiato\":\"grigio\",\"j\":\"blu\"}},{\"titolo\":\"M (l'array in cui si scrive)\",\"intestazione\":[\"M[0]\",\"M[1]\",\"M[2]\",\"M[3]\",\"M[4]\",\"M[5]\",\"M[6]\"],\"righe\":[[\"3\",\"9\",\"10\",\"27\",\"38\",\"43\",\"\"]],\"celle\":[[0,5]]},{\"titolo\":\"indici\",\"intestazione\":[\"i\",\"j\",\"k\",\"confronti\"],\"righe\":[[\"4\",\"2\",\"6\",\"6\"]]}]},{\"nota\":\"`L` è finito (`i = 4`): **passo 3**, si copia il resto di `R`: 82. Confronti in tutto: 6, per 7 elementi.\",\"pannelli\":[{\"titolo\":\"L\",\"intestazione\":[\"L[0]\",\"L[1]\",\"L[2]\",\"L[3]\"],\"righe\":[[\"3\",\"27\",\"38\",\"43\"],[\"copiato\",\"copiato\",\"copiato\",\"copiato\"]],\"toni\":{\"copiato\":\"grigio\",\"i\":\"blu\"}},{\"titolo\":\"R\",\"intestazione\":[\"R[0]\",\"R[1]\",\"R[2]\"],\"righe\":[[\"9\",\"10\",\"82\"],[\"copiato\",\"copiato\",\"copiato\"]],\"toni\":{\"copiato\":\"grigio\",\"j\":\"blu\"}},{\"titolo\":\"M (l'array in cui si scrive)\",\"intestazione\":[\"M[0]\",\"M[1]\",\"M[2]\",\"M[3]\",\"M[4]\",\"M[5]\",\"M[6]\"],\"righe\":[[\"3\",\"9\",\"10\",\"27\",\"38\",\"43\",\"82\"]],\"celle\":[[0,6]]},{\"titolo\":\"indici\",\"intestazione\":[\"i\",\"j\",\"k\",\"confronti\"],\"righe\":[[\"4\",\"3\",\"7\",\"6\"]]}],\"prevedi\":{\"domanda\":\"`L` è finito (`i = 4`); in `R` resta l'82. Che cosa succede?\",\"opzioni\":[{\"testo\":\"L'82 si copia in M senza confronti (passo 3)\",\"giusta\":true,\"perche\":\"Il `while` della fusione vuole elementi in **tutte e due**: finita `L`, il passo 3 copia il resto di `R`, che è già in ordine e più grande di tutto quello scritto.\"},{\"testo\":\"Si confronta l'82 con l'ultimo di `L`, il 43\",\"giusta\":false,\"perche\":\"Il 43 è già stato copiato. Che cosa chiede la condizione del `while` del passo 2?\"},{\"testo\":\"Niente: la fusione è finita\",\"giusta\":false,\"perche\":\"M avrebbe 6 elementi su 7. Chi copia gli elementi rimasti?\"}]}}]}\n```\nOgni fusione di $n$ elementi in tutto richiede comunque circa $n$ operazioni (un inserimento per elemento); i confronti dipendono da come sono distribuiti i valori, al massimo $n - 1$."
+    },
+    {
+      "id": "prg.ordav.s15",
+      "livello": "ragionamento",
+      "titolo": "Merge sort in C",
+      "testo": "La dispensa non dà il codice C del merge sort. Questa versione (nostra) segue i suoi tre passi; le copie `L` e `R` si fanno dentro `merge`, **dopo** le chiamate ricorsive, come nell'implementazione classica.\n\n```c\n// Passi 2 e 3: fonde array[left..mid] e array[mid+1..right]\nvoid merge(int array[], int left, int mid, int right) {\n    int n1 = mid - left + 1;       // Passo 1: lunghezze\n    int n2 = right - mid;\n    int L[n1], R[n2];              // array temporanei\n    for (int i = 0; i < n1; i++) L[i] = array[left + i];\n    for (int j = 0; j < n2; j++) R[j] = array[mid + 1 + j];\n\n    int i = 0, j = 0, k = left;    // Passo 2: fusione\n    while (i < n1 && j < n2) {\n        if (L[i] <= R[j]) array[k++] = L[i++];\n        else              array[k++] = R[j++];\n    }\n    while (i < n1) array[k++] = L[i++]; // Passo 3: resto\n    while (j < n2) array[k++] = R[j++];\n}\n\nvoid mergeSort(int array[], int left, int right) {\n    if (left < right) {\n        int mid = (left + right) / 2;\n        mergeSort(array, left, mid);\n        mergeSort(array, mid + 1, right);\n        merge(array, left, mid, right);\n    }\n}\n```\n1. righe 3-7: **passo 1**. `int L[n1]` è un array a lunghezza variabile (C99): vive nello stack frame di `merge`.\n2. righe 9-13: **passo 2**. `array[k++] = L[i++]` scrive e poi incrementa tutti e due gli indici. Il `<=` rende l'algoritmo **stabile**: a parità vince `L`, la parte di sinistra.\n3. righe 14-15: **passo 3**; al massimo uno dei due cicli fa qualcosa.\n4. righe 18-25: caso base `left < right`, poi le due chiamate ricorsive e la fusione.\n\nUscita vera, con lo stesso `main` (che chiama `mergeSort(a, 0, 6)`):\n\n```text\n3 9 10 27 38 43 82 \n```"
+    },
+    {
+      "id": "prg.ordav.s16",
+      "livello": "ragionamento",
+      "titolo": "L'esempio numerico completo",
+      "testo": "Ogni nodo è una suddivisione; si divide dall'alto fino ai singoli elementi:\n\n```text\n divide (dall'alto)            [38, 27, 43, 3, 9, 82, 10]\n                               /                        \\\n                    [38, 27, 43, 3]                [9, 82, 10]\n                    /             \\                 /       \\\n               [38, 27]        [43, 3]          [9, 82]     [10]\n               /     \\         /     \\          /    \\\n            [38]    [27]    [43]    [3]       [9]   [82]\n```\n\nPoi si **combina** dal basso, fondendo a coppie:\n\n| livello | sottosequenze fuse | confronti |\n| --- | --- | --- |\n| **1** | [27, 38], [3, 43], [9, 82] | 1 + 1 + 1 |\n| **2** | [3, 27, 38, 43], [9, 10, 82] | 3 + 2 |\n| **radice** | [3, 9, 10, 27, 38, 43, 82] | 6 |\n| **in tutto** | | **14** |\n\nLa dispensa parla di 6 confronti: sono quelli della **sola fusione finale**. Contando tutte le fusioni sono 14."
+    },
+    {
+      "id": "prg.ordav.s17",
+      "livello": "ragionamento",
+      "titolo": "Quanto costa il merge sort",
+      "testo": "- I **livelli** di suddivisione sono circa $\\log_2 n$: a ogni livello le sottosequenze si dimezzano.\n- A ogni livello le fusioni, in tutto, toccano tutti gli $n$ elementi: $O(n)$.\n- Totale: $O(n \\log n)$, nel caso **migliore, medio e peggiore**: la suddivisione e la fusione avvengono sempre nello stesso modo, qualunque sia l'ordine iniziale.\n\n**Vantaggi**: $O(n \\log n)$ **garantito**; **stabile**; adatto alle strutture **collegate** come le liste concatenate ([[prg.lista]]), dove non serve saltare a un indice.\n\n**Limiti**: lo **spazio ausiliario** $O(n)$ per le copie, quindi meno adatto con poca memoria; e su array, in pratica, è generalmente meno efficiente del quick sort.\n\nUsi tipici: dataset grandi e strutturati, contesti distribuiti, **ordinamento esterno** (file troppo grandi per la RAM)."
+    },
+    {
+      "id": "prg.ordav.s18",
+      "livello": "definizione",
+      "titolo": "Quick sort e merge sort a confronto",
+      "testo": "La Tabella 3 della dispensa:\n\n| caratteristica | quicksort | mergesort |\n| --- | --- | --- |\n| **caso medio** | $O(n \\log n)$ | $O(n \\log n)$ |\n| **caso peggiore** | $O(n^2)$ | $O(n \\log n)$ |\n| **uso di memoria** | in-place (stack della ricorsione) | spazio extra $O(n)$ |\n| **stabilità** | no | sì |\n| **implementazione** | più semplice in-place | array temporanei |\n| **uso tipico** | sorting veloce in RAM, librerie standard | dataset grandi e strutturati; ordinamento esterno |\n\n- **Quick sort**: preferito per ordinare **in memoria**, per l'efficienza media; meno spazio ausiliario.\n- **Merge sort**: quando serve **garantire** $O(n \\log n)$ anche nel caso peggiore, o la **stabilità** (per esempio ordinamenti secondari su oggetti complessi), e per l'ordinamento esterno.\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.ordav.x40\",\"titolo\":\"Quick sort o merge sort?\",\"come_si_usa\":\"Leggi la situazione e tocca l'algoritmo che la dispensa consiglierebbe.\",\"cosa_osservare\":\"1. **Merge sort** quando servono garanzie: $O(n \\\\log n)$ anche nel caso peggiore, stabilità, liste, dati fuori dalla RAM.\\n2. **Quick sort** per array in memoria: veloce in media e in-place.\\n3. Il punto debole del quick sort è il pivot: con l'ultimo elemento su dati ordinati diventa $O(n^2)$.\",\"categorie\":[\"Quick sort\",\"Merge sort\"],\"elementi\":[{\"testo\":\"Ordinare un file di log da 50 GB su un computer con 8 GB di RAM.\",\"in\":\"Merge sort\",\"perche\":\"I dati non stanno in memoria: è l'**ordinamento esterno**, l'uso tipico del merge sort (fonde pezzi già ordinati).\"},{\"testo\":\"Ordinare una lista concatenata di 100 000 nodi.\",\"in\":\"Merge sort\",\"perche\":\"Il merge sort divide e fonde scorrendo in avanti: va bene sulle strutture **collegate**. La partizione invece salta tra indici.\",\"indizio\":\"La `partition` della dispensa usa `array[i]`, `array[j]`, `array[high]`: in una lista si salta a un indice?\"},{\"testo\":\"Studenti già in ordine alfabetico, da ordinare per voto: chi ha lo stesso voto deve restare in ordine alfabetico.\",\"in\":\"Merge sort\",\"perche\":\"Serve la **stabilità**: il merge sort (con `<=` nella fusione) la garantisce, il quick sort no.\"},{\"testo\":\"Ordinare in RAM un array di un milione di `int` casuali, il più in fretta possibile in media.\",\"in\":\"Quick sort\",\"perche\":\"Su array casuali in memoria il quick sort è **molto veloce nella pratica**, ed è la scelta delle librerie.\"},{\"testo\":\"Un array di 10 milioni di `int` (40 MB), con solo 10 MB di RAM ancora liberi.\",\"in\":\"Quick sort\",\"perche\":\"Il merge sort vorrebbe copie per altri 40 MB circa ($O(n)$); il quick sort lavora **in-place**, con il solo stack delle chiamate.\",\"indizio\":\"Quanta memoria in più serve al merge sort per le copie `L` e `R`?\"},{\"testo\":\"Scrivere una funzione di libreria come `qsort()` del C, per array in memoria.\",\"in\":\"Quick sort\",\"perche\":\"È l'uso tipico della Tabella 3: sorting veloce in RAM, librerie standard.\"},{\"testo\":\"I dati arrivano quasi sempre già ordinati e il pivot scelto è sempre l'ultimo elemento.\",\"in\":\"Merge sort\",\"perche\":\"Con pivot = ultimo su dati ordinati il quick sort cade nel caso peggiore, $O(n^2)$. Il merge sort resta $O(n \\\\log n)$ comunque.\",\"indizio\":\"Con il pivot uguale all'ultimo elemento di un array ordinato, quanto sono bilanciate le due parti?\"},{\"testo\":\"Numeri casuali da ordinare **sul posto**: alla fine i dati devono stare nello stesso blocco di memoria, senza array d'appoggio.\",\"in\":\"Quick sort\",\"perche\":\"Tutti gli scambi del quick sort avvengono nello stesso array: è in-place. Il merge sort ha bisogno di `L` e `R`.\"}]}\n```\n\nDidatticamente il merge sort, più regolare, introduce ricorsione e analisi dei tempi; il quick sort fa discutere casi pessimi, pivot e ottimizzazioni (randomizzazione, **cutoff** per piccoli sotto-vettori). Il lavoro sta nella **partition** per l'uno, nel **merge** per l'altro.\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"prg.ordav.x4\",\"domanda\":\"Nella fusione la condizione è `L[i] <= R[j]`. Se un 5 di `L` e un 5 di `R` sono uguali, quale viene copiato prima, e perché conta?\",\"opzioni\":[{\"testo\":\"Quello di `L`, così due uguali restano nell'ordine di partenza: il merge sort è stabile.\",\"giusta\":true,\"perche\":\"Sì. `L` contiene la parte **sinistra** dell'array: con `<=`, a parità vince `L`, cioè l'elemento che stava prima. Con `<` vincerebbe `R` e il merge sort non sarebbe più stabile.\"},{\"testo\":\"Quello di `R`, perché `<=` favorisce il secondo.\",\"giusta\":false,\"perche\":\"No: se `L[i] <= R[j]` è vero (5 <= 5 lo è), si copia `L[i]`. Vince il primo, quello di sinistra.\"},{\"testo\":\"Non importa: sono uguali, il risultato è lo stesso.\",\"giusta\":false,\"perche\":\"I **valori** sono uguali, ma possono essere record diversi (stesso voto, nomi diversi). L'ordine tra loro è proprio la **stabilità**.\"}]}\n```"
+    },
+    {
+      "id": "prg.ordav.s19",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Dimenticare il caso base** (`low < high`, `left < right`): chiamate infinite, lo stack si riempie.\n- **Includere il pivot** nelle chiamate ricorsive (`low..p` invece di `low..p - 1`): il pivot è già a posto, e con due elementi la chiamata può ripetersi all'infinito.\n- **Pensare che il quick sort sia sempre $O(n \\log n)$**: con pivot = ultimo su un array ordinato è $O(n^2)$.\n- **Dire che il merge sort è in-place**: servono gli array temporanei, $O(n)$.\n- **Scrivere `<` nella fusione**: ordina ancora, ma non è più stabile.\n- **Confondere le fasi**: nel quick sort il lavoro è prima delle chiamate (partition), nel merge sort dopo (merge).\n- **`mid = (left + right) / 2` con `left + right` molto grande**: overflow; lo vedrai nella ricerca binaria ([[prg.ric]])."
+    },
+    {
+      "id": "prg.ordav.s20",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Divide-et-impera: divide, conquer (ricorsione fino al caso base), combine.\n- Quick sort: pivot (ultimo), partizione con `i` e `j`, ricorsione escluso il pivot; $O(n \\log n)$ medio, $O(n^2)$ peggiore; in-place, non stabile.\n- Merge sort: `mid`, copie `L` e `R`, ricorsione, fusione con `<=` e copia del resto; sempre $O(n \\log n)$; spazio $O(n)$; stabile.\n- Scelta: quick in RAM e librerie; merge per garanzie, stabilità, liste e ordinamento esterno."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.ordav.t1",
+      "nome": "Partizionare a mano (schema della dispensa)",
+      "quando": "Quando una domanda chiede l'array dopo la partizione o l'indice del pivot.",
+      "esempio": {
+        "testo": "`partition` su `[7, 2, 9, 4, 5]`, `low = 0`, `high = 4`.",
+        "passi": [
+          "Pivot = ultimo = 5; `i = -1`.",
+          "Per `j` da 0 a 3: se `a[j] <= 5`, `i++` e scambia `a[i]` con `a[j]`. Qui: j=1 (2) → `[2, 7, 9, 4, 5]`, i=0; j=3 (4) → `[2, 4, 9, 7, 5]`, i=1.",
+          "Alla fine scambia `a[i+1]` con il pivot: `[2, 4, 5, 7, 9]`; restituisce `i + 1 = 2`.",
+          "Controllo: a sinistra del pivot solo minori o uguali, a destra solo maggiori."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.ordav.e01",
+      "livello": "base",
+      "testo": "`partition` della dispensa su `[7, 2, 9, 4, 5]` con `low = 0`, `high = 4`. Com'è l'array alla fine? Che indice restituisce?",
+      "suggerimento": "Il pivot è l'ultimo elemento; segui `i` e `j`.",
+      "passi": [
+        "Pivot 5, `i = -1`.",
+        "j=0: 7 no. j=1: 2 sì → i=0, `[2, 7, 9, 4, 5]`. j=2: 9 no. j=3: 4 sì → i=1, `[2, 4, 9, 7, 5]`.",
+        "Scambio finale `a[2]` ↔ `a[4]`: `[2, 4, 5, 7, 9]`, restituisce 2."
+      ],
+      "soluzione": "`[2, 4, 5, 7, 9]`, indice 2.",
+      "dopo_sezione": "prg.ordav.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Array dopo la partizione",
+            "tipo": "testo",
+            "formato": "numeri separati da virgole: 1, 2, 3",
+            "accettate": [
+              "2,4,5,7,9",
+              "24579",
+              "[2,4,5,7,9]"
+            ],
+            "errori": {
+              "2,4,9,7,5": "Manca lo scambio finale che mette il pivot al suo posto."
+            }
+          },
+          {
+            "etichetta": "Indice restituito",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Si restituisce i + 1, non i."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ordav.e02",
+      "livello": "base",
+      "testo": "Merge sort su un array di 7 elementi: prima chiamata `left = 0`, `right = 6`. Quanto valgono `mid`, $n_1$ e $n_2$?",
+      "suggerimento": "`mid` è una divisione intera; $n_1 = mid - left + 1$, $n_2 = right - mid$.",
+      "passi": [
+        "`mid = 6 / 2 = 3`.",
+        "$n_1 = 3 - 0 + 1 = 4$; $n_2 = 6 - 3 = 3$."
+      ],
+      "soluzione": "`mid = 3`, $n_1 = 4$, $n_2 = 3$.",
+      "dopo_sezione": "prg.ordav.s13",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "mid",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ]
+          },
+          {
+            "etichetta": "n1",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "3": "La prima metà va da left a mid compreso: mid − left + 1."
+            }
+          },
+          {
+            "etichetta": "n2",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ordav.e03",
+      "livello": "base",
+      "testo": "Fondi `L = [1, 4, 7]` e `R = [2, 3, 8]` come nel passo 2 della dispensa. Quanti confronti servono? Qual è il risultato?",
+      "suggerimento": "Confronta sempre i primi non copiati; quando una finisce, copia il resto.",
+      "passi": [
+        "1 vs 2 → 1. 4 vs 2 → 2. 4 vs 3 → 3. 4 vs 8 → 4. 7 vs 8 → 7.",
+        "`L` è finita: si copia 8 senza confronti."
+      ],
+      "soluzione": "5 confronti; `[1, 2, 3, 4, 7, 8]`.",
+      "dopo_sezione": "prg.ordav.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Confronti",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "6": "L'ultimo elemento (8) si copia al passo 3, senza confronto."
+            }
+          },
+          {
+            "etichetta": "Risultato",
+            "tipo": "testo",
+            "formato": "numeri separati da virgole: 1, 2, 3",
+            "accettate": [
+              "1,2,3,4,7,8",
+              "123478",
+              "[1,2,3,4,7,8]"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ordav.e04",
+      "livello": "medio",
+      "testo": "Quick sort della dispensa su `[1, 2, 3, 4, 5]` (già ordinato). Quanti confronti `array[j] <= pivot` fa in tutto? Che complessità ha questo caso?",
+      "suggerimento": "Il pivot è sempre l'ultimo, cioè il massimo del sotto-array.",
+      "passi": [
+        "Partizione di 5 elementi: 4 confronti; il pivot 5 resta in fondo, la parte sinistra ha 4 elementi.",
+        "Poi 3, 2, 1 confronti: totale 10 = $\\frac{5 \\cdot 4}{2}$.",
+        "Divisioni sbilanciate: caso peggiore, $O(n^2)$."
+      ],
+      "soluzione": "10 confronti; $O(n^2)$.",
+      "dopo_sezione": "prg.ordav.s11",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Confronti",
+            "tipo": "numero",
+            "accettate": [
+              10
+            ],
+            "errori": {
+              "4": "Dopo la prima partizione restano 4 elementi a sinistra: altre partizioni."
+            }
+          },
+          {
+            "etichetta": "Complessità",
+            "tipo": "testo",
+            "formato": "per esempio O(n^2) oppure O(n log n)",
+            "accettate": [
+              "o(n^2)",
+              "o(n²)",
+              "o(n*n)",
+              "o(n2)",
+              "n^2",
+              "n²",
+              "o(n^2)."
+            ],
+            "errori": {
+              "o(nlogn)": "Vale solo se il pivot divide più o meno a metà: qui una parte è sempre vuota."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ordav.e05",
+      "livello": "medio",
+      "testo": "Quanti livelli di suddivisione ha il merge sort con $n = 8$? E con $n = 1024$?",
+      "suggerimento": "A ogni livello le sottosequenze si dimezzano, fino a un elemento.",
+      "passi": [
+        "8 → 4 → 2 → 1: 3 livelli = $\\log_2 8$.",
+        "1024 = $2^{10}$: 10 livelli."
+      ],
+      "soluzione": "3 livelli con $n = 8$; 10 con $n = 1024$.",
+      "dopo_sezione": "prg.ordav.s17",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Livelli con n = 8",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "4": "Conti le dimensioni (8, 4, 2, 1), non i dimezzamenti."
+            }
+          },
+          {
+            "etichetta": "Livelli con n = 1024",
+            "tipo": "numero",
+            "accettate": [
+              10
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ordav.e06",
+      "livello": "medio",
+      "testo": "Che cosa stampa? Scrivi le **due** righe.\n\n```c\n#include <stdio.h>\n\nint partition(int a[], int low, int high) {\n    int pivot = a[high], i = low - 1;\n    for (int j = low; j < high; j++)\n        if (a[j] <= pivot) {\n            i++;\n            int t = a[i]; a[i] = a[j]; a[j] = t;\n        }\n    int t = a[i + 1]; a[i + 1] = a[high]; a[high] = t;\n    return i + 1;\n}\n\nvoid quickSort(int a[], int low, int high) {\n    if (low < high) {\n        int p = partition(a, low, high);\n        printf(\"pivot %d in posizione %d\\n\", a[p], p);\n        quickSort(a, low, p - 1);\n        quickSort(a, p + 1, high);\n    }\n}\n\nint main(void) {\n    int a[] = {4, 1, 3, 5, 2};\n    quickSort(a, 0, 4);\n    return 0;\n}\n```",
+      "suggerimento": "Fai a mano la prima partizione su tutto l'array, poi quella sulla parte destra.",
+      "passi": [
+        "Partizione 0..4, pivot 2: solo l'1 è <= 2 → `[1, 4, 3, 5, 2]`, poi il 2 va in posizione 1: `[1, 2, 3, 5, 4]`.",
+        "`quickSort(0, 0)`: caso base. `quickSort(2, 4)`, pivot 4: il 3 resta, il 4 va in posizione 3: `[1, 2, 3, 4, 5]`.",
+        "Le chiamate su 2..2 e 4..4 sono casi base: non stampano."
+      ],
+      "soluzione": "```text\npivot 2 in posizione 1\npivot 4 in posizione 3\n```",
+      "dopo_sezione": "prg.ordav.s9",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima riga",
+            "tipo": "scelta",
+            "opzioni": [
+              "pivot 2 in posizione 1",
+              "pivot 2 in posizione 0",
+              "pivot 5 in posizione 4"
+            ],
+            "accettate": [
+              "pivot 2 in posizione 1"
+            ]
+          },
+          {
+            "etichetta": "Seconda riga",
+            "tipo": "scelta",
+            "opzioni": [
+              "pivot 4 in posizione 3",
+              "pivot 5 in posizione 4",
+              "pivot 3 in posizione 2"
+            ],
+            "accettate": [
+              "pivot 4 in posizione 3"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ordav.e07",
+      "livello": "difficile",
+      "testo": "Quick sort del Codice 3 sull'esempio `[38, 27, 43, 3, 9, 82, 10]`. Com'è l'array dopo la prima partizione? Quale pivot sceglie la chiamata `quickSort(3, 6)`? È lo stesso dell'albero della dispensa?",
+      "suggerimento": "Fai la partizione con il codice, non con l'albero: la parte destra viene riordinata.",
+      "passi": [
+        "Prima partizione: `[3, 9, 10, 38, 27, 82, 43]`, pivot in posizione 2.",
+        "`quickSort(3, 6)` lavora su `[38, 27, 82, 43]`: l'ultimo è 43.",
+        "Nell'albero della dispensa la parte destra è scritta nell'ordine originale, `[38, 27, 43, 82]`, con pivot 82: non è quello che fa il codice."
+      ],
+      "soluzione": "`[3, 9, 10, 38, 27, 82, 43]`; pivot 43 (la dispensa disegna 82).",
+      "dopo_sezione": "prg.ordav.s10",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Dopo la prima partizione",
+            "tipo": "testo",
+            "formato": "numeri separati da virgole: 1, 2, 3",
+            "accettate": [
+              "3,9,10,38,27,82,43",
+              "391038278243",
+              "[3,9,10,38,27,82,43]"
+            ],
+            "errori": {
+              "3,9,10,38,27,43,82": "Questo è l'ordine dell'albero della dispensa: la partition del codice scambia l'82 con il 43."
+            }
+          },
+          {
+            "etichetta": "Pivot di quickSort(3, 6)",
+            "tipo": "numero",
+            "accettate": [
+              43
+            ],
+            "errori": {
+              "82": "82 è il pivot dell'albero della dispensa, che non riordina; il codice ha 43 in ultima posizione."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ordav.e08",
+      "livello": "difficile",
+      "testo": "Con $n = 1024$, quante operazioni (circa) fa un algoritmo $O(n^2)$? E uno $O(n \\log n)$? Quante volte è più veloce il secondo?",
+      "suggerimento": "$1024 = 2^{10}$, quindi $\\log_2 1024 = 10$.",
+      "passi": [
+        "$n^2 = 1024 \\cdot 1024 = 1\\,048\\,576$.",
+        "$n \\log_2 n = 1024 \\cdot 10 = 10\\,240$.",
+        "Rapporto: $1\\,048\\,576 / 10\\,240 = 102{,}4$."
+      ],
+      "soluzione": "Circa 1 048 576 contro 10 240: circa 102 volte.",
+      "dopo_sezione": "prg.ordav.s1",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "n²",
+            "tipo": "numero",
+            "accettate": [
+              1048576
+            ]
+          },
+          {
+            "etichetta": "n log₂ n",
+            "tipo": "numero",
+            "accettate": [
+              10240
+            ],
+            "errori": {
+              "1024": "Hai dimenticato il fattore log₂ n = 10."
+            }
+          },
+          {
+            "etichetta": "Rapporto",
+            "tipo": "numero",
+            "accettate": [
+              102.4
+            ],
+            "tolleranza": 0.5
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega le tre fasi del divide-et-impera nel quick sort e nel merge sort: dove sta il lavoro vero in ciascuno?",
+      "Spiega perché il quick sort con pivot = ultimo elemento diventa O(n²) su un array già ordinato, e come si rimedia.",
+      "Spiega perché il merge sort è stabile e perché ha bisogno di memoria O(n)."
+    ],
+    "quiz": [
+      {
+        "id": "prg.ordav.q1",
+        "domanda": "Quali sono le tre fasi del **divide-et-impera**?",
+        "opzioni": [
+          "Scegli, scambia, ripeti",
+          "Divide, conquer, combine",
+          "Copia, confronta, inserisci",
+          "Partiziona, ordina, cerca"
+        ],
+        "corretta": 1,
+        "spiegazione": "Dividere in sotto-problemi, risolverli (anche ricorsivamente) fino ai casi base, combinare le soluzioni."
+      },
+      {
+        "id": "prg.ordav.q2",
+        "domanda": "Complessità del **quick sort** nel caso peggiore?",
+        "opzioni": [
+          "O(n log n)",
+          "O(n)",
+          "O(n²)",
+          "O(log n)"
+        ],
+        "corretta": 2,
+        "spiegazione": "Con divisioni sbilanciate (pivot sempre massimo o minimo, per esempio array già ordinato e pivot = ultimo) si fanno n − 1, n − 2, ... confronti."
+      },
+      {
+        "id": "prg.ordav.q3",
+        "domanda": "Complessità del **merge sort** nel caso peggiore?",
+        "opzioni": [
+          "O(n log n)",
+          "O(n²)",
+          "O(n)"
+        ],
+        "corretta": 0,
+        "spiegazione": "Divide sempre a metà e fonde in tempo lineare, qualunque sia l'input: O(n log n) in ogni caso."
+      },
+      {
+        "id": "prg.ordav.q4",
+        "domanda": "Dopo una `partition`, che cosa è vero del pivot?",
+        "opzioni": [
+          "È il minimo dell'array",
+          "È nella sua posizione definitiva",
+          "È sempre al centro dell'array",
+          "È in fondo all'array"
+        ],
+        "corretta": 1,
+        "spiegazione": "A sinistra solo minori o uguali, a destra solo maggiori: non si sposterà più. Non è per forza al centro: dipende dai valori."
+      },
+      {
+        "id": "prg.ordav.q5",
+        "domanda": "Quale dei due algoritmi è **stabile**?",
+        "opzioni": [
+          "Quick sort",
+          "Merge sort",
+          "Nessuno dei due",
+          "Tutti e due"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il merge sort, grazie a `<=` nella fusione. La partizione del quick sort fa saltare gli elementi."
+      },
+      {
+        "id": "prg.ordav.q6",
+        "domanda": "Quanta memoria **extra** richiede il merge sort su array?",
+        "opzioni": [
+          "O(1)",
+          "O(log n)",
+          "O(n)",
+          "O(n²)"
+        ],
+        "corretta": 2,
+        "spiegazione": "Le copie L e R delle sottosequenze. O(log n) è lo stack del quick sort nel caso medio."
+      },
+      {
+        "id": "prg.ordav.q7",
+        "domanda": "Che cosa fa la **mediana di tre** (median-of-three)?",
+        "opzioni": [
+          "Sceglie come pivot la mediana tra primo, centrale e ultimo elemento",
+          "Divide l'array in tre parti",
+          "Fonde tre sottosequenze",
+          "Ripete la partizione tre volte"
+        ],
+        "corretta": 0,
+        "spiegazione": "È una politica di scelta del pivot, come il pivot casuale: evita i casi peggiori quando i dati non si conoscono."
+      },
+      {
+        "id": "prg.ordav.q8",
+        "domanda": "Nel merge sort, che cosa succede quando una delle due sottosequenze è finita?",
+        "opzioni": [
+          "Si ricomincia da capo",
+          "Si copiano gli elementi rimasti dell'altra, senza confronti",
+          "Si scambiano le due sottosequenze",
+          "Si chiama di nuovo merge"
+        ],
+        "corretta": 1,
+        "spiegazione": "È il passo 3: gli elementi rimasti sono già ordinati e più grandi di quelli già scritti."
+      }
+    ]
+  }
+}

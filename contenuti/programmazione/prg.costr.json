@@ -1,0 +1,725 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.costr",
+  "titolo": "Costruttori e distruttori",
+  "fonte": "Dispensa prof. M. Bellone, modulo 4, lezione 4 («Costruttori e distruttori», paragrafi 1-3)",
+  "incerto": [
+    "«Giocatore g2 = 10» in tre passi (temporaneo, copia, distruzione): è il modello prima del C++17. Dal C++17 g2 è costruito direttamente (verificato con le due compilazioni). Detto nel testo.",
+    "Esempio con explicit: nella dispensa mancano i ; dopo g.printStatus() e g1.printStatus(), e il programma con explicit non compila (riga g2 = 10, come dicono i commenti). Corretto nel testo.",
+    "Codice 4: id(std::string.empty()) non compila; corretto in id(). Codice 5 usa un costruttore (string, int) che la classe non ha: aggiunto.",
+    "La dispensa dice che il costruttore di default crea oggetti «con valori iniziali predefiniti»: con = default un membro int resta indeterminato. Precisato nel testo.",
+    "Regola del tre e doppia liberazione: approfondimento del cenno della dispensa; il programma con la doppia delete non è eseguito (comportamento indefinito), è simulato."
+  ],
+  "prossimo_passo": "Leggi da «Il ciclo di vita di un oggetto» a «Overload: due costruttori» e prova e01; poi «Il distruttore» e «Chi nasce per ultimo muore per primo», ed e02.",
+  "mappa": "Il **ciclo di vita** di un oggetto: dopo [[prg.cla]] (classi e incapsulamento), prima di [[prg.poli]] (dove torna il distruttore virtuale).\n\n```text\n nascita              vita                 morte\n costruttore ──────► metodi, stato ─────► distruttore\n (punto di ingresso)                     (punto di uscita)\n   ├─ default        ├─ copia\n   ├─ parametrico    └─ spostamento\n   └─ default, delete, explicit\n```",
+  "prerequisiti": [
+    {
+      "rif": "prg.cla",
+      "perche": "Classi, oggetti, private e public."
+    },
+    {
+      "rif": "prg.cla.s15",
+      "perche": "Attributi const, riferimenti e lista di inizializzazione."
+    },
+    {
+      "rif": "prg.lib.s9",
+      "perche": "Lo stack frame: dove vivono gli oggetti locali."
+    },
+    {
+      "rif": "prg.proc.v2.s2",
+      "perche": "Stack e heap di un processo."
+    },
+    {
+      "rif": "prg.tipi.s22",
+      "perche": "Puntatori e indirizzi."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.costr.g.costruttore",
+      "termine": "costruttore",
+      "inglese": "constructor",
+      "tipo": "ufficiale",
+      "docente": "Funzione speciale chiamata automaticamente alla creazione dell'oggetto: ne inizializza lo stato e può allocare risorse.",
+      "spiegato_in": "prg.costr.s2"
+    },
+    {
+      "id": "prg.costr.g.distruttore",
+      "termine": "distruttore",
+      "inglese": "destructor",
+      "tipo": "ufficiale",
+      "docente": "Funzione speciale chiamata automaticamente a fine vita dell'oggetto per liberare le risorse; ~ più il nome della classe.",
+      "spiegato_in": "prg.costr.s13"
+    },
+    {
+      "id": "prg.costr.g.costruttore-default",
+      "termine": "costruttore di default",
+      "inglese": "default constructor",
+      "tipo": "ufficiale",
+      "docente": "Costruttore senza parametri, per oggetti con valori iniziali predefiniti.",
+      "spiegato_in": "prg.costr.s4"
+    },
+    {
+      "id": "prg.costr.g.costruttore-copia",
+      "termine": "costruttore di copia",
+      "inglese": "copy constructor",
+      "tipo": "ufficiale",
+      "docente": "Crea un nuovo oggetto come copia di uno esistente; si può disabilitare con = delete.",
+      "spiegato_in": "prg.costr.s10"
+    },
+    {
+      "id": "prg.costr.g.costruttore-spostamento",
+      "termine": "costruttore di spostamento",
+      "inglese": "move constructor",
+      "tipo": "ufficiale",
+      "docente": "Trasferisce le risorse da un oggetto temporaneo a uno nuovo, evitando copie costose.",
+      "spiegato_in": "prg.costr.s12"
+    },
+    {
+      "id": "prg.costr.g.lista-inizializzazione",
+      "termine": "lista di inizializzazione",
+      "inglese": "member initializer list",
+      "tipo": "ufficiale",
+      "docente": "La parte `: membro(valore)` del costruttore: inizializza i membri; più efficiente e necessaria per const e riferimenti.",
+      "spiegato_in": "prg.costr.s6"
+    },
+    {
+      "id": "prg.costr.g.conversione-implicita",
+      "termine": "conversione implicita",
+      "inglese": "implicit conversion",
+      "tipo": "ufficiale",
+      "docente": "Un costruttore a un parametro usato per trasformare un valore in un oggetto (Giocatore g2 = 10;); si blocca con explicit.",
+      "spiegato_in": "prg.costr.s7"
+    },
+    {
+      "id": "prg.costr.g.memory-leak",
+      "termine": "memory leak",
+      "tipo": "uso_comune",
+      "docente": "Memoria allocata (con new) e mai liberata: non dà errori immediati ma degrada stabilità e prestazioni.",
+      "spiegato_in": "prg.costr.s15"
+    },
+    {
+      "id": "prg.costr.g.regola-del-tre",
+      "termine": "regola del tre (del cinque)",
+      "inglese": "rule of three / rule of five",
+      "tipo": "uso_comune",
+      "docente": "Con risorse dinamiche si definiscono insieme distruttore, copia e assegnamento di copia (dal C++11 anche lo spostamento).",
+      "spiegato_in": "prg.costr.s16"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.costr.s1",
+      "livello": "intuizione",
+      "titolo": "Il ciclo di vita di un oggetto",
+      "testo": "Nel **paradigma procedurale** del C dati e comportamenti sono **separati**; con programmi grandi: **difficile manutenzione**, **ridondanza e scarsa riusabilità**, **errori nella gestione dello stato interno**. L'**object-oriented** unisce dati e funzioni nell'**oggetto** ([[prg.cla.s4]]): incapsulamento, riuso, manutenibilità.\n\nUn oggetto, appena creato, deve **inizializzare il proprio stato**; quando finisce, deve **liberare le sue risorse**. Due funzioni speciali, chiamate in automatico:\n\n| | procedurale | a oggetti |\n| --- | --- | --- |\n| **ingresso** | uno solo: `main()` | ogni oggetto ha il suo: il **costruttore** (primo atto) |\n| **pulizia** | risorse chiuse a mano, in `main` o in funzioni dedicate | ogni oggetto pulisce da sé: il **distruttore** (ultimo atto) |\n\nA oggetti il flusso **si frammenta**: ogni costruttore è un **«punto di ingresso locale»**, il **primo atto di vita**; il distruttore è il **punto di uscita**, l'oggetto **«chiude il cerchio»**. Questa **decentralizzazione** è più modulare ma chiede attenzione: se il distruttore non rilascia le risorse (memoria, file, connessioni), si hanno **memory leak** o comportamenti indefiniti."
+    },
+    {
+      "id": "prg.costr.s2",
+      "livello": "definizione",
+      "titolo": "Il costruttore",
+      "testo": "**Definizione del docente.** Il **costruttore** è una **funzione speciale** chiamata **automaticamente** quando un oggetto viene creato. Serve a **inizializzare lo stato interno** e può anche **allocare risorse**, così l'oggetto è in uno **stato valido** fin dalla dichiarazione. Senza, ogni oggetto andrebbe inizializzato a mano, con più errori.\n\n- Ha **lo stesso nome della classe**: così il compilatore lo riconosce.\n- **Non ha tipo di ritorno, nemmeno `void`**: non restituisce un valore, garantisce l'inizializzazione.\n- Ammette l'**overload**: più costruttori con **firme diverse** (numero o tipo dei parametri).\n\n```cpp\n#include <iostream>\n\nclass Giocatore {\n    int punti;\npublic:\n    Giocatore() : punti(0) {\n        std::cout << \"default: \" << punti << \"\\n\";\n    }\n    Giocatore(int p) : punti(p) {\n        std::cout << \"con parametro: \" << punti << \"\\n\";\n    }\n};\n\nint main() {\n    std::cout << \"inizio main\\n\";\n    Giocatore g;\n    Giocatore g1(10);\n    std::cout << \"fine main\\n\";\n    return 0;\n}\n```\n```text\ninizio main\ndefault: 0\ncon parametro: 10\nfine main\n```\nNessuna riga di `main` chiama i costruttori: li chiama il compilatore alle righe `Giocatore g;` e `Giocatore g1(10);`, e sceglie quale **in base agli argomenti**. `: punti(0)` è la lista di inizializzazione ([[prg.costr.s6]])."
+    },
+    {
+      "id": "prg.costr.s3",
+      "livello": "definizione",
+      "titolo": "Tre parole chiave: default, delete, explicit",
+      "testo": "Il linguaggio offre tre parole chiave per controllare i costruttori:\n\n- **`= default`**: chiede **esplicitamente** al compilatore di **generare** un costruttore di default;\n- **`= delete`**: **disabilita** un costruttore specifico, per esempio per **impedire la copia**;\n- **`explicit`**: evita **conversioni implicite** indesiderate quando un costruttore ha **un solo parametro**; previene errori sottili.\n\nAttenzione a **`delete`**: qui, dopo `=`, vuol dire «questa funzione non esiste». Più avanti incontrerai `delete p;`, che **libera memoria** ([[prg.costr.s15]]). Stessa parola, due usi."
+    },
+    {
+      "id": "prg.costr.s4",
+      "livello": "definizione",
+      "titolo": "I tipi di costruttore",
+      "testo": "Il docente elenca quattro tipi di costruttore, ognuno con uno scopo nel ciclo di vita:\n\n1. **di default**: **nessun parametro**; crea oggetti con **valori iniziali predefiniti**, lasciando alla classe l'inizializzazione;\n2. **parametrico**: **uno o più argomenti**; inizializza con **valori specifici** al momento della creazione: oggetti **flessibili e configurabili**;\n3. **di copia**: crea un **nuovo oggetto come copia** di uno esistente; si può **disabilitare** con `= delete` per preservare l'**unicità** dell'istanza;\n4. **di spostamento**: **trasferisce le risorse** da un oggetto **temporaneo** a uno nuovo, **evitando copie costose**; utile con memoria, file o connessioni.\n\nScegliere e definire bene i costruttori è, per il docente, una parte **cruciale** della progettazione: decide come gli oggetti vengono creati, inizializzati e gestiti nel tempo.\n\n| | firma (per `Giocatore`) | quando parte |\n| --- | --- | --- |\n| **di default** | `Giocatore()` | `Giocatore g;`: nessuna informazione da fuori |\n| **parametrico** | `Giocatore(int p)` | `Giocatore g1(10);` e, se non è `explicit`, `Giocatore g2 = 10;` |\n| **di copia** | `Giocatore(const Giocatore&)` | un oggetto nasce **da uno esistente**: `g2 = g1` in una dichiarazione, `g3(g1)`, passaggio per valore |\n| **di spostamento** | `Giocatore(Giocatore&&)` | da un temporaneo o da `std::move(...)`: le risorse **passano**, non si copiano |\n| **distruttore** | `~Giocatore()` | a fine vita (fine blocco, `delete`): **uno solo**, senza parametri |"
+    },
+    {
+      "id": "prg.costr.s5",
+      "livello": "ragionamento",
+      "titolo": "Il costruttore di default: generato o scritto",
+      "testo": "Due modi per lo stesso costruttore:\n\n```cpp\nclass Giocatore {\n    int punti;\npublic:\n    Giocatore() = default; // generato\n};\n```\n\n```cpp\nclass Giocatore {\n    int punti;\npublic:\n    Giocatore() : punti(0) {} // a mano\n};\n```\n\nIl primo chiede al compilatore di **generarlo**; il secondo lo **definisce** e mette `punti` a 0.\n\nUna precisazione importante (non nella dispensa): il costruttore generato con `= default` **non inizializza** gli `int`. Con `Giocatore g;` il valore di `punti` è **indeterminato**: leggerlo è comportamento indefinito, come una variabile locale C non inizializzata. Per avere 0 serve la versione a mano, oppure il valore iniziale nella classe (`int punti = 0;`, come in [[prg.cla.s7]])."
+    },
+    {
+      "id": "prg.costr.s6",
+      "livello": "definizione",
+      "titolo": "La lista di inizializzazione",
+      "testo": "La **lista di inizializzazione** è la parte dopo i due punti, prima del corpo: `Giocatore(int p) : punti(p) {}`. Ogni voce `membro(valore)` dà il valore **iniziale** a un membro.\n\nPer il docente è una **buona pratica**: inizializzare i membri **nella lista**, non assegnarli **nel corpo**. È più **efficiente** e in certi casi **necessaria**, per i membri `const` e i **riferimenti**, che dopo la nascita non si possono più assegnare (l'hai visto con `const std::string nome` in [[prg.cla.s15]]).\n\n| | con la lista | con l'assegnamento nel corpo |\n| --- | --- | --- |\n| **codice** | `Giocatore() : punti(0) {}` | `Giocatore() { punti = 0; }` |\n| **che cosa succede** | `punti` **nasce** già con 0 | `punti` nasce, **poi** riceve 0 |\n| **membri `const` e `&`** | l'**unico** modo | non si possono assegnare: **errore** |\n\nPerché «più efficiente»: con l'assegnamento il membro prima nasce (con un valore di default, se è una `std::string`), poi viene sovrascritto; con la lista nasce **subito** con il valore giusto.\n\nRicorda: i membri si inizializzano **nell'ordine in cui sono dichiarati** nella classe, qualunque sia l'ordine della lista."
+    },
+    {
+      "id": "prg.costr.s7",
+      "livello": "ragionamento",
+      "titolo": "Overload: due costruttori, due modi di chiamarli",
+      "testo": "Se `punti` deve partire da un valore scelto, si aggiunge un **overload** del costruttore. I due costruttori convivono nella stessa classe:\n\n```cpp\n#include <iostream>\n\nclass Giocatore {\n    int punti;\n\npublic:\n    Giocatore() : punti(0) {}      // default\n    Giocatore(int p) : punti(p) {} // parametrico\n\n    void printStatus() {\n        std::cout << \" Punti del giocatore = \"\n                  << punti << std::endl;\n    }\n};\n\nint main() {\n    Giocatore g;       // costruttore di default\n    g.printStatus();\n    Giocatore g1(10);  // costruzione diretta\n    g1.printStatus();\n    Giocatore g2 = 10; // conversione implicita\n    g2.printStatus();\n    return 0;\n}\n```\n```text\n Punti del giocatore = 0\n Punti del giocatore = 10\n Punti del giocatore = 10\n```\n(Nella dispensa `g.printStatus()` e `g1.printStatus()` non hanno il `;`: qui è aggiunto.)\n\nIl costruttore `Giocatore(int)` si può invocare in **due modi**:\n\n- **costruzione diretta**: `Giocatore g1(10);`, **sempre permessa**;\n- **conversione implicita**: `Giocatore g2 = 10;`, permessa **solo se il costruttore non è `explicit`**.\n\n`Giocatore g2 = 10;` sembra un assegnamento, ma **non lo è**: `=` in una **dichiarazione** inizializza. Il compilatore trasforma l'`int` 10 in un `Giocatore`: è una **conversione implicita** da `int` a `Giocatore`."
+    },
+    {
+      "id": "prg.costr.s8",
+      "livello": "ragionamento",
+      "titolo": "Che cosa succede in Giocatore g2 = 10",
+      "testo": "Per il docente la conversione implicita fa **tre passi distinti**:\n\n1. una chiamata al **costruttore parametrico**, che crea un **oggetto temporaneo**;\n2. una **copia** (o uno **spostamento**) del temporaneo in `g2`;\n3. una chiamata al **distruttore** per il temporaneo.\n\nÈ il modello del **C++ prima del 2017**. Dal **C++17** il compilatore è **obbligato** a costruire `g2` direttamente, senza temporaneo. Lo vediamo con una classe che stampa in ogni costruttore e nel distruttore:\n\n```cpp\n#include <iostream>\n\nclass Giocatore {\n    int punti;\npublic:\n    Giocatore(int p) : punti(p) {\n        std::cout << \"Giocatore(int)\\n\";\n    }\n    Giocatore(const Giocatore& g) : punti(g.punti) {\n        std::cout << \"copia\\n\";\n    }\n    ~Giocatore() {\n        std::cout << \"~Giocatore\\n\";\n    }\n};\n\nint main() {\n    Giocatore g2 = 10;\n    std::cout << \"fine main\\n\";\n    return 0;\n}\n```\nCompilato in C++17:\n\n```text\nGiocatore(int)\nfine main\n~Giocatore\n```\nCompilato in C++14 togliendo l'ottimizzazione (`-fno-elide-constructors`), compaiono i tre passi del docente:\n\n```text\nGiocatore(int)\ncopia\n~Giocatore\nfine main\n~Giocatore\n```\n\nIn sintesi:\n\n`Giocatore g2 = 10;`\n\n| passo | il modello della dispensa | C++17 (questo compilatore) |\n| --- | --- | --- |\n| **1** | `Giocatore(int)` crea un **temporaneo** | `Giocatore(int)` costruisce **direttamente** `g2` |\n| **2** | **copia** del temporaneo in `g2` | – |\n| **3** | `~Giocatore` del temporaneo | – |\n\nLe conseguenze del docente restano valide: l'uso non controllato delle conversioni implicite porta ad **ambiguità** (il compilatore sceglie un costruttore non previsto), **errori silenti** (troncamenti, come `double` → `int`) e **overhead** (temporanei inutili, nei compilatori senza l'ottimizzazione)."
+    },
+    {
+      "id": "prg.costr.s9",
+      "livello": "definizione",
+      "titolo": "explicit blocca la conversione",
+      "testo": "Se il costruttore è dichiarato **`explicit`**, la conversione implicita è **bloccata**: `Giocatore g2 = 10;` diventa un **errore di compilazione**.\n\n```cpp\nclass Giocatore {\n    int punti;\npublic:\n    Giocatore() : punti(0) {}\n    explicit Giocatore(int p) : punti(p) {}\n    int get() const { return punti; }\n};\n\nint main() {\n    Giocatore g1(10);\n    Giocatore g2 = 10;\n    return g1.get() + g2.get();\n}\n```\n```text\nexpl.cpp:11:15: error: no viable conversion\n  from 'int' to 'Giocatore'\n```\n\nRiga 10 (`g1(10)`, costruzione diretta) va bene; riga 11 no. Per il docente è **buona pratica** dichiarare `explicit` i costruttori con **un solo parametro**: obbliga il programmatore a esprimere chiaramente l'intenzione di **costruire** un oggetto.\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"prg.costr.x9\",\"domanda\":\"La classe ha `explicit Giocatore(int p)`, e c'è una funzione `void mostra(Giocatore g)`. Quale di queste righe **non** compila?\",\"opzioni\":[{\"testo\":\"`mostra(10);`\",\"giusta\":true,\"perche\":\"Per passare `10` a `mostra` servirebbe convertire l'`int` in un `Giocatore` **di nascosto**: è proprio la conversione implicita che `explicit` blocca, anche negli argomenti delle funzioni (`no matching function for call to 'mostra'`).\"},{\"testo\":\"`Giocatore g1(10);`\",\"giusta\":false,\"perche\":\"È la costruzione **diretta**: sempre permessa, anche con `explicit`.\"},{\"testo\":\"`Giocatore g3 = Giocatore(10);`\",\"giusta\":false,\"perche\":\"Qui il costruttore lo chiami **tu**, scrivendo `Giocatore(10)`: niente di implicito, quindi compila.\"},{\"testo\":\"`mostra(Giocatore(10));`\",\"giusta\":false,\"perche\":\"Anche qui il `Giocatore` lo costruisci esplicitamente prima di passarlo: `explicit` non ha niente da bloccare.\"}]}\n```"
+    },
+    {
+      "id": "prg.costr.s10",
+      "livello": "definizione",
+      "titolo": "Il costruttore di copia",
+      "testo": "Il **costruttore di copia** definisce **esplicitamente** come si **duplica** un oggetto. Viene invocato **automaticamente** quando si crea un nuovo oggetto **a partire da uno esistente** (Codice 1, con un `main`):\n\n```cpp\n#include <iostream>\n\nclass Giocatore {\n    int punti;\npublic:\n    explicit Giocatore(int p) : punti(p) {}\n    Giocatore(const Giocatore& _g) : punti(_g.punti) {\n        std::cout << \"copia di \" << _g.punti << \"\\n\";\n    }\n    int getPunti() const { return punti; }\n};\n\nvoid mostra(Giocatore g) { // per valore\n    std::cout << \"mostra: \" << g.getPunti() << \"\\n\";\n}\n\nint main() {\n    Giocatore g1(100);\n    Giocatore g2 = g1; // copia\n    Giocatore g3(g1);  // copia\n    mostra(g1);        // copia nel parametro\n    return 0;\n}\n```\n```text\ncopia di 100\ncopia di 100\ncopia di 100\nmostra: 100\n```\nRiga 7: riceve l'originale per **riferimento costante** ([[prg.cla.s15]]); per valore servirebbe una copia, cioè sé stesso all'infinito. Tre copie: `g2 = g1`, `g3(g1)` e il **passaggio per valore** a `mostra` ([[prg.lib.s14]]).\n\nSi possono scrivere copie personalizzate, come la **duplicazione profonda** di strutture dinamiche. Con **risorse non banali** (memoria dinamica, file, socket) definirlo evita l'**aliasing** (due oggetti con la **stessa** risorsa), i **dangling pointer** (puntatori a memoria **già liberata**) e le copie non sicure: lo vedrai in [[prg.costr.s16]]."
+    },
+    {
+      "id": "prg.costr.s11",
+      "livello": "ragionamento",
+      "titolo": "Vietare la copia con = delete",
+      "testo": "Con **`= delete`** si **impedisce** l'uso di un costruttore. Codice 2:\n\n```cpp\nclass Giocatore {\n    int punti;\npublic:\n    Giocatore() = default;\n    explicit Giocatore(int p) : punti(p) {}\n    Giocatore(const Giocatore&) = delete;\n    int get() const { return punti; }\n};\n\nint main() {\n    Giocatore g1(100);\n    Giocatore g2 = g1;\n    return g2.get();\n}\n```\n```text\nnocopia.cpp:11:15: error: call to deleted\n  constructor of 'Giocatore'\n```\n\nServe per le classi che gestiscono **risorse non copiabili** (file, socket, puntatori unici) e previene errori di progettazione.\n\nL'esempio del docente: nei **videogiochi multiplayer** un `Giocatore` può essere un'entità **unica**, inizializzata con una **chiave hash** generata dal server o dall'autenticazione, magari non visibile né accessibile. Duplicarlo comprometterebbe l'integrità del sistema (Codice 3):\n\n```cpp\nclass Giocatore {\n    std::string id_unico;\n    int punti;\npublic:\n    Giocatore(std::string id)\n        : id_unico(id), punti(0) {}\n    Giocatore(const Giocatore&) = delete;\n};\n```\n\nCosì si impediscono **copie superficiali**, e chi vuole un altro giocatore deve **crearlo esplicitamente**. Per il docente l'identità dell'oggetto non è solo nei suoi dati, ma anche **nel modo in cui è stato creato**."
+    },
+    {
+      "id": "prg.costr.s12",
+      "livello": "definizione",
+      "titolo": "Il costruttore di spostamento",
+      "testo": "Il **costruttore di spostamento** serve quando la classe gestisce **risorse dinamiche** (stringhe allocate, strutture complesse): invece di copiarle, le **trasferisce** da un oggetto **temporaneo** (un **rvalue**: un valore senza nome, che sta per sparire) a uno nuovo. Codici 4 e 5:\n\n```cpp\n#include <iostream>\n#include <string>\n#include <utility>\n\nclass Giocatore {\n    std::string id;\n    int punti;\npublic:\n    Giocatore() : id(), punti(0) {}\n    Giocatore(std::string i, int p) : id(i), punti(p) {}\n\n    // Costruttore di spostamento\n    Giocatore(Giocatore&& _g) noexcept\n        : id(std::move(_g.id)), punti(_g.punti) { }\n\n    void stampa() const {\n        std::cout << \"[\" << id << \"] \" << punti << \"\\n\";\n    }\n};\n\nint main() {\n    Giocatore g1(\"Player42\", 100);\n    Giocatore g2(std::move(g1)); // sposta g1 in g2\n    g1.stampa();\n    g2.stampa();\n    return 0;\n}\n```\n```text\n[] 100\n[Player42] 100\n```\n- riga 13: `Giocatore&&` (due `&`) è un **riferimento a rvalue**: accetta oggetti da cui si può «**rubare**» il contenuto.\n- riga 14: **`std::move`** (da `<utility>`) dice «questo contenuto si può rubare»; la `std::string` di `_g` **passa** a `id` senza copiare i caratteri. `punti` è un `int`: si copia.\n- **`noexcept`**: il costruttore **non lancia eccezioni** (le vedrai in [[prg.exc]]); così è compatibile con le **ottimizzazioni dei container** standard come `std::vector`.\n- riga 23: `std::move(g1)` attiva il costruttore di spostamento anche su un oggetto con nome.\n\nDopo lo spostamento `g1` è in uno **stato valido ma non più significativo**: il suo `id` è vuoto (`[]`). Serve per le prestazioni e per oggetti da **trasferire, non copiare**.\n\nNella dispensa il costruttore di default scrive `id(std::string.empty())`, che non compila: va `id()`. E il Codice 5 usa `Giocatore g1(\"Player42\", 100);` senza un costruttore adatto: qui è aggiunto.\n\n### Prova tu: quale costruttore parte?\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.costr.x40\",\"titolo\":\"Quale costruttore parte in questa riga?\",\"istruzioni\":\"La classe `Giocatore` ha costruttore di default, `Giocatore(int)` (non `explicit`), di copia e di spostamento.\",\"come_si_usa\":\"Leggi la riga e tocca il costruttore che il compilatore chiama: prima chiediti **se nasce** un oggetto, poi **da che cosa**.\",\"cosa_osservare\":\"1. Un costruttore parte solo se **nasce** un oggetto: un assegnamento tra oggetti esistenti o la copia di un puntatore non ne chiamano.\\n2. Il `=` in una **dichiarazione** inizializza: secondo che cosa c'è a destra parte il parametrico, la copia o lo spostamento.\\n3. Anche le righe senza nome del costruttore lo chiamano: `new`, un array, un passaggio per valore.\",\"categorie\":[\"Di default\",\"Parametrico\",\"Di copia\",\"Di spostamento\",\"Nessun costruttore\"],\"elementi\":[{\"testo\":\"`Giocatore squadra[3];`\",\"in\":\"Di default\",\"perche\":\"Un array di tre oggetti senza valori: il costruttore di default parte **tre volte**, uno per elemento.\",\"indizio\":\"Ci sono argomenti tra parentesi? Quanti oggetti nascono?\"},{\"testo\":\"`Giocatore* p = new Giocatore;`\",\"in\":\"Di default\",\"perche\":\"`new` crea un oggetto nell'heap e chiama il suo costruttore: senza argomenti, quello di default.\"},{\"testo\":\"`Giocatore g = 42;`\",\"in\":\"Parametrico\",\"perche\":\"Sembra un assegnamento, ma è una **dichiarazione**: l'`int` 42 diventa un `Giocatore` con `Giocatore(int)` (conversione implicita).\"},{\"testo\":\"`Giocatore* r = new Giocatore(3);`\",\"in\":\"Parametrico\",\"perche\":\"`new` con un argomento `int`: costruttore parametrico, nell'heap.\"},{\"testo\":\"`Giocatore h(g);` con `g` già esistente\",\"in\":\"Di copia\",\"perche\":\"Un nuovo oggetto nasce da uno esistente: costruttore di copia.\"},{\"testo\":\"`mostra(g);` con `void mostra(Giocatore x)`\",\"in\":\"Di copia\",\"perche\":\"Nessun costruttore è scritto nella riga, ma il parametro `x` è passato **per valore**: nasce come copia di `g`.\",\"indizio\":\"Il parametro `x` è un oggetto nuovo o un altro nome di `g`?\"},{\"testo\":\"`Giocatore k(std::move(g));`\",\"in\":\"Di spostamento\",\"perche\":\"`std::move` dice «questo contenuto si può rubare»: parte il costruttore di spostamento.\"},{\"testo\":\"`Giocatore n = std::move(h);`\",\"in\":\"Di spostamento\",\"perche\":\"C'è un `=`, ma è una dichiarazione con un oggetto da cui si può rubare: spostamento, non copia.\"},{\"testo\":\"`g = h;` con `g` e `h` già esistenti\",\"in\":\"Nessun costruttore\",\"perche\":\"Nessuno dei due nasce qui: è un **assegnamento** tra oggetti che esistono già (lo fa l'operatore di assegnamento, non un costruttore).\",\"indizio\":\"In questa riga nasce un oggetto nuovo?\"},{\"testo\":\"`Giocatore* q = p;` con `p` già puntatore a un `Giocatore`\",\"in\":\"Nessun costruttore\",\"perche\":\"Si copia solo l'**indirizzo**: nasce un puntatore, non un `Giocatore`. È lo stesso equivoco della copia che libera due volte.\",\"indizio\":\"Che cosa nasce in questa riga: un oggetto o un puntatore?\"}]}\n```"
+    },
+    {
+      "id": "prg.costr.s13",
+      "livello": "definizione",
+      "titolo": "Il distruttore",
+      "testo": "**Definizione del docente.** Il **distruttore** è una **funzione speciale** chiamata **automaticamente** quando un oggetto **termina il proprio ciclo di vita**, per esempio quando **esce dal suo ambito** o **viene eliminato**. Ha **lo stesso nome della classe preceduto da `~`** e serve a **liberare risorse**, fare **pulizia** e distruggere l'oggetto in modo ordinato.\n\nRispetto ai costruttori:\n\n- **non accetta parametri** e **non ha tipo di ritorno**, nemmeno `void`: non viene mai chiamato con argomenti, lo gestisce il compilatore;\n- **non accetta overload**: **al massimo un distruttore** per classe.\n\nAnche il distruttore ha le sue parole chiave:\n\n- **`= default`**: generato dal compilatore, quando non serve una pulizia personalizzata;\n- **`= delete`**: **impedisce** la distruzione (pattern particolari come il **Singleton**);\n- **`virtual`**: nelle **gerarchie di classi**, garantisce che venga chiamato il distruttore **giusto** anche quando si distrugge un oggetto tramite un **puntatore alla base** (lo vedrai in [[prg.poli]])."
+    },
+    {
+      "id": "prg.costr.s14",
+      "livello": "ragionamento",
+      "titolo": "Chi nasce per ultimo muore per primo",
+      "testo": "Quando muore un oggetto **automatico** (una variabile locale)? Alla `}` del blocco in cui è nato. E in che ordine? Prova:\n\n```cpp\n#include <iostream>\n#include <string>\n\nclass Traccia {\n    std::string nome;\npublic:\n    Traccia(std::string n) : nome(n) {\n        std::cout << \"nasce \" << nome << \"\\n\";\n    }\n    ~Traccia() {\n        std::cout << \"muore \" << nome << \"\\n\";\n    }\n};\n\nint main() {\n    Traccia a(\"a\");\n    {\n        Traccia b(\"b\");\n        Traccia c(\"c\");\n    }   // fine del blocco\n    Traccia d(\"d\");\n    return 0;\n}\n```\n```text\nnasce a\nnasce b\nnasce c\nmuore c\nmuore b\nnasce d\nmuore d\nmuore a\n```\nI distruttori sono chiamati in ordine **inverso** a quello di costruzione: l'ultimo nato muore per primo. È la logica **LIFO** della pila ([[prg.lib.s8]]): gli oggetti locali vivono nello **stack frame** della funzione ([[prg.lib.s9]]). Il motivo: un oggetto nato dopo può **dipendere** da quelli nati prima, quindi deve sparire per primo.\n\nOra un programma con **due blocchi annidati**: prevedi tu chi muore a ogni `}`.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.costr.x14\",\"titolo\":\"Due blocchi annidati: chi muore a ogni }?\",\"come_si_usa\":\"Premi **Passo successivo**: in blu la riga eseguita, sotto gli oggetti vivi e l'uscita; alle `}` prima prevedi che cosa stampa.\",\"cosa_osservare\":\"1. Alla `}` muoiono **solo** gli oggetti nati in quel blocco.\\n2. Dentro un blocco muoiono dal più recente al più vecchio: la pila si svuota dalla cima.\\n3. Gli oggetti di `main` muoiono per ultimi, alla fine di `main`.\",\"passi\":[{\"nota\":\"Nasce `a`, in `main`.\",\"pannelli\":[{\"titolo\":\"main\",\"righe\":[\"Traccia a(\\\"a\\\");\",\"{\",\"    Traccia b(\\\"b\\\");\",\"    {\",\"        Traccia c(\\\"c\\\");\",\"    }\",\"    Traccia d(\\\"d\\\");\",\"}\",\"Traccia e(\\\"e\\\");\",\"return 0;  // fine di main\"],\"evidenzia\":[0]},{\"titolo\":\"oggetti vivi (cima in alto)\",\"intestazione\":[\"oggetto\",\"nato nel blocco\"],\"righe\":[[\"`a`\",\"di `main`\"]],\"toni\":{\"interno\":\"giallo\",\"esterno\":\"blu\",\"di `main`\":\"grigio\"},\"celle\":[[0,0]]},{\"titolo\":\"uscita\",\"righe\":[\"nasce a\"],\"cambiate\":[0]}]},{\"nota\":\"Si apre il blocco **esterno**.\",\"pannelli\":[{\"titolo\":\"main\",\"righe\":[\"Traccia a(\\\"a\\\");\",\"{\",\"    Traccia b(\\\"b\\\");\",\"    {\",\"        Traccia c(\\\"c\\\");\",\"    }\",\"    Traccia d(\\\"d\\\");\",\"}\",\"Traccia e(\\\"e\\\");\",\"return 0;  // fine di main\"],\"evidenzia\":[1]},{\"titolo\":\"oggetti vivi (cima in alto)\",\"intestazione\":[\"oggetto\",\"nato nel blocco\"],\"righe\":[[\"`a`\",\"di `main`\"]],\"toni\":{\"interno\":\"giallo\",\"esterno\":\"blu\",\"di `main`\":\"grigio\"}},{\"titolo\":\"uscita\",\"righe\":[\"nasce a\"],\"cambiate\":[]}]},{\"nota\":\"Nasce `b`, nel blocco esterno.\",\"pannelli\":[{\"titolo\":\"main\",\"righe\":[\"Traccia a(\\\"a\\\");\",\"{\",\"    Traccia b(\\\"b\\\");\",\"    {\",\"        Traccia c(\\\"c\\\");\",\"    }\",\"    Traccia d(\\\"d\\\");\",\"}\",\"Traccia e(\\\"e\\\");\",\"return 0;  // fine di main\"],\"evidenzia\":[2]},{\"titolo\":\"oggetti vivi (cima in alto)\",\"intestazione\":[\"oggetto\",\"nato nel blocco\"],\"righe\":[[\"`b`\",\"esterno\"],[\"`a`\",\"di `main`\"]],\"toni\":{\"interno\":\"giallo\",\"esterno\":\"blu\",\"di `main`\":\"grigio\"},\"celle\":[[0,0]]},{\"titolo\":\"uscita\",\"righe\":[\"nasce a\",\"nasce b\"],\"cambiate\":[1]}]},{\"nota\":\"Si apre il blocco **interno**, dentro l'esterno.\",\"pannelli\":[{\"titolo\":\"main\",\"righe\":[\"Traccia a(\\\"a\\\");\",\"{\",\"    Traccia b(\\\"b\\\");\",\"    {\",\"        Traccia c(\\\"c\\\");\",\"    }\",\"    Traccia d(\\\"d\\\");\",\"}\",\"Traccia e(\\\"e\\\");\",\"return 0;  // fine di main\"],\"evidenzia\":[3]},{\"titolo\":\"oggetti vivi (cima in alto)\",\"intestazione\":[\"oggetto\",\"nato nel blocco\"],\"righe\":[[\"`b`\",\"esterno\"],[\"`a`\",\"di `main`\"]],\"toni\":{\"interno\":\"giallo\",\"esterno\":\"blu\",\"di `main`\":\"grigio\"}},{\"titolo\":\"uscita\",\"righe\":[\"nasce a\",\"nasce b\"],\"cambiate\":[]}]},{\"nota\":\"Nasce `c`, nel blocco interno.\",\"pannelli\":[{\"titolo\":\"main\",\"righe\":[\"Traccia a(\\\"a\\\");\",\"{\",\"    Traccia b(\\\"b\\\");\",\"    {\",\"        Traccia c(\\\"c\\\");\",\"    }\",\"    Traccia d(\\\"d\\\");\",\"}\",\"Traccia e(\\\"e\\\");\",\"return 0;  // fine di main\"],\"evidenzia\":[4]},{\"titolo\":\"oggetti vivi (cima in alto)\",\"intestazione\":[\"oggetto\",\"nato nel blocco\"],\"righe\":[[\"`c`\",\"interno\"],[\"`b`\",\"esterno\"],[\"`a`\",\"di `main`\"]],\"toni\":{\"interno\":\"giallo\",\"esterno\":\"blu\",\"di `main`\":\"grigio\"},\"celle\":[[0,0]]},{\"titolo\":\"uscita\",\"righe\":[\"nasce a\",\"nasce b\",\"nasce c\"],\"cambiate\":[2]}]},{\"nota\":\"La `}` chiude il blocco **interno**: muore solo `c`, l'unico nato lì.\",\"pannelli\":[{\"titolo\":\"main\",\"righe\":[\"Traccia a(\\\"a\\\");\",\"{\",\"    Traccia b(\\\"b\\\");\",\"    {\",\"        Traccia c(\\\"c\\\");\",\"    }\",\"    Traccia d(\\\"d\\\");\",\"}\",\"Traccia e(\\\"e\\\");\",\"return 0;  // fine di main\"],\"evidenzia\":[5]},{\"titolo\":\"oggetti vivi (cima in alto)\",\"intestazione\":[\"oggetto\",\"nato nel blocco\"],\"righe\":[[\"`b`\",\"esterno\"],[\"`a`\",\"di `main`\"]],\"toni\":{\"interno\":\"giallo\",\"esterno\":\"blu\",\"di `main`\":\"grigio\"}},{\"titolo\":\"uscita\",\"righe\":[\"nasce a\",\"nasce b\",\"nasce c\",\"muore c\"],\"cambiate\":[3]}],\"prevedi\":{\"domanda\":\"La `}` chiude il blocco **interno**. Che cosa stampa?\",\"opzioni\":[{\"testo\":\"muore c\",\"giusta\":true,\"perche\":\"Muoiono solo gli oggetti nati **in quel blocco**: c. `b` è nato nel blocco esterno, ancora aperto.\"},{\"testo\":\"muore c, muore b\",\"giusta\":false,\"perche\":\"`b` è nato fuori da questo blocco: la sua `}` non è ancora arrivata.\"},{\"testo\":\"Niente: gli oggetti muoiono tutti alla fine di `main`\",\"giusta\":false,\"perche\":\"Un oggetto automatico muore alla `}` del blocco **in cui è nato**, non alla fine del programma.\"}]}},{\"nota\":\"Nasce `d`, nel blocco esterno, dopo che `c` è già morto.\",\"pannelli\":[{\"titolo\":\"main\",\"righe\":[\"Traccia a(\\\"a\\\");\",\"{\",\"    Traccia b(\\\"b\\\");\",\"    {\",\"        Traccia c(\\\"c\\\");\",\"    }\",\"    Traccia d(\\\"d\\\");\",\"}\",\"Traccia e(\\\"e\\\");\",\"return 0;  // fine di main\"],\"evidenzia\":[6]},{\"titolo\":\"oggetti vivi (cima in alto)\",\"intestazione\":[\"oggetto\",\"nato nel blocco\"],\"righe\":[[\"`d`\",\"esterno\"],[\"`b`\",\"esterno\"],[\"`a`\",\"di `main`\"]],\"toni\":{\"interno\":\"giallo\",\"esterno\":\"blu\",\"di `main`\":\"grigio\"},\"celle\":[[0,0]]},{\"titolo\":\"uscita\",\"righe\":[\"nasce a\",\"nasce b\",\"nasce c\",\"muore c\",\"nasce d\"],\"cambiate\":[4]}]},{\"nota\":\"La `}` chiude il blocco **esterno**: muoiono `d` e `b`, dal più recente.\",\"pannelli\":[{\"titolo\":\"main\",\"righe\":[\"Traccia a(\\\"a\\\");\",\"{\",\"    Traccia b(\\\"b\\\");\",\"    {\",\"        Traccia c(\\\"c\\\");\",\"    }\",\"    Traccia d(\\\"d\\\");\",\"}\",\"Traccia e(\\\"e\\\");\",\"return 0;  // fine di main\"],\"evidenzia\":[7]},{\"titolo\":\"oggetti vivi (cima in alto)\",\"intestazione\":[\"oggetto\",\"nato nel blocco\"],\"righe\":[[\"`a`\",\"di `main`\"]],\"toni\":{\"interno\":\"giallo\",\"esterno\":\"blu\",\"di `main`\":\"grigio\"}},{\"titolo\":\"uscita\",\"righe\":[\"nasce a\",\"nasce b\",\"nasce c\",\"muore c\",\"nasce d\",\"muore d\",\"muore b\"],\"cambiate\":[5,6]}],\"prevedi\":{\"domanda\":\"La `}` chiude il blocco **esterno**, dove vivono `b` e `d`. Che cosa stampa?\",\"opzioni\":[{\"testo\":\"muore d, muore b\",\"giusta\":true,\"perche\":\"Ordine **inverso** a quello di nascita: `d` è nato dopo, muore prima.\"},{\"testo\":\"muore b, muore d\",\"giusta\":false,\"perche\":\"È l'ordine di nascita. I distruttori vanno al contrario: chi è in cima alla pila?\"},{\"testo\":\"muore d\",\"giusta\":false,\"perche\":\"Anche `b` è nato in questo blocco, che ora si chiude.\"},{\"testo\":\"muore d, muore b, muore a\",\"giusta\":false,\"perche\":\"`a` è nato in `main`, fuori dal blocco: muore solo alla fine di `main`.\"}]}},{\"nota\":\"Nasce `e`, in `main`.\",\"pannelli\":[{\"titolo\":\"main\",\"righe\":[\"Traccia a(\\\"a\\\");\",\"{\",\"    Traccia b(\\\"b\\\");\",\"    {\",\"        Traccia c(\\\"c\\\");\",\"    }\",\"    Traccia d(\\\"d\\\");\",\"}\",\"Traccia e(\\\"e\\\");\",\"return 0;  // fine di main\"],\"evidenzia\":[8]},{\"titolo\":\"oggetti vivi (cima in alto)\",\"intestazione\":[\"oggetto\",\"nato nel blocco\"],\"righe\":[[\"`e`\",\"di `main`\"],[\"`a`\",\"di `main`\"]],\"toni\":{\"interno\":\"giallo\",\"esterno\":\"blu\",\"di `main`\":\"grigio\"},\"celle\":[[0,0]]},{\"titolo\":\"uscita\",\"righe\":[\"nasce a\",\"nasce b\",\"nasce c\",\"muore c\",\"nasce d\",\"muore d\",\"muore b\",\"nasce e\"],\"cambiate\":[7]}]},{\"nota\":\"Fine di `main`: muoiono `e` e poi `a`, il primo nato. Ordine sempre **inverso** a quello di nascita.\",\"pannelli\":[{\"titolo\":\"main\",\"righe\":[\"Traccia a(\\\"a\\\");\",\"{\",\"    Traccia b(\\\"b\\\");\",\"    {\",\"        Traccia c(\\\"c\\\");\",\"    }\",\"    Traccia d(\\\"d\\\");\",\"}\",\"Traccia e(\\\"e\\\");\",\"return 0;  // fine di main\"],\"evidenzia\":[9]},{\"titolo\":\"oggetti vivi (cima in alto)\",\"intestazione\":[\"oggetto\",\"nato nel blocco\"],\"righe\":[[\"(nessuno)\",\"–\"]]},{\"titolo\":\"uscita\",\"righe\":[\"nasce a\",\"nasce b\",\"nasce c\",\"muore c\",\"nasce d\",\"muore d\",\"muore b\",\"nasce e\",\"muore e\",\"muore a\"],\"cambiate\":[8,9]}],\"prevedi\":{\"domanda\":\"Fine di `main`: restano vivi `a` ed `e`. In che ordine muoiono?\",\"opzioni\":[{\"testo\":\"muore e, muore a\",\"giusta\":true,\"perche\":\"`e` è nato per ultimo: muore per primo. `a`, il primo nato del programma, muore per ultimo.\"},{\"testo\":\"muore a, muore e\",\"giusta\":false,\"perche\":\"È l'ordine di nascita: la pila si svuota dalla cima.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.costr.s15",
+      "livello": "ragionamento",
+      "titolo": "Distruttore e memoria dinamica",
+      "testo": "Il Codice 6 del docente alloca il nome **dinamicamente**. Prima, il minimo su **`new`** e **`delete`** (approfondimento: ne parla [[prg.din]]):\n\n- `new std::string(n)` crea un oggetto **nell'heap** ([[prg.proc.v2.s2]]) e restituisce il suo **indirizzo**: un puntatore;\n- `delete p;` chiama il **distruttore** dell'oggetto puntato e **libera** la memoria;\n- un oggetto nell'heap **non muore da solo** alla `}`: vive finché qualcuno fa `delete`.\n\n```cpp\n#include <iostream>\n#include <string>\n\nclass Giocatore {\n    std::string* nome; // allocato dinamicamente\n\npublic:\n    Giocatore(std::string n) {\n        nome = new std::string(n); // allocazione\n    }\n\n    ~Giocatore() {\n        std::cout << \"Distruttore chiamato per \"\n                  << *nome << std::endl;\n        delete nome; // evita il memory leak\n    }\n};\n\nint main() {\n    Giocatore a(\"Anna\");\n    Giocatore* p = new Giocatore(\"Bruno\");\n    delete p;\n    std::cout << \"fine main\\n\";\n    return 0;\n}\n```\n```text\nDistruttore chiamato per Bruno\nfine main\nDistruttore chiamato per Anna\n```\nRiga 9: il costruttore **alloca**; riga 15: il distruttore **libera**. Bruno (riga 21) è nell'heap e muore al `delete p;`, **prima** di `fine main`; Anna è locale e muore alla fine di `main`.\n```text\n stack (main)          heap (indirizzi d'esempio)\n a.nome = 5000 ──────► 5000: \"Anna\"\n p      = 6000 ──────► 6000: Giocatore, nome = 7000 ──► 7000: \"Bruno\"\n```\nUn **memory leak** è memoria allocata e mai liberata: per il docente non dà errori immediati, ma col tempo compromette **stabilità e prestazioni**, soprattutto nei programmi che restano attivi a lungo."
+    },
+    {
+      "id": "prg.costr.s16",
+      "livello": "ragionamento",
+      "titolo": "La copia che libera due volte",
+      "testo": "Approfondimento sul perché, con risorse dinamiche, servono **costruttori di copia e di spostamento** scritti a mano. Nel Codice 6 non c'è un costruttore di copia: il compilatore ne **genera** uno che copia **membro per membro**. Il membro è un **puntatore**: si copia l'**indirizzo**, non la stringa. Qui con tre oggetti: `a`, la copia `b = a` e la copia `c = b`.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.costr.x16\",\"titolo\":\"Due copie, tre delete: che cosa copia la copia automatica?\",\"come_si_usa\":\"Premi **Passo successivo**: a sinistra gli oggetti e i loro puntatori, a destra l'heap; nei passi chiave prima prevedi.\",\"cosa_osservare\":\"1. La copia automatica duplica l'**indirizzo**, non la stringa: gli oggetti condividono una sola casella.\\n2. Ogni distruttore fa il suo `delete`: tanti oggetti, tanti `delete` sulla **stessa** casella.\\n3. Il primo `delete` è lecito; dal secondo è **comportamento indefinito**.\",\"passi\":[{\"nota\":\"`Giocatore a(\\\"Anna\\\");` Il costruttore fa `new`: la stringa va nell'heap, a 5000, e `a.nome` la punta.\",\"pannelli\":[{\"titolo\":\"main\",\"righe\":[\"Giocatore a(\\\"Anna\\\");\",\"Giocatore b = a;\",\"Giocatore c = b;\",\"}  // fine di main: ~c, ~b, ~a\"],\"evidenzia\":[0]},{\"titolo\":\"stack: gli oggetti e i loro puntatori\",\"intestazione\":[\"oggetto\",\"puntatore\"],\"righe\":[[\"`a`\",\"`a.nome` = 5000\"]],\"celle\":[[0,1]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"contenuto\"],\"righe\":[[\"5000\",\"\\\"Anna\\\"\"]],\"toni\":{\"\\\"Anna\\\"\":\"verde\",\"liberata\":\"grigio\",\"liberata **di nuovo**: comportamento indefinito\":\"rosso\"},\"celle\":[[0,1]]}]},{\"nota\":\"`Giocatore b = a;` La copia generata dal compilatore copia **membro per membro**: il membro è un puntatore, quindi copia l'**indirizzo**. Due oggetti, **una** stringa.\",\"pannelli\":[{\"titolo\":\"main\",\"righe\":[\"Giocatore a(\\\"Anna\\\");\",\"Giocatore b = a;\",\"Giocatore c = b;\",\"}  // fine di main: ~c, ~b, ~a\"],\"evidenzia\":[1]},{\"titolo\":\"stack: gli oggetti e i loro puntatori\",\"intestazione\":[\"oggetto\",\"puntatore\"],\"righe\":[[\"`a`\",\"`a.nome` = 5000\"],[\"`b`\",\"`b.nome` = 5000\"]],\"celle\":[[1,1]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"contenuto\"],\"righe\":[[\"5000\",\"\\\"Anna\\\"\"]],\"toni\":{\"\\\"Anna\\\"\":\"verde\",\"liberata\":\"grigio\",\"liberata **di nuovo**: comportamento indefinito\":\"rosso\"}}],\"prevedi\":{\"domanda\":\"`Giocatore b = a;` e la classe **non** ha un costruttore di copia scritto a mano. Che cosa contiene `b.nome`?\",\"opzioni\":[{\"testo\":\"5000: lo stesso indirizzo di `a.nome`\",\"giusta\":true,\"perche\":\"La copia automatica copia i membri così come sono: il membro è un puntatore, si copia il numero 5000.\"},{\"testo\":\"L'indirizzo di una nuova stringa \\\"Anna\\\"\",\"giusta\":false,\"perche\":\"Questa sarebbe una copia **profonda**, ma va scritta a mano. Che cosa copia il compilatore, membro per membro?\"},{\"testo\":\"Niente: senza costruttore di copia la riga non compila\",\"giusta\":false,\"perche\":\"Se non lo scrivi, il compilatore ne **genera** uno. Il problema è che cosa fa.\"}]}},{\"nota\":\"`Giocatore c = b;` Di nuovo: `c.nome` = 5000. Tre oggetti, sempre **una** stringa.\",\"pannelli\":[{\"titolo\":\"main\",\"righe\":[\"Giocatore a(\\\"Anna\\\");\",\"Giocatore b = a;\",\"Giocatore c = b;\",\"}  // fine di main: ~c, ~b, ~a\"],\"evidenzia\":[2]},{\"titolo\":\"stack: gli oggetti e i loro puntatori\",\"intestazione\":[\"oggetto\",\"puntatore\"],\"righe\":[[\"`a`\",\"`a.nome` = 5000\"],[\"`b`\",\"`b.nome` = 5000\"],[\"`c`\",\"`c.nome` = 5000\"]],\"celle\":[[2,1]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"contenuto\"],\"righe\":[[\"5000\",\"\\\"Anna\\\"\"]],\"toni\":{\"\\\"Anna\\\"\":\"verde\",\"liberata\":\"grigio\",\"liberata **di nuovo**: comportamento indefinito\":\"rosso\"}}]},{\"nota\":\"Fine di `main`: muore per primo `c`, l'ultimo nato. Il suo distruttore fa `delete nome`: libera 5000.\",\"pannelli\":[{\"titolo\":\"main\",\"righe\":[\"Giocatore a(\\\"Anna\\\");\",\"Giocatore b = a;\",\"Giocatore c = b;\",\"}  // fine di main: ~c, ~b, ~a\"],\"evidenzia\":[3]},{\"titolo\":\"stack: gli oggetti e i loro puntatori\",\"intestazione\":[\"oggetto\",\"puntatore\"],\"righe\":[[\"`a`\",\"`a.nome` = 5000\"],[\"`b`\",\"`b.nome` = 5000\"]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"contenuto\"],\"righe\":[[\"5000\",\"liberata\"]],\"toni\":{\"\\\"Anna\\\"\":\"verde\",\"liberata\":\"grigio\",\"liberata **di nuovo**: comportamento indefinito\":\"rosso\"},\"celle\":[[0,1]]}],\"prevedi\":{\"domanda\":\"Fine di `main`: muore per primo `c`. Il suo distruttore fa `delete nome;`. Che cosa viene liberato?\",\"opzioni\":[{\"testo\":\"La stringa a 5000, che usano anche `a` e `b`\",\"giusta\":true,\"perche\":\"`c.nome` vale 5000: si libera l'unica stringa che esiste. `a.nome` e `b.nome` ora puntano a memoria già liberata.\"},{\"testo\":\"Solo la «copia di `c`» della stringa\",\"giusta\":false,\"perche\":\"Di stringhe ce n'è **una**: guarda l'heap. Quante caselle ci sono?\"},{\"testo\":\"Niente: `c` è una copia, non possiede la stringa\",\"giusta\":false,\"perche\":\"Il distruttore non sa che `c` è una copia: fa `delete` sul suo puntatore, come ogni altro `Giocatore`.\"}]}},{\"nota\":\"Muore `b`: `delete` **di nuovo** su 5000, già liberata. **Doppia liberazione**: comportamento indefinito.\",\"pannelli\":[{\"titolo\":\"main\",\"righe\":[\"Giocatore a(\\\"Anna\\\");\",\"Giocatore b = a;\",\"Giocatore c = b;\",\"}  // fine di main: ~c, ~b, ~a\"],\"evidenzia\":[3]},{\"titolo\":\"stack: gli oggetti e i loro puntatori\",\"intestazione\":[\"oggetto\",\"puntatore\"],\"righe\":[[\"`a`\",\"`a.nome` = 5000\"]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"contenuto\"],\"righe\":[[\"5000\",\"liberata **di nuovo**: comportamento indefinito\"]],\"toni\":{\"\\\"Anna\\\"\":\"verde\",\"liberata\":\"grigio\",\"liberata **di nuovo**: comportamento indefinito\":\"rosso\"},\"celle\":[[0,1]]}],\"prevedi\":{\"domanda\":\"Ora muore `b`, e anche il suo distruttore fa `delete nome;` con `nome` = 5000. Che cosa succede?\",\"opzioni\":[{\"testo\":\"Si libera di nuovo 5000: doppia liberazione, comportamento indefinito\",\"giusta\":true,\"perche\":\"`delete` non sa che quella memoria è già stata restituita: è il *double free*. Il programma può bloccarsi o corrompere l'heap.\"},{\"testo\":\"Niente: `delete` vede che 5000 è già libera e non fa niente\",\"giusta\":false,\"perche\":\"`delete` non tiene un registro di che cosa è già stato liberato: riceve solo un indirizzo e lo restituisce.\"},{\"testo\":\"Errore di compilazione\",\"giusta\":false,\"perche\":\"Il compilatore non può sapere a che cosa punterà `nome` mentre il programma gira.\"}]}},{\"nota\":\"Muore `a`: un terzo `delete` sulla stessa casella. Da qui in poi niente è garantito.\",\"pannelli\":[{\"titolo\":\"main\",\"righe\":[\"Giocatore a(\\\"Anna\\\");\",\"Giocatore b = a;\",\"Giocatore c = b;\",\"}  // fine di main: ~c, ~b, ~a\"],\"evidenzia\":[3]},{\"titolo\":\"stack: gli oggetti e i loro puntatori\",\"intestazione\":[\"oggetto\",\"puntatore\"],\"righe\":[[\"(nessuno)\",\"–\"]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"contenuto\"],\"righe\":[[\"5000\",\"liberata **di nuovo**: comportamento indefinito\"]],\"toni\":{\"\\\"Anna\\\"\":\"verde\",\"liberata\":\"grigio\",\"liberata **di nuovo**: comportamento indefinito\":\"rosso\"},\"celle\":[[0,1]]}]}]}\n```\n\nIl programma non va eseguito: la **doppia liberazione** (*double free*) è **comportamento indefinito**. Rimedi:\n\n- scrivere un costruttore di copia che fa una **copia profonda**: `nome = new std::string(*_g.nome);`;\n- oppure **vietare** la copia con `= delete`, come in [[prg.costr.s11]].\n\nÈ la **regola del tre** citata dal docente (del **cinque** dal C++11): se una classe ha bisogno di un distruttore scritto a mano, quasi certamente ha bisogno anche di **costruttore di copia** e **assegnamento di copia** (e, dal C++11, delle due versioni di **spostamento**)."
+    },
+    {
+      "id": "prg.costr.s17",
+      "livello": "definizione",
+      "titolo": "Il distruttore privato",
+      "testo": "Gli **smart pointer** (`std::unique_ptr`, `std::shared_ptr`, in [[prg.smart]]) gestiscono la memoria in automatico, ma devono **chiamare il distruttore**. Se è **`private`** non possono, e si ha: un **memory leak** se l'oggetto è nell'heap; un **errore di compilazione** se è automatico (nello stack), perché a fine blocco il compilatore non può chiamarlo.\n\n```cpp\nclass Giocatore {\n    ~Giocatore() {} // distruttore privato\npublic:\n    Giocatore() {}\n};\nint main() { Giocatore g; } // errore\n```\n\n```text\nerror: variable of type 'Giocatore'\n  has private destructor\n```\n\nÈ una scelta **consapevole** nei pattern **Singleton** (il chiamante non distrugge l'istanza) e di **gestione controllata della vita**: distrugge solo una **funzione amica** (`friend`) o un **gestore centralizzato**, spesso una funzione `static`."
+    },
+    {
+      "id": "prg.costr.s18",
+      "livello": "definizione",
+      "titolo": "Buone pratiche",
+      "testo": "**Costruttori**, secondo il docente:\n\n- inizializzare i membri con la **lista di inizializzazione**, non nel corpo;\n- dichiarare **`explicit`** i costruttori con **un solo parametro**;\n- con **risorse dinamiche** (memoria, file, connessioni), definire **costruttori di copia e di spostamento**, per evitare memory leak e doppie liberazioni: **regola del tre** (o del **cinque**, dal C++11).\n\n**Distruttori**:\n\n1. se la classe sarà **base di una gerarchia**, distruttore **`virtual`**: distruggendo un derivato tramite un puntatore alla base viene chiamato il distruttore della **derivata** ([[prg.poli]]);\n2. se non serve una pulizia particolare, **`= default`**: il compilatore genera un distruttore efficiente, senza codice superfluo;\n3. **evitare il distruttore `private`**, salvo scelte consapevoli (Singleton): può causare errori di compilazione o memory leak."
+    },
+    {
+      "id": "prg.costr.s19",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Dare un tipo di ritorno al costruttore** (anche `void`): non ne ha.\n- **Credere che `Giocatore g2 = 10;` sia un assegnamento**: è un'inizializzazione, con conversione implicita.\n- **Credere che `= default` metta a zero gli `int`**: il valore resta indeterminato.\n- **Confondere `= delete`** (funzione vietata) con **`delete p;`** (memoria liberata).\n- **Dimenticare il `delete`** di ciò che il costruttore ha allocato con `new`: memory leak.\n- **Copiare una classe con un puntatore** senza costruttore di copia: due `delete` sullo stesso indirizzo.\n- **Pensare che gli oggetti muoiano nell'ordine di nascita**: muoiono al contrario.\n- **Usare un oggetto dopo `std::move`** come se avesse ancora i suoi dati."
+    },
+    {
+      "id": "prg.costr.s20",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Costruttore = **primo atto**: stesso nome della classe, nessun tipo di ritorno, overload; distruttore `~Classe()` = **ultimo atto**: senza parametri, uno solo.\n- Tipi: **default**, **parametrico**, **di copia**, **di spostamento**; parole chiave **`default`**, **`delete`**, **`explicit`**.\n- `Giocatore g2 = 10;` è una **conversione implicita**: `explicit` la blocca.\n- Distruzione in ordine **inverso** (LIFO); `new` senza `delete` = **memory leak**; puntatori copiati = doppia liberazione: **regola del tre/cinque**."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.costr.t1",
+      "nome": "Prevedere nascite e morti degli oggetti",
+      "quando": "Quando un esercizio chiede che cosa stampano costruttori e distruttori.",
+      "esempio": {
+        "testo": "`Traccia a(\"a\"); { Traccia b(\"b\"); } Traccia c(\"c\");`",
+        "passi": [
+          "Ogni dichiarazione fa nascere un oggetto: mettilo in cima a una pila.",
+          "A ogni `}` togli dalla cima gli oggetti nati in quel blocco: b muore subito.",
+          "A fine funzione svuota la pila dall'alto: c, poi a. Gli oggetti con new muoiono solo al loro delete."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.costr.e01",
+      "livello": "base",
+      "testo": "Con una classe che ha costruttore di default, `Giocatore(int)` (non `explicit`) e costruttore di copia, quale costruttore chiama ciascuna riga?\n\n```cpp\nGiocatore a;\nGiocatore b(7);\nGiocatore c = b;\nGiocatore d = 5;\n```",
+      "suggerimento": "Guarda che cosa c'è dopo il nome: niente, un int, un altro Giocatore.",
+      "passi": [
+        "`a`: default. `b(7)`: un `int`, parametrico.",
+        "`c = b`: un altro `Giocatore`, copia.",
+        "`d = 5`: un `int` convertito, parametrico (verificato col programma)."
+      ],
+      "soluzione": "default, parametrico, copia, parametrico",
+      "dopo_sezione": "prg.costr.s7",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Giocatore b(7);",
+            "tipo": "scelta",
+            "accettate": [
+              "parametrico"
+            ],
+            "opzioni": [
+              "default",
+              "parametrico",
+              "copia"
+            ]
+          },
+          {
+            "etichetta": "Giocatore c = b;",
+            "tipo": "scelta",
+            "accettate": [
+              "copia"
+            ],
+            "opzioni": [
+              "default",
+              "parametrico",
+              "copia"
+            ],
+            "errori": {
+              "parametrico": "b è un Giocatore, non un int: si costruisce una copia."
+            }
+          },
+          {
+            "etichetta": "Giocatore d = 5;",
+            "tipo": "scelta",
+            "accettate": [
+              "parametrico"
+            ],
+            "opzioni": [
+              "default",
+              "parametrico",
+              "copia"
+            ],
+            "errori": {
+              "copia": "5 è un int: serve Giocatore(int). In C++17 g2 è costruito direttamente."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.costr.e02",
+      "livello": "base",
+      "testo": "Con la classe `Traccia` della sezione [[prg.costr.s14]], in che ordine stampa le righe `muore`?\n\n```cpp\nint main() {\n    Traccia x(\"x\");\n    Traccia y(\"y\");\n    Traccia z(\"z\");\n    return 0;\n}\n```",
+      "suggerimento": "Chi nasce per ultimo…",
+      "passi": [
+        "Nascono x, y, z.",
+        "A fine `main` muoiono al contrario: z, y, x."
+      ],
+      "soluzione": "muore z, muore y, muore x",
+      "dopo_sezione": "prg.costr.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Ordine delle morti (tre lettere)",
+            "tipo": "testo",
+            "accettate": [
+              "zyx",
+              "z,y,x",
+              "z-y-x"
+            ],
+            "errori": {
+              "xyz": "Questo è l'ordine di nascita: la distruzione è inversa."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.costr.e03",
+      "livello": "medio",
+      "testo": "In questo programma una riga non compila. Quale? (Conta dalla riga `class`.)\n\n```cpp\nclass Giocatore {\n    int punti;\npublic:\n    Giocatore() : punti(0) {}\n    explicit Giocatore(int p) : punti(p) {}\n    int get() const { return punti; }\n};\n\nint main() {\n    Giocatore g1(10);\n    Giocatore g2 = 10;\n    return g1.get() + g2.get();\n}\n```",
+      "suggerimento": "Quale riga usa la conversione implicita da int?",
+      "passi": [
+        "Riga 10: `g1(10)` è costruzione diretta, permessa anche con `explicit`.",
+        "Riga 11: `g2 = 10` è conversione implicita, bloccata da `explicit`: `no viable conversion from 'int' to 'Giocatore'`."
+      ],
+      "soluzione": "La riga 11.",
+      "dopo_sezione": "prg.costr.s9",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Numero della riga",
+            "tipo": "numero",
+            "accettate": [
+              11
+            ],
+            "errori": {
+              "10": "La costruzione diretta g1(10) è sempre permessa.",
+              "5": "Dichiarare il costruttore explicit è lecito: l'errore è dove si converte."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.costr.e04",
+      "livello": "base",
+      "testo": "Quante volte stampa `copia`? E che cosa stampa dopo?\n\n```cpp\n#include <iostream>\n\nclass Punti {\n    int v;\npublic:\n    explicit Punti(int x) : v(x) {}\n    Punti(const Punti& p) : v(p.v) { std::cout << \"copia\\n\"; }\n    int get() const { return v; }\n};\n\nint somma(Punti a, Punti b) { return a.get() + b.get(); }\nint doppio(const Punti& a) { return 2 * a.get(); }\n\nint main() {\n    Punti p(3);\n    Punti q = p;\n    std::cout << somma(p, q) << \"\\n\";\n    std::cout << doppio(p) << \"\\n\";\n    return 0;\n}\n```",
+      "suggerimento": "Una copia per ogni nuovo oggetto creato da uno esistente; un riferimento non crea niente.",
+      "passi": [
+        "`q = p`: una copia; `somma(p, q)`: due parametri **per valore**, due copie; `doppio(p)`: riferimento, nessuna.",
+        "Poi 3 + 3 = 6 e 2 × 3 = 6 (uscita vera)."
+      ],
+      "soluzione": "3 volte copia; poi 6 e 6.",
+      "dopo_sezione": "prg.costr.s10",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quante volte copia",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "1": "Anche i parametri per valore di somma sono copie.",
+              "4": "doppio riceve un riferimento: nessuna copia."
+            }
+          },
+          {
+            "etichetta": "Primo numero stampato",
+            "tipo": "numero",
+            "accettate": [
+              6
+            ]
+          },
+          {
+            "etichetta": "Secondo numero stampato",
+            "tipo": "numero",
+            "accettate": [
+              6
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.costr.e05",
+      "livello": "medio",
+      "testo": "Con la classe `Traccia`: in che ordine **muoiono** gli oggetti?\n\n```cpp\nvoid f() {\n    Traccia t(\"t\");\n}\n\nint main() {\n    Traccia a(\"a\");\n    f();\n    {\n        Traccia b(\"b\");\n    }\n    Traccia c(\"c\");\n    return 0;\n}\n```",
+      "suggerimento": "Un oggetto locale muore alla `}` del blocco (o della funzione) in cui è nato.",
+      "passi": [
+        "`t` nasce in `f` e muore alla fine di `f`, subito.",
+        "`b` muore alla `}` del suo blocco.",
+        "A fine `main` restano `a` e `c`: muore prima `c`, poi `a`."
+      ],
+      "soluzione": "t, b, c, a",
+      "dopo_sezione": "prg.costr.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Ordine delle morti (quattro lettere)",
+            "tipo": "testo",
+            "accettate": [
+              "tbca",
+              "t,b,c,a",
+              "t-b-c-a"
+            ],
+            "errori": {
+              "cbta": "t e b non aspettano la fine di main: muoiono alla fine del loro blocco.",
+              "acbt": "È l'ordine al contrario: guarda quando finisce ogni blocco."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.costr.e06",
+      "livello": "medio",
+      "testo": "Con il programma della sezione [[prg.costr.s12]]: dopo `Giocatore g2(std::move(g1));`, quanti caratteri ha la stringa `id` di `g1`, e quanto vale `g1.punti`?",
+      "suggerimento": "Che cosa si «ruba» e che cosa si copia?",
+      "passi": [
+        "La `std::string` viene **spostata**: `g1.id` resta vuota (il programma stampa `[]`).",
+        "`punti` è un `int`: si copia, `g1.punti` resta 100."
+      ],
+      "soluzione": "0 caratteri; 100.",
+      "dopo_sezione": "prg.costr.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Caratteri di g1.id",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ],
+            "errori": {
+              "8": "La stringa è stata trasferita a g2: g1 resta valido ma vuoto."
+            }
+          },
+          {
+            "etichetta": "g1.punti",
+            "tipo": "numero",
+            "accettate": [
+              100
+            ],
+            "errori": {
+              "0": "Un int non ha risorse da rubare: si copia e basta."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.costr.e07",
+      "livello": "difficile",
+      "testo": "Quante volte stampa `Distruttore`? Quanti `Nemico` restano nell'heap senza essere mai liberati?\n\n```cpp\n#include <iostream>\n\nclass Nemico {\npublic:\n    ~Nemico() { std::cout << \"Distruttore\\n\"; }\n};\n\nint main() {\n    for (int i = 0; i < 5; i++) {\n        new Nemico(); // nessun delete\n    }\n    Nemico* n = new Nemico();\n    delete n;\n    std::cout << \"fine\\n\";\n    return 0;\n}\n```",
+      "suggerimento": "Il distruttore di un oggetto nell'heap parte solo con delete.",
+      "passi": [
+        "Il ciclo crea 5 oggetti con `new` e **nessun** `delete`: mai distrutti (memory leak).",
+        "`n` ha il suo `delete`: un distruttore. Uscita vera: `Distruttore`, `fine`."
+      ],
+      "soluzione": "1 volta; 5 oggetti persi.",
+      "dopo_sezione": "prg.costr.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quante volte Distruttore",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "6": "Gli oggetti del ciclo non hanno delete: il loro distruttore non parte mai.",
+              "0": "n ha il suo delete: il suo distruttore parte."
+            }
+          },
+          {
+            "etichetta": "Oggetti mai liberati",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "6": "n è stato liberato con delete."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.costr.e08",
+      "livello": "difficile",
+      "testo": "Con la classe della sezione [[prg.costr.s8]] (che stampa in ogni costruttore e nel distruttore), compilata in **C++17**: quante volte compaiono `Giocatore(int)`, `copia` e `~Giocatore` per `Giocatore g2 = 10;`? E nel modello a tre passi della dispensa?",
+      "suggerimento": "Dal C++17 il temporaneo non esiste più.",
+      "passi": [
+        "C++17: un solo `Giocatore(int)`, nessuna copia, un solo `~Giocatore` (quello di g2, a fine main).",
+        "Modello della dispensa: `Giocatore(int)` per il temporaneo, una `copia`, due `~Giocatore` (temporaneo e g2)."
+      ],
+      "soluzione": "C++17: 1, 0, 1. Dispensa: 1, 1, 2.",
+      "dopo_sezione": "prg.costr.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "C++17: copia",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ],
+            "errori": {
+              "1": "Dal C++17 g2 è costruito direttamente: niente copia."
+            }
+          },
+          {
+            "etichetta": "C++17: ~Giocatore",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "2": "Senza temporaneo resta solo il distruttore di g2."
+            }
+          },
+          {
+            "etichetta": "Dispensa: ~Giocatore",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Nel modello a tre passi muore anche il temporaneo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.costr.e09",
+      "livello": "difficile",
+      "testo": "Il `Giocatore` del Codice 6 (puntatore `nome` allocato con `new`, `delete` nel distruttore) **senza** costruttore di copia. In `main`: `Giocatore a(\"Anna\"); Giocatore b = a;`. Alla fine di `main`, quante volte viene fatto `delete` sull'indirizzo della stringa `\"Anna\"`? Quale rimedio è corretto?",
+      "suggerimento": "La copia generata copia il puntatore o la stringa?",
+      "passi": [
+        "La copia automatica copia l'**indirizzo**: due distruttori, due `delete` sullo stesso indirizzo.",
+        "Rimedio: copia profonda, oppure `= delete`."
+      ],
+      "soluzione": "2 volte; rimedio: copia profonda (o vietare la copia).",
+      "dopo_sezione": "prg.costr.s16",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "delete sullo stesso indirizzo",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Muoiono due oggetti, e ognuno ha il suo distruttore con delete."
+            }
+          },
+          {
+            "etichetta": "Rimedio",
+            "tipo": "scelta",
+            "accettate": [
+              "Costruttore di copia con new std::string(*_g.nome)"
+            ],
+            "opzioni": [
+              "Togliere il delete dal distruttore",
+              "Costruttore di copia con new std::string(*_g.nome)",
+              "Dichiarare explicit il costruttore"
+            ],
+            "errori": {
+              "Togliere il delete dal distruttore": "Così ogni Giocatore lascerebbe la sua stringa nell'heap: memory leak."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega perché Giocatore g2 = 10; non è un assegnamento e che cosa cambia con explicit.",
+      "Spiega perché gli oggetti locali vengono distrutti in ordine inverso a quello di costruzione.",
+      "Spiega che cosa succede copiando un oggetto che contiene un puntatore a memoria allocata con new, e come si rimedia."
+    ],
+    "quiz": [
+      {
+        "id": "prg.costr.q1",
+        "domanda": "Che cosa NON ha mai un costruttore?",
+        "opzioni": [
+          "Parametri",
+          "Un tipo di ritorno, nemmeno void",
+          "Una lista di inizializzazione",
+          "Overload"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il costruttore può avere parametri, lista di inizializzazione e overload, ma nessun tipo di ritorno."
+      },
+      {
+        "id": "prg.costr.q2",
+        "domanda": "Quanti distruttori può avere una classe?",
+        "opzioni": [
+          "Al massimo uno",
+          "Uno per ogni costruttore",
+          "Quanti ne vuoi, con firme diverse",
+          "Nessuno, li genera sempre il compilatore"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il distruttore non ha parametri, quindi non ammette overload: al massimo uno."
+      },
+      {
+        "id": "prg.costr.q3",
+        "domanda": "`Giocatore g2 = 10;` con `Giocatore(int p)` non explicit è:",
+        "opzioni": [
+          "un assegnamento di 10 a un oggetto già esistente",
+          "un errore di compilazione",
+          "una conversione implicita da int a Giocatore",
+          "una chiamata al costruttore di copia con 10"
+        ],
+        "corretta": 2,
+        "spiegazione": "In una dichiarazione = inizializza: l'int viene convertito usando Giocatore(int). Con explicit sarebbe un errore."
+      },
+      {
+        "id": "prg.costr.q4",
+        "domanda": "A che cosa serve `explicit`?",
+        "opzioni": [
+          "A impedire le conversioni implicite tramite un costruttore a un solo parametro",
+          "A rendere pubblico il costruttore",
+          "A far generare il costruttore al compilatore",
+          "A vietare la copia"
+        ],
+        "corretta": 0,
+        "spiegazione": "Generare il costruttore è = default; vietare la copia è = delete."
+      },
+      {
+        "id": "prg.costr.q5",
+        "domanda": "Quale firma è quella del costruttore di copia?",
+        "opzioni": [
+          "Giocatore(Giocatore&& g)",
+          "Giocatore(const Giocatore& g)",
+          "Giocatore(int g)",
+          "~Giocatore()"
+        ],
+        "corretta": 1,
+        "spiegazione": "&& è lo spostamento; ~ è il distruttore."
+      },
+      {
+        "id": "prg.costr.q6",
+        "domanda": "Dopo `Giocatore g2(std::move(g1));` l'oggetto g1 è:",
+        "opzioni": [
+          "distrutto",
+          "identico a prima",
+          "in uno stato valido ma non più significativo",
+          "una copia di g2"
+        ],
+        "corretta": 2,
+        "spiegazione": "Le risorse sono di g2; g1 esiste ancora ma il suo contenuto non va usato."
+      },
+      {
+        "id": "prg.costr.q7",
+        "domanda": "Tre oggetti locali creati nell'ordine a, b, c: in che ordine vengono distrutti?",
+        "opzioni": [
+          "a, b, c",
+          "c, b, a",
+          "b, a, c",
+          "in ordine casuale"
+        ],
+        "corretta": 1,
+        "spiegazione": "Ordine inverso alla costruzione, come una pila (LIFO)."
+      },
+      {
+        "id": "prg.costr.q8",
+        "domanda": "Che cos'è un memory leak?",
+        "opzioni": [
+          "Memoria allocata e mai liberata",
+          "Memoria liberata due volte",
+          "Un puntatore a memoria già liberata",
+          "Un errore di compilazione"
+        ],
+        "corretta": 0,
+        "spiegazione": "Liberare due volte è il double free; il puntatore a memoria liberata è un dangling pointer."
+      },
+      {
+        "id": "prg.costr.q9",
+        "domanda": "Un oggetto automatico (locale) di una classe con distruttore privato:",
+        "opzioni": [
+          "viene distrutto normalmente",
+          "provoca un errore di compilazione",
+          "provoca un memory leak a runtime",
+          "viene distrutto da uno smart pointer"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il compilatore non può chiamare il distruttore privato a fine blocco. Il leak riguarda gli oggetti creati con new."
+      },
+      {
+        "id": "prg.costr.q10",
+        "domanda": "Perché il docente consiglia la lista di inizializzazione?",
+        "opzioni": [
+          "Perché il corpo del costruttore è vietato",
+          "Perché è più efficiente ed è necessaria per membri const e riferimenti",
+          "Perché inizializza i membri nell'ordine della lista",
+          "Perché rende il costruttore explicit"
+        ],
+        "corretta": 1,
+        "spiegazione": "L'ordine di inizializzazione resta quello della dichiarazione dei membri."
+      }
+    ]
+  }
+}

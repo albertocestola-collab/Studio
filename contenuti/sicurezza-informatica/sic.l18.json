@@ -1,0 +1,746 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l18",
+  "titolo": "Lezione 18: Antivirus",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 18",
+  "incerto": [
+    "Dispensa, controllo di integrità: «Se un malware modifica un programma oppure ne sostituisce alcune parti senza cambiare il checksum, un controllo di integrità rivela questo cambiamento». Va letto: il malware modifica il programma ma non aggiorna il checksum salvato. L'ho spiegato così, con un esempio.",
+    "Dispensa, analisi dinamica: «c'è il rischio che abbia già commesso da anni prima di essere soppresso». Refuso: «abbia già commesso danni». Corretto nel testo.",
+    "Dispensa, prima generazione: «database contenente dati relativi alle lunghezze in bit dei programmi». Nel testo ho parlato di lunghezze in byte (il senso è la dimensione del programma).",
+    "Il checksum come somma modulo 256, la sua debolezza con gli scambi e la funzione hash con chiave sono un approfondimento mio, segnalato nel testo. Anche i byte dell'esempio di checksum sono inventati."
+  ],
+  "prossimo_passo": "Leggi le prime tre sezioni (prevenzione, requisiti, generazioni: elenchi da test) e fai l'esercizio sui requisiti. Poi sandbox e analisi dinamica (sezione 5) e il riepilogo finale con le trappole del test.",
+  "mappa": "Ultima lezione del blocco sul malware: dopo gli attacchi ([[sic.l14]]–[[sic.l17]]), **le difese**:\n\n```text\n prevenzione (4 elementi)\n   │ se fallisce\n   ▼\n rilevamento → identificazione → rimozione\n   │ con quali strumenti\n   ├─ sull'host: 4 generazioni di antivirus,\n   │   sandbox, analisi dinamica\n   └─ sul perimetro: monitor in ingresso\n       e in uscita\n + 6 requisiti di una buona contromisura\n```\n\nOgni tecnica risponde a un trucco visto prima: le firme ai virus semplici, le euristiche ai polimorfi, l'analisi dinamica ai metamorfici, gli strumenti speciali ai rootkit.",
+  "prerequisiti": [
+    {
+      "rif": "sic.l15",
+      "perche": "Virus criptati, polimorfi e metamorfici: le tecniche che l'antivirus deve battere."
+    },
+    {
+      "rif": "sic.l16",
+      "perche": "Lo scanning random dei worm, che il monitor in uscita cerca di bloccare."
+    },
+    {
+      "rif": "sic.l17",
+      "perche": "Rootkit e system call: perché gli strumenti del sistema possono mentire."
+    },
+    {
+      "rif": "sic.l05",
+      "perche": "Le funzioni hash, per il controllo di integrità robusto."
+    },
+    {
+      "rif": "prg.bin",
+      "perche": "Esadecimale, per la firma e il checksum."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l18.g.attenuazione",
+      "termine": "rilevamento, identificazione, rimozione",
+      "inglese": "detection, identification, removal",
+      "tipo": "ufficiale",
+      "docente": "Le tre fasi con cui si attenua una minaccia quando la prevenzione fallisce.",
+      "spiegato_in": "sic.l18.s1"
+    },
+    {
+      "id": "sic.l18.g.requisiti",
+      "termine": "requisiti di una contromisura",
+      "inglese": "countermeasure requirements",
+      "tipo": "ufficiale",
+      "docente": "Generalità, tempestività, resilienza, costi minimi di servizio, trasparenza, copertura globale e locale.",
+      "spiegato_in": "sic.l18.s3"
+    },
+    {
+      "id": "sic.l18.g.signature",
+      "termine": "firma (signature)",
+      "inglese": "signature",
+      "tipo": "ufficiale",
+      "docente": "Pattern specifico del malware che gli scanner di prima generazione confrontano con i file.",
+      "spiegato_in": "sic.l18.s4"
+    },
+    {
+      "id": "sic.l18.g.euristica",
+      "termine": "scanner euristico",
+      "inglese": "heuristic scanner",
+      "tipo": "ufficiale",
+      "docente": "Scanner di seconda generazione: cerca frammenti di codice tipici del malware o controlla l'integrità con un checksum.",
+      "spiegato_in": "sic.l18.s6"
+    },
+    {
+      "id": "sic.l18.g.checksum",
+      "termine": "checksum",
+      "inglese": "checksum",
+      "tipo": "ufficiale",
+      "docente": "Valore calcolato dai byte di un programma e salvato: se il programma cambia, il ricalcolo non coincide.",
+      "spiegato_in": "sic.l18.s6"
+    },
+    {
+      "id": "sic.l18.g.trappole",
+      "termine": "trappole di attività",
+      "inglese": "activity traps",
+      "tipo": "ufficiale",
+      "docente": "Antivirus di terza generazione: residenti in memoria, identificano il malware dalle sue azioni.",
+      "spiegato_in": "sic.l18.s4"
+    },
+    {
+      "id": "sic.l18.g.sandbox",
+      "termine": "Sandbox Analysis",
+      "inglese": "sandbox analysis",
+      "tipo": "ufficiale",
+      "docente": "Esecuzione del codice sospetto in un ambiente protetto o su una macchina virtuale, per osservarne il comportamento senza rischi.",
+      "spiegato_in": "sic.l18.s8"
+    },
+    {
+      "id": "sic.l18.g.time-bomb",
+      "termine": "time bomb",
+      "inglese": "time bomb",
+      "tipo": "ufficiale",
+      "docente": "Meccanismo con cui un malware si attiva solo dopo una certa data o un certo evento, per sfuggire alle sandbox.",
+      "spiegato_in": "sic.l18.s8"
+    },
+    {
+      "id": "sic.l18.g.analisi-dinamica",
+      "termine": "analisi dinamica host-based",
+      "inglese": "host-based dynamic malware analysis",
+      "tipo": "ufficiale",
+      "docente": "Software integrato con il sistema operativo che monitora in tempo reale il comportamento dei programmi e blocca le azioni malevole.",
+      "spiegato_in": "sic.l18.s8"
+    },
+    {
+      "id": "sic.l18.g.perimetro",
+      "termine": "scansione del perimetro",
+      "inglese": "perimeter scanning",
+      "tipo": "ufficiale",
+      "docente": "Antivirus su firewall, IDS, posta e proxy; monitor in ingresso (dal confine con Internet) e in uscita (dalla LAN).",
+      "spiegato_in": "sic.l18.s11"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l18.s1",
+      "livello": "intuizione",
+      "titolo": "Prevenire, e quando non basta",
+      "testo": "Ultima lezione sul malware ([[sic.l14]]): **come ci si difende**.\n\n**La soluzione ideale, la migliore, è la prevenzione**: non far entrare il malware. È **molto difficile**, ma irrobustire il sistema riduce **molto** la probabilità di infezione.\n\n**Quattro elementi** della prevenzione: **regole** (politiche di sicurezza), **consapevolezza**, **attenuazione delle vulnerabilità**, **attenuazione delle minacce**. In pratica: **patch** del sistema operativo; **controlli di accesso** ([[sic.l11]]), così un malware che gira a nome di un utente tocca meno file; **formazione** degli utenti contro il social engineering.\n\n**Se la prevenzione fallisce**, l'attenuazione delle minacce procede in **tre fasi**, in quest'ordine:\n\n1. **rilevamento**: si determina che l'infezione **è avvenuta** e si localizza il malware;\n2. **identificazione**: si capisce **quale** malware è;\n3. **rimozione**: si toglie **ogni traccia** da **tutti** i sistemi infetti.\n\nSe si rileva ma non si riesce a identificare e rimuovere: si eliminano i file infetti e si carica un **backup**. Nei casi più gravi: **formattare e reinstallare**."
+    },
+    {
+      "id": "sic.l18.s3",
+      "livello": "definizione",
+      "titolo": "Sei requisiti di una buona contromisura",
+      "testo": "| requisito | che cosa chiede |\n| --- | --- |\n| **generalità** | combattere **molte minacce**, anche **molto diverse** tra loro |\n| **tempestività** | agire **in fretta**, per limitare i programmi infetti e i danni |\n| **resilienza** | resistere alle **tecniche di evasione** del malware ([[sic.l15]]) |\n| **costi minimi di servizio** | ridurre **il meno possibile** i servizi del sistema |\n| **trasparenza** | **non richiedere modifiche** a sistema operativo, software o hardware |\n| **copertura globale e locale** | affrontare minacce **interne ed esterne** alla rete |\n\n**Trasparenza** qui non vuol dire «visibile all'utente», ma «nessuna modifica»."
+    },
+    {
+      "id": "sic.l18.s4",
+      "livello": "definizione",
+      "titolo": "L'antivirus e le quattro generazioni",
+      "testo": "Un **antivirus** sta sul **dispositivo terminale** (*host-based*): ha accesso diretto a tutte le informazioni e può monitorare anche le minime attività del malware.\n\n| generazione | nome | che cosa guarda | il limite |\n| --- | --- | --- | --- |\n| **1ª** | **scanner semplici** | la **signature** (firma): un pattern di byte confrontato con i file. Oppure un **database delle lunghezze** dei programmi (4096 byte diventati 4608: qualcosa si è aggiunto) | il malware deve essere **già noto**; se è **cifrato** con una chiave nuova a ogni infezione ([[sic.l15]]) la firma non combacia |\n| **2ª** | **scanner euristici** | **euristiche**: frammenti di codice tipici del malware; **integrità** con un checksum | il checksum non vede un malware che lo **ricalcola** |\n| **3ª** | **trappole di attività** | il **comportamento**: le **azioni** del programma, non la sua struttura. Residenti in memoria, analisi dinamica, **nessun database** di firme | il malware deve **agire** per farsi vedere |\n| **4ª** | **protezione multifunzione** | **combina** scansione, trappole di attività e **controllo degli accessi** (impedisce al malware di modificare i file per propagarsi) | non inventa una tecnica: **combina** |\n\nLe prime due guardano **com'è fatto** il file; la terza **che cosa fa** il programma."
+    },
+    {
+      "id": "sic.l18.s6",
+      "livello": "ragionamento",
+      "titolo": "Seconda generazione: euristiche e integrità",
+      "testo": "**Euristica** = regola pratica che indica «probabilmente malware». Gli scanner di seconda generazione ne usano due tipi.\n\n**Frammenti tipici** di codice spesso associati al malware. Esempio del docente, un virus **polimorfo** ([[sic.l15]]): il corpo è cifrato con una chiave diversa a ogni infezione, quindi la firma non combacia; ma il **ciclo di decifrazione** non può essere cifrato. Lo scanner guarda l'**inizio del ciclo di cifratura**, ne ricava la **chiave**, **decifra** il virus, lo identifica e rimuove l'infezione.\n\n**Controllo di integrità.** A ogni programma si aggiunge un **checksum** (un numero calcolato dai suoi byte). Se il malware modifica il programma **senza aggiornare il checksum salvato**, il ricalcolo non coincide (qui: somma dei byte modulo 256, in esadecimale):\n```text\n programma    10 20 30 40      somma = A0\n checksum salvato:                     A0\n\n il virus cambia un byte\n programma    10 20 35 40      somma = A5\n ricalcolo A5 ≠ A0 salvato  →  MODIFICATO\n```\n*Approfondimento:* per questo si usa un **hash con chiave** ([[sic.l05]]), che il malware non può ricalcolare."
+    },
+    {
+      "id": "sic.l18.s8",
+      "livello": "ragionamento",
+      "titolo": "Sandbox e analisi dinamica sull'host",
+      "testo": "**Sandbox Analysis**: si esegue il codice potenzialmente maligno in un **ambiente protetto**, per esempio una **macchina virtuale** ([[sic.l17]]), e se ne **osserva il comportamento** senza mettere a rischio il sistema. Funziona anche con **polimorfi e metamorfici**: lì il virus si decifra da solo, e si può confrontare il codice in chiaro con firme note o monitorarne l'attività. Così si proteggono anche da malware **sconosciuti**.\n\n**Il problema è il tempo**: non si sa quanto a lungo osservare. Molti malware **ritardano** la loro attività fino a una data o a un evento (**time bomb**): se la sandbox osserva per 5 minuti e il malware parte dopo 10, non vede niente.\n\n**Host-Based Dynamic Malware Analysis**: si **integra con il sistema operativo** e **monitora in tempo reale il comportamento dei programmi**, bloccando le attività malevole **prima** che danneggino il sistema. Comportamenti monitorati: aprire, modificare, eliminare file; formattare il disco; modificare la logica di eseguibili o macro; cambiare impostazioni critiche del sistema; scripting di e-mail e messaggistica; avviare comunicazioni di rete.\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"sic.l18.x4\",\"domanda\":\"Un virus **metamorfico** (lezione 15) riscrive il proprio codice a ogni infezione. Quale tecnica ha più probabilità di fermarlo?\",\"opzioni\":[{\"testo\":\"Uno scanner di prima generazione con un database di firme aggiornato\",\"giusta\":false,\"perche\":\"Ogni copia ha codice diverso: non c'è un pattern fisso da mettere nel database.\"},{\"testo\":\"L'analisi dinamica host-based, che osserva il comportamento in tempo reale\",\"giusta\":true,\"perche\":\"Sì. Il codice cambia, ma prima o poi il virus deve fare una **richiesta al sistema operativo** (aprire file, modificare eseguibili): quel comportamento si osserva e si blocca.\"},{\"testo\":\"Il database delle lunghezze dei programmi\",\"giusta\":false,\"perche\":\"Può segnalare che un file è cambiato, ma non dice quale malware è, e un virus può non cambiare la lunghezza (la sovrascrizione della lezione 15).\"},{\"testo\":\"Nessuna: un metamorfico non si può fermare\",\"giusta\":false,\"perche\":\"Si può: il comportamento non si nasconde riscrivendo il codice. Anche la sandbox aiuta, perché lì il virus si mostra mentre agisce.\"}]}\n```\n\n**Vantaggio:** riordinare le istruzioni inganna le firme, ma **prima o poi** il malware deve fare una **richiesta al sistema operativo** ([[prg.so.v2.s12]]), e quella si intercetta. **Limite:** il malware deve **agire** per essere visto, quindi può aver già fatto danni."
+    },
+    {
+      "id": "sic.l18.s10",
+      "livello": "ragionamento",
+      "titolo": "Spyware e rootkit: i casi difficili",
+      "testo": "**Spyware:** gli antivirus hanno le loro firme, ma l'**offuscamento** li inganna. Serve **software specializzato**, che aggiunge **resilienza**.\n\n**Rootkit** a livello kernel ([[sic.l17]]): i più difficili, perché molti **strumenti amministrativi** che servirebbero a trovarli possono essere **compromessi dal rootkit stesso**. Serve una combinazione: **scanner host-based** e **IDS** ([[sic.l27]]) per quelli noti; ricerca di **comportamenti** (intercettazione di system call, keylogger) per i nuovi; controllo di **integrità** che cerca **discrepanze**, per esempio tra la lista dei file data dal sistema e quella letta direttamente dal disco."
+    },
+    {
+      "id": "sic.l18.s11",
+      "livello": "definizione",
+      "titolo": "La scansione del perimetro",
+      "testo": "L'antivirus si usa anche **sul perimetro** della rete aziendale: **firewall** ([[sic.l26]]), dispositivi di rilevamento delle intrusioni, servizi di **posta** e **proxy**, analisi del traffico. Vede il malware **in transito** verso qualunque sistema, con una **visione globale**, e può **bloccare** il traffico sospetto. **Limite:** fa solo **scansione**, non vede il comportamento **dentro** i sistemi.\n\n**Due tipi di monitoraggio:**\n\n1. **in ingresso**: al **confine tra rete aziendale e Internet**, non sui singoli sistemi; usa **firme ed euristiche** sul traffico in entrata. Esempio: controlla il traffico verso **indirizzi IP locali non usati** (nessuno legittimo scrive lì: chi lo fa sta scandendo a caso);\n2. **in uscita**: all'**uscita della LAN**; cerca comportamenti da **worm**, come lo **scanning random** ([[sic.l16]]), e quantità **anomale di e-mail** in uscita."
+    },
+    {
+      "id": "sic.l18.s13",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "- **Prevenzione** = la soluzione ideale (4 elementi). **Rilevamento → identificazione → rimozione** vengono **dopo**, se fallisce, in quest'ordine; poi backup o reinstallazione.\n- **Generalità** = molte minacce diverse. **Trasparenza** = **nessuna modifica** a SO, software, hardware (non «visibile»). Gli altri: tempestività, resilienza, costi minimi di servizio, copertura globale e locale.\n- Generazioni: **1ª signature** (e lunghezze), **2ª euristiche** (e checksum), **3ª comportamento** (trappole di attività), **4ª** tutto insieme con il controllo degli accessi.\n- Il checksum rileva una modifica solo se il malware **non lo aggiorna**.\n- **Sandbox Analysis** è il nome della tecnica (la macchina virtuale è solo dove la si fa). Il suo problema è il **tempo** di osservazione (time bomb): non il rischio di infettare il sistema, e funziona anche con i metamorfici.\n- **Host-based dynamic analysis** = comportamento **in tempo reale**: non è il controllo di integrità né un'euristica. Il malware deve agire.\n- Perimetro: **in ingresso** = al confine con Internet, **firme ed euristiche**, non sui sistemi; **in uscita** = worm e e-mail anomale che partono dalla LAN."
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sic.l18.e02",
+      "livello": "base",
+      "testo": "Quale requisito della contromisura è violato?\n\n1. Per funzionare, l'antivirus chiede di sostituire una parte del kernel.\n2. Durante la scansione il server rallenta tanto da non rispondere ai clienti.\n3. Un virus stealth che ripristina il timestamp dei file inganna la contromisura.\n4. La contromisura riconosce solo i macro virus di Word.",
+      "suggerimento": "Rileggi i sei requisiti: che cosa chiede ciascuno?",
+      "passi": [
+        "1. Richiede modifiche al sistema operativo: Trasparenza.",
+        "2. Riduce troppo i servizi: Costi minimi di servizio.",
+        "3. Si fa ingannare da una tecnica di evasione: Resilienza.",
+        "4. Copre un solo tipo di minaccia: Generalità."
+      ],
+      "soluzione": "1. Trasparenza. 2. Costi minimi di servizio. 3. Resilienza. 4. Generalità.",
+      "dopo_sezione": "sic.l18.s3",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1.",
+            "tipo": "scelta",
+            "accettate": [
+              "Trasparenza"
+            ],
+            "opzioni": [
+              "Generalità",
+              "Tempestività",
+              "Resilienza",
+              "Costi minimi di servizio",
+              "Trasparenza",
+              "Copertura globale e locale"
+            ]
+          },
+          {
+            "etichetta": "2.",
+            "tipo": "scelta",
+            "accettate": [
+              "Costi minimi di servizio"
+            ],
+            "opzioni": [
+              "Generalità",
+              "Tempestività",
+              "Resilienza",
+              "Costi minimi di servizio",
+              "Trasparenza",
+              "Copertura globale e locale"
+            ],
+            "errori": {
+              "Tempestività": "La tempestività riguarda la velocità della contromisura contro l'infezione, non il rallentamento del sistema."
+            }
+          },
+          {
+            "etichetta": "3.",
+            "tipo": "scelta",
+            "accettate": [
+              "Resilienza"
+            ],
+            "opzioni": [
+              "Generalità",
+              "Tempestività",
+              "Resilienza",
+              "Costi minimi di servizio",
+              "Trasparenza",
+              "Copertura globale e locale"
+            ]
+          },
+          {
+            "etichetta": "4.",
+            "tipo": "scelta",
+            "accettate": [
+              "Generalità"
+            ],
+            "opzioni": [
+              "Generalità",
+              "Tempestività",
+              "Resilienza",
+              "Costi minimi di servizio",
+              "Trasparenza",
+              "Copertura globale e locale"
+            ],
+            "errori": {
+              "Copertura globale e locale": "La copertura riguarda minacce interne ed esterne alla rete; qui il problema è il tipo di minaccia."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l18.e05",
+      "livello": "medio",
+      "testo": "Quale generazione di antivirus?\n\n1. Trova il ciclo di cifratura di un polimorfo, ne ricava la chiave e decifra il virus.\n2. Un programma residente in memoria blocca un processo che, uno dopo l'altro, apre tutti gli `.exe` e li riscrive.\n3. Confronta i file con un elenco di firme note.\n4. Un unico prodotto con scansione, trappole di attività e controllo degli accessi.",
+      "suggerimento": "Struttura (firma, euristica) o azioni? Una tecnica o tante?",
+      "passi": [
+        "1. Euristica sul ciclo di cifratura: 2ª.",
+        "2. Riconosce una sequenza di azioni: 3ª (trappole di attività).",
+        "3. Firme: 1ª.",
+        "4. Combinazione: 4ª."
+      ],
+      "soluzione": "1. 2ª. 2. 3ª. 3. 1ª. 4. 4ª.",
+      "dopo_sezione": "sic.l18.s6",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1.",
+            "tipo": "scelta",
+            "accettate": [
+              "2ª generazione"
+            ],
+            "opzioni": [
+              "1ª generazione",
+              "2ª generazione",
+              "3ª generazione",
+              "4ª generazione"
+            ],
+            "errori": {
+              "1ª generazione": "Non confronta una firma fissa: cerca il ciclo e ne ricava la chiave, è un'euristica."
+            }
+          },
+          {
+            "etichetta": "2.",
+            "tipo": "scelta",
+            "accettate": [
+              "3ª generazione"
+            ],
+            "opzioni": [
+              "1ª generazione",
+              "2ª generazione",
+              "3ª generazione",
+              "4ª generazione"
+            ]
+          },
+          {
+            "etichetta": "3.",
+            "tipo": "scelta",
+            "accettate": [
+              "1ª generazione"
+            ],
+            "opzioni": [
+              "1ª generazione",
+              "2ª generazione",
+              "3ª generazione",
+              "4ª generazione"
+            ]
+          },
+          {
+            "etichetta": "4.",
+            "tipo": "scelta",
+            "accettate": [
+              "4ª generazione"
+            ],
+            "opzioni": [
+              "1ª generazione",
+              "2ª generazione",
+              "3ª generazione",
+              "4ª generazione"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l18.e06",
+      "livello": "medio",
+      "testo": "Quale difesa?\n\n1. Al confine con Internet si nota traffico verso indirizzi IP dell'azienda che nessuno usa.\n2. Dalla LAN partono connessioni verso migliaia di indirizzi IP casuali: vengono bloccate.\n3. Un allegato sospetto viene aperto in una macchina virtuale isolata per osservarlo.\n4. Sul PC, un programma che tenta di formattare il disco viene fermato in tempo reale.",
+      "suggerimento": "Dove sta la difesa: sul confine (entrata o uscita), sul PC, o in un ambiente isolato?",
+      "passi": [
+        "1. Traffico in entrata verso IP non usati: monitor in ingresso.",
+        "2. Scanning random in uscita: monitor in uscita.",
+        "3. Ambiente protetto per osservare: sandbox.",
+        "4. Comportamento monitorato in tempo reale sul PC: analisi dinamica sull'host."
+      ],
+      "soluzione": "1. Monitor in ingresso. 2. Monitor in uscita. 3. Sandbox. 4. Analisi dinamica sull'host.",
+      "dopo_sezione": "sic.l18.s11",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1.",
+            "tipo": "scelta",
+            "accettate": [
+              "monitor in ingresso"
+            ],
+            "opzioni": [
+              "monitor in ingresso",
+              "monitor in uscita",
+              "analisi dinamica sull'host",
+              "sandbox"
+            ]
+          },
+          {
+            "etichetta": "2.",
+            "tipo": "scelta",
+            "accettate": [
+              "monitor in uscita"
+            ],
+            "opzioni": [
+              "monitor in ingresso",
+              "monitor in uscita",
+              "analisi dinamica sull'host",
+              "sandbox"
+            ],
+            "errori": {
+              "monitor in ingresso": "Il traffico parte dalla LAN verso fuori: è in uscita."
+            }
+          },
+          {
+            "etichetta": "3.",
+            "tipo": "scelta",
+            "accettate": [
+              "sandbox"
+            ],
+            "opzioni": [
+              "monitor in ingresso",
+              "monitor in uscita",
+              "analisi dinamica sull'host",
+              "sandbox"
+            ]
+          },
+          {
+            "etichetta": "4.",
+            "tipo": "scelta",
+            "accettate": [
+              "analisi dinamica sull'host"
+            ],
+            "opzioni": [
+              "monitor in ingresso",
+              "monitor in uscita",
+              "analisi dinamica sull'host",
+              "sandbox"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l18.f01",
+      "livello": "difficile",
+      "titolo": "Il virus che pareggia la somma",
+      "testo": "*Approfondimento sul [[sic.l18.s6|controllo di integrità]].* Un antivirus di seconda generazione salva per ogni programma un checksum: la **somma dei byte modulo 256**, in esadecimale. Un programma di 5 byte è:\n\n`3C 7F A2 11 E0`\n\nUn virus vuole cambiare il byte di posizione 1 (si conta da 0) da `7F` a `C3`, e sa come è calcolato il checksum. Per non farsi scoprire, cambia anche l'**ultimo** byte (un byte di riempimento che il programma non usa), così che la somma modulo 256 resti quella di prima.\n\n1. Quanto vale il checksum salvato del programma originale?\n2. Se il virus cambiasse **solo** il byte 1, quanto varrebbe il checksum ricalcolato?\n3. Che valore deve scrivere il virus nell'ultimo byte?\n4. Dopo l'infezione con i due byte cambiati, quale controllo si accorge della modifica?",
+      "suggerimento": "Lavora in decimale se ti è più comodo e riconverti alla fine. «Modulo 256» vuol dire: togli 256 finché il numero è sotto 256 (si tengono gli ultimi 8 bit, cioè le ultime **due** cifre esadecimali). Per la 3: di quanto è salito il byte 1? Di tanto deve scendere l'ultimo.",
+      "passi": [
+        "Somma in decimale: `3C` = 60, `7F` = 127, `A2` = 162, `11` = 17, `E0` = 224. Totale 590. Modulo 256: 590 − 2 · 256 = 78 = **`4E`**. (In esadecimale 590 è `24E`: modulo 256 si tengono le ultime due cifre.)",
+        "Il byte 1 passa da `7F` (127) a `C3` (195): sale di 68 (`44`). La somma diventa 590 + 68 = 658; 658 − 512 = 146 = **`92`**. Diverso da `4E`: il controllo di integrità lo scoprirebbe.",
+        "Per riportare la somma a 590 l'ultimo byte deve **scendere** di 68: 224 − 68 = 156 = **`9C`**. Programma infetto: `3C C3 A2 11 9C`, somma 590, checksum `4E` come prima.",
+        "Il database delle **lunghezze** (prima generazione) non vede niente: i byte sono ancora 5. Il **checksum somma** non vede niente: vale ancora `4E`. È il limite che la dispensa mette in conto: il controllo rivela la modifica solo se il checksum non torna uguale.",
+        "Una [[sic.l05.s6|funzione hash]] calcolata con una **chiave segreta** (come il MAC di [[sic.l05.s4]]) invece se ne accorge: il virus non conosce la chiave, quindi non può calcolare quale byte la «pareggerebbe», e trovare due contenuti con la stessa impronta è proprio ciò che una funzione hash sicura rende impraticabile."
+      ],
+      "soluzione": "1. **`4E`**. 2. **`92`**. 3. **`9C`**. 4. Solo un **hash con chiave segreta**: lunghezza e somma modulo 256 restano uguali.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. Checksum originale (2 cifre esadecimali)",
+            "tipo": "bit",
+            "accettate": [
+              "4E"
+            ],
+            "formato": "2 cifre esadecimali",
+            "errori": {
+              "24E": "590 in esadecimale è 24E, ma il checksum è modulo 256: tieni solo le ultime due cifre.",
+              "78": "78 è il valore giusto in decimale: scrivilo in esadecimale."
+            }
+          },
+          {
+            "etichetta": "2. Checksum con il solo byte 1 cambiato",
+            "tipo": "bit",
+            "accettate": [
+              "92"
+            ],
+            "formato": "2 cifre esadecimali",
+            "errori": {
+              "4E": "Se il virus cambia solo il byte 1 la somma cresce: non può restare uguale.",
+              "292": "Somma giusta, ma manca il modulo 256: tieni le ultime due cifre.",
+              "146": "146 è il valore giusto in decimale: scrivilo in esadecimale."
+            }
+          },
+          {
+            "etichetta": "3. Nuovo valore dell'ultimo byte",
+            "tipo": "bit",
+            "accettate": [
+              "9C"
+            ],
+            "formato": "2 cifre esadecimali",
+            "errori": {
+              "24": "Hai aggiunto la differenza invece di toglierla: il byte 1 è salito, quindi l'ultimo deve scendere.",
+              "124": "Hai aggiunto la differenza invece di toglierla: il byte 1 è salito, quindi l'ultimo deve scendere.",
+              "C3": "C3 è il nuovo valore del byte 1. L'ultimo byte deve compensare la differenza, non copiarla.",
+              "156": "156 è il valore giusto in decimale: scrivilo in esadecimale."
+            }
+          },
+          {
+            "etichetta": "4. Chi si accorge della modifica?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Il database delle lunghezze dei programmi",
+              "Il checksum somma modulo 256",
+              "Un hash calcolato con una chiave segreta",
+              "Nessun controllo può accorgersene"
+            ],
+            "accettate": [
+              "Un hash calcolato con una chiave segreta"
+            ],
+            "errori": {
+              "Il database delle lunghezze dei programmi": "Il virus ha cambiato due byte senza aggiungerne: la lunghezza è ancora 5.",
+              "Il checksum somma modulo 256": "Il virus ha scelto l'ultimo byte proprio perché la somma tornasse 4E.",
+              "Nessun controllo può accorgersene": "Il virus ha potuto pareggiare la somma perché sapeva calcolarla. C'è un controllo che non sa calcolare?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l18.f02",
+      "livello": "difficile",
+      "titolo": "Le sonde negli indirizzi vuoti",
+      "testo": "*Numeri inventati, per capire perché il [[sic.l18.s11|monitor in ingresso]] guarda gli indirizzi non usati.*\n\nUn worm con scanning **random** ([[sic.l16.s4]]) ha infettato **65 536** macchine nel mondo. Ognuna manda **256 sonde al secondo** (una sonda è un tentativo di connessione verso un indirizzo IPv4 scelto a caso; ogni indirizzo ha la stessa probabilità). Gli indirizzi IPv4 sono $2^{32}$ ([[prg.reti.v2.s19]]).\n\nUn'azienda possiede un blocco di **256** indirizzi pubblici e ne usa **64**; gli altri 192 non sono assegnati a nessuna macchina.\n\n1. Quante sonde al secondo manda il worm, in tutto il mondo?\n2. Quante di queste, in media, arrivano ogni secondo a un indirizzo dell'azienda?\n3. In un minuto, quante sonde arrivano, in media, agli indirizzi **non usati** dell'azienda?\n4. Lo stesso worm, in una seconda versione, usa una **hit-list** di server vulnerabili preparata prima. Quante sonde al minuto arrivano\n   agli indirizzi non usati?",
+      "suggerimento": "La frazione di sonde che cade nel blocco dell'azienda è la frazione dello spazio IPv4 che il blocco occupa. Per la 4 chiediti che indirizzi contiene una hit-list.",
+      "passi": [
+        "Totale: $65\\,536 \\cdot 256 = 16\\,777\\,216$ sonde al secondo, cioè $2^{16} \\cdot 2^8 = 2^{24}$.",
+        "Gli indirizzi sono scelti a caso: il blocco dell'azienda riceve la sua quota, $\\frac{256}{2^{32}} = \\frac{2^8}{2^{32}} = \\frac{1}{2^{24}}$. Quindi $2^{24} \\cdot \\frac{1}{2^{24}} = 1$ sonda al secondo, in media.",
+        "In un minuto arrivano 60 sonde all'azienda. Gli indirizzi non usati sono $192/256 = 3/4$ del blocco: $60 \\cdot \\frac{3}{4} = 45$ sonde al minuto verso indirizzi dove **nessuna macchina legittima** manda traffico. È un segnale molto pulito: per questo il monitor in ingresso li tiene d'occhio.",
+        "Con la **hit-list** il worm prova solo i server della lista, che sono macchine vere e vulnerabili: nessuna sonda va a indirizzi non assegnati, quindi **0**. Questo controllo, da solo, non vede un worm a hit-list: il segnale nasce proprio dalla scelta casuale."
+      ],
+      "soluzione": "1. **16 777 216** ($2^{24}$) al secondo. 2. **1** al secondo. 3. **45** al minuto. 4. **0**: la hit-list contiene solo macchine vere.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. Sonde al secondo nel mondo",
+            "tipo": "numero",
+            "accettate": [
+              16777216
+            ],
+            "errori": {
+              "65536": "Questo è il numero di macchine: ognuna manda 256 sonde al secondo."
+            }
+          },
+          {
+            "etichetta": "2. Sonde al secondo verso l'azienda",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "tolleranza": 0.01,
+            "errori": {
+              "256": "L'azienda non riceve tutte le sonde di una macchina: riceve solo la sua quota dello spazio IPv4, 256 su 2^32.",
+              "64": "Le sonde scelgono indirizzi a caso nello spazio intero, non solo quelli in uso: conta tutto il blocco dell'azienda."
+            }
+          },
+          {
+            "etichetta": "3. Sonde al minuto verso indirizzi non usati",
+            "tipo": "numero",
+            "accettate": [
+              45
+            ],
+            "tolleranza": 0.5,
+            "errori": {
+              "60": "60 sono tutte le sonde al minuto verso l'azienda: solo 192 indirizzi su 256 non sono usati.",
+              "15": "Hai preso gli indirizzi usati (64 su 256): la domanda chiede quelli non usati.",
+              "0,75": "Questo è il conto per un secondo: la domanda chiede un minuto."
+            }
+          },
+          {
+            "etichetta": "4. Con la hit-list, sonde al minuto verso indirizzi non usati",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ],
+            "errori": {
+              "45": "Una hit-list contiene server vulnerabili trovati prima: ci sono indirizzi non assegnati in una lista così?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l18.f03",
+      "livello": "difficile",
+      "titolo": "Il rootkit che non si trova",
+      "testo": "Su un server c'è un rootkit in modalità kernel che ha dirottato la system call che elenca i file ([[sic.l17.s11]]). Un collega ragiona così:\n\n1. Il rootkit filtra la risposta della system call, quindi `ls`, e anche l'antivirus installato, che chiedono la lista dei file al sistema\n   operativo, non vedono il file del rootkit.\n2. Questo antivirus non rispetta uno dei sei requisiti di una buona contromisura.\n3. Per trovarlo si può confrontare la lista dei file data dal sistema con quella letta direttamente dal disco: un file che c'è sul disco\n   ma non nella lista è nascosto.\n4. Anche se il rootkit fosse **di memoria**, lo stesso confronto troverebbe il suo file sul disco.\n5. Un rootkit di memoria, però, sparisce al riavvio del server.\n\nQuale passo è sbagliato? Quale requisito manca all'antivirus del passo 2? E, per un rootkit di memoria, quale dei metodi della dispensa ha senso usare?",
+      "suggerimento": "Ripassa le due coppie di [[sic.l17.s9|caratteristiche]]: dove sta il codice di un rootkit di memoria? Per il requisito: il rootkit che si nasconde sta usando una **tecnica di evasione**.",
+      "passi": [
+        "Passo 1: corretto. Molti strumenti che servirebbero a trovare un rootkit kernel possono essere **compromessi dal rootkit stesso**: chiedono la lista al sistema, e il sistema risponde con la lista filtrata.",
+        "Passo 2: corretto. Il requisito violato è la **resilienza**: la contromisura deve essere robusta alle tecniche di evasione con cui il malware nasconde la propria presenza. Non è generalità (quante minacce diverse copre), né tempestività (quanto è veloce), né trasparenza (se richiede modifiche al sistema).",
+        "Passo 3: corretto. È il controllo d'integrità della dispensa, con API speciali che cercano **discrepanze** tra i risultati di scansione.",
+        "Passo 4: **sbagliato**. Un rootkit di memoria **non ha codice persistente**: sta solo in memoria. Sul disco non c'è nessun suo file, quindi il confronto tra le due liste non trova differenze. Per lo stesso motivo non serve un file scanner, e il database delle lunghezze guarda i programmi sul disco.",
+        "Passo 5: corretto. Senza codice persistente non sopravvive al reboot.",
+        "Per un rootkit di memoria resta la via dei **comportamenti**: la dispensa cita la ricerca di attività che indicano un rootkit, come l'**intercettazione di system call** o le attività da keylogger."
+      ],
+      "soluzione": "Sbagliato il **passo 4**: un rootkit di memoria non lascia file sul disco. Requisito mancante: **resilienza**. Metodo utile: cercare **comportamenti** come l'intercettazione di system call.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "accettate": [
+              "4"
+            ],
+            "errori": {
+              "1": "Il rootkit kernel compromette proprio gli strumenti che chiedono la lista al sistema: il passo 1 è giusto.",
+              "3": "È il controllo d'integrità della dispensa: discrepanze tra la lista del sistema e il disco.",
+              "5": "Un rootkit di memoria non ha codice persistente: al riavvio sparisce davvero.",
+              "2": "Il passo 2 è giusto: un antivirus che si fa ingannare manca di un requisito. Cerca un passo che contraddice una definizione."
+            }
+          },
+          {
+            "etichetta": "Requisito che manca all'antivirus",
+            "tipo": "scelta",
+            "opzioni": [
+              "Generalità",
+              "Tempestività",
+              "Resilienza",
+              "Trasparenza"
+            ],
+            "accettate": [
+              "Resilienza"
+            ],
+            "errori": {
+              "Generalità": "La generalità riguarda quante minacce diverse copre. Qui il problema è che una minaccia lo inganna nascondendosi.",
+              "Trasparenza": "Trasparenza vuol dire non richiedere modifiche al sistema: non c'entra con l'essere ingannati.",
+              "Tempestività": "Non è questione di velocità: anche con tutto il tempo del mondo l'antivirus riceve la lista filtrata."
+            }
+          },
+          {
+            "etichetta": "Metodo utile contro un rootkit di memoria",
+            "tipo": "scelta",
+            "opzioni": [
+              "Confrontare la lista dei file data dal sistema con quella letta dal disco",
+              "Cercare comportamenti tipici, come l'intercettazione di system call",
+              "Un file scanner che cerca la copia del rootkit sul disco",
+              "Il database delle lunghezze dei programmi"
+            ],
+            "accettate": [
+              "Cercare comportamenti tipici, come l'intercettazione di system call"
+            ],
+            "errori": {
+              "Confrontare la lista dei file data dal sistema con quella letta dal disco": "Il confronto trova un file nascosto sul disco: un rootkit di memoria sul disco non ha niente.",
+              "Un file scanner che cerca la copia del rootkit sul disco": "Il file scanner trova i rootkit persistenti, perché hanno una copia salvata. Questo non ne ha.",
+              "Il database delle lunghezze dei programmi": "Il database delle lunghezze guarda i programmi sul disco: il rootkit di memoria non ne ha modificato nessuno."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega i quattro elementi della prevenzione e che cosa si fa quando la prevenzione fallisce.",
+      "Spiega le quattro generazioni di antivirus e perché uno scanner a firma non trova un virus polimorfo.",
+      "Spiega pregi e limiti della sandbox e dell'analisi dinamica host-based."
+    ],
+    "quiz": [
+      {
+        "id": "sic.l18.q1",
+        "domanda": "Quali sono i quattro elementi principali per la prevenzione dalle infezioni?",
+        "opzioni": [
+          "Regole, consapevolezza, attenuazione delle vulnerabilità, attenuazione delle minacce",
+          "Rilevamento, identificazione, rimozione, backup",
+          "Firma, euristica, trappole, multifunzione",
+          "Generalità, tempestività, resilienza, trasparenza"
+        ],
+        "corretta": 0,
+        "spiegazione": "Rilevamento-identificazione-rimozione è l'attenuazione delle minacce; firma… sono le generazioni; generalità… i requisiti."
+      },
+      {
+        "id": "sic.l18.q2",
+        "domanda": "In quale ordine si svolgono le fasi dell'attenuazione delle minacce?",
+        "opzioni": [
+          "Identificazione, rilevamento, rimozione",
+          "Rilevamento, rimozione, identificazione",
+          "Rimozione, rilevamento, identificazione",
+          "Rilevamento, identificazione, rimozione"
+        ],
+        "corretta": 3,
+        "spiegazione": "Prima ci si accorge dell'infezione, poi si capisce quale malware è, infine lo si rimuove."
+      },
+      {
+        "id": "sic.l18.q3",
+        "domanda": "Che cosa chiede il requisito di «trasparenza» di una contromisura?",
+        "opzioni": [
+          "Che l'utente veda sempre che cosa fa l'antivirus",
+          "Che non richieda modifiche a sistema operativo, software o hardware",
+          "Che agisca velocemente",
+          "Che copra minacce interne ed esterne"
+        ],
+        "corretta": 1,
+        "spiegazione": "Velocità è la tempestività; minacce interne ed esterne la copertura globale e locale."
+      },
+      {
+        "id": "sic.l18.q4",
+        "domanda": "Che cosa usano gli scanner di prima generazione?",
+        "opzioni": [
+          "La firma del malware e, alcuni, un database delle lunghezze dei programmi",
+          "Le euristiche sul ciclo di cifratura",
+          "L'analisi delle azioni in memoria",
+          "Una combinazione di scansione e controllo accessi"
+        ],
+        "corretta": 0,
+        "spiegazione": "Euristiche = 2ª, azioni = 3ª, combinazione = 4ª."
+      },
+      {
+        "id": "sic.l18.q5",
+        "domanda": "Come funziona il controllo di integrità degli scanner di seconda generazione?",
+        "opzioni": [
+          "Cerca la firma in ogni file",
+          "Aggiunge un checksum a ogni programma: se il malware modifica il programma senza aggiornarlo, il ricalcolo lo rivela",
+          "Esegue il programma in una sandbox",
+          "Blocca le comunicazioni di rete"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il checksum salvato e quello ricalcolato non coincidono più."
+      },
+      {
+        "id": "sic.l18.q6",
+        "domanda": "Che cosa caratterizza gli antivirus di terza generazione?",
+        "opzioni": [
+          "Identificano il malware dalle sue azioni, residenti in memoria, senza bisogno di un database di firme",
+          "Usano solo le firme",
+          "Sono installati solo sui firewall",
+          "Riconoscono il malware dalla lunghezza dei file"
+        ],
+        "corretta": 0,
+        "spiegazione": "Sono le «trappole di attività»: guardano il comportamento, non la struttura."
+      },
+      {
+        "id": "sic.l18.q7",
+        "domanda": "Qual è il problema principale della Sandbox Analysis?",
+        "opzioni": [
+          "Non funziona con i virus polimorfi",
+          "Mette a rischio il sistema reale",
+          "Il tempo: molti malware ritardano la propria attività (per esempio con una time bomb)",
+          "Richiede di modificare il kernel"
+        ],
+        "corretta": 2,
+        "spiegazione": "Nella sandbox i polimorfi si decifrano e si vedono; l'ambiente è isolato. Il limite è il tempo di osservazione."
+      },
+      {
+        "id": "sic.l18.q8",
+        "domanda": "Perché l'analisi dinamica host-based è più difficile da eludere delle firme?",
+        "opzioni": [
+          "Perché usa un database più grande",
+          "Perché prima o poi il malware deve fare una richiesta al sistema operativo, che può essere monitorata",
+          "Perché lavora solo sul perimetro",
+          "Perché cifra i file"
+        ],
+        "corretta": 1,
+        "spiegazione": "Riordinare le istruzioni inganna le firme, ma non cambia ciò che il malware chiede al sistema operativo."
+      },
+      {
+        "id": "sic.l18.q9",
+        "domanda": "Perché i rootkit a livello kernel sono così difficili da rilevare?",
+        "opzioni": [
+          "Perché sono sempre cifrati",
+          "Perché molti strumenti amministrativi usati per cercarli possono essere compromessi dal rootkit stesso",
+          "Perché si trovano solo nei server",
+          "Perché cambiano estensione"
+        ],
+        "corretta": 1,
+        "spiegazione": "Se lo strumento chiede la lista dei file al kernel compromesso, riceve una risposta filtrata."
+      },
+      {
+        "id": "sic.l18.q10",
+        "domanda": "Che cosa fa il monitor in uscita della scansione del perimetro?",
+        "opzioni": [
+          "Controlla il traffico da Internet verso IP locali non usati",
+          "Esegue gli allegati in una sandbox",
+          "Monitora il traffico che esce dalla LAN, per esempio lo scanning random dei worm e le e-mail anomale",
+          "Aggiorna il sistema operativo"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il traffico verso IP locali non usati è compito del monitor in ingresso."
+      }
+    ]
+  }
+}

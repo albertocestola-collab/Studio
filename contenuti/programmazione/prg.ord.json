@@ -1,0 +1,719 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.ord",
+  "titolo": "Ordinamenti semplici: bubble, selection, insertion sort",
+  "fonte": "Dispensa prof. M. Bellone, modulo 3, lezione 5 («Ordinamenti semplici: bubble sort, selection sort, insertion sort»), paragrafi 1-5",
+  "incerto": [
+    "Bubble sort, esempio, passo 2: la dispensa scrive «5:4 e 5:8»; il secondo scambio è 5:2. Corretto (verificato con il programma).",
+    "Bubble sort, esempio: la dispensa si ferma al passo 4; il codice fa una quinta passata senza scambi per accorgersene (5 passate, 20 confronti, 7 scambi).",
+    "Dispensa: il 2 va «come una bolla ... in coda all'array». In realtà va verso la testa, una casella per passata; in coda salgono i valori grandi. Corretto.",
+    "Dispensa: «condizione alla linea 15 invertita» (decrescente). Il confronto è alla riga 18 del PlantUML e 12 del C. Nel testo: «la condizione dell'if».",
+    "PlantUML del selection sort: manca `i = i + 1` e la condizione è `i < n - 2`: il ciclo non avanzerebbe. Nel testo la versione corretta, come nel codice C.",
+    "Codice 6 (insertion sort): parametro `arr` ma la riga 3 usa `array`: non compila (verificato). Corretto in `allocaCopia(arr, n)`.",
+    "`allocaCopia` non è nella dispensa (rimanda a GitHub): ricostruita con `malloc`; aggiunti anche `stampa` e `main`.",
+    "La dispensa chiama «repeat while» il ciclo dell'insertion sort: è un `while` (controllo all'inizio)."
+  ],
+  "prossimo_passo": "Leggi le sezioni da «Che cosa vuol dire ordinare» a «Bubble sort passo passo» e fai girare lo strumento del bubble sort. Poi prova l'esercizio e01.",
+  "mappa": "**Ordinare** è il primo problema che risolviamo **sopra** le strutture dati del capitolo 3.\n\n```text\n capitolo 3: strutture dati e algoritmi\n\n array (prg.sd) ─► stack e queue ─► liste\n       │\n       ▼\n ORDINAMENTI SEMPLICI  ◄── sei qui\n bubble · selection · insertion   O(n²)\n       │\n       ▼\n ordinamenti avanzati: quick, merge   O(n log n)\n       │\n       ▼\n ricerca lineare e binaria\n```\n\nTre algoritmi sullo **stesso array** della dispensa, `[5, 3, 8, 4, 2]`, e quattro criteri: **tempo, spazio, stabilità, semplicità**.",
+  "prerequisiti": [
+    {
+      "rif": "prg.sd",
+      "perche": "Array, indici da 0 a n − 1, elementi in caselle contigue: qui li ordiniamo."
+    },
+    {
+      "rif": "prg.alg.s9",
+      "perche": "Lo scambio di due variabili con una variabile d'appoggio (`temp`)."
+    },
+    {
+      "rif": "prg.flux.s15",
+      "perche": "Il ciclo do...while: il bubble sort della dispensa lo usa."
+    },
+    {
+      "rif": "prg.flux.s16",
+      "perche": "Il ciclo for, anche annidato (un for dentro l'altro)."
+    },
+    {
+      "rif": "prg.fun.s14",
+      "perche": "Il corto circuito di &&: nell'insertion sort evita di leggere fuori dall'array."
+    },
+    {
+      "rif": "prg.uml.s11",
+      "perche": "La sintassi PlantUML: la dispensa scrive gli algoritmi così."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.ord.g.algoritmo-di-ordinamento",
+      "termine": "algoritmo di ordinamento",
+      "inglese": "sorting algorithm",
+      "tipo": "ufficiale",
+      "docente": "Una procedura che prende in input una sequenza di elementi (tipicamente numeri o stringhe) e li riordina secondo un criterio definito, solitamente crescente o decrescente.",
+      "spiegato_in": "prg.ord.s1"
+    },
+    {
+      "id": "prg.ord.g.stabile",
+      "termine": "algoritmo stabile",
+      "inglese": "stable sort",
+      "tipo": "ufficiale",
+      "docente": "Un algoritmo è stabile se mantiene l'ordine relativo degli elementi uguali.",
+      "spiegato_in": "prg.ord.s2"
+    },
+    {
+      "id": "prg.ord.g.in-place",
+      "termine": "in-place",
+      "inglese": "in-place",
+      "tipo": "ufficiale",
+      "docente": "Non usa memoria extra significativa: fa scambi tra elementi ma non crea nuove strutture dati. Spazio extra O(1).",
+      "nota": "La copia di `allocaCopia` serve a non toccare l'originale: l'algoritmo in sé è in-place.",
+      "spiegato_in": "prg.ord.s2"
+    },
+    {
+      "id": "prg.ord.g.notazione-o",
+      "termine": "notazione O (O grande)",
+      "inglese": "big O notation",
+      "tipo": "semplificazione",
+      "docente": "La dispensa la usa per la complessità asintotica: O(n), O(n²), «quanto tempo impiega l'algoritmo a ordinare un array di dimensione n».",
+      "nota": "Qui: come cresce il numero di operazioni con n, senza costanti e termini piccoli. Definizione precisa in prg.compl.",
+      "spiegato_in": "prg.ord.s3"
+    },
+    {
+      "id": "prg.ord.g.casi",
+      "termine": "caso migliore, medio, peggiore",
+      "inglese": "best, average, worst case",
+      "tipo": "ufficiale",
+      "docente": "Il costo dell'algoritmo sull'input più favorevole (es. array già ordinato), su un input tipico, sul più sfavorevole (es. ordinato al contrario).",
+      "spiegato_in": "prg.ord.s3"
+    },
+    {
+      "id": "prg.ord.g.bubble-sort",
+      "termine": "bubble sort",
+      "inglese": "bubble sort",
+      "tipo": "ufficiale",
+      "docente": "Confronta coppie adiacenti e le scambia se sono nell'ordine sbagliato; gli elementi grandi «salgono» verso la fine come bolle.",
+      "nota": "«Ordinamento a bolle».",
+      "spiegato_in": "prg.ord.s5"
+    },
+    {
+      "id": "prg.ord.g.selection-sort",
+      "termine": "selection sort",
+      "inglese": "selection sort",
+      "tipo": "ufficiale",
+      "docente": "Seleziona a ogni passaggio il minimo della porzione non ordinata e lo mette nella posizione corretta con uno scambio.",
+      "spiegato_in": "prg.ord.s9"
+    },
+    {
+      "id": "prg.ord.g.insertion-sort",
+      "termine": "insertion sort",
+      "inglese": "insertion sort",
+      "tipo": "ufficiale",
+      "docente": "Costruisce l'array ordinato un elemento alla volta: l'elemento corrente è confrontato con i precedenti e inserito nella posizione corretta, spostando gli altri.",
+      "spiegato_in": "prg.ord.s13"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.ord.s1",
+      "livello": "intuizione",
+      "titolo": "Che cosa vuol dire ordinare",
+      "testo": "La definizione del docente:\n\n> Un **algoritmo di ordinamento** è una procedura che prende in input una sequenza di elementi (tipicamente numeri o stringhe) e li riordina secondo un criterio definito, solitamente crescente o decrescente.\n\nIl **criterio** è la regola di confronto: per i numeri «minore di», per le stringhe l'ordine alfabetico. Cambiando il criterio, cambia il risultato:\n\n| sequenza | elementi |\n| --- | --- |\n| **input** | [5, 3, 8, 4, 2] |\n| **ordine crescente** | [2, 3, 4, 5, 8] |\n| **ordine decrescente** | [8, 5, 4, 3, 2] |\n\nPerché ordinare: non solo per leggere i dati in ordine. Con dati ordinati la **ricerca** è molto più veloce (ricerca binaria, [[prg.ric]]), i **duplicati** sono vicini, l'**analisi statistica** è più facile e si riconoscono strutture e anomalie.\n\nIn tutta la lezione si ordinano **array di `int` in C** (gli array li hai visti in [[prg.sd]]), in ordine **crescente**."
+    },
+    {
+      "id": "prg.ord.s2",
+      "livello": "definizione",
+      "titolo": "Quattro criteri per confrontare gli algoritmi",
+      "testo": "Gli algoritmi di ordinamento sono tanti. La dispensa li confronta su **quattro aspetti**:\n\n1. **Tempo di esecuzione**: quanto impiega a ordinare un array di dimensione $n$. Si misura con la **complessità asintotica**, per esempio $O(n)$ o $O(n^2)$ (prossima sezione).\n2. **Spazio utilizzato**: quanta memoria **aggiuntiva** serve oltre all'array da ordinare.\n3. **Stabilità**: un algoritmo è **stabile** se mantiene l'ordine relativo degli elementi uguali.\n4. **Semplicità**: quanto è facile da implementare e capire. Conta per la didattica e per piccoli insiemi di dati (*dataset*).\n\n### Stabile: che cosa vuol dire\n\nSi vede quando gli elementi uguali portano un'**etichetta**: due 3, chiamati 3a e 3b, con 3a **prima** di 3b:\n\n| | sequenza | i due 3 |\n| --- | --- | --- |\n| **prima** | [3a, 1x, 3b] | 3a prima di 3b |\n| **stabile** | [1x, 3a, 3b] | 3a **ancora prima** di 3b |\n| **non stabile** | [1x, 3b, 3a] | ordinato, ma 3a e 3b si sono **invertiti** |\n\nEsempio: studenti in ordine alfabetico, da ordinare per voto. Con un algoritmo stabile, chi ha lo stesso voto resta in ordine alfabetico.\n\n### In-place\n\nUn algoritmo è **in-place** se non usa memoria extra significativa: lavora dentro l'array con poche variabili d'appoggio, senza nuove strutture dati. Spazio extra $O(1)$, cioè costante."
+    },
+    {
+      "id": "prg.ord.s3",
+      "livello": "ragionamento",
+      "titolo": "Contare i confronti: la notazione O",
+      "testo": "Il tempo dipende dal computer. Per confrontare **algoritmi** si contano invece le **operazioni**: i **confronti** tra elementi (`a > b`) e gli **scambi**.\n\nEsempio: un algoritmo che confronta ogni elemento con tutti quelli dopo di lui fa $(n-1) + (n-2) + \\dots + 1 = \\frac{n(n-1)}{2}$ confronti (è il selection sort, lo vedrai). Ecco come crescono, accanto a $n^2$:\n\n| $n$ | confronti del selection sort, $\\frac{n(n-1)}{2}$ | $n^2$ |\n| ---: | ---: | ---: |\n| 5 | 10 | 25 |\n| 10 | 45 | 100 |\n| 100 | 4 950 | 10 000 |\n| 1000 | 499 500 | 1 000 000 |\n\nQuando $n$ diventa 10 volte più grande, i confronti diventano circa **100 volte** di più: crescono come $n^2$. Si scrive $O(n^2)$, «O di n quadro».\n\n**Semplificazione** (definizione precisa in [[prg.compl]]): $O(\\dots)$ dice **come cresce** il numero di operazioni al crescere di $n$, ignorando costanti («diviso 2») e termini piccoli («meno n»). $O(n)$ **lineare**: $n$ doppio, lavoro doppio. $O(n^2)$ **quadratica**: $n$ doppio, lavoro quadruplo. $O(1)$ **costante**: non dipende da $n$.\n\nLo stesso algoritmo lavora poco o tanto **secondo l'input**: **caso migliore** (l'input più comodo, spesso l'array già ordinato), **peggiore** (il più scomodo, spesso ordinato al contrario), **medio** (ordine casuale)."
+    },
+    {
+      "id": "prg.ord.s4",
+      "livello": "definizione",
+      "titolo": "Lo scambio e la copia dell'array",
+      "testo": "Tutti e tre gli algoritmi usano due mattoni.\n\n### Lo scambio con `temp`\n\nPer scambiare due caselle serve una variabile d'appoggio, come in [[prg.alg.s9]]: `temp = a[i]; a[i] = a[j]; a[j] = temp;`. Sono **tre assegnazioni**; senza `temp` la seconda cancellerebbe `a[i]` per sempre.\n\n### Perché la dispensa copia l'array\n\nIn C, un parametro `int array[]` **non** riceve una copia: riceve l'**indirizzo** del primo elemento (è un puntatore, anteprima in [[prg.tipi.s22]]). Se la funzione ordinasse `array`, cambierebbe l'array del `main`. Per lasciarlo intatto, il docente ordina una **copia**, fatta da `allocaCopia`. La dispensa non la mostra; eccola ricostruita:\n\n```c\n// copia i primi n elementi in memoria nuova\nint* allocaCopia(const int array[], int n) {\n    int* copia = malloc(n * sizeof(int));\n    for (int i = 0; i < n; i++) {\n        copia[i] = array[i];\n    }\n    return copia;\n}\n```\n1. riga 2: `const` promette che la funzione non modifica `array`.\n2. riga 3: `malloc` chiede `n * sizeof(int)` byte in una zona di memoria chiamata **heap**, che resta valida anche dopo la fine della funzione, e ne restituisce l'indirizzo. Dettagli in [[prg.din]]; qui basta sapere che va restituita con `free` quando non serve più.\n3. righe 4-6: copia gli elementi uno per uno.\n4. riga 7: restituisce l'indirizzo della copia. Per questo le funzioni di ordinamento della dispensa restituiscono `int*`.\n\nRisultato: il `main` tiene il suo `array` intatto e riceve in `sorted` l'indirizzo di una copia nello heap, che l'algoritmo riordina."
+    },
+    {
+      "id": "prg.ord.s5",
+      "livello": "intuizione",
+      "titolo": "Bubble sort: l'idea",
+      "testo": "> Il **Bubble Sort** si basa sull'idea di far «salire» progressivamente gli elementi più grandi verso la fine dell'array, come bolle. Ad ogni passaggio confronta coppie **adiacenti** di elementi e le scambia se sono nell'ordine sbagliato.\n\nUna **passata** è un giro completo sull'array: confronta `a[0]` con `a[1]`, poi `a[1]` con `a[2]`, e così via fino alla penultima coppia. Le passate si ripetono **finché** in una passata c'è almeno uno scambio. Una passata senza scambi vuol dire che ogni elemento è minore o uguale al successivo: l'array è ordinato.\n\nNel PlantUML della dispensa (Codice 1): `repeat` con dentro `scambiato = false`, `i = 0` e un `while (i < n - 1?)` che confronta e scambia; poi `repeat while (scambiato == true?)`.\n\n- `scambiato` è una **bandierina** (*flag*): diventa vera al primo scambio della passata.\n- `repeat ... repeat while` ha il controllo **alla fine**: in C diventa `do ... while`.\n\nPer l'ordine **decrescente** basta invertire la condizione dell'`if`: `array[i] < array[i+1]`."
+    },
+    {
+      "id": "prg.ord.s6",
+      "livello": "ragionamento",
+      "titolo": "Bubble sort in C, riga per riga",
+      "testo": "Il Codice 2 della dispensa (le righe sono numerate da 1):\n\n```c\n// Funzione ordinamento Bubble Sort\nint* bubbleSort(int array[], int n) {\n    // alloca la memoria\n    int* sorted = allocaCopia(array, n);\n\n    // Ordinamento Bubble Sort\n    bool scambiato;\n    int temp;\n    do {\n        scambiato = false;\n        for (int i = 0; i < n - 1; i++) {\n            if (sorted[i] > sorted[i + 1]) {\n                temp = sorted[i];\n                sorted[i] = sorted[i + 1];\n                sorted[i + 1] = temp;\n                scambiato = true;\n            }\n        }\n    } while (scambiato);\n\n    return sorted;\n}\n```\n1. riga 2: riceve l'array e il numero di elementi `n`; restituisce l'indirizzo della copia ordinata.\n2. riga 4: `sorted` punta alla copia (sezione precedente).\n3. righe 7-8: `bool` viene da `<stdbool.h>`; `temp` serve allo scambio.\n4. righe 9-10: `do`: la prima passata si fa sempre. All'inizio di ogni passata `scambiato = false`.\n5. riga 11: `i` va da 0 a `n - 2`. Perché `n - 1` e non `n`? Si confronta `sorted[i]` con `sorted[i + 1]`: con `i = n - 1`, `i + 1` sarebbe fuori dall'array.\n6. righe 12-16: se la coppia è nell'ordine sbagliato, scambio con `temp` e `scambiato = true`.\n7. riga 19: si ripete finché l'ultima passata ha scambiato qualcosa.\n\nCon `allocaCopia`, `stampa` e un `main` che ordina `{5, 3, 8, 4, 2}`, l'uscita vera è:\n\n```text\noriginale: 5 3 8 4 2\nordinato : 2 3 4 5 8\n```\nL'array originale è intatto: è stata ordinata la copia."
+    },
+    {
+      "id": "prg.ord.s7",
+      "livello": "ragionamento",
+      "titolo": "Bubble sort passo passo",
+      "testo": "L'esempio della dispensa, `[5, 3, 8, 4, 2]` con $n = 5$, una riga per passata (accanto, le coppie scambiate):\n\n| | array dopo la passata | scambi | coppie scambiate |\n| --- | --- | ---: | --- |\n| **inizio** | [5, 3, 8, 4, 2] | | |\n| **passata 1** | [3, 5, 4, 2, **8**] | 3 | 5:3, 8:4, 8:2 |\n| **passata 2** | [3, 4, 2, **5**, **8**] | 2 | 5:4, 5:2 |\n| **passata 3** | [3, 2, **4**, **5**, **8**] | 1 | 4:2 |\n| **passata 4** | [2, 3, 4, 5, 8] | 1 | 3:2 |\n| **passata 5** | [2, 3, 4, 5, 8] | 0 | nessuna: fine |\n\nDue correzioni alla dispensa, verificate facendo girare il codice:\n\n- nella passata 2 gli scambi sono **5:4 e 5:2** (la dispensa scrive «5:8», ma 5 e 8 sono già in ordine);\n- il codice fa una **quinta passata**: dopo la quarta non sa ancora che l'array è ordinato. Lo scopre solo con una passata senza scambi.\n\nGuarda il 2: parte in fondo e si sposta verso la **testa** (sinistra), di **una sola posizione per passata**. La dispensa lo paragona a una bolla, ma le «bolle» che salgono verso la **fine** sono i valori grandi: l'8 arriva in fondo già alla passata 1.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.ord.x1\",\"titolo\":\"Bubble sort su [5, 3, 8, 4, 2], un confronto alla volta\",\"come_si_usa\":\"Premi **Passo successivo** (o **Riproduci**): ogni passo è un giro del `for`. Nel codice sono blu le righe eseguite; nella tabella «confronto» è la coppia guardata, il bordo verde uno scambio.\",\"cosa_osservare\":\"1. Nella passata 1 l'8 viene **trascinato** fino in fondo.\\n2. Il 2 si sposta a sinistra di **una sola casella** per passata.\\n3. La passata 5 non scambia niente: serve solo a scoprire che l'array è ordinato. In tutto 20 confronti.\",\"passi\":[{\"nota\":\"L'array della dispensa, la copia `sorted`. Ogni passo sarà un giro del `for`: un confronto.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"5\",\"3\",\"8\",\"4\",\"2\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"toni\":{\"confronto\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"–\",\"–\",\"–\",\"0\",\"0\"]]}]},{\"nota\":\"**Passata 1**, `scambiato = false`. `i = 0`: 5 > 3? **sì**: scambio, `scambiato = true`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[1,3,4,5,6,7]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"5\",\"8\",\"4\",\"2\"],[\"\",\"confronto\",\"confronto\",\"\",\"\",\"\"]],\"toni\":{\"confronto\":\"blu\"},\"celle\":[[0,1],[0,2]]},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"1\",\"0\",\"true\",\"1\",\"1\"]]}]},{\"nota\":\"`i = 1`: 5 > 8? **no**.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[3]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"5\",\"8\",\"4\",\"2\"],[\"\",\"\",\"confronto\",\"confronto\",\"\",\"\"]],\"toni\":{\"confronto\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"1\",\"1\",\"true\",\"2\",\"1\"]]}]},{\"nota\":\"`i = 2`: 8 > 4? **sì**: scambio, `scambiato = true`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[3,4,5,6,7]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"5\",\"4\",\"8\",\"2\"],[\"\",\"\",\"\",\"confronto\",\"confronto\",\"\"]],\"toni\":{\"confronto\":\"blu\"},\"celle\":[[0,3],[0,4]]},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"1\",\"2\",\"true\",\"3\",\"2\"]]}]},{\"nota\":\"`i = 3`: 8 > 2? **sì**: scambio, `scambiato = true`. Fine passata: si ripete.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[3,4,5,6,7,10]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"5\",\"4\",\"2\",\"8\"],[\"\",\"\",\"\",\"\",\"confronto\",\"confronto\"]],\"toni\":{\"confronto\":\"blu\"},\"celle\":[[0,4],[0,5]]},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"1\",\"3\",\"true\",\"4\",\"3\"]]}]},{\"nota\":\"**Passata 2**, `scambiato = false`. `i = 0`: 3 > 5? **no**.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[1,3]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"5\",\"4\",\"2\",\"8\"],[\"\",\"confronto\",\"confronto\",\"\",\"\",\"\"]],\"toni\":{\"confronto\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"2\",\"0\",\"false\",\"5\",\"3\"]]}],\"prevedi\":{\"domanda\":\"Comincia la passata 2: `[3, 5, 4, 2, 8]`. Il 2, ora in `sorted[3]`, di quante caselle si sposterà verso sinistra in questa passata?\",\"opzioni\":[{\"testo\":\"Di una sola\",\"giusta\":true,\"perche\":\"Il 2 si muove solo quando è il **secondo** della coppia: lo scambio lo porta a sinistra di uno, e la coppia dopo non lo contiene più. I piccoli risalgono di una casella per passata.\"},{\"testo\":\"Fino in testa, in `sorted[0]`\",\"giusta\":false,\"perche\":\"Così si muovono i valori **grandi**, verso destra: restano nella coppia successiva. Dopo lo scambio, il 2 fa ancora parte della prossima coppia confrontata?\"},{\"testo\":\"Di nessuna: si sposta solo nell'ultima passata\",\"giusta\":false,\"perche\":\"Quando la coppia (5, 2) viene confrontata, 5 > 2 è vero: lo scambio c'è già in questa passata.\"}]}},{\"nota\":\"`i = 1`: 5 > 4? **sì**: scambio, `scambiato = true`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[3,4,5,6,7]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"4\",\"5\",\"2\",\"8\"],[\"\",\"\",\"confronto\",\"confronto\",\"\",\"\"]],\"toni\":{\"confronto\":\"blu\"},\"celle\":[[0,2],[0,3]]},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"2\",\"1\",\"true\",\"6\",\"4\"]]}]},{\"nota\":\"`i = 2`: 5 > 2? **sì**: scambio, `scambiato = true`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[3,4,5,6,7]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"4\",\"2\",\"5\",\"8\"],[\"\",\"\",\"\",\"confronto\",\"confronto\",\"\"]],\"toni\":{\"confronto\":\"blu\"},\"celle\":[[0,3],[0,4]]},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"2\",\"2\",\"true\",\"7\",\"5\"]]}]},{\"nota\":\"`i = 3`: 5 > 8? **no**. Fine passata: si ripete.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[3,10]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"4\",\"2\",\"5\",\"8\"],[\"\",\"\",\"\",\"\",\"confronto\",\"confronto\"]],\"toni\":{\"confronto\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"2\",\"3\",\"true\",\"8\",\"5\"]]}]},{\"nota\":\"**Passata 3**, `scambiato = false`. `i = 0`: 3 > 4? **no**.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[1,3]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"4\",\"2\",\"5\",\"8\"],[\"\",\"confronto\",\"confronto\",\"\",\"\",\"\"]],\"toni\":{\"confronto\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"3\",\"0\",\"false\",\"9\",\"5\"]]}]},{\"nota\":\"`i = 1`: 4 > 2? **sì**: scambio, `scambiato = true`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[3,4,5,6,7]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"2\",\"4\",\"5\",\"8\"],[\"\",\"\",\"confronto\",\"confronto\",\"\",\"\"]],\"toni\":{\"confronto\":\"blu\"},\"celle\":[[0,2],[0,3]]},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"3\",\"1\",\"true\",\"10\",\"6\"]]}]},{\"nota\":\"`i = 2`: 4 > 5? **no**.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[3]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"2\",\"4\",\"5\",\"8\"],[\"\",\"\",\"\",\"confronto\",\"confronto\",\"\"]],\"toni\":{\"confronto\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"3\",\"2\",\"true\",\"11\",\"6\"]]}]},{\"nota\":\"`i = 3`: 5 > 8? **no**. Fine passata: si ripete.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[3,10]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"2\",\"4\",\"5\",\"8\"],[\"\",\"\",\"\",\"\",\"confronto\",\"confronto\"]],\"toni\":{\"confronto\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"3\",\"3\",\"true\",\"12\",\"6\"]]}]},{\"nota\":\"**Passata 4**, `scambiato = false`. `i = 0`: 3 > 2? **sì**: scambio, `scambiato = true`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[1,3,4,5,6,7]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"2\",\"3\",\"4\",\"5\",\"8\"],[\"\",\"confronto\",\"confronto\",\"\",\"\",\"\"]],\"toni\":{\"confronto\":\"blu\"},\"celle\":[[0,1],[0,2]]},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"4\",\"0\",\"true\",\"13\",\"7\"]]}]},{\"nota\":\"`i = 1`: 3 > 4? **no**.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[3]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"2\",\"3\",\"4\",\"5\",\"8\"],[\"\",\"\",\"confronto\",\"confronto\",\"\",\"\"]],\"toni\":{\"confronto\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"4\",\"1\",\"true\",\"14\",\"7\"]]}]},{\"nota\":\"`i = 2`: 4 > 5? **no**.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[3]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"2\",\"3\",\"4\",\"5\",\"8\"],[\"\",\"\",\"\",\"confronto\",\"confronto\",\"\"]],\"toni\":{\"confronto\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"4\",\"2\",\"true\",\"15\",\"7\"]]}]},{\"nota\":\"`i = 3`: 5 > 8? **no**. Fine passata: si ripete.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[3,10]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"2\",\"3\",\"4\",\"5\",\"8\"],[\"\",\"\",\"\",\"\",\"confronto\",\"confronto\"]],\"toni\":{\"confronto\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"4\",\"3\",\"true\",\"16\",\"7\"]]}]},{\"nota\":\"**Passata 5**, `scambiato = false`. `i = 0`: 2 > 3? **no**.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[1,3]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"2\",\"3\",\"4\",\"5\",\"8\"],[\"\",\"confronto\",\"confronto\",\"\",\"\",\"\"]],\"toni\":{\"confronto\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"5\",\"0\",\"false\",\"17\",\"7\"]]}],\"prevedi\":{\"domanda\":\"Dopo la passata 4 l'array è `[2, 3, 4, 5, 8]`: ordinato. Che cosa fa adesso il codice?\",\"opzioni\":[{\"testo\":\"Fa una passata 5 intera, senza scambi, e poi si ferma\",\"giusta\":true,\"perche\":\"Nella passata 4 c'è stato uno scambio (3:2), quindi `scambiato` è `true` e il `do ... while` ripete. Il codice scopre che è ordinato solo con una passata **senza** scambi.\"},{\"testo\":\"Si ferma subito: l'array è ordinato\",\"giusta\":false,\"perche\":\"Il programma non «vede» che è ordinato: controlla solo `scambiato`. Quanto vale dopo la passata 4?\"},{\"testo\":\"Si ferma dopo il primo confronto della passata 5\",\"giusta\":false,\"perche\":\"`scambiato` si controlla solo alla fine della passata, nel `while`: il `for` va sempre fino in fondo.\"}]}},{\"nota\":\"`i = 1`: 3 > 4? **no**.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[3]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"2\",\"3\",\"4\",\"5\",\"8\"],[\"\",\"\",\"confronto\",\"confronto\",\"\",\"\"]],\"toni\":{\"confronto\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"5\",\"1\",\"false\",\"18\",\"7\"]]}]},{\"nota\":\"`i = 2`: 4 > 5? **no**.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[3]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"2\",\"3\",\"4\",\"5\",\"8\"],[\"\",\"\",\"\",\"confronto\",\"confronto\",\"\"]],\"toni\":{\"confronto\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"5\",\"2\",\"false\",\"19\",\"7\"]]}]},{\"nota\":\"`i = 3`: 5 > 8? **no**. Nessuno scambio: fine. 20 confronti, 7 scambi.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 2)\",\"righe\":[\"do {\",\"    scambiato = false;\",\"    for (int i = 0; i < n - 1; i++) {\",\"        if (sorted[i] > sorted[i + 1]) {\",\"            temp = sorted[i];\",\"            sorted[i] = sorted[i + 1];\",\"            sorted[i + 1] = temp;\",\"            scambiato = true;\",\"        }\",\"    }\",\"} while (scambiato);\"],\"evidenzia\":[3,10]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"2\",\"3\",\"4\",\"5\",\"8\"],[\"\",\"\",\"\",\"\",\"confronto\",\"confronto\"]],\"toni\":{\"confronto\":\"blu\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"passata\",\"i\",\"scambiato\",\"confronti\",\"scambi\"],\"righe\":[[\"5\",\"3\",\"false\",\"20\",\"7\"]]}],\"prevedi\":{\"domanda\":\"Ultimo confronto della passata 5. Quanti confronti avrà fatto in tutto questo bubble sort?\",\"opzioni\":[{\"testo\":\"20\",\"giusta\":true,\"perche\":\"Questo `for` arriva **sempre** a `n - 2`: 4 confronti per passata, per 5 passate.\"},{\"testo\":\"10, cioè 4 + 3 + 2 + 1\",\"giusta\":false,\"perche\":\"10 è il conto del bubble sort di [[prg.sd.s18]], dove il ciclo interno si accorcia (`j < n - i - 1`). Qui la condizione del `for` contiene la passata?\"},{\"testo\":\"16, cioè 4 passate da 4\",\"giusta\":false,\"perche\":\"Conta anche la passata 5, quella senza scambi: è proprio lei che ferma il ciclo.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.ord.s8",
+      "livello": "ragionamento",
+      "titolo": "Quanto costa il bubble sort",
+      "testo": "Ogni passata fa sempre $n - 1$ confronti (il `for` va sempre fino in fondo): conta **quante passate** servono.\n\n- **Caso migliore**, `[1, 2, 3, 4, 5]`: la prima passata non scambia, `scambiato` resta `false`, fine. **1 passata, 4 confronti**: $O(n)$, merito della bandierina.\n- **Caso peggiore**, `[5, 4, 3, 2, 1]`: **5 passate, 20 confronti, 10 scambi**; gli scambi sono $\\frac{n(n-1)}{2}$, uno per coppia fuori ordine: $O(n^2)$.\n- **Caso medio**: $O(n^2)$.\n\nIl motivo: dopo la passata $k$ i $k$ valori più grandi sono in fondo, ma un valore piccolo in fondo risale di una sola casella per passata: fino a $n$ passate da $n - 1$ confronti.\n\nVantaggio: **semplicità** (dataset piccoli, didattica). Svantaggio: **molto inefficiente** su grandi quantità di dati per l'alto numero di scambi; e il caso quadratico è quello normale (raramente si ordina un array già ordinato)."
+    },
+    {
+      "id": "prg.ord.s9",
+      "livello": "intuizione",
+      "titolo": "Selection sort: l'idea",
+      "testo": "> Il **Selection Sort** lavora selezionando, a ogni passaggio, il valore minimo (o massimo, se si ordina in senso decrescente) dalla porzione **non ordinata** dell'array e lo posiziona nella posizione corretta.\n\nA sinistra la parte **già ordinata** (all'inizio vuota), a destra quella **non ordinata**. A ogni passata si cerca il **minimo** della parte non ordinata e lo si **scambia** con la sua prima casella: la parte ordinata cresce di una. Rispetto al bubble: **pochi scambi**, **molti confronti**.\n\nLo pseudocodice PlantUML (Codice 3), corretto: nella dispensa mancano `i = 0` e `i = i + 1`, e la condizione finale è `i < n - 2`, quindi `i` non avanzerebbe mai.\n```text\n:ricevi array[] e n;\n:i = 0;                       ◄ manca nella dispensa\nrepeat\n  :minIndex = i;\n  :j = i + 1;\n  while (j < n?) is (sì)\n    if (array[j] < array[minIndex]?) then (sì)\n      :minIndex = j;\n    endif\n    :j = j + 1;\n  endwhile\n  :scambia array[i] con array[minIndex];\n  :i = i + 1;                 ◄ manca nella dispensa\nrepeat while (i < n - 1?)     ◄ la dispensa ha i < n - 2\n:ritorna array[] e n;\n```\n`minIndex` tiene l'**indice** (non il valore) del minimo trovato finora; a inizio passata è `i`."
+    },
+    {
+      "id": "prg.ord.s10",
+      "livello": "ragionamento",
+      "titolo": "Selection sort in C, riga per riga",
+      "testo": "Il Codice 4 della dispensa:\n\n```c\nint* selectionSort(int array[], int n) {\n    // Alloca memoria per una copia dell'array\n    int* sorted = allocaCopia(array, n);\n\n    // Algoritmo Selection Sort\n    int i, j, minIndex, temp;\n    for (i = 0; i < n - 1; i++) {\n        minIndex = i;\n        for (j = i + 1; j < n; j++) {\n            if (sorted[j] < sorted[minIndex]) {\n                minIndex = j;\n            }\n        }\n        // Scambia il minimo con l'elemento in posizione i\n        temp = sorted[i];\n        sorted[i] = sorted[minIndex];\n        sorted[minIndex] = temp;\n    }\n\n    return sorted;\n}\n```\n1. riga 6: tutte le variabili dichiarate insieme, all'inizio.\n2. riga 7: ciclo **esterno**: `i` va dalla posizione 0 alla **penultima** (`n - 2`). L'ultima non serve: quando restano un solo elemento, è per forza il più grande.\n3. riga 8: per ora il minimo è `sorted[i]`.\n4. righe 9-13: ciclo **interno**: `j` scorre tutti gli elementi **dopo** `i`; se ne trova uno più piccolo del minimo attuale, ne ricorda l'indice.\n5. righe 15-17: alla fine del ciclo interno, **uno** scambio: il minimo va in posizione `i`.\n\nAttenzione: le righe 15-17 si eseguono **sempre**, anche se `minIndex == i`. In quel caso l'elemento si scambia con sé stesso: l'array non cambia.\n\nUscita vera, con lo stesso `main` del bubble sort:\n\n```text\noriginale: 5 3 8 4 2\nordinato : 2 3 4 5 8\n```"
+    },
+    {
+      "id": "prg.ord.s11",
+      "livello": "ragionamento",
+      "titolo": "Selection sort passo passo",
+      "testo": "Lo stesso array, una riga per passata (la dispensa ha questi stessi passi):\n\n| | array dopo la passata | minimo |\n| --- | --- | --- |\n| **inizio** | [5, 3, 8, 4, 2] | |\n| **passata 1** | [**2**, 3, 8, 4, 5] | 2, era in posizione 4 |\n| **passata 2** | [**2**, **3**, 8, 4, 5] | 3, già al suo posto |\n| **passata 3** | [**2**, **3**, **4**, 8, 5] | 4, era in posizione 3 |\n| **passata 4** | [**2**, **3**, **4**, **5**, **8**] | 5, era in posizione 4 |\n\nLe passate sono $n - 1 = 4$. Nella passata 2 il minimo, 3, è già nella posizione giusta.\n\nI confronti della riga 10: 4 nella passata 1 (con gli elementi dalla posizione 1 alla 4), poi 3, 2, 1. In tutto **10**: tanti confronti, ma un solo scambio per passata."
+    },
+    {
+      "id": "prg.ord.s12",
+      "livello": "ragionamento",
+      "titolo": "Costo e stabilità del selection sort",
+      "testo": "### Il tempo\n\n> In ogni caso l'algoritmo scorre tutto l'array per trovare il minimo. Anche se l'array è già ordinato, continua comunque a cercare il minimo in ogni iterazione.\n\nIl numero di confronti è **sempre**:\n\n$$(n-1) + (n-2) + \\dots + 1 = \\frac{n(n-1)}{2} = O(n^2)$$\n\nQuindi è $O(n^2)$ anche nel **caso migliore**: non c'è nessuna bandierina che lo fermi prima. In compenso gli scambi sono **al massimo $n - 1$**, uno per passata: $O(n)$.\n\nÈ **in-place**: solo `i`, `j`, `minIndex`, `temp`.\n\n### Non è stabile\n\n> Il Selection Sort non è stabile perché può scambiare un elemento con un altro uguale ma più avanti nell'array, rompendo l'ordine originale.\n\nLo scambio fa «saltare» un elemento lontano, scavalcando gli altri. Prova a prevedere che cosa succede:\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"prg.ord.x3\",\"domanda\":\"L'array contiene `[3a, 3b, 1x]` (due 3 con etichette diverse). Che cosa produce il **selection sort** della dispensa?\",\"opzioni\":[{\"testo\":\"`[1x, 3a, 3b]`: i due 3 restano nell'ordine di partenza.\",\"giusta\":false,\"perche\":\"Questo lo fa l'insertion sort. Il selection sort, alla prima passata, scambia `a[0]` (3a) con il minimo `a[2]` (1x): il 3a **salta** oltre il 3b.\"},{\"testo\":\"`[1x, 3b, 3a]`: i due 3 si scambiano di ordine.\",\"giusta\":true,\"perche\":\"Sì. Passata 1: il minimo è 1x in posizione 2, scambio con la posizione 0 → `[1x, 3b, 3a]`. Passata 2: 3a < 3b? No (sono uguali), quindi nessun cambio. L'ordine relativo dei due 3 è rotto: **non è stabile**.\"},{\"testo\":\"Dipende dal compilatore.\",\"giusta\":false,\"perche\":\"No: l'algoritmo è deterministico, a parità di dati fa sempre gli stessi passi. La stabilità è una proprietà dell'**algoritmo**.\"},{\"testo\":\"Non si può ordinare: ci sono due valori uguali.\",\"giusta\":false,\"perche\":\"I valori uguali si ordinano senza problemi: finiscono vicini. La domanda è solo **in che ordine** restano tra loro.\"}]}\n```\nLa **mitigazione** della dispensa: **evitare lo scambio diretto**. Si toglie il minimo, si spostano di una casella a destra gli elementi tra la posizione corrente e la sua, e lo si inserisce nella posizione corrente. Nessuno scavalca nessuno, ma servono più scritture."
+    },
+    {
+      "id": "prg.ord.s13",
+      "livello": "intuizione",
+      "titolo": "Insertion sort: l'idea",
+      "testo": "> L'**insertion sort** (ordinamento per inserimento) costruisce l'array ordinato un elemento alla volta. Ad ogni iterazione, l'elemento corrente viene confrontato con quelli precedenti e inserito nella posizione corretta, spostando gli altri elementi se necessario.\n\nLa dispensa lo paragona a ordinare le carte in mano. Più precisamente: a sinistra c'è una parte **ordinata**, che all'inizio è il solo primo elemento. A ogni giro:\n\n1. si prende il primo elemento della parte non ordinata e lo si mette da parte in **`key`**;\n2. si scorrono i precedenti da destra verso sinistra: ognuno **maggiore** di `key` si copia una casella a destra;\n3. al primo che non è maggiore ci si ferma, e `key` va nella casella libera subito dopo.\n\nIl PlantUML della dispensa (Codice 5) dice: per `i` da 1 a `n - 1`, `key = A[i]`, `j = i - 1`; finché $j \\ge 0$ **e** $A[j] > key$: `A[j+1] = A[j]`, `j = j - 1`; poi `A[j+1] = key`.\n\n- Si parte da `i = 1`, il **secondo** elemento: uno solo è già «ordinato».\n- `j` scende verso sinistra, una casella alla volta."
+    },
+    {
+      "id": "prg.ord.s14",
+      "livello": "ragionamento",
+      "titolo": "Insertion sort in C, riga per riga",
+      "testo": "Il Codice 6 della dispensa ha un errore: il parametro si chiama `arr`, ma la riga 3 scrive `allocaCopia(array, n)`. Il compilatore si ferma:\n\n```text\nerror: use of undeclared identifier\n  'array'\n```\n\nCorretto (riga 3):\n\n```c\nint* insertionSort(const int arr[], int n) {\n    // Alloca memoria per una copia dell'array\n    int* sorted = allocaCopia(arr, n);\n\n    // Applica l'insertion sort sulla copia\n    for (int i = 1; i < n; i++) {\n        int key = sorted[i];\n        int j = i - 1;\n        while (j >= 0 && sorted[j] > key) {\n            sorted[j + 1] = sorted[j];\n            j--;\n        }\n        sorted[j + 1] = key;\n    }\n\n    return sorted;\n}\n```\n1. riga 1: `const int arr[]`: la funzione promette di non modificare l'originale.\n2. riga 6: `i` parte da 1.\n3. riga 7: `key` salva `sorted[i]` **prima** degli spostamenti, che lo sovrascriveranno.\n4. riga 8: `j` è l'ultimo elemento della parte ordinata.\n5. riga 9: due condizioni con `&&`. L'ordine conta: se `j` è -1, `j >= 0` è falso e per il **corto circuito** ([[prg.fun.s14]]) `sorted[-1]` non viene mai letto.\n6. righe 10-11: **spostamento**: copia `sorted[j]` una casella a destra, poi `j--`.\n7. riga 13: `key` va in `j + 1`, la casella lasciata libera.\n\nUscita vera:\n\n```text\noriginale: 5 3 8 4 2\nordinato : 2 3 4 5 8\n```"
+    },
+    {
+      "id": "prg.ord.s15",
+      "livello": "ragionamento",
+      "titolo": "Insertion sort passo passo",
+      "testo": "L'esempio della dispensa, una riga per valore di `i`:\n\n| giro | array dopo il giro | che cosa è successo |\n| --- | --- | --- |\n| **inizio** | [5, 3, 8, 4, 2] | parte ordinata: [5] |\n| **i = 1** | [3, 5, 8, 4, 2] | inserito 3 |\n| **i = 2** | [3, 5, 8, 4, 2] | inserito 8 |\n| **i = 3** | [3, 4, 5, 8, 2] | inserito 4 |\n| **i = 4** | [2, 3, 4, 5, 8] | inserito 2 |\n\nIl passo `i = 3`: `key = 4`; 8 > 4, l'8 va in posizione 3; 5 > 4, il 5 va in posizione 2; 3 > 4 no, stop: `key` va in posizione 1.\n\nUno **spostamento** è **una** assegnazione (`sorted[j + 1] = sorted[j]`); uno **scambio** ne costa **tre** (con `temp`). Per questo la dispensa dice che l'insertion sort fa spostamenti, «non veri e propri scambi».\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.ord.x2\",\"titolo\":\"Insertion sort su [5, 3, 8, 4, 2]\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo è un controllo del `while`. Nel codice sono blu le righe eseguite; nella tabella «i» è l'elemento da inserire, «j» quello confrontato, «key qui» la casella dove entra `key`.\",\"cosa_osservare\":\"1. `key` tiene da parte il valore: il primo spostamento lo **coprirebbe**.\\n2. Durante gli spostamenti un valore compare **due volte** per un attimo.\\n3. Per l'8 (`i = 2`) basta **un confronto**: su un array quasi ordinato si lavora poco.\\n4. `key` va sempre in `j + 1`, subito dopo il primo elemento **non** maggiore.\",\"passi\":[{\"nota\":\"L'array della dispensa. All'inizio la parte ordinata è solo `sorted[0]`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 6)\",\"righe\":[\"for (int i = 1; i < n; i++) {\",\"    int key = sorted[i];\",\"    int j = i - 1;\",\"    while (j >= 0 && sorted[j] > key) {\",\"        sorted[j + 1] = sorted[j];\",\"        j--;\",\"    }\",\"    sorted[j + 1] = key;\",\"}\"]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"5\",\"3\",\"8\",\"4\",\"2\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"toni\":{\"key qui\":\"verde\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"key\",\"j\"],\"righe\":[[\"–\",\"–\",\"–\"]]}]},{\"nota\":\"**i = 1**, `key = 3` (salvato prima degli spostamenti). `j = 0`: 5 > 3? **sì**: `sorted[1] = sorted[0]`, `j--`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 6)\",\"righe\":[\"for (int i = 1; i < n; i++) {\",\"    int key = sorted[i];\",\"    int j = i - 1;\",\"    while (j >= 0 && sorted[j] > key) {\",\"        sorted[j + 1] = sorted[j];\",\"        j--;\",\"    }\",\"    sorted[j + 1] = key;\",\"}\"],\"evidenzia\":[1,2,3,4,5]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"5\",\"5\",\"8\",\"4\",\"2\"],[\"\",\"j\",\"i\",\"\",\"\",\"\"]],\"toni\":{\"key qui\":\"verde\"},\"celle\":[[0,2]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"key\",\"j\"],\"righe\":[[\"1\",\"3\",\"0\"]]}],\"prevedi\":{\"domanda\":\"`i = 1`: `key = 3`, e `sorted[0]` = 5 > 3. Si esegue `sorted[j + 1] = sorted[j];`. Com'è l'array subito dopo?\",\"opzioni\":[{\"testo\":\"[5, 5, 8, 4, 2]: il 5 compare due volte\",\"giusta\":true,\"perche\":\"Si copia il 5 una casella a destra, sopra il 3. Il 3 non è perso: è al sicuro in `key`.\"},{\"testo\":\"[3, 5, 8, 4, 2]: 3 e 5 si scambiano\",\"giusta\":false,\"perche\":\"Dentro il `while` nessuna riga scrive `key`: si copia soltanto `sorted[j]` in `sorted[j + 1]`. Dove finisce il 5, e che cosa c'è ancora in `sorted[0]`?\"},{\"testo\":\"[3, 3, 8, 4, 2]\",\"giusta\":false,\"perche\":\"La riga copia `sorted[j]` (il 5) in `sorted[j + 1]`, non il contrario.\"}]}},{\"nota\":\"`j = -1`: `j >= 0` è falso (corto circuito: `sorted[-1]` non si legge). `sorted[0] = key`: ordinate le posizioni 0..1.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 6)\",\"righe\":[\"for (int i = 1; i < n; i++) {\",\"    int key = sorted[i];\",\"    int j = i - 1;\",\"    while (j >= 0 && sorted[j] > key) {\",\"        sorted[j + 1] = sorted[j];\",\"        j--;\",\"    }\",\"    sorted[j + 1] = key;\",\"}\"],\"evidenzia\":[3,7]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"5\",\"8\",\"4\",\"2\"],[\"\",\"key qui\",\"i\",\"\",\"\",\"\"]],\"toni\":{\"key qui\":\"verde\"},\"celle\":[[0,1]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"key\",\"j\"],\"righe\":[[\"1\",\"3\",\"–\"]]}]},{\"nota\":\"**i = 2**, `key = 8` (salvato prima degli spostamenti). `j = 1`: 5 > 8? **no**: il `while` si ferma. `sorted[2] = key`: ordinate le posizioni 0..2.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 6)\",\"righe\":[\"for (int i = 1; i < n; i++) {\",\"    int key = sorted[i];\",\"    int j = i - 1;\",\"    while (j >= 0 && sorted[j] > key) {\",\"        sorted[j + 1] = sorted[j];\",\"        j--;\",\"    }\",\"    sorted[j + 1] = key;\",\"}\"],\"evidenzia\":[1,2,3,7]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"5\",\"8\",\"4\",\"2\"],[\"\",\"\",\"j\",\"key qui\",\"\",\"\"]],\"toni\":{\"key qui\":\"verde\"},\"celle\":[[0,3]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"key\",\"j\"],\"righe\":[[\"2\",\"8\",\"1\"]]}],\"prevedi\":{\"domanda\":\"`i = 2`: `key = 8`. Quanti confronti `sorted[j] > key` fa questo giro?\",\"opzioni\":[{\"testo\":\"Uno solo\",\"giusta\":true,\"perche\":\"`sorted[1]` = 5 > 8 è falso al primo controllo: il `while` si ferma subito e l'8 resta dov'è. Per questo su un array quasi ordinato l'insertion sort lavora poco.\"},{\"testo\":\"Due, uno per ogni elemento della parte ordinata\",\"giusta\":false,\"perche\":\"La parte ordinata è [3, 5]: se il primo controllato non è maggiore di `key`, quelli ancora più a sinistra possono esserlo?\"},{\"testo\":\"Nessuno: 8 è già al suo posto\",\"giusta\":false,\"perche\":\"Il programma non lo sa finché non confronta: almeno un controllo del `while` ci vuole.\"}]}},{\"nota\":\"**i = 3**, `key = 4` (salvato prima degli spostamenti). `j = 2`: 8 > 4? **sì**: `sorted[3] = sorted[2]`, `j--`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 6)\",\"righe\":[\"for (int i = 1; i < n; i++) {\",\"    int key = sorted[i];\",\"    int j = i - 1;\",\"    while (j >= 0 && sorted[j] > key) {\",\"        sorted[j + 1] = sorted[j];\",\"        j--;\",\"    }\",\"    sorted[j + 1] = key;\",\"}\"],\"evidenzia\":[1,2,3,4,5]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"5\",\"8\",\"8\",\"2\"],[\"\",\"\",\"\",\"j\",\"i\",\"\"]],\"toni\":{\"key qui\":\"verde\"},\"celle\":[[0,4]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"key\",\"j\"],\"righe\":[[\"3\",\"4\",\"2\"]]}]},{\"nota\":\"`j = 1`: 5 > 4? **sì**: `sorted[2] = sorted[1]`, `j--`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 6)\",\"righe\":[\"for (int i = 1; i < n; i++) {\",\"    int key = sorted[i];\",\"    int j = i - 1;\",\"    while (j >= 0 && sorted[j] > key) {\",\"        sorted[j + 1] = sorted[j];\",\"        j--;\",\"    }\",\"    sorted[j + 1] = key;\",\"}\"],\"evidenzia\":[3,4,5]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"5\",\"5\",\"8\",\"2\"],[\"\",\"\",\"j\",\"\",\"i\",\"\"]],\"toni\":{\"key qui\":\"verde\"},\"celle\":[[0,3]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"key\",\"j\"],\"righe\":[[\"3\",\"4\",\"1\"]]}]},{\"nota\":\"`j = 0`: 3 > 4? **no**: il `while` si ferma. `sorted[1] = key`: ordinate le posizioni 0..3.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 6)\",\"righe\":[\"for (int i = 1; i < n; i++) {\",\"    int key = sorted[i];\",\"    int j = i - 1;\",\"    while (j >= 0 && sorted[j] > key) {\",\"        sorted[j + 1] = sorted[j];\",\"        j--;\",\"    }\",\"    sorted[j + 1] = key;\",\"}\"],\"evidenzia\":[3,7]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"4\",\"5\",\"8\",\"2\"],[\"\",\"j\",\"key qui\",\"\",\"i\",\"\"]],\"toni\":{\"key qui\":\"verde\"},\"celle\":[[0,2]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"key\",\"j\"],\"righe\":[[\"3\",\"4\",\"0\"]]}],\"prevedi\":{\"domanda\":\"`i = 3`, `key = 4`: il `while` si è fermato con `j = 0`, perché 3 > 4 è falso. In quale casella va `key`?\",\"opzioni\":[{\"testo\":\"`sorted[1]`, cioè `j + 1`\",\"giusta\":true,\"perche\":\"In `sorted[0]` c'è il 3, che è minore di `key` e resta lì. La casella libera, lasciata dagli spostamenti, è quella subito dopo.\"},{\"testo\":\"`sorted[0]`, cioè `j`\",\"giusta\":false,\"perche\":\"In `sorted[j]` c'è il 3, che ha fermato il ciclo perché **non** è maggiore di 4. Se lo sovrascrivi, che fine fa?\"},{\"testo\":\"`sorted[3]`, da dove era partito\",\"giusta\":false,\"perche\":\"`sorted[3]` ora contiene l'8, copiato lì dal primo spostamento.\"}]}},{\"nota\":\"**i = 4**, `key = 2` (salvato prima degli spostamenti). `j = 3`: 8 > 2? **sì**: `sorted[4] = sorted[3]`, `j--`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 6)\",\"righe\":[\"for (int i = 1; i < n; i++) {\",\"    int key = sorted[i];\",\"    int j = i - 1;\",\"    while (j >= 0 && sorted[j] > key) {\",\"        sorted[j + 1] = sorted[j];\",\"        j--;\",\"    }\",\"    sorted[j + 1] = key;\",\"}\"],\"evidenzia\":[1,2,3,4,5]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"4\",\"5\",\"8\",\"8\"],[\"\",\"\",\"\",\"\",\"j\",\"i\"]],\"toni\":{\"key qui\":\"verde\"},\"celle\":[[0,5]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"key\",\"j\"],\"righe\":[[\"4\",\"2\",\"3\"]]}]},{\"nota\":\"`j = 2`: 5 > 2? **sì**: `sorted[3] = sorted[2]`, `j--`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 6)\",\"righe\":[\"for (int i = 1; i < n; i++) {\",\"    int key = sorted[i];\",\"    int j = i - 1;\",\"    while (j >= 0 && sorted[j] > key) {\",\"        sorted[j + 1] = sorted[j];\",\"        j--;\",\"    }\",\"    sorted[j + 1] = key;\",\"}\"],\"evidenzia\":[3,4,5]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"4\",\"5\",\"5\",\"8\"],[\"\",\"\",\"\",\"j\",\"\",\"i\"]],\"toni\":{\"key qui\":\"verde\"},\"celle\":[[0,4]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"key\",\"j\"],\"righe\":[[\"4\",\"2\",\"2\"]]}]},{\"nota\":\"`j = 1`: 4 > 2? **sì**: `sorted[2] = sorted[1]`, `j--`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 6)\",\"righe\":[\"for (int i = 1; i < n; i++) {\",\"    int key = sorted[i];\",\"    int j = i - 1;\",\"    while (j >= 0 && sorted[j] > key) {\",\"        sorted[j + 1] = sorted[j];\",\"        j--;\",\"    }\",\"    sorted[j + 1] = key;\",\"}\"],\"evidenzia\":[3,4,5]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"4\",\"4\",\"5\",\"8\"],[\"\",\"\",\"j\",\"\",\"\",\"i\"]],\"toni\":{\"key qui\":\"verde\"},\"celle\":[[0,3]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"key\",\"j\"],\"righe\":[[\"4\",\"2\",\"1\"]]}]},{\"nota\":\"`j = 0`: 3 > 2? **sì**: `sorted[1] = sorted[0]`, `j--`.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 6)\",\"righe\":[\"for (int i = 1; i < n; i++) {\",\"    int key = sorted[i];\",\"    int j = i - 1;\",\"    while (j >= 0 && sorted[j] > key) {\",\"        sorted[j + 1] = sorted[j];\",\"        j--;\",\"    }\",\"    sorted[j + 1] = key;\",\"}\"],\"evidenzia\":[3,4,5]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"3\",\"3\",\"4\",\"5\",\"8\"],[\"\",\"j\",\"\",\"\",\"\",\"i\"]],\"toni\":{\"key qui\":\"verde\"},\"celle\":[[0,2]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"key\",\"j\"],\"righe\":[[\"4\",\"2\",\"0\"]]}]},{\"nota\":\"`j = -1`: `j >= 0` è falso (corto circuito: `sorted[-1]` non si legge). `sorted[0] = key`: ordinate le posizioni 0..4.\",\"pannelli\":[{\"titolo\":\"il codice (Codice 6)\",\"righe\":[\"for (int i = 1; i < n; i++) {\",\"    int key = sorted[i];\",\"    int j = i - 1;\",\"    while (j >= 0 && sorted[j] > key) {\",\"        sorted[j + 1] = sorted[j];\",\"        j--;\",\"    }\",\"    sorted[j + 1] = key;\",\"}\"],\"evidenzia\":[3,7]},{\"titolo\":\"sorted\",\"intestazione\":[\"\",\"[0]\",\"[1]\",\"[2]\",\"[3]\",\"[4]\"],\"righe\":[[\"valore\",\"2\",\"3\",\"4\",\"5\",\"8\"],[\"\",\"key qui\",\"\",\"\",\"\",\"i\"]],\"toni\":{\"key qui\":\"verde\"},\"celle\":[[0,1]]},{\"titolo\":\"variabili\",\"intestazione\":[\"i\",\"key\",\"j\"],\"righe\":[[\"4\",\"2\",\"–\"]]}]}]}\n```"
+    },
+    {
+      "id": "prg.ord.s16",
+      "livello": "ragionamento",
+      "titolo": "Quanto costa l'insertion sort",
+      "testo": "- **Caso migliore**, già ordinato: ogni `key` fa **un confronto** e nessuno spostamento: $n - 1$ confronti, $O(n)$.\n- **Caso peggiore**, al contrario: ogni `key` va in testa. Per `[5, 4, 3, 2, 1]`: $1 + 2 + 3 + 4 = 10$ confronti e 10 spostamenti, $\\frac{n(n-1)}{2}$: $O(n^2)$.\n- **Caso medio**: $O(n^2)$. **Spazio**: `key`, `i`, `j`: $O(1)$, in-place.\n\n**Stabile**: la condizione è `sorted[j] > key`, **strettamente** maggiore. Un elemento **uguale** a `key` ferma il ciclo e `key` si mette **dopo** di lui: gli uguali non si scavalcano. Con `>=` diventerebbe instabile.\n\nPer questo la dispensa lo indica per array **piccoli o quasi ordinati**: se ogni elemento è vicino al suo posto, si avvicina a $O(n)$."
+    },
+    {
+      "id": "prg.ord.s17",
+      "livello": "definizione",
+      "titolo": "Il confronto tra i tre algoritmi",
+      "testo": "La Tabella 1 della dispensa:\n\n| caratteristica | bubble | selection | insertion |\n| --- | --- | --- | --- |\n| **caso migliore** | $O(n)$ | $O(n^2)$ | $O(n)$ |\n| **caso medio** | $O(n^2)$ | $O(n^2)$ | $O(n^2)$ |\n| **caso peggiore** | $O(n^2)$ | $O(n^2)$ | $O(n^2)$ |\n| **spazio extra** | $O(1)$ | $O(1)$ | $O(1)$ |\n| **stabile** | sì | no | sì |\n| **numero di scambi** | alto, $O(n^2)$ | basso, $O(n)$ | medio, variabile |\n\nCome sceglierne uno, secondo la dispensa:\n\n- **Bubble**: didattico e intuitivo, ma il meno efficiente: nel caso peggiore circa $\\frac{n(n-1)}{2}$ scambi.\n- **Selection**: semplice e **prevedibile**, non stabile; **minimo numero di scambi** ($n - 1$): conviene se scrivere costa molto (strutture complesse, memoria lenta, dispositivi **embedded**).\n- **Insertion**: stabile, in-place, ideale per array **piccoli o quasi ordinati**; spesso il più efficiente dei tre, base di algoritmi più avanzati.\n\nTutti e tre: $O(n^2)$ nel caso medio e peggiore (**non adatti a grandi dataset**) e in-place.\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.ord.x40\",\"titolo\":\"Bubble, selection o insertion?\",\"come_si_usa\":\"Leggi il comportamento o la situazione e tocca l'algoritmo giusto.\",\"cosa_osservare\":\"1. Dopo il primo giro: il bubble ha il **massimo in fondo**, il selection il **minimo in testa**, l'insertion ha ordinato solo i **primi due**.\\n2. Il selection confronta sempre tanto ma scambia poco ($n - 1$).\\n3. Su array quasi ordinati vince l'insertion; il bubble soffre i valori piccoli in fondo.\",\"categorie\":[\"Bubble\",\"Selection\",\"Insertion\"],\"elementi\":[{\"testo\":\"Dopo il primo giro del ciclo esterno, `[6, 2, 9, 1]` diventa `[1, 2, 9, 6]`.\",\"in\":\"Selection\",\"perche\":\"Il minimo, 1, è andato in posizione 0 con **un** scambio con il 6: è la passata del selection sort.\"},{\"testo\":\"Dopo il primo giro del ciclo esterno, `[6, 2, 9, 1]` diventa `[2, 6, 9, 1]`.\",\"in\":\"Insertion\",\"perche\":\"È il giro `i = 1`: il 2 è stato inserito prima del 6, il resto non è ancora stato guardato.\",\"indizio\":\"Il primo giro del ciclo esterno del bubble sort è una passata intera: il 9 resterebbe in mezzo?\"},{\"testo\":\"Dopo il primo giro del ciclo esterno, `[6, 2, 9, 1]` diventa `[2, 6, 1, 9]`.\",\"in\":\"Bubble\",\"perche\":\"Una passata intera di confronti tra vicini: il 9, il più grande, è stato trascinato in fondo.\"},{\"testo\":\"Su un array **già ordinato** di 1000 elementi fa comunque 499 500 confronti.\",\"in\":\"Selection\",\"perche\":\"Per trovare il minimo guarda sempre tutta la parte non ordinata: $\\\\frac{n(n-1)}{2}$ confronti in ogni caso.\"},{\"testo\":\"Il valore più grande arriva in fondo già alla prima passata, trascinato di coppia in coppia.\",\"in\":\"Bubble\",\"perche\":\"Confrontando coppie vicine, il più grande vince ogni confronto e si sposta di uno a ogni coppia.\"},{\"testo\":\"Si ferma quando un'intera passata non fa nessuno scambio.\",\"in\":\"Bubble\",\"perche\":\"È la bandierina `scambiato` del `do ... while`.\"},{\"testo\":\"Per far posto a un valore copia gli elementi più grandi una casella a destra, con **una** assegnazione ciascuno, senza `temp`.\",\"in\":\"Insertion\",\"perche\":\"Sono gli **spostamenti** dell'insertion sort: il valore da inserire aspetta in `key`.\"},{\"testo\":\"Scrivere in memoria costa moltissimo (una memoria lenta di un dispositivo embedded): serve quello che scrive meno.\",\"in\":\"Selection\",\"perche\":\"Al massimo $n - 1$ scambi, uno per passata: è il motivo per cui la dispensa lo consiglia quando scrivere costa.\",\"indizio\":\"Quale dei tre fa il minimo numero di scambi, anche se confronta tanto?\"},{\"testo\":\"Un array di 10 000 elementi già ordinato, tranne l'ultimo, che è il più piccolo di tutti: serve quello che fa meno confronti.\",\"in\":\"Insertion\",\"perche\":\"L'insertion fa un confronto per ogni elemento a posto e poi porta l'ultimo in testa: circa $2n$. Il bubble invece fa risalire quel valore piccolo di **una** casella per passata: circa $n$ passate da $n - 1$ confronti.\",\"indizio\":\"Nel bubble sort, di quante caselle per passata si sposta un valore piccolo che sta in fondo?\"}]}\n```"
+    },
+    {
+      "id": "prg.ord.s18",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Pensare che il selection sort sia $O(n)$ su un array ordinato**: cerca il minimo comunque, $\\frac{n(n-1)}{2}$ confronti sempre.\n- **Dimenticare l'ultima passata del bubble sort**: per fermarsi serve una passata **senza** scambi.\n- **Far arrivare `i` a `n - 1` nel bubble sort**: `sorted[i + 1]` esce dall'array.\n- **Scrivere `sorted[j] > key && j >= 0`**: con `j = -1` legge `sorted[-1]` prima di controllare. L'ordine giusto è `j >= 0 && ...`.\n- **Non salvare `key`**: il primo spostamento sovrascrive l'elemento da inserire.\n- **Usare `>=` nell'insertion sort**: funziona, ma non è più stabile.\n- **Credere che «in-place» voglia dire «senza variabili»**: `temp` e `key` vanno bene, purché non crescano con $n$."
+    },
+    {
+      "id": "prg.ord.s19",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Criteri: tempo ($O$), spazio, stabilità, semplicità. Stabile = uguali nell'ordine di partenza; in-place = extra $O(1)$.\n- Bubble: scambia coppie vicine finché una passata non scambia; migliore $O(n)$, poi $O(n^2)$; stabile.\n- Selection: minimo della parte non ordinata e un solo scambio; sempre $\\frac{n(n-1)}{2}$ confronti, $O(n^2)$; al massimo $n - 1$ scambi; non stabile.\n- Insertion: `key` e spostamenti a destra; migliore $O(n)$, poi $O(n^2)$; stabile; ottimo se quasi ordinato."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.ord.t1",
+      "nome": "Tracciare a mano un ordinamento",
+      "quando": "Quando una domanda chiede l'array dopo una certa passata.",
+      "esempio": {
+        "testo": "Bubble sort su `[4, 1, 3, 2]`: com'è l'array dopo la prima passata?",
+        "passi": [
+          "Bubble: confronta le coppie da sinistra e riscrivi l'array **dopo ogni scambio**: `[1, 4, 3, 2]`, `[1, 3, 4, 2]`, `[1, 3, 2, 4]`.",
+          "Selection: per ogni passata scrivi il minimo e dove va. Insertion: scrivi `key` e la parte ordinata.",
+          "Controllo: dopo la passata $k$ del bubble i $k$ più grandi sono in fondo; del selection i $k$ più piccoli sono in testa."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.ord.e01",
+      "livello": "base",
+      "testo": "Bubble sort crescente della dispensa su `[4, 1, 3, 2]`. Com'è l'array **dopo la prima passata**? Quanti scambi ha fatto?",
+      "suggerimento": "Confronta le coppie da sinistra e riscrivi l'array dopo ogni scambio.",
+      "passi": [
+        "4 > 1: scambio → `[1, 4, 3, 2]`.",
+        "4 > 3: scambio → `[1, 3, 4, 2]`.",
+        "4 > 2: scambio → `[1, 3, 2, 4]`: il 4 è in fondo."
+      ],
+      "soluzione": "`[1, 3, 2, 4]`, con 3 scambi.",
+      "dopo_sezione": "prg.ord.s7",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Array dopo la prima passata",
+            "tipo": "testo",
+            "formato": "numeri separati da virgole: 1, 2, 3",
+            "accettate": [
+              "1,3,2,4",
+              "1324",
+              "[1,3,2,4]"
+            ],
+            "errori": {
+              "1,2,3,4": "Questo è l'array ordinato: una passata non basta, il 2 avanza di una casella per passata.",
+              "1,4,3,2": "Ti sei fermato al primo scambio: la passata arriva fino alla penultima coppia."
+            }
+          },
+          {
+            "etichetta": "Scambi",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ord.e02",
+      "livello": "base",
+      "testo": "Selection sort crescente su `[7, 4, 9, 1, 5]`. Com'è l'array dopo la **passata 1**? E dopo la **passata 3**?",
+      "suggerimento": "A ogni passata: minimo della parte non ordinata, scambiato con la prima casella non ordinata.",
+      "passi": [
+        "Passata 1: minimo 1 (posizione 3) ↔ posizione 0 → `[1, 4, 9, 7, 5]`.",
+        "Passata 2: il 4 è già a posto.",
+        "Passata 3: minimo di `[9, 7, 5]` è 5 (posizione 4) ↔ posizione 2 → `[1, 4, 5, 7, 9]`."
+      ],
+      "soluzione": "Passata 1: `[1, 4, 9, 7, 5]`. Passata 3: `[1, 4, 5, 7, 9]`.",
+      "dopo_sezione": "prg.ord.s11",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Dopo la passata 1",
+            "tipo": "testo",
+            "formato": "numeri separati da virgole: 1, 2, 3",
+            "accettate": [
+              "1,4,9,7,5",
+              "14975",
+              "[1,4,9,7,5]"
+            ],
+            "errori": {
+              "1,7,4,9,5": "Hai spostato tutti a destra (come l'insertion). Il selection scambia: il 7 va dove era l'1."
+            }
+          },
+          {
+            "etichetta": "Dopo la passata 3",
+            "tipo": "testo",
+            "formato": "numeri separati da virgole: 1, 2, 3",
+            "accettate": [
+              "1,4,5,7,9",
+              "14579",
+              "[1,4,5,7,9]"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ord.e03",
+      "livello": "base",
+      "testo": "Insertion sort crescente su `[5, 2, 4, 6, 1, 3]`. Com'è l'array dopo il giro `i = 2`? E dopo il giro `i = 4`?",
+      "suggerimento": "Al giro `i` diventano ordinate le posizioni da 0 a `i`; le altre non sono toccate.",
+      "passi": [
+        "`i = 1`: → `[2, 5, 4, 6, 1, 3]`.",
+        "`i = 2`: key 4, il 5 si sposta → `[2, 4, 5, 6, 1, 3]`.",
+        "`i = 3`: il 6 resta.",
+        "`i = 4`: key 1 va in testa → `[1, 2, 4, 5, 6, 3]`."
+      ],
+      "soluzione": "`i = 2`: `[2, 4, 5, 6, 1, 3]`. `i = 4`: `[1, 2, 4, 5, 6, 3]`.",
+      "dopo_sezione": "prg.ord.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Dopo i = 2",
+            "tipo": "testo",
+            "formato": "numeri separati da virgole: 1, 2, 3",
+            "accettate": [
+              "2,4,5,6,1,3",
+              "245613",
+              "[2,4,5,6,1,3]"
+            ],
+            "errori": {
+              "2,5,4,6,1,3": "Questo è dopo i = 1: al giro i = 2 si inserisce il 4."
+            }
+          },
+          {
+            "etichetta": "Dopo i = 4",
+            "tipo": "testo",
+            "formato": "numeri separati da virgole: 1, 2, 3",
+            "accettate": [
+              "1,2,4,5,6,3",
+              "124563",
+              "[1,2,4,5,6,3]"
+            ],
+            "errori": {
+              "1,2,3,4,5,6": "Il 3 (posizione 5) si inserisce solo al giro i = 5."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ord.e04",
+      "livello": "medio",
+      "testo": "Quanti confronti tra elementi fa il selection sort con $n = 6$? Con l'array già ordinato cambia qualcosa? Complessità nel caso migliore?",
+      "suggerimento": "Il ciclo interno parte da `i + 1` e arriva a `n - 1`.",
+      "passi": [
+        "Confronti per passata: 5, 4, 3, 2, 1. Totale $15 = \\frac{6 \\cdot 5}{2}$.",
+        "I due `for` girano sempre lo stesso numero di volte, qualunque siano i valori: anche ordinato, 15. Quindi $O(n^2)$."
+      ],
+      "soluzione": "15 confronti, sempre; caso migliore $O(n^2)$.",
+      "dopo_sezione": "prg.ord.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Confronti con n = 6",
+            "tipo": "numero",
+            "accettate": [
+              15
+            ],
+            "errori": {
+              "36": "n² conta coppie che il ciclo non confronta mai.",
+              "30": "n(n − 1) conta ogni coppia due volte."
+            }
+          },
+          {
+            "etichetta": "Con l'array già ordinato",
+            "tipo": "scelta",
+            "opzioni": [
+              "Meno confronti",
+              "Gli stessi confronti"
+            ],
+            "accettate": [
+              "Gli stessi confronti"
+            ]
+          },
+          {
+            "etichetta": "Caso migliore",
+            "tipo": "testo",
+            "formato": "per esempio O(n^2) oppure O(n log n)",
+            "accettate": [
+              "o(n^2)",
+              "o(n²)",
+              "o(n*n)",
+              "o(n2)",
+              "n^2",
+              "n²",
+              "o(n^2)."
+            ],
+            "errori": {
+              "o(n)": "O(n) è il caso migliore di bubble e insertion: il selection non può fermarsi prima."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ord.e05",
+      "livello": "medio",
+      "testo": "Bubble sort della dispensa su `[1, 2, 3, 4, 5]` (già ordinato). Quante passate? Quanti confronti? Che complessità ha questo caso?",
+      "suggerimento": "Che valore ha `scambiato` alla fine della prima passata?",
+      "passi": [
+        "Prima passata: 4 confronti, nessuno scambio.",
+        "`scambiato` resta `false`: il `do-while` si ferma. Lavoro proporzionale a $n$."
+      ],
+      "soluzione": "1 passata, 4 confronti, $O(n)$.",
+      "dopo_sezione": "prg.ord.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Passate",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "0": "Il do-while fa sempre almeno una passata."
+            }
+          },
+          {
+            "etichetta": "Confronti",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "5": "Con 5 elementi le coppie vicine sono 4."
+            }
+          },
+          {
+            "etichetta": "Complessità",
+            "tipo": "testo",
+            "formato": "per esempio O(n^2) oppure O(n log n)",
+            "accettate": [
+              "o(n)",
+              "n"
+            ],
+            "errori": {
+              "o(n^2)": "Con la bandierina scambiato il ciclo si ferma dopo una passata."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ord.e06",
+      "livello": "medio",
+      "testo": "Che cosa stampa? Scrivi la **seconda riga** e il numero di **spostamenti**.\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int a[] = {4, 3, 2, 1};\n    int n = 4, spostamenti = 0;\n    for (int i = 1; i < n; i++) {\n        int key = a[i];\n        int j = i - 1;\n        while (j >= 0 && a[j] > key) {\n            a[j + 1] = a[j];\n            j--;\n            spostamenti++;\n        }\n        a[j + 1] = key;\n        for (int k = 0; k < n; k++)\n            printf(\"%d \", a[k]);\n        printf(\"\\n\");\n    }\n    printf(\"spostamenti: %d\\n\", spostamenti);\n    return 0;\n}\n```",
+      "suggerimento": "Stampa l'array dopo ogni giro di `i`; l'array è al contrario.",
+      "passi": [
+        "`i = 1`: il 4 si sposta → `3 4 2 1`.",
+        "`i = 2`: 4 e 3 si spostano → `2 3 4 1`.",
+        "`i = 3`: 4, 3, 2 si spostano → `1 2 3 4`.",
+        "Spostamenti $1 + 2 + 3 = 6$: il caso peggiore."
+      ],
+      "soluzione": "```text\n3 4 2 1 \n2 3 4 1 \n1 2 3 4 \nspostamenti: 6\n```",
+      "dopo_sezione": "prg.ord.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Seconda riga",
+            "tipo": "testo",
+            "formato": "i numeri della riga, separati da virgole",
+            "accettate": [
+              "2,3,4,1",
+              "2341",
+              "[2,3,4,1]"
+            ],
+            "errori": {
+              "3,4,2,1": "Questa è la prima riga.",
+              "2,3,1,4": "Non è il bubble: il 2 entra in testa alla parte ordinata."
+            }
+          },
+          {
+            "etichetta": "Spostamenti",
+            "tipo": "numero",
+            "accettate": [
+              6
+            ],
+            "errori": {
+              "3": "Ogni key va fino in testa: 1, poi 2, poi 3."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ord.e07",
+      "livello": "difficile",
+      "testo": "Si ordinano per valore i record `[5a, 3x, 5b, 1y]` (5a e 5b hanno lo stesso valore). Che cosa danno il selection sort e l'insertion sort della dispensa?",
+      "suggerimento": "Selection: segui i due 5 negli scambi. Insertion: un `key` uguale si ferma dietro all'uguale.",
+      "passi": [
+        "Selection, passata 1: 1y ↔ 5a → `[1y, 3x, 5b, 5a]`: il 5a salta oltre il 5b.",
+        "Passate 2-3: 5a < 5b? No (uguali): niente cambia.",
+        "Insertion: 3x passa davanti a 5a; per 5b, 5a > 5b è falso e si ferma dietro; 1y va in testa → `[1y, 3x, 5a, 5b]`.",
+        "Verificato con un programma C con una `struct`."
+      ],
+      "soluzione": "Selection: `[1y, 3x, 5b, 5a]` (non stabile). Insertion: `[1y, 3x, 5a, 5b]` (stabile).",
+      "dopo_sezione": "prg.ord.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Selection sort",
+            "tipo": "scelta",
+            "opzioni": [
+              "1y 3x 5a 5b",
+              "1y 3x 5b 5a"
+            ],
+            "accettate": [
+              "1y 3x 5b 5a"
+            ]
+          },
+          {
+            "etichetta": "Insertion sort",
+            "tipo": "scelta",
+            "opzioni": [
+              "1y 3x 5a 5b",
+              "1y 3x 5b 5a"
+            ],
+            "accettate": [
+              "1y 3x 5a 5b"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.ord.e08",
+      "livello": "difficile",
+      "testo": "Bubble sort della dispensa su `[5, 4, 3, 2, 1]`. Quante passate, quanti confronti, quanti scambi? Complessità del caso peggiore?",
+      "suggerimento": "L'1 risale di una casella per passata; la passata finale non scambia.",
+      "passi": [
+        "Passate 1-4: l'1 risale; la 5 non scambia e chiude.",
+        "Confronti: 5 × 4 = 20.",
+        "Scambi: ogni coppia è fuori ordine e si scambia una volta: $\\frac{5 \\cdot 4}{2} = 10$."
+      ],
+      "soluzione": "5 passate, 20 confronti, 10 scambi; $O(n^2)$.",
+      "dopo_sezione": "prg.ord.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Passate",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "4": "Dopo la quarta è ordinato, ma il codice se ne accorge solo con una passata senza scambi."
+            }
+          },
+          {
+            "etichetta": "Confronti",
+            "tipo": "numero",
+            "accettate": [
+              20
+            ],
+            "errori": {
+              "10": "Il for della dispensa non si accorcia: sempre 4 confronti per passata."
+            }
+          },
+          {
+            "etichetta": "Scambi",
+            "tipo": "numero",
+            "accettate": [
+              10
+            ],
+            "errori": {
+              "20": "Non ogni confronto produce uno scambio."
+            }
+          },
+          {
+            "etichetta": "Caso peggiore",
+            "tipo": "testo",
+            "formato": "per esempio O(n^2) oppure O(n log n)",
+            "accettate": [
+              "o(n^2)",
+              "o(n²)",
+              "o(n*n)",
+              "o(n2)",
+              "n^2",
+              "n²",
+              "o(n^2)."
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega con l'esempio [3a, 3b, 1x] perché il selection sort non è stabile e l'insertion sort sì.",
+      "Spiega perché il bubble sort con la variabile scambiato è O(n) su un array già ordinato, mentre il selection sort resta O(n²).",
+      "Spiega a che cosa serve key nell'insertion sort e perché nella condizione del while `j >= 0` va scritto prima di `sorted[j] > key`."
+    ],
+    "quiz": [
+      {
+        "id": "prg.ord.q1",
+        "domanda": "Che cosa vuol dire che un algoritmo di ordinamento è **stabile**?",
+        "opzioni": [
+          "Che dà sempre lo stesso tempo di esecuzione",
+          "Che non usa memoria extra",
+          "Che mantiene l'ordine relativo degli elementi uguali",
+          "Che non va mai in errore"
+        ],
+        "corretta": 2,
+        "spiegazione": "È la definizione della dispensa. «Non usa memoria extra» è in-place; il tempo uguale non c'entra."
+      },
+      {
+        "id": "prg.ord.q2",
+        "domanda": "Quale dei tre algoritmi fa **al massimo n − 1 scambi**?",
+        "opzioni": [
+          "Bubble sort",
+          "Insertion sort",
+          "Selection sort"
+        ],
+        "corretta": 2,
+        "spiegazione": "Uno scambio per passata, e le passate sono n − 1. Il bubble può arrivare a n(n−1)/2 scambi."
+      },
+      {
+        "id": "prg.ord.q3",
+        "domanda": "Dopo la **prima passata** del bubble sort crescente, che cosa è sicuramente vero?",
+        "opzioni": [
+          "Il minimo è in posizione 0",
+          "Il massimo è nell'ultima posizione",
+          "L'array è ordinato a metà",
+          "Nessun elemento è al suo posto"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il massimo, a ogni confronto, vince e viene trascinato fino in fondo. Il minimo invece si sposta a sinistra di una sola posizione per passata."
+      },
+      {
+        "id": "prg.ord.q4",
+        "domanda": "Nell'insertion sort, perché si salva `sorted[i]` in `key`?",
+        "opzioni": [
+          "Perché gli spostamenti a destra lo sovrascrivono",
+          "Per contare i confronti",
+          "Perché `sorted` è const",
+          "Per scambiarlo con il minimo"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il primo spostamento scrive in sorted[i]: senza key il valore da inserire sarebbe perso."
+      },
+      {
+        "id": "prg.ord.q5",
+        "domanda": "Quanti confronti fa il selection sort con **n = 6**?",
+        "opzioni": [
+          "36",
+          "30",
+          "6",
+          "15"
+        ],
+        "corretta": 3,
+        "spiegazione": "5 + 4 + 3 + 2 + 1 = 15 = n(n−1)/2. 36 è n², 30 è n(n−1)."
+      },
+      {
+        "id": "prg.ord.q6",
+        "domanda": "Che cosa vuol dire che un algoritmo è **in-place**?",
+        "opzioni": [
+          "Che ordina senza confronti",
+          "Che usa memoria extra O(1), senza creare nuove strutture dati",
+          "Che è stabile",
+          "Che lavora su una copia dell'array"
+        ],
+        "corretta": 1,
+        "spiegazione": "Bastano poche variabili d'appoggio. La copia di allocaCopia è una scelta della dispensa per non toccare l'originale, non fa parte dell'algoritmo."
+      },
+      {
+        "id": "prg.ord.q7",
+        "domanda": "Quando conviene il **selection sort**, secondo la dispensa?",
+        "opzioni": [
+          "Quando serve un algoritmo stabile",
+          "Quando l'array è quasi ordinato",
+          "Quando lo scambio costa molto (strutture complesse, memoria lenta)"
+        ],
+        "corretta": 2,
+        "spiegazione": "Fa il numero minimo di scambi. Per la stabilità e gli array quasi ordinati la dispensa consiglia l'insertion sort."
+      },
+      {
+        "id": "prg.ord.q8",
+        "domanda": "Nell'insertion sort, che cosa succede se la condizione diventa `sorted[j] >= key`?",
+        "opzioni": [
+          "Ordina ancora, ma non è più stabile",
+          "Non ordina più",
+          "Diventa O(n) sempre",
+          "Va fuori dall'array"
+        ],
+        "corretta": 0,
+        "spiegazione": "Con >= un elemento uguale a key viene spostato, e key gli passa davanti: gli uguali si scavalcano. L'array resta ordinato."
+      }
+    ]
+  }
+}

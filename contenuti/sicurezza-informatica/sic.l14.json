@@ -1,0 +1,805 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l14",
+  "titolo": "Lezione 14: Malware",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 14",
+  "incerto": [
+    "Dispensa: il Multipartite Virus è nominato tra i tre tipi di Infector ma non spiegato. Ho aggiunto la definizione comune (infetta file e settore di boot).",
+    "Dispensa: il trojan è definito «distruttivo» (cancella file o il sistema). È la definizione da usare al test, ma molti trojan reali rubano dati o aprono accessi senza distruggere: l'ho detto in una riga.",
+    "Dispensa: «il settore di boot è situato nel settore numero 1 di ciascun volume». È il primo settore (numero 1 se si conta da 1, come negli indirizzi CHS; numero 0 negli indirizzi LBA): nel testo il settore di boot è descritto senza il numero.",
+    "Lo strumento sulle tre modalità di infezione è una mia semplificazione (tre istruzioni H1-H3, un file calc.com): i dettagli veri sono nella lezione 15."
+  ],
+  "prossimo_passo": "Leggi fino a «Le 10 classi per comportamento»: le 10 classi sono la cosa più importante della lezione. Poi le tre modalità di infezione con lo strumento a colonne.",
+  "mappa": "Inizia il blocco sul **malware** (lezioni 14–18):\n\n```text\n lezione 14  malware: definizione, 10 classi,  ◄ qui\n             APT\n lezione 15  virus: natura, infezione, occultamento\n lezione 16  worm\n lezione 17  trojan, backdoor, rootkit\n lezione 18  antivirus\n```\n\nSi appoggia alle **tre proprietà** della sicurezza ([[sic.l01]]): ogni malware ne colpisce almeno una. In questa lezione: la **definizione** (anche del NIST), gli **scopi**, la **classificazione per comportamenti** (10 classi, con i sottotipi) e le **APT**.",
+  "prerequisiti": [
+    {
+      "rif": "sic.l01",
+      "perche": "Riservatezza, integrità e disponibilità: la definizione di malware le usa tutte e tre."
+    },
+    {
+      "rif": "sic.l02",
+      "perche": "Minacce e social engineering, che il malware sfrutta."
+    },
+    {
+      "rif": "sic.l03",
+      "perche": "Il phishing, una delle vie d'ingresso del malware e delle APT."
+    },
+    {
+      "rif": "prg.cpu.v2.s5",
+      "perche": "La CPU esegue le istruzioni una dopo l'altra: per questo un salto inserito in un file prende il controllo."
+    },
+    {
+      "rif": "prg.reti.v2.s14",
+      "perche": "Il modello client-server, che distingue il RAT dalla backdoor."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l14.g.malware",
+      "termine": "malware",
+      "inglese": "malicious software",
+      "tipo": "ufficiale",
+      "docente": "Qualsiasi programma impiegato per disturbare le attività degli utenti di sistemi informatici; per NIST SP 800-83, inserito spesso in incognito per compromettere riservatezza, integrità e disponibilità.",
+      "spiegato_in": "sic.l14.s3"
+    },
+    {
+      "id": "sic.l14.g.infector",
+      "termine": "Infector (virus)",
+      "inglese": "infector",
+      "tipo": "ufficiale",
+      "docente": "Malware che si diffonde appendendo una copia del suo codice a un ospite.",
+      "spiegato_in": "sic.l14.s5"
+    },
+    {
+      "id": "sic.l14.g.worm",
+      "termine": "worm di rete",
+      "inglese": "network worm",
+      "tipo": "ufficiale",
+      "docente": "Malware che si replica o si diffonde tramite la rete senza l'intervento dell'utente.",
+      "spiegato_in": "sic.l14.s8"
+    },
+    {
+      "id": "sic.l14.g.trojan",
+      "termine": "trojan (cavallo di Troia)",
+      "inglese": "Trojan horse",
+      "tipo": "ufficiale",
+      "docente": "Malware distruttivo in incognito che si fa passare per un programma inoffensivo e legittimo.",
+      "spiegato_in": "sic.l14.s9"
+    },
+    {
+      "id": "sic.l14.g.backdoor",
+      "termine": "backdoor",
+      "inglese": "backdoor",
+      "tipo": "ufficiale",
+      "docente": "Permette all'attaccante di accedere a un sistema già compromesso, scavalcando protezioni e autenticazione.",
+      "spiegato_in": "sic.l14.s9"
+    },
+    {
+      "id": "sic.l14.g.rat",
+      "termine": "RAT",
+      "inglese": "Remote Access Trojan",
+      "tipo": "ufficiale",
+      "docente": "Programma di amministrazione maligno con funzioni di backdoor, con modello client-server e interfaccia propria.",
+      "spiegato_in": "sic.l14.s9"
+    },
+    {
+      "id": "sic.l14.g.information-stealer",
+      "termine": "Information Stealer",
+      "inglese": "information stealer",
+      "tipo": "ufficiale",
+      "docente": "Malware che punta a rubare informazioni (password, credenziali, proprietà intellettuale): keylogger, desktop recorder, memory scraper.",
+      "spiegato_in": "sic.l14.s10"
+    },
+    {
+      "id": "sic.l14.g.ransomware",
+      "termine": "ransomware",
+      "inglese": "ransomware",
+      "tipo": "ufficiale",
+      "docente": "Malware che tiene in ostaggio dati o risorse finché la vittima non paga un riscatto: data encryption, data destruction, user lockout.",
+      "spiegato_in": "sic.l14.s10"
+    },
+    {
+      "id": "sic.l14.g.scareware",
+      "termine": "scareware",
+      "inglese": "scareware",
+      "tipo": "ufficiale",
+      "docente": "Frode digitale che spaventa l'utente con una finta infezione per fargli installare e pagare un programma.",
+      "spiegato_in": "sic.l14.s10"
+    },
+    {
+      "id": "sic.l14.g.fakeware",
+      "termine": "fakeware",
+      "inglese": "fakeware",
+      "tipo": "ufficiale",
+      "docente": "Malware che si camuffa da aggiornamento legittimo, per esempio del software di sicurezza.",
+      "spiegato_in": "sic.l14.s10"
+    },
+    {
+      "id": "sic.l14.g.greyware",
+      "termine": "greyware",
+      "inglese": "greyware",
+      "tipo": "ufficiale",
+      "docente": "Programmi non necessariamente maligni ma potenzialmente: joke, hacktools, adware, spyware.",
+      "spiegato_in": "sic.l14.s10"
+    },
+    {
+      "id": "sic.l14.g.apt",
+      "termine": "APT",
+      "inglese": "Advanced Persistent Threat",
+      "tipo": "ufficiale",
+      "docente": "Applicazione persistente e complessa di tecniche di intrusione e malware contro obiettivi ben selezionati; non un nuovo tipo di malware.",
+      "spiegato_in": "sic.l14.s12"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l14.s3",
+      "livello": "definizione",
+      "titolo": "Che cos'è un malware",
+      "testo": "**Malware** (*malicious software*). **Definizione del docente:** qualsiasi programma impiegato per **disturbare le attività** degli utenti di sistemi informatici.\n\n**NIST SP 800-83:** programma **inserito in un sistema, spesso in incognito**, per **compromettere riservatezza, integrità e disponibilità** ([[sic.l01]]) di dati, applicazioni o sistema operativo, o per **disturbare** il lavoro della vittima.\n\n**Scopi:** furto di dati sensibili; **sabotaggio** (**Stuxnet**: distruggere attrezzatura industriale); denaro (**click fraud**: clic forzati sulle pubblicità); **denial of service**, anche politico.\n\n**Come entra:** soprattutto con **frammenti di codice inseriti in programmi esistenti** (applicazioni, codice di sistema, boot). La CPU li esegue ([[prg.cpu.v2.s5]]) **con i permessi** del programma che li contiene."
+    },
+    {
+      "id": "sic.l14.s4",
+      "livello": "definizione",
+      "titolo": "Le 10 classi per comportamento",
+      "testo": "Il docente classifica i malware **per comportamento**, in **10 classi**:\n\n- per **come si diffondono**: **Infector** (virus), **Network Worm**;\n- per **lo scopo**: **Trojan**, **Backdoor**, **Remote Access Trojan** (RAT), **Information Stealer**, **Ransomware**, **Scareware**, **Fakeware**, **Greyware**.\n\nUn malware può avere comportamenti di **più classi** insieme."
+    },
+    {
+      "id": "sic.l14.s5",
+      "livello": "definizione",
+      "titolo": "Infector: il virus",
+      "testo": "**Definizione del docente.** Un malware che si diffonde **appendendo una copia del suo codice a un ospite** (file, settore di boot) è un **Infector**, o **virus**. Quando esegui l'ospite **il virus parte per primo**, poi gli passa il controllo.\n\n**Tre tipi di Infector:** **File Infector**, **Boot Sector Virus**, **Multipartite Virus** (file e settore di boot insieme).\n\n**Il File Infector infetta tre tipi di file:** **eseguibili** (`.com`, `.exe`), **macro**, **script**. Una **macro** è una sequenza di istruzioni che un'applicazione esegue **automaticamente**, in un vero linguaggio di programmazione: i macro virus più diffusi stanno nei **documenti Microsoft Office** (Word, Excel, PowerPoint). Un file di **solo testo** (`.txt`) non ha macro.\n\n**Due modi di infezione:**\n\n| | infezione **diretta** | infezione **di memoria** |\n| --- | --- | --- |\n| **il virus** | **cerca** i file da infettare (cartelle del SO, dei programmi) | **risiede in RAM** e **aspetta** |\n| **infetta** | subito, i file che trova | il programma che l'utente esegue; poi salva la versione infetta sul disco |"
+    },
+    {
+      "id": "sic.l14.s6",
+      "livello": "ragionamento",
+      "titolo": "Tre modalità di infezione e il boot sector",
+      "testo": "Le **modalità** dicono come il virus si attacca all'ospite: **sovrascrizione**, **accompagnamento**, **parassitismo**. Guardale sullo stesso `calc.exe` (istruzioni H1, H2, H3) prima delle definizioni.\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l14.x2\",\"titolo\":\"Tre modalità di infezione, sullo stesso calc.exe\",\"colonne\":[\"Sovrascrizione\",\"Accompagnamento\",\"Parassitismo\"],\"come_si_usa\":\"Premi **Passo successivo**: le tre colonne vanno avanti insieme. Prima di alcuni passi scegli che cosa succederà. Riga blu = istruzione in esecuzione; bordo verde = riga cambiata dall'infezione.\",\"cosa_osservare\":\"1. In **tutte e tre** il virus va in esecuzione **per primo**.\\n2. Solo la **sovrascrizione** distrugge l'ospite: senza backup non si recupera.\\n3. L'**accompagnamento** non modifica il file ospite; il **parassitismo** sì, ma lo lascia funzionante perché salva la vera prima istruzione.\",\"passi\":[{\"note\":[\"Prima dell'infezione: `calc.exe` contiene il programma ospite, tre istruzioni.\",\"Prima dell'infezione: `calc.exe` contiene il programma ospite, tre istruzioni.\",\"Prima dell'infezione: `calc.exe` contiene il programma ospite, tre istruzioni.\"],\"colonne\":[[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"H1  inizializza\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"}}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"H1  inizializza\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"}}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"H1  inizializza\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"}}]]},{\"note\":[\"Il virus **scrive sopra** l'inizio del file: H1 sparisce.\",\"Il file ospite **non si tocca**. Il virus crea `calc.com`, nascosto, che il sistema esegue **prima** di `calc.exe`.\",\"Il virus si **aggiunge** al file, salva H1 e mette al suo posto un **salto** verso di sé.\"],\"colonne\":[[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"VIRUS (al posto di H1)\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"},\"celle\":[[0,1]]}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.com\",\"VIRUS (file nascosto)\"],[\"calc.com\",\"avvia calc.exe\"],[\"calc.exe\",\"H1  inizializza\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"},\"celle\":[[0,1],[1,1]]}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"JMP → VIRUS\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"],[\"calc.exe\",\"VIRUS\"],[\"calc.exe\",\"H1  inizializza (salvata)\"],[\"calc.exe\",\"JMP → H2\"]],\"toni\":{\"calc.com\":\"rosso\"},\"celle\":[[0,1],[3,1],[4,1],[5,1]]}]]},{\"note\":[\"L'utente scrive `calc`. Esegue: **VIRUS (al posto di H1)**.\",\"L'utente scrive `calc`. Esegue: **VIRUS (file nascosto)**.\",\"L'utente scrive `calc`. Esegue: **JMP → VIRUS**.\"],\"colonne\":[[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"VIRUS (al posto di H1)\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"},\"evidenzia\":[0]}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.com\",\"VIRUS (file nascosto)\"],[\"calc.com\",\"avvia calc.exe\"],[\"calc.exe\",\"H1  inizializza\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"},\"evidenzia\":[0]}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"JMP → VIRUS\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"],[\"calc.exe\",\"VIRUS\"],[\"calc.exe\",\"H1  inizializza (salvata)\"],[\"calc.exe\",\"JMP → H2\"]],\"toni\":{\"calc.com\":\"rosso\"},\"evidenzia\":[0]}]],\"prevedi\":{\"domanda\":\"L'utente scrive `calc`. Che cosa va in esecuzione **per primo**, nelle tre colonne?\",\"opzioni\":[{\"testo\":\"Il codice del virus, in tutte e tre\",\"giusta\":true,\"perche\":\"Sovrascrizione: il virus sta al posto di H1. Accompagnamento: parte `calc.com`. Parassitismo: il salto porta al virus.\"},{\"testo\":\"Il virus solo nella sovrascrizione; nelle altre due parte H1\",\"giusta\":false,\"perche\":\"Guarda la prima riga di ogni colonna: nell'accompagnamento c'è un file in più, nel parassitismo la prima istruzione è cambiata.\"},{\"testo\":\"H1 in tutte e tre: il virus parte quando il programma ha finito\",\"giusta\":false,\"perche\":\"Il virus vuole il controllo **prima** dell'ospite: è per questo che si mette all'inizio, o prima del file.\"}]}},{\"note\":[\"Esegue: **H2  calcola**. Ma H1 non c'è più: niente è stato preparato, il programma **va in errore**.\",\"Esegue: **avvia calc.exe**.\",\"Esegue: **VIRUS**.\"],\"colonne\":[[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"VIRUS (al posto di H1)\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"},\"evidenzia\":[1]}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.com\",\"VIRUS (file nascosto)\"],[\"calc.com\",\"avvia calc.exe\"],[\"calc.exe\",\"H1  inizializza\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"},\"evidenzia\":[1]}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"JMP → VIRUS\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"],[\"calc.exe\",\"VIRUS\"],[\"calc.exe\",\"H1  inizializza (salvata)\"],[\"calc.exe\",\"JMP → H2\"]],\"toni\":{\"calc.com\":\"rosso\"},\"evidenzia\":[3]}]],\"prevedi\":{\"domanda\":\"Colonna **Sovrascrizione**: il virus ha finito. Che cosa succede adesso?\",\"opzioni\":[{\"testo\":\"Parte H2, ma senza H1 il programma va in errore\",\"giusta\":true,\"perche\":\"H1 è stata coperta dal virus: nessuno ha preparato il lavoro per H2.\"},{\"testo\":\"Il virus esegue la vera H1, che aveva salvato\",\"giusta\":false,\"perche\":\"Salvare H1 da qualche parte è il trucco di un'altra modalità. Qui H1 è stata **sovrascritta**.\"},{\"testo\":\"Il virus avvia `calc.exe` originale\",\"giusta\":false,\"perche\":\"Questo è l'accompagnamento: lì `calc.exe` è intatto. Qui c'è un solo file, e il suo inizio non esiste più.\"}]}},{\"note\":[\"**Fine.** calc si blocca: senza H1 il resto non funziona. L'originale è perso.\",\"Esegue: **H1  inizializza**.\",\"Esegue: **H1  inizializza (salvata)**.\"],\"colonne\":[[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"VIRUS (al posto di H1)\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"}}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.com\",\"VIRUS (file nascosto)\"],[\"calc.com\",\"avvia calc.exe\"],[\"calc.exe\",\"H1  inizializza\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"},\"evidenzia\":[2]}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"JMP → VIRUS\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"],[\"calc.exe\",\"VIRUS\"],[\"calc.exe\",\"H1  inizializza (salvata)\"],[\"calc.exe\",\"JMP → H2\"]],\"toni\":{\"calc.com\":\"rosso\"},\"evidenzia\":[4]}]],\"prevedi\":{\"domanda\":\"Colonna **Parassitismo**: il codice del virus ha finito. Quale istruzione viene eseguita adesso?\",\"opzioni\":[{\"testo\":\"La vera H1, salvata in fondo al virus\",\"giusta\":true,\"perche\":\"Il parassita ha conservato H1: la esegue, poi salta a H2. Il programma funziona come prima.\"},{\"testo\":\"H2: H1 è persa\",\"giusta\":false,\"perche\":\"H1 è persa nella sovrascrizione. Guarda la colonna: in fondo c'è una riga «H1 (salvata)».\"},{\"testo\":\"Di nuovo il salto verso il virus\",\"giusta\":false,\"perche\":\"Il salto è all'inizio del file e si esegue una sola volta: dopo il virus si prosegue in avanti.\"}]}},{\"note\":[\"**Fine.** calc si blocca: senza H1 il resto non funziona. L'originale è perso.\",\"Esegue: **H2  calcola**.\",\"Esegue: **JMP → H2**.\"],\"colonne\":[[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"VIRUS (al posto di H1)\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"}}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.com\",\"VIRUS (file nascosto)\"],[\"calc.com\",\"avvia calc.exe\"],[\"calc.exe\",\"H1  inizializza\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"},\"evidenzia\":[3]}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"JMP → VIRUS\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"],[\"calc.exe\",\"VIRUS\"],[\"calc.exe\",\"H1  inizializza (salvata)\"],[\"calc.exe\",\"JMP → H2\"]],\"toni\":{\"calc.com\":\"rosso\"},\"evidenzia\":[5]}]]},{\"note\":[\"**Fine.** calc si blocca: senza H1 il resto non funziona. L'originale è perso.\",\"Esegue: **H3  mostra il risultato**.\",\"Esegue: **H2  calcola**.\"],\"colonne\":[[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"VIRUS (al posto di H1)\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"}}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.com\",\"VIRUS (file nascosto)\"],[\"calc.com\",\"avvia calc.exe\"],[\"calc.exe\",\"H1  inizializza\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"},\"evidenzia\":[4]}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"JMP → VIRUS\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"],[\"calc.exe\",\"VIRUS\"],[\"calc.exe\",\"H1  inizializza (salvata)\"],[\"calc.exe\",\"JMP → H2\"]],\"toni\":{\"calc.com\":\"rosso\"},\"evidenzia\":[1]}]]},{\"note\":[\"**Fine.** calc si blocca: senza H1 il resto non funziona. L'originale è perso.\",\"**Fine.** calc funziona: il virus è passato prima, senza toccarlo.\",\"Esegue: **H3  mostra il risultato**.\"],\"colonne\":[[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"VIRUS (al posto di H1)\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"}}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.com\",\"VIRUS (file nascosto)\"],[\"calc.com\",\"avvia calc.exe\"],[\"calc.exe\",\"H1  inizializza\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"}}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"JMP → VIRUS\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"],[\"calc.exe\",\"VIRUS\"],[\"calc.exe\",\"H1  inizializza (salvata)\"],[\"calc.exe\",\"JMP → H2\"]],\"toni\":{\"calc.com\":\"rosso\"},\"evidenzia\":[2]}]]},{\"note\":[\"**Fine.** calc si blocca: senza H1 il resto non funziona. L'originale è perso.\",\"**Fine.** calc funziona: il virus è passato prima, senza toccarlo.\",\"**Fine.** calc funziona come prima: il virus è dentro il file.\"],\"colonne\":[[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"VIRUS (al posto di H1)\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"}}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.com\",\"VIRUS (file nascosto)\"],[\"calc.com\",\"avvia calc.exe\"],[\"calc.exe\",\"H1  inizializza\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"]],\"toni\":{\"calc.com\":\"rosso\"}}],[{\"intestazione\":[\"file\",\"istruzione\"],\"righe\":[[\"calc.exe\",\"JMP → VIRUS\"],[\"calc.exe\",\"H2  calcola\"],[\"calc.exe\",\"H3  mostra il risultato\"],[\"calc.exe\",\"VIRUS\"],[\"calc.exe\",\"H1  inizializza (salvata)\"],[\"calc.exe\",\"JMP → H2\"]],\"toni\":{\"calc.com\":\"rosso\"}}]]}]}\n```\n### Le definizioni del docente\n1. **Sovrascrizione**: il codice del virus **sostituisce** quello dell'ospite. La **più distruttiva**: senza backup il file è perso.\n2. **Accompagnamento**: il file ospite **non si tocca**. Il virus parte per primo grazie alla **gerarchia di esecuzione dei tipi di file** e all'**attributo «nascosto»**, poi passa il controllo all'ospite.\n3. **Parassitismo** (la più diffusa): la **prima istruzione** diventa un **salto** al virus; poi il virus esegue la vera prima istruzione. Il programma **funziona come prima**.\n\n**Boot Sector Virus.** Il settore di boot contiene il codice di **avvio** e gira **prima del sistema operativo** e delle sue protezioni. Il virus ne prende la **prima istruzione** con un **salto** (CPU **x86**) al proprio codice, poi restituisce il controllo."
+    },
+    {
+      "id": "sic.l14.s8",
+      "livello": "definizione",
+      "titolo": "Network Worm",
+      "testo": "**Definizione del docente.** I **worm di rete** **si replicano o si diffondono tramite la rete senza l'intervento dell'utente** (browser, e-mail, chat), con il **social engineering** ([[sic.l02]]) o **vulnerabilità del software**.\n\n**Più pericolosi dei virus** per **velocità di infezione** e **copertura**: il virus ha bisogno di un ospite e di qualcuno che lo esegua, il worm viaggia da solo.\n\n**Sei tipi**, per via di propagazione: **Mass Mailer** (e-mail), **File-Sharing**, **Instant Messaging**, **IRC**, **Local Network**, **Internet** ([[sic.l16]])."
+    },
+    {
+      "id": "sic.l14.s9",
+      "livello": "definizione",
+      "titolo": "Trojan, Backdoor e RAT",
+      "testo": "**Trojan.** **Definizione del docente:** malware **distruttivo in incognito** che **si fa passare per un programma inoffensivo e legittimo** (un videogioco, un'utility). Eseguito, distrugge file o il sistema; spesso va **reinstallato** tutto. (Molti trojan reali rubano dati o aprono accessi: [[sic.l17]].)\n\n**Backdoor.** Dà all'attaccante **accesso a un sistema già compromesso**, **scavalcando** protezioni e **autenticazione**, spesso con una **shell di root**. Agisce in **silenzio**: scoperta, non serve più.\n\n**Remote Access Trojan (RAT).** Programma di amministrazione maligno **con funzioni di backdoor**, ma con modello **client-server** ([[prg.reti.v2.s14]]) e **interfaccia propria**: il server gira nascosto sulla vittima, l'attaccante comanda dal client."
+    },
+    {
+      "id": "sic.l14.s10",
+      "livello": "definizione",
+      "titolo": "Furto, riscatto, inganno: le altre cinque classi",
+      "testo": "| classe | che cosa fa | sottotipi |\n| --- | --- | --- |\n| **Information Stealer** | **ruba informazioni**: password, credenziali | **Keylogger** (tastiera), **Desktop Recorder** (screenshot), **Memory Scraper** (RAM, dove i dati sono **in chiaro**) |\n| **Ransomware** | tiene dati o risorse **in ostaggio** fino al **riscatto**: colpisce la **disponibilità** | **Data encryption** (cifra), **Data destruction** (cancella alla scadenza), **User lockout** (blocca oltre il login) |\n| **Scareware** | finge un'**infezione** per farti pagare la «cura» | – |\n| **Fakeware** | si camuffa da **aggiornamento legittimo** | – |\n| **Greyware** | **potenzialmente** maligno, secondo l'uso | **Joke** (finti guasti), **Hacktools** (accesso completo, per amministratori), **Adware** (pop-up pubblicitari), **Spyware** (monitora l'uso) |\n\n### Prova tu: che classe è?\nLe sei classi che si confondono più spesso, su situazioni nuove.\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l14.x40\",\"titolo\":\"Travestimento, paura, riscatto o accesso: che classe è?\",\"come_si_usa\":\"Leggi la situazione e scegli la classe di malware. Le sei classi sono quelle che si confondono di più.\",\"cosa_osservare\":\"1. Trojan e fakeware si **travestono**: il trojan da programma utile, il fakeware da **aggiornamento**.\\n2. Lo scareware finge un'**infezione**; il ransomware tiene **davvero** in ostaggio dati o sistema, per un riscatto.\\n3. Backdoor e RAT danno tutti e due accesso nascosto, anche a distanza: la backdoor con una **shell**, il RAT con un **client** dalla sua interfaccia.\",\"categorie\":[\"Trojan\",\"Fakeware\",\"Scareware\",\"Ransomware\",\"Backdoor\",\"Remote Access Trojan\"],\"elementi\":[{\"testo\":\"Un editor di foto gratuito, scaricato da un sito qualsiasi, appena avviato cancella la cartella Documenti.\",\"in\":\"Trojan\",\"perche\":\"Si presenta come un programma legittimo e utile, poi distrugge: è il trojan del docente.\"},{\"testo\":\"Compare un avviso identico a quelli di Windows: «Sistema infetto da 214 minacce, acquista la licenza di pulizia».\",\"in\":\"Scareware\",\"perche\":\"Finge un'**infezione** per farti pagare la «cura»: scareware.\"},{\"testo\":\"Mentre navighi: «Il tuo browser è obsoleto, scarica subito l'aggiornamento di sicurezza». Il file scaricato è il malware.\",\"in\":\"Fakeware\",\"perche\":\"Si traveste da **aggiornamento** legittimo: fakeware.\"},{\"testo\":\"Un popup: «Aggiornamento critico del tuo antivirus, installalo ora». Installato, non fa niente di utile e apre la strada ad altro malware.\",\"in\":\"Fakeware\",\"perche\":\"«Antivirus» fa pensare allo scareware, ma qui nessuno finge un'infezione: si finge un **aggiornamento** del software di sicurezza, proprio l'esempio della dispensa.\",\"indizio\":\"C'è una finta infezione da curare, o un finto aggiornamento?\"},{\"testo\":\"Un messaggio: «Paga entro 48 ore o cancelleremo tutti i tuoi file». Allo scadere i file spariscono davvero.\",\"in\":\"Ransomware\",\"perche\":\"I dati sono davvero in ostaggio, con una scadenza: ransomware, forma **data destruction**.\",\"indizio\":\"La minaccia è inventata, o i tuoi dati sono davvero in mano all'attaccante?\"},{\"testo\":\"Un'app «Torcia» gratuita, appena installata, rende il telefono inutilizzabile finché non lo si ripristina. Nessuno chiede soldi.\",\"in\":\"Trojan\",\"perche\":\"Il blocco fa pensare al ransomware, ma **non c'è riscatto**: è un programma travestito da innocuo che distrugge.\",\"indizio\":\"Qualcuno chiede un pagamento?\"},{\"testo\":\"Su un server già compromesso l'attaccante lascia un servizio nascosto: collegandosi a una certa porta si ottiene una shell di root, senza password.\",\"in\":\"Backdoor\",\"perche\":\"Accesso a un sistema già compromesso, scavalcando l'autenticazione, con una **shell**: backdoor.\"},{\"testo\":\"L'attaccante, dal suo PC, usa un programma con finestre e pulsanti per vedere lo schermo della vittima e spostarne i file; sulla vittima gira, nascosto, il server.\",\"in\":\"Remote Access Trojan\",\"perche\":\"**Client-server** con **interfaccia propria**: è il tratto che distingue il RAT dalla backdoor.\"},{\"testo\":\"Da lontano, l'attaccante si collega alla macchina e digita comandi in una shell aperta dal malware, con i permessi di root.\",\"in\":\"Backdoor\",\"perche\":\"«Da lontano» fa pensare al RAT, ma anche la backdoor si usa a distanza. Qui c'è una **shell**, non un client con interfaccia propria.\",\"indizio\":\"L'attaccante usa una shell o un programma client con la sua interfaccia?\"},{\"testo\":\"«Il tuo PC è lento perché è infetto! Scarica la versione completa di SuperClean per 29,90 €». La scansione era finta.\",\"in\":\"Scareware\",\"perche\":\"Paura di un'infezione inesistente e richiesta di pagamento: scareware.\"}]}\n```"
+    },
+    {
+      "id": "sic.l14.s12",
+      "livello": "definizione",
+      "titolo": "Advanced Persistent Threats (APT)",
+      "testo": "**Definizione del docente.** Le **APT** **non sono un nuovo tipo di malware**: sono **applicazioni persistenti e complesse** di molte **tecniche di intrusione e malware** contro **obiettivi ben selezionati** (organizzazioni, enti governativi).\n\n| parola | che cosa vuol dire |\n| --- | --- |\n| **Advanced** | tecnologie anche **sviluppate apposta**, **scelte con cura** per quel bersaglio |\n| **Persistent** | attacchi **a lungo**, progressivi, spesso **sottotraccia** |\n| **Threats** | **lavoro organizzato** di persone |\n\n**Ingresso** tipico: social engineering, phishing via e-mail ([[sic.l03]]), siti compromessi. **Difesa** difficile per **specificità** e **persistenza**: servono **più strati** (rilevamento, risposta, mitigazione)."
+    },
+    {
+      "id": "sic.l14.s15",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "- **Malware non vuol dire virus**: il virus (Infector) è **una** delle 10 classi.\n- **Infector**: copia il proprio codice in un **ospite**; tipi File Infector, Boot Sector, Multipartite. Mass Mailer è un **worm**, il keylogger uno **stealer**, l'adware un **greyware**.\n- **Worm**: va in rete da solo; più pericoloso del virus per **velocità e copertura**.\n- **Modalità**: la sovrascrizione distrugge; l'accompagnamento **non tocca** il file; il parassitismo cambia la **prima istruzione** in un salto. Il boot sector virus usa lo stesso salto.\n- **Macro virus**: nei documenti Office, non nei `.txt`.\n- **Trojan** = travestito da programma legittimo; **backdoor** = accesso scavalcando l'autenticazione; **RAT** = backdoor client-server; **scareware** = finta **infezione**; **fakeware** = finto **aggiornamento**.\n- **APT**: non un malware nuovo, ma molte tecniche di attacco, mirate e persistenti."
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sic.l14.e01",
+      "livello": "base",
+      "testo": "Che cosa descrive ciascuna frase? Scegli tra le tre **modalità** di infezione e i due **modi** di infezione.\n\n1. Dopo l'infezione `gioco.exe` non funziona più e senza backup non si recupera.\n2. `gioco.exe` funziona come prima, ma la sua prima istruzione ora è un salto.\n3. `gioco.exe` è identico a prima, ma accanto c'è un file nascosto che parte al suo posto.\n4. Il virus resta in RAM e infetta i programmi quando vengono caricati.",
+      "suggerimento": "Modalità = come si attacca al file. Modo = come trova il file da infettare.",
+      "passi": [
+        "1. Ospite distrutto: sovrascrizione.",
+        "2. Salto al posto della prima istruzione, ospite funzionante: parassitismo.",
+        "3. File intatto, file nascosto che parte prima: accompagnamento.",
+        "4. Aspetta in memoria: infezione di memoria."
+      ],
+      "soluzione": "1. Sovrascrizione. 2. Parassitismo. 3. Accompagnamento. 4. Infezione di memoria.",
+      "dopo_sezione": "sic.l14.s6",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1.",
+            "tipo": "scelta",
+            "accettate": [
+              "Sovrascrizione"
+            ],
+            "opzioni": [
+              "Sovrascrizione",
+              "Accompagnamento",
+              "Parassitismo",
+              "infezione diretta",
+              "infezione di memoria"
+            ],
+            "errori": {
+              "Parassitismo": "Il parassita lascia il programma funzionante: qui non funziona più."
+            }
+          },
+          {
+            "etichetta": "2.",
+            "tipo": "scelta",
+            "accettate": [
+              "Parassitismo"
+            ],
+            "opzioni": [
+              "Sovrascrizione",
+              "Accompagnamento",
+              "Parassitismo",
+              "infezione diretta",
+              "infezione di memoria"
+            ],
+            "errori": {
+              "Accompagnamento": "Nell'accompagnamento il file ospite non si modifica: qui la prima istruzione è cambiata."
+            }
+          },
+          {
+            "etichetta": "3.",
+            "tipo": "scelta",
+            "accettate": [
+              "Accompagnamento"
+            ],
+            "opzioni": [
+              "Sovrascrizione",
+              "Accompagnamento",
+              "Parassitismo",
+              "infezione diretta",
+              "infezione di memoria"
+            ],
+            "errori": {
+              "Parassitismo": "Il parassita modifica il file ospite: qui è identico a prima."
+            }
+          },
+          {
+            "etichetta": "4.",
+            "tipo": "scelta",
+            "accettate": [
+              "infezione di memoria"
+            ],
+            "opzioni": [
+              "Sovrascrizione",
+              "Accompagnamento",
+              "Parassitismo",
+              "infezione diretta",
+              "infezione di memoria"
+            ],
+            "errori": {
+              "infezione diretta": "Nell'infezione diretta il virus cerca i file; qui aspetta che vengano eseguiti."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l14.e03",
+      "livello": "base",
+      "testo": "A quale classe appartiene?\n\n1. Si presenta come un videogioco gratuito; eseguito, cancella i file del disco.\n2. Apre all'attaccante una shell con i permessi di root, senza chiedere password.\n3. Si attacca ai file eseguibili e si diffonde con loro.\n4. Si copia da un computer all'altro attraverso la rete, senza che nessuno lo esegua.",
+      "suggerimento": "Infector e worm si distinguono per **come si diffondono**; trojan e backdoor per **lo scopo**.",
+      "passi": [
+        "1. Travestito da programma legittimo, distruttivo: Trojan.",
+        "2. Accesso scavalcando l'autenticazione, shell di root: Backdoor.",
+        "3. Si attacca a un ospite: Infector.",
+        "4. Si replica in rete senza l'utente: Network Worm."
+      ],
+      "soluzione": "1. Trojan. 2. Backdoor. 3. Infector. 4. Network Worm.",
+      "dopo_sezione": "sic.l14.s9",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1.",
+            "tipo": "scelta",
+            "accettate": [
+              "Trojan"
+            ],
+            "opzioni": [
+              "Infector",
+              "Network Worm",
+              "Trojan",
+              "Backdoor",
+              "Remote Access Trojan"
+            ],
+            "errori": {
+              "Infector": "Non si attacca ad altri file: è lui stesso un programma travestito."
+            }
+          },
+          {
+            "etichetta": "2.",
+            "tipo": "scelta",
+            "accettate": [
+              "Backdoor"
+            ],
+            "opzioni": [
+              "Infector",
+              "Network Worm",
+              "Trojan",
+              "Backdoor",
+              "Remote Access Trojan"
+            ],
+            "errori": {
+              "Remote Access Trojan": "Il RAT ha un client con interfaccia propria; qui c'è una shell."
+            }
+          },
+          {
+            "etichetta": "3.",
+            "tipo": "scelta",
+            "accettate": [
+              "Infector"
+            ],
+            "opzioni": [
+              "Infector",
+              "Network Worm",
+              "Trojan",
+              "Backdoor",
+              "Remote Access Trojan"
+            ]
+          },
+          {
+            "etichetta": "4.",
+            "tipo": "scelta",
+            "accettate": [
+              "Network Worm"
+            ],
+            "opzioni": [
+              "Infector",
+              "Network Worm",
+              "Trojan",
+              "Backdoor",
+              "Remote Access Trojan"
+            ],
+            "errori": {
+              "Infector": "L'Infector ha bisogno di un ospite eseguito; qui nessuno esegue niente."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l14.e04",
+      "livello": "medio",
+      "testo": "Classe e, dove serve, sottotipo.\n\n1. Registra tutto quello che scrivi e lo invia a un server: classe?\n2. Quale sottotipo?\n3. Al riavvio non riesci a superare il login: appare una richiesta di pagamento. Classe?\n4. Quale forma?\n5. Un avviso dice «Il tuo PC ha 37 virus! Compra la versione completa per eliminarli». Classe?",
+      "suggerimento": "Prima lo scopo (rubare, estorcere, spaventare), poi il meccanismo.",
+      "passi": [
+        "1. Ruba informazioni: Information Stealer.",
+        "2. Registra la tastiera: Keylogger.",
+        "3. Ostaggio fino al pagamento: Ransomware.",
+        "4. Niente cifratura, blocco del login: User lockout.",
+        "5. Finta infezione per farti pagare: Scareware."
+      ],
+      "soluzione": "1. Information Stealer. 2. Keylogger. 3. Ransomware. 4. User lockout. 5. Scareware.",
+      "dopo_sezione": "sic.l14.s10",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. Classe",
+            "tipo": "scelta",
+            "accettate": [
+              "Information Stealer"
+            ],
+            "opzioni": [
+              "Information Stealer",
+              "Ransomware",
+              "Scareware",
+              "Fakeware",
+              "Greyware"
+            ],
+            "errori": {
+              "Greyware": "Lo spyware (greyware) monitora l'uso; qui si rubano dati e si mandano all'attaccante: è uno scopo maligno chiaro."
+            }
+          },
+          {
+            "etichetta": "2. Sottotipo",
+            "tipo": "scelta",
+            "accettate": [
+              "Keylogger"
+            ],
+            "opzioni": [
+              "Keylogger",
+              "Desktop Recorder",
+              "Memory Scraper"
+            ]
+          },
+          {
+            "etichetta": "3. Classe",
+            "tipo": "scelta",
+            "accettate": [
+              "Ransomware"
+            ],
+            "opzioni": [
+              "Information Stealer",
+              "Ransomware",
+              "Scareware",
+              "Fakeware",
+              "Greyware"
+            ],
+            "errori": {
+              "Scareware": "Lo scareware ti spaventa con una finta infezione; qui il sistema è davvero bloccato in ostaggio."
+            }
+          },
+          {
+            "etichetta": "4. Forma",
+            "tipo": "scelta",
+            "accettate": [
+              "User lockout"
+            ],
+            "opzioni": [
+              "Data encryption",
+              "Data destruction",
+              "User lockout"
+            ],
+            "errori": {
+              "Data encryption": "Il testo non dice che i file sono cifrati: è il login a essere bloccato."
+            }
+          },
+          {
+            "etichetta": "5. Classe",
+            "tipo": "scelta",
+            "accettate": [
+              "Scareware"
+            ],
+            "opzioni": [
+              "Information Stealer",
+              "Ransomware",
+              "Scareware",
+              "Fakeware",
+              "Greyware"
+            ],
+            "errori": {
+              "Fakeware": "Il fakeware finge un aggiornamento; qui si finge un'infezione."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l14.e06",
+      "livello": "medio",
+      "testo": "Sulle **APT**:\n\n1. Un'APT è un nuovo tipo di malware?\n2. «Gli attacchi continuano per mesi, sottotraccia, finché il sistema cede»: quale parola del nome?\n3. «I componenti non sono per forza sofisticati, ma sono scelti con cura per quel bersaglio»: quale parola?\n4. «Dietro c'è un gruppo organizzato di persone»: quale parola?",
+      "suggerimento": "Advanced = gli strumenti; Persistent = il tempo; Threats = chi c'è dietro.",
+      "passi": [
+        "1. No: sono applicazioni persistenti di molte tecniche e malware contro bersagli scelti.",
+        "2. Persistent.",
+        "3. Advanced.",
+        "4. Threats."
+      ],
+      "soluzione": "1. No. 2. Persistent. 3. Advanced. 4. Threats.",
+      "dopo_sezione": "sic.l14.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. Nuovo tipo di malware?",
+            "tipo": "scelta",
+            "accettate": [
+              "No"
+            ],
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "errori": {
+              "Sì": "La dispensa lo dice esplicitamente: non è un nuovo tipo di malware."
+            }
+          },
+          {
+            "etichetta": "2.",
+            "tipo": "scelta",
+            "accettate": [
+              "Persistent"
+            ],
+            "opzioni": [
+              "Advanced",
+              "Persistent",
+              "Threats"
+            ]
+          },
+          {
+            "etichetta": "3.",
+            "tipo": "scelta",
+            "accettate": [
+              "Advanced"
+            ],
+            "opzioni": [
+              "Advanced",
+              "Persistent",
+              "Threats"
+            ],
+            "errori": {
+              "Threats": "Threats riguarda chi c'è dietro (persone organizzate); qui si parla degli strumenti."
+            }
+          },
+          {
+            "etichetta": "4.",
+            "tipo": "scelta",
+            "accettate": [
+              "Threats"
+            ],
+            "opzioni": [
+              "Advanced",
+              "Persistent",
+              "Threats"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l14.f01",
+      "livello": "difficile",
+      "titolo": "L'infezione del negozio",
+      "testo": "Un negozio di elettronica scopre un'infezione e ricostruisce quattro eventi, tutti causati dallo **stesso programma**:\n\n| evento | che cosa è successo |\n| --- | --- |\n| 1 | Un commesso riceve in chat, da un amico, il link «guarda le foto della cena». Lo apre e il programma si installa; subito dopo lo stesso messaggio parte verso **tutti i contatti** del commesso. |\n| 2 | Sul PC del negozio gira, nascosto, un **componente server**. L'attaccante lo comanda da casa con un **programma client** che ha una sua **interfaccia grafica**, con i permessi di root. |\n| 3 | Sul computer della cassa il programma legge i numeri delle carte di pagamento **nella RAM**, mentre il software di pagamento li elabora. Sul disco e in rete quei numeri sono cifrati. |\n| 4 | Dopo tre settimane tutti i documenti del negozio sono **cifrati** e compare la richiesta di un riscatto. |\n\nIl negozio non era un obiettivo: è stato colpito perché il commesso era tra i contatti di una persona già infetta.\n\nUn collega analizza l'incidente in cinque passi:\n\n1. Evento 1: è un **Network Worm** di tipo **Instant Messaging Worm**: si propaga scrivendo alla lista dei contatti della messaggistica.\n2. Evento 3: è un **Information Stealer** di tipo **Memory Scraper**: legge i dati nella RAM, dove per essere usati devono stare in chiaro.\n3. Evento 4: è un **Ransomware** di tipo **data encryption**. La proprietà colpita è la **riservatezza**, perché i documenti vengono cifrati.\n4. Lo stesso programma mostra i comportamenti di più classi: per la dispensa non è un'anomalia, un malware non è vincolato a una sola classe.\n5. Il programma colpisce **chiunque** sia raggiungibile dalla chat: non c'è un bersaglio scelto prima.",
+      "suggerimento": "Per il passo sul ransomware chiediti: dopo l'attacco, il problema del negozio è che **qualcuno legge** i documenti o che **il negozio non può usarli**? Rileggi le tre proprietà di [[sic.l01.s1|lezione 1]]. Per l'evento 2 confronta le due classi che danno accesso nascosto ([[sic.l14.s9]]): che cosa usa ognuna?",
+      "passi": [
+        "Passo 1: corretto. Il link arriva da un contatto noto e il programma si rispedisce alla lista dei contatti: Instant Messaging Worm.",
+        "Passo 2: corretto. Il Memory Scraper lavora in RAM proprio perché lì i dati sono in chiaro; la cifratura sul disco e in rete non lo ferma.",
+        "Passo 3: **sbagliato**. Il ransomware cifra i dati per tenerli **in ostaggio**: per la dispensa la vittima «non può più accedervi» finché non paga. È la **disponibilità** ([[sic.l14.s10]]). La cifratura qui non serve a nascondere i dati a qualcuno: serve a toglierli al proprietario.",
+        "Passo 4: corretto. La dispensa dice che un malware non è vincolato a una sola classe.",
+        "Passo 5: corretto, ed è il motivo per cui **non** è un'APT: un'APT colpisce **obiettivi ben selezionati**, scelti prima, con persistenza ([[sic.l14.s12]]). Qui il negozio è stato trovato per caso. Tre settimane di attesa non bastano a fare un'APT.",
+        "Evento 2 (non analizzato dal collega): server nascosto sulla macchina infetta, client dell'attaccante con **interfaccia propria**, permessi di root. È il **Remote Access Trojan**. La backdoor dà lo stesso tipo di accesso, ma tipicamente con una **shell**; ciò che distingue il RAT è il modello **client-server** con l'interfaccia."
+      ],
+      "soluzione": "Sbaglia il passo **3**: il ransomware colpisce la **disponibilità**. L'evento 2 è un **Remote Access Trojan** (client-server con interfaccia propria). Non è un'**APT**: manca il bersaglio scelto con cura.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quale passo è sbagliato?",
+            "tipo": "scelta",
+            "opzioni": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "accettate": [
+              "3"
+            ],
+            "errori": {
+              "2": "Dove devono stare in chiaro i dati per essere usati da un programma? Rileggi il Memory Scraper.",
+              "4": "Che cosa dice la dispensa sui malware che hanno comportamenti di più classi?",
+              "5": "Il testo dice come il negozio è stato colpito: per una scelta dell'attaccante o per caso?",
+              "1": "Come si propaga il programma nell'evento 1? Confronta con i sei tipi di worm."
+            }
+          },
+          {
+            "etichetta": "Evento 2: classe",
+            "tipo": "scelta",
+            "opzioni": [
+              "Backdoor",
+              "Remote Access Trojan",
+              "Trojan",
+              "Hacktools (Greyware)"
+            ],
+            "accettate": [
+              "Remote Access Trojan"
+            ],
+            "errori": {
+              "Backdoor": "Anche la backdoor dà accesso nascosto con i permessi di root. Ma che cosa usa di solito, e che cosa usa invece l'attaccante qui?",
+              "Trojan": "Per il docente il trojan si fa passare per un programma legittimo e poi distrugge. Qui c'è un accesso comandato a distanza.",
+              "Hacktools (Greyware)": "Gli hacktools sono strumenti di amministrazione potenzialmente pericolosi in mani inesperte; qui il programma è installato di nascosto da un attaccante."
+            }
+          },
+          {
+            "etichetta": "È un'APT?",
+            "tipo": "scelta",
+            "opzioni": [
+              "sì: usa più tecniche per settimane",
+              "no: manca un bersaglio scelto prima",
+              "no: un'APT non usa malware"
+            ],
+            "accettate": [
+              "no: manca un bersaglio scelto prima"
+            ],
+            "errori": {
+              "sì: usa più tecniche per settimane": "Varietà di tecniche e durata non bastano. Che cosa distingue un'APT dagli altri attacchi, oltre alla persistenza?",
+              "no: un'APT non usa malware": "Un'APT usa proprio malware e tecniche di intrusione: semplicemente non è un nuovo tipo di malware."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l14.f02",
+      "livello": "difficile",
+      "titolo": "Fin dove arriva il virus?",
+      "testo": "Su un sistema UNIX, **marta** (gruppi: studenti, operatori) esegue `gioco`, un suo programma senza setUID, che contiene un **File Infector** con **infezione diretta** ([[sic.l14.s5]]): appena parte, cerca gli altri eseguibili del sistema e si inserisce in **tutti quelli che riesce a modificare**. Il codice del virus gira con i permessi del processo in cui si trova ([[sic.l14.s3]]).\n\nGli altri eseguibili del sistema:\n\n| file | proprietario | gruppo | permessi | setUID | chi lo esegue di solito |\n| --- | --- | --- | --- | --- | --- |\n| `/usr/bin/passwd` | root | root | `rwxr-xr-x` | sì | tutti gli utenti |\n| `/opt/backup` | root | operatori | `rwxrwx---` | no | root, ogni notte |\n| `/home/marta/conta` | marta | studenti | `rwxr-xr-x` | sì | luca e gli altri studenti |\n| `/home/luca/script` | luca | studenti | `rwxrwxr-x` | no | luca |\n| `/home/dario/tool` | dario | docenti | `rwxr-xr-x` | no | dario |\n\nGruppi degli altri utenti: luca è in studenti, dario in docenti. Considera solo i permessi dei file, non quelli delle cartelle.",
+      "suggerimento": "Per infettare un file il virus deve **modificarlo**: quale diritto serve, e il processo di marta ce l'ha per quel file (proprietario, gruppo, altri)? Poi, per ogni file infetto, chiediti con i diritti di chi girerà la prossima volta: di chi lo lancia o, con il setUID, del proprietario ([[sic.l12.s13]])?",
+      "passi": [
+        "Il virus è dentro il processo di `gioco`, avviato da marta, senza setUID: ha i diritti di **marta** ([[sic.l11.s5]]).",
+        "Inserirsi in un file vuol dire **modificarlo**: serve il bit **w** nel terzetto che vale per marta su quel file.",
+        "`/usr/bin/passwd`: marta è «altri», `r-x`: niente w. Il setUID non c'entra: decide con quali diritti il programma **gira**, non chi può modificarlo. **Non infettato**.",
+        "`/opt/backup`: marta non è root, ma è nel gruppo operatori: terzetto `rwx`. **Infettato**.",
+        "`/home/marta/conta`: marta è la proprietaria, `rwx`. **Infettato**.",
+        "`/home/luca/script`: marta è nel gruppo studenti, `rwx`. **Infettato**.",
+        "`/home/dario/tool`: marta è «altri», `r-x`. **Non infettato**.",
+        "Infettati: **3** file.",
+        "Quando luca lancia `conta`, il setUID dà al processo i diritti del **proprietario**, cioè **marta**, non di luca.",
+        "Ogni notte root lancia `/opt/backup`, ora infetto: il virus gira con i diritti del **superuser**. Non serve nessun setUID: basta che lo lanci root. La falla è il permesso di scrittura del gruppo operatori su un programma che esegue root."
+      ],
+      "soluzione": "Il virus infetta **3** file (`/opt/backup`, `conta`, `script`). Quando luca lancia `conta` il virus ha i diritti di **marta**. Arriva ai diritti del superuser con **`/opt/backup`**, lanciato da root ogni notte.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quanti file infetta, partendo da marta?",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "1": "Hai contato solo i file di cui marta è proprietaria? Controlla anche i terzetti del gruppo.",
+              "2": "Ricontrolla i gruppi di marta: è in due gruppi, e uno dei file appartiene a uno di essi.",
+              "4": "Hai contato anche passwd? Per infettarlo il virus deve poterlo modificare: il setUID cambia chi può scriverlo?",
+              "5": "Il virus ha i diritti di marta, non del superuser: deve rispettare i permessi dei file."
+            }
+          },
+          {
+            "etichetta": "luca lancia `conta` infetto: il virus gira con i diritti di",
+            "tipo": "scelta",
+            "opzioni": [
+              "luca",
+              "marta",
+              "root"
+            ],
+            "accettate": [
+              "marta"
+            ],
+            "errori": {
+              "luca": "conta ha il setUID: con quali diritti gira, mentre è in esecuzione, un programma con setUID?",
+              "root": "Il setUID dà i diritti del proprietario del file. Chi è il proprietario di conta?"
+            }
+          },
+          {
+            "etichetta": "Quale file porta il virus ai diritti del superuser?",
+            "tipo": "scelta",
+            "opzioni": [
+              "/usr/bin/passwd",
+              "/opt/backup",
+              "/home/marta/conta",
+              "nessuno"
+            ],
+            "accettate": [
+              "/opt/backup"
+            ],
+            "errori": {
+              "/usr/bin/passwd": "passwd girerebbe come root, ma il virus è riuscito a inserirsi dentro? Ricontrolla i permessi per marta.",
+              "/home/marta/conta": "conta ha il setUID, ma il suo proprietario è marta: dà i diritti di marta.",
+              "nessuno": "Guarda la colonna «chi lo esegue di solito»: un programma infetto lanciato da root gira con i diritti di chi?"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega la differenza tra un Infector e un Network Worm, e perché i worm hanno superato i virus per velocità di diffusione.",
+      "Spiega le tre modalità di infezione (sovrascrizione, accompagnamento, parassitismo): che cosa succede al file ospite in ciascuna?",
+      "Spiega che cosa significano le tre parole di APT e perché un'APT è così difficile da contrastare."
+    ],
+    "quiz": [
+      {
+        "id": "sic.l14.q1",
+        "domanda": "Secondo NIST SP 800-83, con quale intento un malware viene inserito in un sistema?",
+        "opzioni": [
+          "Ottimizzare le prestazioni del sistema operativo",
+          "Compromettere riservatezza, integrità e disponibilità di dati, applicazioni o sistema operativo",
+          "Solo cancellare file dal disco",
+          "Solo mostrare pubblicità"
+        ],
+        "corretta": 1,
+        "spiegazione": "La definizione cita le tre proprietà (e il disturbo del lavoro della vittima). Cancellare file o mostrare pubblicità sono solo alcuni dei possibili effetti."
+      },
+      {
+        "id": "sic.l14.q2",
+        "domanda": "Quale di queste NON è una delle 10 classi di malware per comportamento della dispensa?",
+        "opzioni": [
+          "Fakeware",
+          "Information Stealer",
+          "Rootkit",
+          "Greyware"
+        ],
+        "corretta": 2,
+        "spiegazione": "Le 10 classi: Infector, Network Worm, Trojan, Backdoor, RAT, Information Stealer, Ransomware, Scareware, Fakeware, Greyware. Il rootkit non è nell'elenco (lo vedrai nella lezione 17)."
+      },
+      {
+        "id": "sic.l14.q3",
+        "domanda": "Quali sono i tre tipi principali di Infector?",
+        "opzioni": [
+          "File Infector, Boot Sector Virus, Multipartite Virus",
+          "Eseguibili, macro, script",
+          "Sovrascrizione, accompagnamento, parassitismo",
+          "Mass Mailer, IRC, Internet"
+        ],
+        "corretta": 0,
+        "spiegazione": "Eseguibili/macro/script sono i tipi di File Infector; sovrascrizione/accompagnamento/parassitismo le modalità di infezione; Mass Mailer, IRC… sono worm."
+      },
+      {
+        "id": "sic.l14.q4",
+        "domanda": "Nell'infezione di memoria, il virus…",
+        "opzioni": [
+          "cerca attivamente i file nelle cartelle del sistema operativo",
+          "risiede in memoria e infetta il file ospite quando viene eseguito e caricato",
+          "sovrascrive il settore di boot",
+          "si invia per e-mail ai contatti"
+        ],
+        "corretta": 1,
+        "spiegazione": "Nell'infezione di memoria il virus aspetta: si attacca al codice caricato e poi salva l'infezione su disco. Cercare attivamente è l'infezione diretta."
+      },
+      {
+        "id": "sic.l14.q5",
+        "domanda": "Quale modalità di infezione è la più distruttiva?",
+        "opzioni": [
+          "Accompagnamento",
+          "Parassitismo",
+          "Infezione di memoria",
+          "Sovrascrizione"
+        ],
+        "corretta": 3,
+        "spiegazione": "La sovrascrizione sostituisce il codice dell'ospite: senza backup il file non si recupera. Accompagnamento e parassitismo lasciano funzionare l'ospite; l'infezione di memoria è un modo, non una modalità."
+      },
+      {
+        "id": "sic.l14.q6",
+        "domanda": "Come prende il controllo un virus parassita?",
+        "opzioni": [
+          "Rinomina il file ospite e lo nasconde",
+          "Sostituisce la prima istruzione dell'eseguibile con un salto verso il proprio codice",
+          "Cancella il file ospite",
+          "Aspetta una data precisa"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il parassita salta al proprio codice e poi esegue la vera prima istruzione. Rinominare e nascondere è l'accompagnamento; cancellare/sovrascrivere è la sovrascrizione."
+      },
+      {
+        "id": "sic.l14.q7",
+        "domanda": "Che cosa distingue un Network Worm da un Infector?",
+        "opzioni": [
+          "Il worm si replica attraverso la rete senza l'intervento dell'utente",
+          "Il worm infetta solo il settore di boot",
+          "Il worm è sempre innocuo",
+          "Il worm funziona solo su Windows"
+        ],
+        "corretta": 0,
+        "spiegazione": "L'Infector ha bisogno di un ospite e di un'esecuzione; il worm usa i servizi di rete per diffondersi da solo. Il boot sector è un tipo di Infector."
+      },
+      {
+        "id": "sic.l14.q8",
+        "domanda": "Che differenza c'è tra un Remote Access Trojan e una Backdoor, secondo la dispensa?",
+        "opzioni": [
+          "Il RAT non dà permessi di root",
+          "La backdoor si diffonde via e-mail",
+          "Il RAT usa un modello client-server con una propria interfaccia, la backdoor tipicamente una shell",
+          "Nessuna: sono sinonimi"
+        ],
+        "corretta": 2,
+        "spiegazione": "Tutti e due danno accesso nascosto con permessi elevati; il RAT ha un server sulla vittima e un client con interfaccia per l'attaccante."
+      },
+      {
+        "id": "sic.l14.q9",
+        "domanda": "Quale di queste NON è una delle tre forme di ransomware?",
+        "opzioni": [
+          "Data encryption",
+          "Keylogging",
+          "Data destruction",
+          "User lockout"
+        ],
+        "corretta": 1,
+        "spiegazione": "Le forme sono cifratura, distruzione a scadenza e blocco del login. Il keylogger è un Information Stealer."
+      },
+      {
+        "id": "sic.l14.q10",
+        "domanda": "Che cosa sono le Advanced Persistent Threats?",
+        "opzioni": [
+          "Un nuovo tipo di virus polimorfo",
+          "Malware che mostra pubblicità in modo persistente",
+          "Applicazioni persistenti e complesse di tecniche di intrusione e malware contro obiettivi ben selezionati",
+          "Worm che si diffondono solo nelle LAN"
+        ],
+        "corretta": 2,
+        "spiegazione": "Le APT non sono un tipo di malware: le distinguono la scelta accurata degli obiettivi e la persistenza nel tempo."
+      }
+    ]
+  }
+}

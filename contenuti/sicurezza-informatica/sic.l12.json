@@ -1,0 +1,549 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l12",
+  "titolo": "Lezione 12: Controllo degli accessi discrezionale",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 12",
+  "incerto": [
+    "Dispensa: con setUID/setGID il sistema assegna i diritti «dell'utente che ha creato il file». Più preciso: del proprietario del file (setUID) e del gruppo del file (setGID). In s13 si scrive «proprietario».",
+    "Ordine di decisione owner → group → other (s11) ed esempio di passwd con setUID (s14): approfondimenti non nella dispensa.",
+    "Permessi sulle directory: la dispensa raggruppa r e w («elencare, creare, rinominare, cancellare»); la separazione r = elencare, w = creare/rinominare/cancellare è la precisazione standard (s12).",
+    "Tabella delle regole: la casella di autorizzazione di R2 nella dispensa ha un carattere spurio («A[S0, X]â»); letta come «owner in A[S0, X]».",
+    "Classifica x41: il controllore del modello cerca esattamente α nella casella; la frase della lezione 11 «write include read» non vale qui."
+  ],
+  "prossimo_passo": "Sezione 1 con la classifica «ACL o capability» ed e01; poi il modello (sezioni 2-4) con la classifica del controllore; poi UNIX (sezioni 5-8) con la classifica dei terzetti. Chiudi con il riepilogo e i quiz.",
+  "mappa": "```text\n lezione 11: 4 politiche\n   DAC ◄── LEZIONE 12   MAC  RBAC  ABAC\n                         (13: RBAC)\n LEZIONE 12\n  1. concetti: matrice di accesso,\n     ACL (colonne), capability (righe)\n  2. modello formale: matrice estesa,\n     controllore, regole R1-R8\n  3. UNIX: inode, UID/GID, 12 bit\n     (rwx ×3, setUID, setGID, sticky),\n     superuser\n```",
+  "prerequisiti": [
+    {
+      "rif": "sic.l11",
+      "perche": "Soggetto, oggetto, diritto; owner, group, world; la definizione di DAC."
+    },
+    {
+      "rif": "prg.so.v2.s2",
+      "perche": "Che cosa fa il sistema operativo: è lui a conservare inode, ACL e capability."
+    },
+    {
+      "rif": "sic.l09",
+      "perche": "Lo shadow file: il programma passwd con setUID lo modifica."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l12.g.dac",
+      "termine": "DAC",
+      "inglese": "Discretionary Access Control",
+      "tipo": "ufficiale",
+      "docente": "Schema in cui un'entità che possiede i diritti di accesso su una risorsa può decidere di concedere gli stessi privilegi a un'altra entità.",
+      "spiegato_in": "sic.l12.s2"
+    },
+    {
+      "id": "sic.l12.g.matrice",
+      "termine": "matrice di accesso",
+      "inglese": "access matrix",
+      "tipo": "ufficiale",
+      "docente": "Struttura con i soggetti su una dimensione e gli oggetti sull'altra; ogni valore è il diritto di accesso di un soggetto su un oggetto. Nei sistemi reali è sparsa.",
+      "spiegato_in": "sic.l12.s2"
+    },
+    {
+      "id": "sic.l12.g.acl",
+      "termine": "ACL",
+      "inglese": "Access Control List",
+      "tipo": "ufficiale",
+      "docente": "Scomposizione per colonne della matrice: per ogni oggetto, l'elenco degli utenti con i loro diritti. Può avere voci di default, al massimo di sola lettura.",
+      "spiegato_in": "sic.l12.s2"
+    },
+    {
+      "id": "sic.l12.g.capability",
+      "termine": "capability ticket",
+      "tipo": "ufficiale",
+      "docente": "Scomposizione per righe: per ogni utente, gli oggetti e le operazioni autorizzati. Va protetto dalla falsificazione (gestione da parte del SO o crittografia).",
+      "spiegato_in": "sic.l12.s2"
+    },
+    {
+      "id": "sic.l12.g.stato-protezione",
+      "termine": "stato di protezione",
+      "inglese": "protection state",
+      "tipo": "ufficiale",
+      "docente": "Insieme delle informazioni che specificano i diritti di accesso di ciascun soggetto su ciascun oggetto.",
+      "spiegato_in": "sic.l12.s6"
+    },
+    {
+      "id": "sic.l12.g.controllore",
+      "termine": "controllore",
+      "tipo": "ufficiale",
+      "docente": "Associato a ogni tipo di oggetto, riceve il messaggio (S, α, X) e interroga la matrice per verificare che α sia in A[S, X].",
+      "spiegato_in": "sic.l12.s7"
+    },
+    {
+      "id": "sic.l12.g.copy-flag",
+      "termine": "copy flag (α*)",
+      "tipo": "uso_comune",
+      "docente": "Nella tabella delle regole, il diritto con l'asterisco: chi lo ha può trasferirlo (R1).",
+      "spiegato_in": "sic.l12.s8"
+    },
+    {
+      "id": "sic.l12.g.inode",
+      "termine": "inode",
+      "inglese": "index node",
+      "tipo": "ufficiale",
+      "docente": "Struttura che contiene tutte le informazioni del sistema operativo su un file, compresi attributi e permessi; un inode attivo è associato a esattamente un file.",
+      "spiegato_in": "sic.l12.s11"
+    },
+    {
+      "id": "sic.l12.g.setuid",
+      "termine": "setUID, setGID, sticky bit",
+      "tipo": "ufficiale",
+      "docente": "I 3 bit speciali dei 12 bit di protezione. setUID/setGID: chi esegue il file ottiene temporaneamente i diritti del proprietario/gruppo. Sticky su una directory: solo il proprietario di un file può rinominarlo, spostarlo o cancellarlo.",
+      "spiegato_in": "sic.l12.s13"
+    },
+    {
+      "id": "sic.l12.g.superuser",
+      "termine": "superuser",
+      "tipo": "ufficiale",
+      "docente": "Utente esente dai vincoli di accesso ai file, con accesso a tutto il sistema; i suoi programmi con setUID attivo sono una forte vulnerabilità.",
+      "spiegato_in": "sic.l12.s14"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l12.s2",
+      "livello": "definizione",
+      "titolo": "Il DAC e la matrice di accesso: ACL e capability",
+      "testo": "Il **DAC** (*Discretionary Access Control*, [[sic.l11|lezione 11]]): chi ha i diritti di accesso su una risorsa **può decidere** di concedere gli stessi privilegi a un'altra entità.\n\nL'entità fondamentale del DAC è la **matrice di accesso**: righe = **soggetti**, colonne = **oggetti**, casella = **diritti** di quel soggetto su quell'oggetto.\n\n| soggetto | File 1 | File 2 | File 3 | File 4 |\n| --- | --- | --- | --- | --- |\n| **User A** | own r w | – | own r w | – |\n| **User B** | r | own r w | w | r |\n| **User C** | r w | r | – | own r w |\n\n(own = proprietario, r = read, w = write; «–» = casella vuota.)\n\nÈ **sparsa** (quasi tutta vuota): si conserva **scomposta**, senza le caselle vuote.\n\n| | **ACL** (*Access Control List*) | **capability ticket** |\n| --- | --- | --- |\n| scomposizione | per **colonne** | per **righe** |\n| un elenco per ogni | **oggetto**: gli utenti che hanno diritti, con i loro diritti | **utente**: gli oggetti e le operazioni autorizzati |\n| comodo per sapere | chi accede a una risorsa | che cosa può fare un utente |\n| da ricordare | voci di **default**: al massimo la sola lettura | da proteggere dalla **falsificazione**: li conserva il sistema operativo, o si usa la crittografia |\n\n### Prova tu: da dove parte la domanda?\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l12.x40\",\"titolo\":\"ACL o capability ticket: quale risponde con un solo elenco?\",\"come_si_usa\":\"Leggi la situazione e scegli la scomposizione che la risolve leggendo **un solo** elenco.\",\"cosa_osservare\":\"1. La domanda giusta è: **da dove parto?** Da un oggetto → ACL (una colonna). Da un soggetto → capability (una riga).\\n2. La parola «file» nella frase non decide niente: conta il punto di partenza.\",\"categorie\":[\"ACL (per colonne)\",\"capability ticket (per righe)\"],\"elementi\":[{\"testo\":\"L'amministratore vuole sapere chi può modificare `bilancio.xlsx`.\",\"in\":\"ACL (per colonne)\",\"perche\":\"La domanda parte da **un oggetto**: basta l'ACL di `bilancio.xlsx`, una sola colonna della matrice.\"},{\"testo\":\"Un dipendente lascia l'azienda: bisogna elencare tutto ciò a cui aveva accesso, per toglierglielo.\",\"in\":\"capability ticket (per righe)\",\"perche\":\"La domanda parte da **un soggetto**: i suoi capability ticket sono la sua riga. Con le ACL andrebbero lette tutte, una per ogni file del sistema.\"},{\"testo\":\"Prima di cancellare la cartella `progetti/`, si vuole sapere quali utenti ne perderebbero l'accesso.\",\"in\":\"ACL (per colonne)\",\"perche\":\"Si parte dalla cartella (un oggetto) e si cercano gli utenti: è la sua ACL.\",\"indizio\":\"La domanda parte da una risorsa o da una persona?\"},{\"testo\":\"Un revisore controlla se lo stagista ha diritti su file che non gli servono, per applicare il privilegio minimo.\",\"in\":\"capability ticket (per righe)\",\"perche\":\"Si parla di file, ma la domanda parte dallo **stagista**: tutti i suoi diritti stanno nella sua riga, cioè nei suoi ticket.\",\"indizio\":\"Si parte da un file preciso o da una persona di cui vuoi tutti i diritti?\"},{\"testo\":\"Si vuole sapere se qualcuno, oltre al proprietario, può leggere `stipendi.db`.\",\"in\":\"ACL (per colonne)\",\"perche\":\"Un oggetto, tutti i soggetti che lo toccano: la sua ACL.\"},{\"testo\":\"Un nuovo assunto chiede: «a quali file posso accedere?»\",\"in\":\"capability ticket (per righe)\",\"perche\":\"La domanda è di un utente su sé stesso: basta il suo elenco di ticket.\",\"indizio\":\"«File» è nella domanda, ma chi è il punto di partenza?\"}]}\n```"
+    },
+    {
+      "id": "sic.l12.s6",
+      "livello": "definizione",
+      "titolo": "Il modello DAC e la matrice estesa",
+      "testo": "Lo **stato di protezione** è l'insieme delle informazioni che specificano i diritti di ogni soggetto su ogni oggetto. Il modello DAC deve: **rappresentarlo** (qui), **imporre** i diritti (sezione 3), **permettere ai soggetti di alterarlo** (sezione 4).\n\nPer rappresentarlo si **estende il concetto di oggetto**: le colonne sono anche processi (diritti *stop*, *wakeup*), dispositivi (per un disco *seek*), regioni di memoria e gli stessi **soggetti** (diritto *control*: concedere o togliere i loro diritti).\n\n| soggetto | S1 | S2 | S3 | F1 | F2 | P1 | P2 | D1 | D2 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| **S1** | control | owner | owner, control | read* | read, owner | wakeup | wakeup | seek | owner |\n| **S2** | – | control | – | write* | execute | – | – | owner | seek* |\n| **S3** | – | – | control | – | write | stop | – | – | – |\n\n(S = soggetti, F = file, P = processi, D = dischi; «–» = casella vuota.)\n\nL'**asterisco** (`read*`) è il **copy flag**: il diritto si può **trasferire**."
+    },
+    {
+      "id": "sic.l12.s7",
+      "livello": "ragionamento",
+      "titolo": "Il controllore e il messaggio (S, α, X)",
+      "testo": "A **ogni tipo di oggetto** è associato un **controllore**. Quando il soggetto $S$ chiede un accesso di tipo $\\alpha$ all'oggetto $X$, il sistema manda al controllore di $X$ il **messaggio** $(S, \\alpha, X)$. Il controllore interroga la matrice $A$: se $\\alpha$ è in $A[S, X]$ l'accesso è permesso, altrimenti è negato. Ogni accesso è **mediato** dal controllore.\n\n### Prova tu: sei messaggi al controllore\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l12.x41\",\"titolo\":\"Il controllore permette o nega?\",\"come_si_usa\":\"Per ogni messaggio (S, α, X) cerca la casella A[S, X] nella matrice estesa della sezione 2 e decidi.\",\"cosa_osservare\":\"1. Il controllore guarda **solo** la casella A[S, X] e cerca **esattamente** α.\\n2. L'asterisco non cambia l'accesso: `write*` permette di scrivere come write.\\n3. Né write né owner contengono read: ogni diritto vale per sé.\",\"categorie\":[\"Permesso\",\"Negato\"],\"elementi\":[{\"testo\":\"Messaggio (S2, write, F1): S2 chiede **write** su F1.\",\"in\":\"Permesso\",\"perche\":\"A[S2, F1] = write*: c'è write con l'asterisco. L'asterisco dice che il diritto si può **trasferire**; per l'accesso vale come write.\",\"indizio\":\"L'asterisco toglie o aggiunge qualcosa all'accesso?\"},{\"testo\":\"Messaggio (S2, read, F1): S2 chiede **read** su F1.\",\"in\":\"Negato\",\"perche\":\"A[S2, F1] = write*. Il controllore cerca **esattamente** read, e non c'è: negato. Nel modello della matrice un diritto non ne contiene un altro.\",\"indizio\":\"Il controllore cerca «read» nella casella: c'è scritto?\"},{\"testo\":\"Messaggio (S1, read, F2): S1 chiede **read** su F2.\",\"in\":\"Permesso\",\"perche\":\"A[S1, F2] = read, owner: read c'è, permesso.\"},{\"testo\":\"Messaggio (S1, write, F2): S1 chiede **write** su F2.\",\"in\":\"Negato\",\"perche\":\"A[S1, F2] = read, owner: write non c'è, negato. Essere owner serve per **concedere** diritti (R2): non sostituisce il diritto richiesto davanti al controllore.\",\"indizio\":\"Il controllore cerca «owner» o il diritto richiesto?\"},{\"testo\":\"Messaggio (S1, control, S2): S1 chiede **control** su S2.\",\"in\":\"Negato\",\"perche\":\"A[S1, S2] = owner: control non c'è, negato. Owner e control sono diritti **diversi**: il controllore non deduce l'uno dall'altro.\",\"indizio\":\"Nella casella A[S1, S2] c'è scritto «control»?\"},{\"testo\":\"Messaggio (S2, seek, D2): S2 chiede **seek** su D2.\",\"in\":\"Permesso\",\"perche\":\"A[S2, D2] = seek*: c'è seek con l'asterisco. L'asterisco dice che il diritto si può **trasferire**; per l'accesso vale come seek.\"}]}\n```"
+    },
+    {
+      "id": "sic.l12.s8",
+      "livello": "ragionamento",
+      "titolo": "Modificare la matrice: le regole R1-R8",
+      "testo": "Una modifica della matrice è a sua volta un **accesso alla matrice**. Le regole ($S_0$ è chi dà il comando):\n\n| regola | comando di S0 | che cosa serve in A |\n| --- | --- | --- |\n| **R1** | **transfer** α* o α a S, X | α* in A[S0, X] |\n| **R2** | **grant** α* o α a S, X | owner in A[S0, X] |\n| **R3** | **delete** α da S, X | control in A[S0, S] oppure owner in A[S0, X] |\n| **R4** | **read** A[S, X] | come R3 |\n| **R5** | **create object** X (nuova colonna; S0 ne diventa owner) | niente |\n| **R6** | **destroy object** X | owner in A[S0, X] |\n| **R7** | **create subject** S (nuova riga e nuova colonna; control in A[S, S]) | niente |\n| **R8** | **destroy subject** S | owner in A[S0, S] |"
+    },
+    {
+      "id": "sic.l12.s11",
+      "livello": "ragionamento",
+      "titolo": "UNIX: inode, utenti e 12 bit di protezione",
+      "testo": "In UNIX le informazioni su ogni file, compresi attributi e **permessi**, stanno nel suo **inode** (*index node*). Un inode attivo corrisponde a **un solo** file.\n\nOgni utente ha un **UID** e uno o più gruppi (**GID**); un file nuovo appartiene a chi lo crea e al suo gruppo primario.\n\nOgni file ha **12 bit di protezione**:\n```text\n 12 bit di protezione di un file\n\n  setUID setGID sticky │ owner │ group │ other\n     s      s     t    │ r w x │ r w x │ r w x\n       3 bit speciali  │   9 bit: r w x × 3 classi\n```\nSi usa **un solo** terzetto: del proprietario se sei il proprietario, altrimenti del gruppo se ne fai parte, altrimenti di other.\n\n### Prova tu: un file, cinque utenti\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l12.x42\",\"titolo\":\"UNIX: quale terzetto, e il bit è acceso?\",\"come_si_usa\":\"Il file `verbale.txt` ha proprietario **anna**, gruppo **docenti**, permessi `r--rw-r--`. La **riga** è la classe usata, la **colonna** l'esito.\",\"cosa_osservare\":\"1. L'ordine delle domande: proprietario? gruppo? altrimenti other. Ci si ferma alla **prima** risposta sì.\\n2. Si usa **un solo** terzetto: anna, proprietaria, non può scrivere anche se il suo gruppo può.\\n3. Per leggere o scrivere un file contano i bit del **file**; la cartella decide elencare, creare e cancellare.\",\"griglia\":{\"righe\":[\"proprietario (owner)\",\"gruppo (group)\",\"altri (other)\"],\"colonne\":[\"Permesso\",\"Negato\"]},\"elementi\":[{\"testo\":\"**anna** vuole **leggere** `verbale.txt`.\",\"in\":[\"proprietario (owner)\",\"Permesso\"],\"perche\":\"anna è la proprietaria: si usa **solo** il terzetto del proprietario, r--. Il bit r è acceso.\"},{\"testo\":\"**anna** vuole **scrivere** `verbale.txt`. anna è anche nel gruppo docenti.\",\"in\":[\"proprietario (owner)\",\"Negato\"],\"perche\":\"anna è la proprietaria: si usa **solo** il terzetto del proprietario, r--. Il bit w è spento. Il gruppo potrebbe scrivere, ma per anna non si guarda: si usa un solo terzetto.\",\"indizio\":\"anna è la proprietaria: quale domanda si fa per prima?\"},{\"testo\":\"**marco** vuole **scrivere** `verbale.txt`.\",\"in\":[\"gruppo (group)\",\"Permesso\"],\"perche\":\"marco non è anna, la proprietaria, ma è nel gruppo docenti: terzetto del gruppo, rw-. Il bit w è acceso.\"},{\"testo\":\"**sara** vuole **scrivere** `verbale.txt`. sara è nei gruppi studenti e docenti.\",\"in\":[\"gruppo (group)\",\"Permesso\"],\"perche\":\"sara non è anna, la proprietaria, ma è nel gruppo docenti: terzetto del gruppo, rw-. Il bit w è acceso.\",\"indizio\":\"Basta essere in **uno** dei gruppi dell'utente?\"},{\"testo\":\"**luca** vuole **scrivere** `verbale.txt`.\",\"in\":[\"altri (other)\",\"Negato\"],\"perche\":\"luca non è anna, la proprietaria, e non è nel gruppo docenti: terzetto di other, r--. Il bit w è spento.\"},{\"testo\":\"**giulia** vuole **scrivere** `verbale.txt`. Il file sta in una cartella di cui giulia è proprietaria.\",\"in\":[\"altri (other)\",\"Negato\"],\"perche\":\"giulia non è anna, la proprietaria, e non è nel gruppo docenti: terzetto di other, r--. Il bit w è spento. (Potrebbe però **cancellarlo**: cancellare dipende dal bit w della cartella, sezione 6.)\",\"indizio\":\"Per scrivere il file contano i bit della cartella o quelli del file?\"}]}\n```"
+    },
+    {
+      "id": "sic.l12.s12",
+      "livello": "ragionamento",
+      "titolo": "I permessi sulle directory",
+      "testo": "Su una **directory** gli stessi bit vogliono dire altro, perché il suo contenuto è la lista dei file:\n\n| bit | sulla directory permette di |\n| --- | --- |\n| **r** | **elencare** i file |\n| **w** | **creare, rinominare, cancellare** file |\n| **x** | **entrare** nella directory e **cercare** file specifici |\n\nQuindi **cancellare** un file dipende dal bit w della **directory**, non da quello del file."
+    },
+    {
+      "id": "sic.l12.s13",
+      "livello": "definizione",
+      "titolo": "setUID, setGID e sticky bit",
+      "testo": "- **setUID** su un eseguibile: chi lo esegue ottiene **temporaneamente**, solo mentre il programma gira, i diritti del **proprietario** del file. **setGID**: allo stesso modo, quelli del **gruppo** del file; su una directory, i file creati dentro ne prendono il gruppo.\n- **sticky bit** su una directory: **solo il proprietario** di un file può rinominarlo, spostarlo o cancellarlo. Sui file voleva dire «il contenuto resta in memoria dopo l'esecuzione»: uso abbandonato."
+    },
+    {
+      "id": "sic.l12.s14",
+      "livello": "ragionamento",
+      "titolo": "Il superuser e il rischio setUID",
+      "testo": "Il **superuser** (*root*) è esente dai vincoli di accesso ai file. Se un suo programma ha il **setUID**, **chiunque** lo esegue ha, finché gira, accesso a tutto il sistema: per il docente è una **forte vulnerabilità**, perché un difetto nel programma (un buffer overflow, [[sic.l19|lezione 19]]) dà all'attaccante il controllo totale. Esempio: `passwd` è di root con setUID per scrivere lo shadow file ([[sic.l09|lezione 9]])."
+    },
+    {
+      "id": "sic.l12.s16",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "- Entità fondamentale del DAC: la **matrice di accesso** (il ruolo è RBAC, l'attributo ABAC).\n- Diritti di **un utente** su tutti i file: per **righe**, **capability**. Utenti con diritti su **un file**: per **colonne**, **ACL**.\n- Lo stato di protezione si rappresenta estendendo il concetto di **oggetto**.\n- Se un diritto c'è lo decide il **controllore**, con $(S, \\alpha, X)$.\n- UNIX: **inode**; **12** bit (9 rwx + 3 speciali), un solo terzetto.\n- Directory: **x** = entrare e **cercare**; creare e cancellare = **w**.\n- **setUID**: diritti del **proprietario**, temporanei, a chi esegue («resta in memoria» è lo sticky sui file). Con il superuser: forte vulnerabilità."
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sic.l12.e01",
+      "livello": "base",
+      "dopo_sezione": "sic.l12.s2",
+      "testo": "Usa la matrice di accesso della sezione 1.\n\n1. Quante voci ha l'**ACL** di File 1?\n2. Quanti oggetti compaiono nei **capability ticket** di User B?\n3. Quale utente può **scrivere** File 4?",
+      "suggerimento": "ACL = una colonna senza caselle vuote; capability = una riga senza caselle vuote.",
+      "passi": [
+        "Colonna File 1: A (own r w), B (r), C (r w): 3 voci.",
+        "Riga User B: File 1, File 2, File 3, File 4: 4 oggetti.",
+        "Colonna File 4: B ha solo r, C ha own r w: scrive solo C."
+      ],
+      "soluzione": "3 voci; 4 oggetti; User C.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Voci dell'ACL di File 1",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ]
+          },
+          {
+            "etichetta": "Oggetti nelle capability di B",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "2": "Hai contato una colonna: le capability di B sono la sua riga."
+            }
+          },
+          {
+            "etichetta": "Chi scrive File 4",
+            "tipo": "scelta",
+            "opzioni": [
+              "User A",
+              "User B",
+              "User C"
+            ],
+            "accettate": [
+              "User C"
+            ],
+            "errori": {
+              "User B": "B su File 4 ha solo r (read)."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l12.f01",
+      "livello": "difficile",
+      "titolo": "Otto comandi sulla matrice",
+      "testo": "Un sistema DAC parte da questa matrice estesa (le colonne anna, bruno, carla sono i soggetti visti come oggetti, come in [[sic.l12.s6]]; orari e bilancio sono due file; «–» = casella vuota):\n\n| soggetto | anna | bruno | carla | orari | bilancio |\n| --- | --- | --- | --- | --- | --- |\n| **anna** | control | owner | – | owner, `read*`, write | read |\n| **bruno** | – | control | – | read | `write*` |\n| **carla** | – | – | control | – | – |\n\nI soggetti danno, **in quest'ordine**, otto comandi. Ognuno è controllato con la tabella delle regole R1-R6 ([[sic.l12.s8]]) sulla matrice **di quel momento**; se la condizione non c'è, il comando è rifiutato e la matrice non cambia.\n\n1. **bruno**: transfer **write** (senza asterisco) a carla su bilancio\n2. **carla**: transfer **write** ad anna su bilancio\n3. **bruno**: transfer **read** a carla su orari\n4. **anna**: grant **write** a carla su orari\n5. **anna**: delete `write*` da bruno su bilancio\n6. **bruno**: create object **verbale**\n7. **bruno**: grant `read*` ad anna su verbale\n8. **anna**: transfer **read** a carla su verbale\n\nAlla fine carla chiede di **leggere** orari: il sistema manda al controllore il messaggio (carla, read, orari) ([[sic.l12.s7]]).",
+      "suggerimento": "Per ogni comando scrivi la regola (R1 transfer, R2 grant, R3 delete, R5 create) e cerca **la sua** condizione nella casella giusta: per R1 ti serve il diritto **con l'asterisco**; per R3 guarda due caselle diverse e chiediti che cosa c'è scritto davvero in ognuna. Aggiorna la matrice dopo ogni comando accettato.",
+      "passi": [
+        "Comando 1 (R1, transfer): serve `write*` in A[bruno, bilancio]. C'è: **accettato**. Siccome bruno lo passa **senza** asterisco, in A[carla, bilancio] va **write**.",
+        "Comando 2 (R1): serve `write*` in A[carla, bilancio], ma carla ha write **senza** asterisco: **rifiutato**. Chi riceve α senza asterisco non può ripassarlo.",
+        "Comando 3 (R1): serve `read*` in A[bruno, orari]; bruno ha read **senza** asterisco: **rifiutato**. Avere un diritto non basta per trasferirlo.",
+        "Comando 4 (R2, grant): serve owner in A[anna, orari]. C'è: **accettato**, A[carla, orari] = write. Il proprietario concede anche diritti che lui stesso non ha con l'asterisco.",
+        "Comando 5 (R3, delete): serve control in A[anna, bruno] **oppure** owner in A[anna, bilancio]. In A[anna, bruno] c'è **owner**, non control: owner e control sono diritti diversi. In A[anna, bilancio] c'è solo read. **Rifiutato**.",
+        "Comando 6 (R5, create object): nessuna condizione. Nasce la colonna verbale e bruno ne diventa **owner**.",
+        "Comando 7 (R2): bruno è owner di verbale: **accettato**, A[anna, verbale] = `read*`.",
+        "Comando 8 (R1): serve `read*` in A[anna, verbale], che anna ha appena ricevuto: **accettato**, A[carla, verbale] = read.",
+        "Rifiutati: comandi 2, 3 e 5, cioè **3**. La colonna verbale ha **3** caselle non vuote: bruno (owner), anna (`read*`), carla (read).",
+        "Il messaggio (carla, read, orari): il controllore cerca **esattamente** read in A[carla, orari], dove c'è solo write. **Negato**. Nel modello della matrice un diritto non ne contiene un altro (la frase «write include read» della lezione 11 qui non vale)."
+      ],
+      "soluzione": "Rifiutati **3** comandi (2, 3, 5). A[carla, bilancio] = **write** senza asterisco. Il controllore **nega** (carla, read, orari). La colonna verbale ha **3** caselle non vuote.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quanti comandi sono rifiutati?",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "1": "Ricontrolla i comandi 2 e 3: per R1 basta avere il diritto, o serve averlo in una forma precisa?",
+              "2": "Ricontrolla il comando 5: R3 chiede control in A[S0, S]. Che cosa c'è scritto esattamente in A[anna, bruno]?",
+              "4": "Ricontrolla il comando 4: R2 chiede che anna abbia l'asterisco, o che sia owner?"
+            }
+          },
+          {
+            "etichetta": "A[carla, bilancio] alla fine",
+            "tipo": "scelta",
+            "opzioni": [
+              "write",
+              "write*",
+              "vuota",
+              "read, write"
+            ],
+            "accettate": [
+              "write"
+            ],
+            "errori": {
+              "write*": "bruno ha scelto la forma da passare: R1 permette di trasferire α* oppure α. Quale ha passato?",
+              "vuota": "Il comando 1 rispetta la condizione di R1? Se sì, qualcosa finisce in quella casella.",
+              "read, write": "Nella matrice ogni diritto è scritto a parte: il transfer aggiunge solo il diritto trasferito."
+            }
+          },
+          {
+            "etichetta": "Il controllore, per (carla, read, orari)",
+            "tipo": "scelta",
+            "opzioni": [
+              "permette",
+              "nega"
+            ],
+            "accettate": [
+              "nega"
+            ],
+            "errori": {
+              "permette": "Il controllore cerca esattamente α nella casella. Che cosa c'è in A[carla, orari] dopo il comando 4? (La regola «write include read» era della lezione 11, non del modello della matrice.)"
+            }
+          },
+          {
+            "etichetta": "Caselle non vuote nella colonna verbale",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "1": "R5 dà owner a bruno; poi guarda i comandi 7 e 8: sono accettati?",
+              "2": "Il comando 8 usa un diritto che anna ha ricevuto al comando 7: la matrice si controlla nello stato di quel momento."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l12.f02",
+      "livello": "difficile",
+      "titolo": "Due cartelle, sette richieste",
+      "testo": "Un sistema UNIX ha due cartelle e due file. Nessuno degli utenti è il superuser.\n\n| cartella | proprietario | gruppo | permessi | sticky bit |\n| --- | --- | --- | --- | --- |\n| `/progetti` | anna | sviluppo | `rwxrwx---` | no |\n| `/scambio` | admin | admin | `rwxrwxrwx` | sì |\n\n| file | proprietario | gruppo | permessi |\n| --- | --- | --- | --- |\n| `/progetti/piano.txt` | bruno | sviluppo | `rw-r-----` |\n| `/scambio/note.txt` | carla | studenti | `rw-rw-r--` |\n\n| utente | gruppi |\n| --- | --- |\n| anna | sviluppo |\n| bruno | sviluppo |\n| carla | studenti |\n| dario | studenti, sviluppo |\n\nLe richieste:\n\n| n. | utente | che cosa chiede |\n| --- | --- | --- |\n| 1 | anna | leggere `piano.txt` |\n| 2 | anna | modificare `piano.txt` |\n| 3 | anna | cancellare `piano.txt` |\n| 4 | dario | cancellare `note.txt` |\n| 5 | dario | modificare `note.txt` |\n| 6 | carla | elencare i file di `/progetti` |\n| 7 | dario | creare un file nuovo in `/progetti` |\n\nTi servono [[sic.l12.s11|i 12 bit]], [[sic.l12.s12|i permessi sulle directory]] e [[sic.l12.s13|lo sticky bit]].",
+      "suggerimento": "Per ogni richiesta chiediti prima **di quale oggetto** contano i bit: leggere e modificare guardano il **file**; elencare, creare e cancellare guardano la **cartella**. Poi scegli **un solo** terzetto (proprietario, gruppo, altri) per quell'oggetto. Lo sticky bit cambia solo alcune di queste azioni: quali?",
+      "passi": [
+        "Richiesta 1: leggere guarda i bit del **file**. Il proprietario di piano.txt è bruno; anna è nel gruppo sviluppo: terzetto `r--`. **Permessa**. Che anna sia proprietaria della cartella non conta per il contenuto del file.",
+        "Richiesta 2: stesso terzetto `r--`, il bit w è spento: **negata**.",
+        "Richiesta 3: cancellare un file guarda il bit w della **cartella**. anna è proprietaria di /progetti: terzetto `rwx`, w acceso, e /progetti non ha lo sticky bit: **permessa**. anna può cancellare un file che non può modificare.",
+        "Richiesta 4: dario per /scambio non è il proprietario (admin) né nel gruppo admin: terzetto altri `rwx`, w acceso. Ma /scambio ha lo **sticky bit**: solo il proprietario del file (carla) può cancellarlo. **Negata**.",
+        "Richiesta 5: modificare guarda il **file**. dario non è carla ma è nel gruppo studenti: terzetto `rw-`, w acceso: **permessa**. Lo sticky bit protegge da rinominare, spostare, cancellare; non dalla scrittura del contenuto.",
+        "Richiesta 6: elencare guarda il bit r della **cartella**. carla non è anna e non è in sviluppo: terzetto altri `---`. **Negata**.",
+        "Richiesta 7: creare guarda il bit w della **cartella**. dario è in sviluppo: terzetto gruppo `rwx`. **Permessa**.",
+        "Permesse: 1, 3, 5, 7, cioè **4**."
+      ],
+      "soluzione": "Permesse **4** richieste (1, 3, 5, 7). anna **può cancellare** piano.txt (conta la cartella) ma non modificarlo; dario **può modificare** note.txt ma non cancellarlo (sticky bit).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quante richieste sono permesse?",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "3": "Ricontrolla la richiesta 5: lo sticky bit di una cartella che cosa impedisce, esattamente? Rileggi la sua definizione.",
+              "5": "Ricontrolla la richiesta 2: essere proprietaria della cartella dà diritti sul contenuto dei file che ci stanno dentro?",
+              "2": "Ricontrolla le azioni sulla cartella (cancellare, creare): contano i bit del file o quelli della cartella?"
+            }
+          },
+          {
+            "etichetta": "Richiesta 3: anna cancella piano.txt",
+            "tipo": "scelta",
+            "opzioni": [
+              "permessa",
+              "negata: non ha w sul file",
+              "negata: serve essere la proprietaria del file"
+            ],
+            "accettate": [
+              "permessa"
+            ],
+            "errori": {
+              "negata: non ha w sul file": "Cancellare un file cambia la lista dei file, cioè il contenuto della cartella. Di quale oggetto contano i bit?",
+              "negata: serve essere la proprietaria del file": "Questa condizione la impone solo lo sticky bit. /progetti ce l'ha?"
+            }
+          },
+          {
+            "etichetta": "Richiesta 4: dario cancella note.txt",
+            "tipo": "scelta",
+            "opzioni": [
+              "permessa",
+              "negata: sticky bit",
+              "negata: il terzetto non ha w"
+            ],
+            "accettate": [
+              "negata: sticky bit"
+            ],
+            "errori": {
+              "permessa": "Il bit w di /scambio per dario è acceso, ma la cartella ha un bit speciale attivo. Che cosa dice?",
+              "negata: il terzetto non ha w": "Per /scambio dario cade nel terzetto «altri», che è rwx: il w c'è."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l12.f03",
+      "livello": "difficile",
+      "titolo": "Il programma delle consegne",
+      "testo": "All'università gli studenti consegnano i compiti con il programma `consegna`: copia un file dello studente nella cartella `/consegne`, dove lo studente da solo non può scrivere. Il programma ha il **setUID** attivo ed è eseguibile da tutti.\n\nIl programma ha un **difetto**: chiede il nome del file di destinazione e non lo controlla. Chi lo lancia può quindi fargli scrivere **qualsiasi file che il processo ha il diritto di scrivere**.\n\n| file | proprietario | gruppo | permessi |\n| --- | --- | --- | --- |\n| `/etc/shadow` | root | root | `rw-------` |\n| `/consegne/marta.pdf` | consegna | consegna | `rw-r-----` |\n| `/consegne/luca.pdf` | consegna | consegna | `rw-r-----` |\n| `/home/marta/tesi.txt` | marta | studenti | `rw-r--r--` |\n| `/home/luca/tesi.txt` | luca | studenti | `rw-r--r--` |\n\nmarta (gruppo studenti) lancia `consegna` e sfrutta il difetto. Considera due versioni del sistema:\n\n- **versione A**: il proprietario di `consegna` è **root**, il superuser;\n- **versione B**: il proprietario di `consegna` è l'utente **consegna**, un utente normale (solo nel gruppo consegna), creato apposta.\n\nSupponi che tutti possano entrare in tutte le cartelle (bit x acceso): conta solo se il processo ha il diritto di **scrivere il file**. (`/etc/shadow` è lo shadow file della [[sic.l09.s10|lezione 9]], con gli hash delle password.)",
+      "suggerimento": "Con il setUID, il processo con quali diritti lavora: quelli di chi lo lancia, quelli del proprietario del programma, o tutti e due insieme? Poi, per ogni file, scegli il terzetto giusto per **quell'utente**. E ricorda che cosa ha di speciale il superuser.",
+      "passi": [
+        "Con il **setUID** il processo, finché gira, ha i diritti del **proprietario del programma** **invece** di quelli di chi lo lancia ([[sic.l12.s13]]). Quindi marta non conta: conta il proprietario.",
+        "Versione A: il proprietario è root, il **superuser**, esente dai vincoli di accesso ai file ([[sic.l12.s14]]). Il processo può scrivere **tutti** i 5 file, compreso lo shadow file e il compito di luca.",
+        "Versione B: il processo ha i diritti dell'utente consegna. `/etc/shadow`: consegna è «altri», `---`: no. I due pdf: consegna è il proprietario, `rw-`: sì. Le due tesi: consegna è «altri», `r--`: no.",
+        "Versione B quindi: **2** file. Nemmeno la tesi di marta: il setUID **sostituisce** i diritti di marta, non li somma.",
+        "Il danno resta (marta può sovrascrivere il compito di luca), ma è limitato a ciò che serve al programma: è il **privilegio minimo** della lezione 11, il contrario del setUID di proprietà del superuser.",
+        "Dopo che `consegna` termina, il cambio di diritti finisce: un altro programma lanciato da marta ha i diritti di marta. Per luca.pdf marta è «altri», `---`: non può scriverlo."
+      ],
+      "soluzione": "Versione A: **5** file (il superuser scrive tutto). Versione B: **2** file (solo i due pdf). Finito il programma, marta **non** può scrivere luca.pdf.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Versione A: quanti file può scrivere il processo?",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "1": "Stai usando i diritti di marta. Con il setUID, di chi sono i diritti del processo mentre gira?",
+              "4": "Il proprietario è il superuser: per lui contano i bit dei permessi?",
+              "3": "Il proprietario è il superuser: per lui contano i bit dei permessi?"
+            }
+          },
+          {
+            "etichetta": "Versione B: quanti file può scrivere il processo?",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "3": "Hai contato anche la tesi di marta? Il setUID dà i diritti del proprietario in aggiunta a quelli di chi lancia, o al loro posto?",
+              "1": "Stai usando i diritti di marta. Con il setUID, di chi sono i diritti del processo mentre gira?",
+              "5": "In questa versione il proprietario è un utente normale: per lui i bit dei permessi contano."
+            }
+          },
+          {
+            "etichetta": "Finito `consegna`, marta può scrivere luca.pdf con un altro programma?",
+            "tipo": "scelta",
+            "opzioni": [
+              "sì",
+              "no",
+              "solo nella versione A"
+            ],
+            "accettate": [
+              "no"
+            ],
+            "errori": {
+              "sì": "Per quanto tempo valgono i diritti presi con il setUID?",
+              "solo nella versione A": "Il superuser è il proprietario del programma, non di marta: quando il programma finisce, chi è il processo successivo di marta?"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega perché la matrice di accesso non si conserva intera, e quando conviene un'ACL e quando un capability ticket.",
+      "Spiega che cosa fa il controllore quando un soggetto chiede un accesso, usando il messaggio (S, α, X).",
+      "Perché un programma di proprietà del superuser con il bit setUID attivo è considerato una forte vulnerabilità?"
+    ],
+    "quiz": [
+      {
+        "id": "sic.l12.q1",
+        "domanda": "Che cosa contiene ogni casella della matrice di accesso?",
+        "opzioni": [
+          "l'hash della password del soggetto",
+          "i diritti di accesso di uno specifico soggetto su uno specifico oggetto",
+          "l'elenco di tutti gli oggetti del sistema",
+          "l'etichetta di sicurezza dell'oggetto"
+        ],
+        "corretta": 1,
+        "spiegazione": "Righe = soggetti, colonne = oggetti, casella = diritti di quel soggetto su quell'oggetto. Le etichette di sicurezza sono del MAC."
+      },
+      {
+        "id": "sic.l12.q2",
+        "domanda": "Una ACL si ottiene scomponendo la matrice di accesso:",
+        "opzioni": [
+          "per righe, e dà i diritti di un utente",
+          "per colonne, e dà per ogni oggetto gli utenti con i loro diritti",
+          "per diagonali",
+          "eliminando le caselle con il copy flag"
+        ],
+        "corretta": 1,
+        "spiegazione": "ACL = per colonne, un elenco per oggetto. Per righe si ottengono i capability ticket."
+      },
+      {
+        "id": "sic.l12.q3",
+        "domanda": "Quale svantaggio hanno le ACL secondo la dispensa?",
+        "opzioni": [
+          "è scomodo sapere tutti i diritti di accesso di un singolo utente",
+          "sono facili da falsificare",
+          "non possono avere valori di default",
+          "non dicono chi ha accesso a una risorsa"
+        ],
+        "corretta": 0,
+        "spiegazione": "Per i diritti di un utente bisogna scorrere tutte le ACL. La falsificazione è il rischio dei capability ticket; le ACL possono avere default e dicono proprio chi accede a una risorsa."
+      },
+      {
+        "id": "sic.l12.q4",
+        "domanda": "Perché i capability ticket devono essere protetti in modo particolare?",
+        "opzioni": [
+          "perché contengono le password",
+          "perché occupano molta memoria",
+          "perché sono dispersi tra gli utenti e, se falsificabili, chiunque potrebbe accedere a qualsiasi risorsa",
+          "perché sono letti dal controllore di ogni oggetto"
+        ],
+        "corretta": 2,
+        "spiegazione": "La dispensa: vanno protetti dalla falsificazione, facendoli gestire al SO o usando la crittografia. Non contengono password."
+      },
+      {
+        "id": "sic.l12.q5",
+        "domanda": "Quali sono i tre requisiti che il modello DAC deve rispettare?",
+        "opzioni": [
+          "identificare, autenticare, autorizzare",
+          "leggere, scrivere, eseguire",
+          "creare, trasferire, distruggere",
+          "rappresentare lo stato di protezione, imporre i diritti di accesso, permettere ai soggetti di alterare lo stato di protezione"
+        ],
+        "corretta": 3,
+        "spiegazione": "Sono i tre requisiti del docente. Leggere, scrivere, eseguire sono diritti; creare e trasferire sono alcune regole di modifica."
+      },
+      {
+        "id": "sic.l12.q6",
+        "domanda": "Nel modello DAC, che cosa fa il controllore dell'oggetto X quando riceve il messaggio (S, α, X)?",
+        "opzioni": [
+          "interroga la matrice A per verificare che α sia contenuto in A[S, X]",
+          "chiede la password al soggetto S",
+          "crea una nuova colonna per X",
+          "trasferisce α a tutti i soggetti"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il controllore media ogni accesso guardando A[S, X]. Non autentica, non crea colonne, non trasferisce diritti."
+      },
+      {
+        "id": "sic.l12.q7",
+        "domanda": "Nella tabella delle regole, che cosa serve a S0 per trasferire (transfer) il diritto α su X a un altro soggetto?",
+        "opzioni": [
+          "owner in A[S0, X]",
+          "α* in A[S0, X]",
+          "control in A[S, S]",
+          "niente"
+        ],
+        "corretta": 1,
+        "spiegazione": "Transfer (R1) richiede il diritto con il copy flag. Owner serve per grant (R2); control per delete e read (R3, R4); «niente» per create (R5, R7)."
+      },
+      {
+        "id": "sic.l12.q8",
+        "domanda": "Quanti bit di protezione ha ogni file in UNIX, secondo la dispensa?",
+        "opzioni": [
+          "9",
+          "3",
+          "12",
+          "16"
+        ],
+        "corretta": 2,
+        "spiegazione": "12: 9 per rwx di proprietario, gruppo e altri, più 3 speciali (setUID, setGID, sticky)."
+      },
+      {
+        "id": "sic.l12.q9",
+        "domanda": "Su una directory UNIX, il bit di esecuzione permette di:",
+        "opzioni": [
+          "entrare nella directory o cercarvi file specifici",
+          "eseguire tutti i programmi della directory",
+          "cancellare la directory",
+          "cambiare il proprietario dei file"
+        ],
+        "corretta": 0,
+        "spiegazione": "Per le directory x significa entrare o cercare. Elencare è r, creare e cancellare file è w; i file eseguibili hanno i loro bit."
+      },
+      {
+        "id": "sic.l12.q10",
+        "domanda": "Lo sticky bit applicato a una directory significa che:",
+        "opzioni": [
+          "il contenuto resta in memoria dopo l'esecuzione",
+          "chi esegue i file ne ottiene i diritti del proprietario",
+          "i nuovi file prendono il gruppo della directory",
+          "solo il proprietario di ciascun file può rinominarlo, spostarlo o cancellarlo"
+        ],
+        "corretta": 3,
+        "spiegazione": "È il significato sulle directory. Restare in memoria era il vecchio significato sui file; i diritti del proprietario sono il setUID; il gruppo della directory è il setGID."
+      }
+    ]
+  }
+}

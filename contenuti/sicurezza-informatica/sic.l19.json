@@ -1,0 +1,767 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l19",
+  "titolo": "Lezione 19: Buffer overflow",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 19",
+  "incerto": [
+    "Codice hello: nella dispensa «\". Tag);» (punto e maiuscola): corretto in «, tag».",
+    "Dispensa «vsptrinf()»: il nome giusto è vsprintf().",
+    "Stack di hello: 32 bit, indirizzi inventati, nessuno spazio extra tra inp e FP (semplificazione dichiarata).",
+    "fgets: approfondimento non nella dispensa. Esempio Python o Java per il linguaggio di alto livello: aggiunto, la dispensa non fa nomi."
+  ],
+  "prossimo_passo": "Leggi le sezioni 1-3 e usa lo strumento dello stack fino in fondo; poi fai la classifica «Quale attacco è?» nella sezione 8.",
+  "mappa": "\nInizia la **sicurezza del software**: un errore di programmazione diventa una porta d'ingresso.\n\n| lezioni | argomento |\n| --- | --- |\n| 14–18 | il **malware**, che sfrutta falle come questa |\n| **19** | **buffer overflow** (sei qui) |\n| 20 | la sicurezza del software |\n\nParole già viste con **un altro significato**:\n- **overflow** in [[prg.tipi.s13]] è un **numero** che esce dall'intervallo; qui è un **buffer** riempito oltre la fine.\n- **stack overflow** in [[prg.lib.s9]] è lo stack esaurito da **troppe chiamate**; lo **stack buffer overflow** è un **array locale** scritto oltre la fine.\n- **buffer**: un'area di memoria di dimensione fissa, in C un array come `char inp[16]`.\n",
+  "prerequisiti": [
+    {
+      "rif": "prg.lib.s9",
+      "perche": "Stack delle chiamate e stack frame."
+    },
+    {
+      "rif": "prg.lib.s8",
+      "perche": "Le zone della memoria di un processo."
+    },
+    {
+      "rif": "prg.tipi.s21",
+      "perche": "Il C non controlla la fine di un array."
+    },
+    {
+      "rif": "prg.cpu.v2.s7",
+      "perche": "Il program counter riceve l'indirizzo di ritorno."
+    },
+    {
+      "rif": "sic.l16",
+      "perche": "Il worm Morris (1988)."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l19.g.buffer-overflow",
+      "termine": "buffer overflow",
+      "inglese": "buffer overflow",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "buffer riempito oltre la fine (qui)",
+        "overflow di un intero",
+        "stack overflow: troppe chiamate"
+      ],
+      "docente": "Errore a run-time: più dati di quanti il buffer ne contenga; si sovrascrive la memoria adiacente.",
+      "spiegato_in": "sic.l19.s1"
+    },
+    {
+      "id": "sic.l19.g.sbo",
+      "termine": "stack buffer overflow",
+      "inglese": "stack smashing",
+      "tipo": "ufficiale",
+      "docente": "Buffer overflow con il buffer sullo stack, di solito una locale; detto stack smashing.",
+      "spiegato_in": "sic.l19.s7"
+    },
+    {
+      "id": "sic.l19.g.stack-frame",
+      "termine": "stack frame",
+      "tipo": "ufficiale",
+      "docente": "Zona dello stack di una chiamata: ritorno, parametri, FP salvato, locali.",
+      "spiegato_in": "sic.l19.s3"
+    },
+    {
+      "id": "sic.l19.g.shellcode",
+      "termine": "shellcode",
+      "tipo": "ufficiale",
+      "docente": "Codice macchina dell'attaccante, spesso nel buffer, che di solito apre una shell.",
+      "spiegato_in": "sic.l19.s8"
+    },
+    {
+      "id": "sic.l19.g.nx",
+      "termine": "stack non eseguibile",
+      "inglese": "executable address space protection",
+      "tipo": "ufficiale",
+      "docente": "Difesa run-time: il codice sullo stack non può essere eseguito.",
+      "spiegato_in": "sic.l19.s11"
+    },
+    {
+      "id": "sic.l19.g.aslr",
+      "termine": "randomizzazione degli indirizzi",
+      "inglese": "address space randomization",
+      "tipo": "ufficiale",
+      "docente": "Difesa run-time: lo stack è a un indirizzo casuale per ogni processo.",
+      "spiegato_in": "sic.l19.s11"
+    },
+    {
+      "id": "sic.l19.g.off-by-one",
+      "termine": "off-by-one",
+      "tipo": "ufficiale",
+      "docente": "Errore di uno nella condizione di copia: un byte oltre il buffer.",
+      "spiegato_in": "sic.l19.s12"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l19.s1",
+      "livello": "intuizione",
+      "titolo": "Che cos'è un buffer overflow",
+      "testo": "**Definizione del docente.** Un **buffer overflow** è una **condizione di errore a run-time**: si mettono in un buffer **più dati di quanti ne possa contenere**. I dati in più finiscono nelle **posizioni adiacenti** e le **sovrascrivono**: il C non controlla ([[prg.tipi.s21]]).\n\nLì possono esserci altre variabili, parametri o **dati di controllo del flusso**: l'**indirizzo di ritorno** e i **puntatori agli stack frame** precedenti. Conseguenze: dati corrotti, **trasferimenti di controllo inattesi**, violazioni di accesso alla memoria, terminazione del programma.\n\nIn un **attacco** l'attaccante usa il trasferimento di controllo per eseguire **codice suo con i privilegi del processo attaccato**."
+    },
+    {
+      "id": "sic.l19.s3",
+      "livello": "ragionamento",
+      "titolo": "Dove sta il buffer e com'è fatto lo stack frame",
+      "testo": "Il buffer può stare nello **stack** (variabili locali), nello **heap** (memoria chiesta con `malloc`) o nei **dati globali** (variabili fuori dalle funzioni e `static`). **Non nel codice**: lì ci sono le istruzioni, non buffer ([[prg.lib.s8]]).\n\nLo stack è la zona più attaccata. Quando P chiama Q, il frame di Q contiene ([[prg.lib.s9]]) l'**indirizzo di ritorno** in P, i **parametri**, il **frame pointer (FP) salvato** di P, che collega i frame, e le **variabili locali** di Q:\n```text\n        indirizzi alti\n P:  | ritorno           |\n     | vecchio FP        |<-+\n     | param 2           |  |\n     | param 1           |  |\n Q:  | ritorno in P      |  |\n     | vecchio FP -------|--+  ◄ FP\n     | local 1           |\n     | local 2           |  ◄ SP\n       ↓ lo stack cresce verso il basso\n```\nLe **locali stanno sotto** FP salvato e indirizzo di ritorno."
+    },
+    {
+      "id": "sic.l19.s7",
+      "livello": "ragionamento",
+      "titolo": "Lo stack smashing e le funzioni non sicure",
+      "testo": "**Definizione del docente.** Lo **stack buffer overflow**, detto **stack smashing**, è l'attacco classico: il buffer è sullo **stack**, di solito una **variabile locale**.\n```c\nvoid hello(char *tag)\n{\n    char inp[16];\n    printf(\"Enter value for %s: \", tag);\n    gets(inp);\n    printf(\"Hello your %s is %s\\n\", tag, inp);\n}\n```\nAlla riga 5 `gets` copia una riga in `inp` **senza conoscerne la dimensione**. Il primo attacco così è il **worm Morris** (1988, [[sic.l16]]), proprio con `gets()`.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l19.x1\",\"titolo\":\"Lo stack di hello, prima e dopo l'overflow\",\"come_si_usa\":\"Premi **Passo successivo**: nei passi chiave scegli prima che cosa succederà. Ogni riga sono 4 byte (32 bit, indirizzi inventati); bordo verde = appena scritto.\",\"cosa_osservare\":\"1. `gets` scrive **verso l'alto**, dal primo byte di `inp`: oltre `inp` trova FP salvato e ritorno.\\n2. Il danno si vede solo al **ritorno**, non quando si scrive.\\n3. Un ritorno a caso dà un crash; un ritorno **scelto** dall'attaccante gli dà il controllo.\",\"passi\":[{\"nota\":\"Il frame di `hello` è pronto: parametro, ritorno, FP salvato, poi 16 byte per `inp` (contenuto indefinito, `?`).\",\"pannelli\":[{\"titolo\":\"stack di hello (indirizzi alti in alto)\",\"intestazione\":[\"indirizzo\",\"campo\",\"contenuto (4 byte)\"],\"righe\":[[\"1028\",\"tag\",\"→ «name»\"],[\"1024\",\"ritorno\",\"→ main\"],[\"1020\",\"FP salv.\",\"→ frame di main\"],[\"1016\",\"inp 12-15\",\"? ? ? ?\"],[\"1012\",\"inp 8-11\",\"? ? ? ?\"],[\"1008\",\"inp 4-7\",\"? ? ? ?\"],[\"1004\",\"inp 0-3\",\"? ? ? ?\"]],\"toni\":{\"→ main\":\"verde\",\"C C C \\\\0\":\"rosso\",\"@ @ @ @\":\"rosso\",\"M M M M\":\"rosso\"}},{\"titolo\":\"registri\",\"intestazione\":[\"registro\",\"valore\"],\"righe\":[[\"FP\",\"1020\"],[\"SP\",\"1004\"]]}]},{\"nota\":\"`gets` con `Alberto`: 7 caratteri + `\\\\0` = 8 byte, scritti **verso l'alto** a partire da 1004. Ci stanno: al ritorno si torna in `main`.\",\"pannelli\":[{\"titolo\":\"stack di hello (indirizzi alti in alto)\",\"intestazione\":[\"indirizzo\",\"campo\",\"contenuto (4 byte)\"],\"righe\":[[\"1028\",\"tag\",\"→ «name»\"],[\"1024\",\"ritorno\",\"→ main\"],[\"1020\",\"FP salv.\",\"→ frame di main\"],[\"1016\",\"inp 12-15\",\"? ? ? ?\"],[\"1012\",\"inp 8-11\",\"? ? ? ?\"],[\"1008\",\"inp 4-7\",\"r t o \\\\0\"],[\"1004\",\"inp 0-3\",\"A l b e\"]],\"toni\":{\"→ main\":\"verde\",\"C C C \\\\0\":\"rosso\",\"@ @ @ @\":\"rosso\",\"M M M M\":\"rosso\"},\"celle\":[[5,2],[6,2]]}],\"prevedi\":{\"domanda\":\"`gets` riceve `Alberto` (7 caratteri). Quali righe dello stack cambiano?\",\"opzioni\":[{\"testo\":\"Le due più basse di `inp` (1004 e 1008)\",\"giusta\":true,\"perche\":\"`inp` comincia a 1004 e `gets` scrive verso indirizzi **crescenti**: 8 byte (con `\\\\0`) riempiono 1004–1011.\"},{\"testo\":\"Le due più alte di `inp` (1012 e 1016), vicine al FP salvato\",\"giusta\":false,\"perche\":\"Da quale indirizzo comincia `inp`? `gets` parte dal primo byte dell'array, non dalla fine.\"},{\"testo\":\"Solo la riga 1004: «Alberto» ha 7 lettere, meno di 16\",\"giusta\":false,\"perche\":\"Ogni riga contiene 4 byte. Quanti byte servono per 7 caratteri più il terminatore?\"}]}},{\"nota\":\"Seconda esecuzione, input di **23 caratteri** (+ `\\\\0` = 24 byte): i `B` coprono il FP salvato, `C C C \\\\0` l'indirizzo di ritorno. Il parametro `tag` (1028) resta intatto.\",\"pannelli\":[{\"titolo\":\"stack di hello (indirizzi alti in alto)\",\"intestazione\":[\"indirizzo\",\"campo\",\"contenuto (4 byte)\"],\"righe\":[[\"1028\",\"tag\",\"→ «name»\"],[\"1024\",\"ritorno\",\"C C C \\\\0\"],[\"1020\",\"FP salv.\",\"B B B B\"],[\"1016\",\"inp 12-15\",\"A A A A\"],[\"1012\",\"inp 8-11\",\"A A A A\"],[\"1008\",\"inp 4-7\",\"A A A A\"],[\"1004\",\"inp 0-3\",\"A A A A\"]],\"toni\":{\"→ main\":\"verde\",\"C C C \\\\0\":\"rosso\",\"@ @ @ @\":\"rosso\",\"M M M M\":\"rosso\"},\"celle\":[[1,2],[2,2],[3,2],[4,2],[5,2],[6,2]]}],\"prevedi\":{\"domanda\":\"Nuova esecuzione: l'input è `AAAAAAAAAAAAAAAABBBBCCC` (23 caratteri). Fin dove arriva la scrittura?\",\"opzioni\":[{\"testo\":\"Copre FP salvato e indirizzo di ritorno, non il parametro\",\"giusta\":true,\"perche\":\"24 byte da 1004: 1004–1019 `inp`, 1020–1023 FP salvato, 1024–1027 ritorno. `tag` comincia a 1028.\"},{\"testo\":\"Si ferma alla fine di `inp`: l'array è di 16\",\"giusta\":false,\"perche\":\"`gets` non conosce la dimensione di `inp`: si ferma solo all'a capo.\"},{\"testo\":\"Arriva anche al parametro `tag`\",\"giusta\":false,\"perche\":\"Conta i byte: 23 caratteri più `\\\\0`, a partire da 1004. Dove finisce l'ultimo?\"}]}},{\"nota\":\"Il secondo `printf` funziona ancora. Poi `hello` **ritorna**: il PC riceve `C C C \\\\0`, che non è un indirizzo del programma: **Segmentation Fault**. Il danno si vede solo adesso.\",\"pannelli\":[{\"titolo\":\"stack di hello (indirizzi alti in alto)\",\"intestazione\":[\"indirizzo\",\"campo\",\"contenuto (4 byte)\"],\"righe\":[[\"1028\",\"tag\",\"→ «name»\"],[\"1024\",\"ritorno\",\"C C C \\\\0\"],[\"1020\",\"FP salv.\",\"B B B B\"],[\"1016\",\"inp 12-15\",\"A A A A\"],[\"1012\",\"inp 8-11\",\"A A A A\"],[\"1008\",\"inp 4-7\",\"A A A A\"],[\"1004\",\"inp 0-3\",\"A A A A\"]],\"toni\":{\"→ main\":\"verde\",\"C C C \\\\0\":\"rosso\",\"@ @ @ @\":\"rosso\",\"M M M M\":\"rosso\"}},{\"titolo\":\"registri\",\"intestazione\":[\"registro\",\"valore\"],\"righe\":[[\"FP\",\"«BBBB»\"],[\"PC\",\"«CCC\\\\0» → crash\"]]}],\"prevedi\":{\"domanda\":\"Lo stack è stato sovrascritto. **Quando** se ne accorge il programma?\",\"opzioni\":[{\"testo\":\"Al ritorno da `hello`, quando usa l'indirizzo di ritorno\",\"giusta\":true,\"perche\":\"Finché `hello` gira nessuno legge FP salvato e ritorno: servono solo quando la funzione **ritorna**.\"},{\"testo\":\"Subito, dentro `gets`\",\"giusta\":false,\"perche\":\"`gets` non fa nessun controllo: scrive e basta.\"},{\"testo\":\"Mai: il programma continua normalmente\",\"giusta\":false,\"perche\":\"Al ritorno la CPU copia nel PC i 4 byte che trova al posto del ritorno. Che cosa c'è lì adesso?\"}]}},{\"nota\":\"L'attaccante: 16 byte `M` di **codice macchina suo**, 4 byte qualsiasi, e al posto del ritorno i byte `@` che formano l'indirizzo **1004**.\",\"pannelli\":[{\"titolo\":\"stack di hello (indirizzi alti in alto)\",\"intestazione\":[\"indirizzo\",\"campo\",\"contenuto (4 byte)\"],\"righe\":[[\"1028\",\"tag\",\"→ «name»\"],[\"1024\",\"ritorno\",\"@ @ @ @\"],[\"1020\",\"FP salv.\",\"B B B B\"],[\"1016\",\"inp 12-15\",\"M M M M\"],[\"1012\",\"inp 8-11\",\"M M M M\"],[\"1008\",\"inp 4-7\",\"M M M M\"],[\"1004\",\"inp 0-3\",\"M M M M\"]],\"toni\":{\"→ main\":\"verde\",\"C C C \\\\0\":\"rosso\",\"@ @ @ @\":\"rosso\",\"M M M M\":\"rosso\"},\"celle\":[[1,2],[2,2],[3,2],[4,2],[5,2],[6,2]]}]},{\"nota\":\"Ritorno: PC = 1004. La CPU esegue i byte `M` con i **privilegi del processo**. Lo stack non eseguibile blocca proprio questo passo.\",\"pannelli\":[{\"titolo\":\"stack di hello (indirizzi alti in alto)\",\"intestazione\":[\"indirizzo\",\"campo\",\"contenuto (4 byte)\"],\"righe\":[[\"1028\",\"tag\",\"→ «name»\"],[\"1024\",\"ritorno\",\"@ @ @ @\"],[\"1020\",\"FP salv.\",\"B B B B\"],[\"1016\",\"inp 12-15\",\"M M M M\"],[\"1012\",\"inp 8-11\",\"M M M M\"],[\"1008\",\"inp 4-7\",\"M M M M\"],[\"1004\",\"inp 0-3\",\"M M M M\"]],\"toni\":{\"→ main\":\"verde\",\"C C C \\\\0\":\"rosso\",\"@ @ @ @\":\"rosso\",\"M M M M\":\"rosso\"}},{\"titolo\":\"registri\",\"intestazione\":[\"registro\",\"valore\"],\"righe\":[[\"PC\",\"1004 → esegue «M M M …»\"]]}],\"prevedi\":{\"domanda\":\"Al ritorno il PC riceve **1004**, l'inizio di `inp`. Che cosa succede, senza difese?\",\"opzioni\":[{\"testo\":\"La CPU esegue i byte `M` come istruzioni, con i privilegi del processo\",\"giusta\":true,\"perche\":\"Per la CPU un indirizzo è un indirizzo: esegue quello che trova. È lo **shellcode** dell'attaccante.\"},{\"testo\":\"Segmentation Fault, come prima\",\"giusta\":false,\"perche\":\"Prima il ritorno era «CCC\\\\0», un indirizzo fuori dal programma. 1004 è un indirizzo valido del processo.\"},{\"testo\":\"Niente: lo stack contiene dati, non codice\",\"giusta\":false,\"perche\":\"Sono byte come tutti gli altri: senza una difesa, la CPU non distingue. Quale difesa a run-time serve proprio qui?\"}]}}]}\n```\n\nFP salvato e indirizzo di ritorno sono il **punto di aggressione**: al ritorno la CPU copia nel **program counter** ([[prg.cpu.v2.s7]]) quello che trova lì.\n\n### Le funzioni C non sicure\nCome `gets`, **non confrontano** la dimensione dei dati con quella del buffer: `sprintf()` e `vsprintf()` (stringa da un formato), `strcat()` (concatena), `strcpy()` (copia). Le versioni sicure ricevono la dimensione, come `fgets(inp, sizeof inp, stdin)`."
+    },
+    {
+      "id": "sic.l19.s8",
+      "livello": "definizione",
+      "titolo": "Lo shellcode",
+      "testo": "**Definizione del docente.** Lo **shellcode** è il codice dell'attaccante a cui si trasferisce l'esecuzione, spesso **nel buffer stesso**. Di solito apre una **shell** con i **privilegi del programma attaccato** (UNIX: `execve(\"/bin/sh\")`; Windows: `system(\"command.exe\")`).\n\nÈ **codice macchina**: quindi è **specifico** di un'**architettura di processore** e di un **sistema operativo**."
+    },
+    {
+      "id": "sic.l19.s10",
+      "livello": "definizione",
+      "titolo": "Le difese: due famiglie e le cinque a compile-time",
+      "testo": "| difese | quando agiscono | che cosa fanno | serve ricompilare? |\n| --- | --- | --- | --- |\n| **a compile-time** (5) | quando il programma è **compilato** | **rinforzano** il programma | **sì**, quasi tutte |\n| **a run-time** (3) | mentre il programma **gira** | **rilevano** l'attacco e **terminano** il programma | **no**: stanno nel sistema operativo |\n\nIl docente punta sulle **run-time**: molto **software vulnerabile già in uso** non verrà mai ricompilato, ma un **aggiornamento** del sistema operativo lo protegge.\n\nLe **cinque a compile-time**:\n1. **Linguaggio di alto livello** moderno (per esempio Python o Java): i controlli sui limiti li fa il linguaggio. Il C e il C++ no.\n2. **Safe coding**: in C si riscrivono le parti insicure; **ogni scrittura in un buffer controlla prima che ci sia spazio**.\n3. **Estensione del linguaggio**: il compilatore inserisce i controlli sulle dimensioni (facile per l'allocazione statica, difficile per la dinamica).\n4. **Librerie sicure**: funzioni sicure al posto di quelle insicure, o una libreria sostitutiva come **Libsafe**.\n5. **Stack protection**: **codice di controllo in entrata e in uscita** da ogni funzione; se il frame è corrotto, il programma **termina**."
+    },
+    {
+      "id": "sic.l19.s11",
+      "livello": "definizione",
+      "titolo": "Le difese a run-time",
+      "testo": "Le **tre** più comuni, sullo spazio degli indirizzi virtuale del processo ([[prg.gmem.v2.s2]]):\n1. **Executable Address Space Protection** (stack non eseguibile): si **blocca l'esecuzione di codice sullo stack**, così lo shellcode non parte. Oggi è **standard**.\n2. **Address Space Randomization**: lo stack è a un indirizzo **diverso e casuale per ogni processo**: l'attaccante non sa quale indirizzo di ritorno scrivere.\n3. **Guard Pages**: pagine marcate come **indirizzi illegali** tra le regioni critiche della memoria; chi le tocca viene **interrotto** ([[prg.gmem.v2.s5]])."
+    },
+    {
+      "id": "sic.l19.s12",
+      "livello": "definizione",
+      "titolo": "Altri attacchi: frame finto e off-by-one",
+      "testo": "Il docente elenca **sette** attacchi oltre allo stack smashing: Replacement Stack Frame, Off-by-one, Return to System Call, Heap Overflows, Global Data Area Overflow, Format String Overflow, Integer Overflow. Spiega i primi quattro.\n\n**Replacement Stack Frame.** Si sovrascrive il **FP salvato** (il puntatore allo stack frame), **non** l'indirizzo di ritorno: lo si fa puntare a uno **stack frame finto**, preparato nel buffer, con un ritorno verso lo shellcode.\n\n**Off-by-one.** Il controllo sul numero di byte c'è, ma sbaglia di uno (`<=` invece di `<`, o `>=` invece di `>`): si copia **un byte in più**. Se il buffer è subito sotto il FP salvato, quel byte cambia **un byte del FP salvato**, e basta per farlo puntare a un frame finto."
+    },
+    {
+      "id": "sic.l19.s13",
+      "livello": "ragionamento",
+      "titolo": "Return to System Call e heap overflow",
+      "testo": "**Return to System Call** nasce **contro lo stack non eseguibile**: invece di eseguire codice sullo stack, si usa una **funzione della libreria standard** già in memoria, come `system`. Al posto del ritorno va l'**indirizzo di `system`**, sopra un **indirizzo segnaposto** e il **parametro** (il comando). Sullo stack ci sono solo **dati**.\n\n**Heap Overflows.** Nello **heap** **non c'è un indirizzo di ritorno**: si colpisce un **puntatore a funzione** che il codice poi chiama, fino alla **tabella delle funzioni virtuali** del C++.\n\n### Prova tu: quale attacco è?\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l19.x40\",\"titolo\":\"Quale attacco è?\",\"come_si_usa\":\"Leggi la situazione e tocca l'attacco giusto.\",\"cosa_osservare\":\"1. Chiediti **che cosa** viene sovrascritto: il ritorno (stack smashing), il FP salvato (frame finto), un puntatore nello heap.\\n2. **Off-by-one** dice quanto si sfora (un byte), non che cosa si colpisce.\\n3. **Return to System Call** non esegue niente sullo stack: per questo aggira lo stack non eseguibile.\",\"categorie\":[\"Stack smashing\",\"Replacement Stack Frame\",\"Off-by-one\",\"Return to System Call\",\"Heap overflow\"],\"elementi\":[{\"testo\":\"Un array locale di 64 byte viene riempito con `strcpy`: l'attaccante ci mette il suo codice macchina e, al posto del ritorno, l'indirizzo dell'array.\",\"in\":\"Stack smashing\",\"perche\":\"Buffer sullo stack, ritorno sovrascritto con l'indirizzo dello shellcode: è l'attacco classico.\"},{\"testo\":\"L'attaccante riesce a cambiare il FP salvato, ma non l'indirizzo di ritorno: lo fa puntare a un frame costruito da lui dentro il buffer.\",\"in\":\"Replacement Stack Frame\",\"perche\":\"Si colpisce il **FP salvato**, non il ritorno: il frame finto contiene un ritorno verso lo shellcode.\"},{\"testo\":\"Un elemento di una lista creato con `malloc` ha un campo testo; scrivendo oltre, l'attaccante cambia il puntatore a funzione dell'elemento successivo.\",\"in\":\"Heap overflow\",\"perche\":\"`malloc` dà memoria nello **heap**, dove non c'è un indirizzo di ritorno: si colpisce un puntatore a funzione.\"},{\"testo\":\"Il programmatore controlla la lunghezza: accetta nomi fino a 16 caratteri in `char nome[16]`. Il terminatore `'\\\\0'` del nome più lungo finisce fuori.\",\"in\":\"Off-by-one\",\"perche\":\"Il controllo **c'è**, ma è sbagliato di uno: 16 caratteri più `'\\\\0'` sono 17 byte. Un solo byte di troppo.\",\"indizio\":\"Il controllo manca, o c'è ma sbaglia di poco? Quanti byte finiscono fuori?\"},{\"testo\":\"L'attaccante non scrive nessuna istruzione sua: fa saltare il programma a una funzione della libreria C già presente in memoria.\",\"in\":\"Return to System Call\",\"perche\":\"Niente shellcode: si **ritorna** a codice di libreria (come `system`) che c'è già. Per questo lo stack non eseguibile non basta.\",\"indizio\":\"Dove sta il codice che viene eseguito: sullo stack o da un'altra parte?\"},{\"testo\":\"Con un byte solo, l'attaccante cambia il primo byte del FP salvato perché punti a un frame finto dentro il buffer.\",\"in\":\"Off-by-one\",\"perche\":\"L'effetto ricorda il Replacement Stack Frame, ma il **mezzo** è un solo byte di troppo: è un off-by-one.\",\"indizio\":\"Quanti byte ha potuto scrivere oltre il buffer?\"},{\"testo\":\"L'indirizzo di ritorno è fuori portata, il FP salvato no: l'attaccante lo sovrascrive per intero con l'indirizzo di una zona del buffer dove ha preparato un FP e un ritorno falsi.\",\"in\":\"Replacement Stack Frame\",\"perche\":\"Si cambia **tutto** il FP salvato perché punti a un frame finto: il ritorno falso viene usato quando il chiamante ritorna.\"}]}\n```"
+    },
+    {
+      "id": "sic.l19.s15",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "- Il buffer overflow avviene nello **stack**, nello **heap** o nei **dati globali**, non nel codice.\n- Nello **stack frame** ci sono le **variabili locali**; globali e `static` stanno nei dati globali, la memoria di `malloc` nello heap.\n- **Stack smashing** = stack buffer overflow. Non è lo **stack overflow** (troppe chiamate).\n- `inp[16]` contiene 15 caratteri più `'\\0'`. Il danno si vede **al ritorno**, non quando si scrive.\n- La **stack protection** è a **compile-time**, non a run-time. Le run-time sono Executable Address Space Protection, Address Space Randomization, Guard Pages.\n- **Replacement Stack Frame** cambia il **FP salvato**; **off-by-one** cambia **un byte** del FP salvato; **Return to System Call** usa **funzioni di libreria**, non uno shellcode."
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sic.l19.e01",
+      "livello": "base",
+      "dopo_sezione": "sic.l19.s3",
+      "testo": "In quale zona sta ciascun buffer?\n\n```c\nchar g[32];               // (a)\nvoid f(void) {\n    char loc[32];         // (b)\n    char *p = malloc(32); // (c) i 32 byte\n}\n```",
+      "suggerimento": "Fuori da ogni funzione, locale, o chiesto con malloc?",
+      "passi": [
+        "(a) globale; (b) locale, nel frame di f; (c) malloc dà memoria dinamica (p invece è una locale)."
+      ],
+      "soluzione": "(a) dati globali; (b) stack; (c) heap.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) g",
+            "tipo": "scelta",
+            "opzioni": [
+              "stack",
+              "heap",
+              "dati globali"
+            ],
+            "accettate": [
+              "dati globali"
+            ]
+          },
+          {
+            "etichetta": "(b) loc",
+            "tipo": "scelta",
+            "opzioni": [
+              "stack",
+              "heap",
+              "dati globali"
+            ],
+            "accettate": [
+              "stack"
+            ],
+            "errori": {
+              "heap": "loc non viene da malloc: è una locale."
+            }
+          },
+          {
+            "etichetta": "(c) i 32 byte di malloc",
+            "tipo": "scelta",
+            "opzioni": [
+              "stack",
+              "heap",
+              "dati globali"
+            ],
+            "accettate": [
+              "heap"
+            ],
+            "errori": {
+              "stack": "Sullo stack c'è p; i 32 byte a cui punta sono nello heap."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l19.e04",
+      "livello": "base",
+      "dopo_sezione": "sic.l19.s11",
+      "testo": "Quale difesa sta lavorando?\n1. L'indirizzo che l'attaccante ha scritto andava bene ieri; oggi il buffer è altrove.\n2. Il PC arriva allo shellcode, ma la CPU non lo esegue.\n3. Una scrittura corre oltre lo heap e il processo viene fermato subito.\n4. Al ritorno un controllo trova il frame corrotto e termina il programma.",
+      "suggerimento": "Dove stanno le cose, che cosa si può eseguire, controllo del frame.",
+      "passi": [
+        "1 indirizzo casuale; 2 stack non eseguibile; 3 pagina illegale tra regioni; 4 controllo in uscita."
+      ],
+      "soluzione": "1 randomizzazione; 2 stack non eseguibile; 3 guard pages; 4 stack protection.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1",
+            "tipo": "scelta",
+            "opzioni": [
+              "stack non eseguibile",
+              "randomizzazione",
+              "guard pages",
+              "stack protection"
+            ],
+            "accettate": [
+              "randomizzazione"
+            ]
+          },
+          {
+            "etichetta": "2",
+            "tipo": "scelta",
+            "opzioni": [
+              "stack non eseguibile",
+              "randomizzazione",
+              "guard pages",
+              "stack protection"
+            ],
+            "accettate": [
+              "stack non eseguibile"
+            ]
+          },
+          {
+            "etichetta": "3",
+            "tipo": "scelta",
+            "opzioni": [
+              "stack non eseguibile",
+              "randomizzazione",
+              "guard pages",
+              "stack protection"
+            ],
+            "accettate": [
+              "guard pages"
+            ],
+            "errori": {
+              "stack protection": "La stack protection controlla il frame al ritorno; qui si tocca una zona illegale."
+            }
+          },
+          {
+            "etichetta": "4",
+            "tipo": "scelta",
+            "opzioni": [
+              "stack non eseguibile",
+              "randomizzazione",
+              "guard pages",
+              "stack protection"
+            ],
+            "accettate": [
+              "stack protection"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l19.e05",
+      "livello": "medio",
+      "dopo_sezione": "sic.l19.s12",
+      "testo": "```c\nchar buf[16];\nfor (i = 0; i <= 16; i++)\n    buf[i] = src[i];\n```\n1. Quanti byte scrive il ciclo?\n2. Quale condizione andava scritta? (senza spazi, per esempio `i<10`)",
+      "suggerimento": "Elenca i valori di i per cui il corpo viene eseguito.",
+      "passi": [
+        "i = 0, 1, …, 16: 17 valori.",
+        "Gli indici validi sono 0-15: serve i < 16."
+      ],
+      "soluzione": "1. **17** byte, uno fuori (`buf[16]`). 2. `i < 16`.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Byte scritti",
+            "tipo": "numero",
+            "accettate": [
+              17
+            ],
+            "errori": {
+              "16": "Conta anche i = 16: con <= il corpo si esegue anche lì."
+            }
+          },
+          {
+            "etichetta": "Condizione giusta",
+            "tipo": "testo",
+            "accettate": [
+              "i<16",
+              "i<=15",
+              "16>i"
+            ],
+            "errori": {
+              "i<=16": "È la condizione sbagliata."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l19.f01",
+      "livello": "medio",
+      "titolo": "La nota che non ci sta",
+      "testo": "Una funzione di un programma in C scrive nel registro una riga come `Alberto: arrivato alle 9`. Utente e nota arrivano da fuori.\n\n```c\nvoid registra(const char *utente, const char *nota)\n{\n    char u[8];\n    char riga[32];\n    if (strlen(utente) >= sizeof u)\n        return;\n    strcpy(u, utente);\n    snprintf(riga, sizeof riga, \"%s: \", u);\n    strcat(riga, nota);\n    scrivi_nel_registro(riga);\n}\n```\nLe funzioni nuove:\n- `strlen(s)`: quanti caratteri ha la stringa `s`, **senza** contare il `'\\0'` finale;\n- `sizeof u`: quanti byte occupa l'array `u` (qui 8);\n- `snprintf(dest, n, formato, ...)`: come `sprintf` ([[sic.l19.s7]]), ma riceve la dimensione `n` del buffer e non scrive mai più di `n` byte, `'\\0'` compreso.\n\n1. Quale istruzione può scrivere oltre la fine di un buffer?\n2. Con l'utente `Alberto`, quanti caratteri può avere al massimo la nota senza uscire da `riga`?\n3. Quale controllo, messo subito prima di quell'istruzione, la rende sicura senza rifiutare note che ci stanno?\n4. Un collega usa la seconda versione del controllo (quella con `>`). Che cosa succede con l'utente `Alberto` e una nota di 23 caratteri?",
+      "suggerimento": "`strcpy` e `strcat` sono nella lista del docente: ma c'è un controllo **prima** di ciascuna? Per il conto, scrivi che cosa c'è già in `riga` prima della nota, e ricordati il terminatore.",
+      "passi": [
+        "Il controllo su `utente` è giusto: rifiuta da 8 caratteri in su, perché 8 caratteri + `'\\0'` = 9 byte non stanno in `u[8]`. Quindi `strcpy(u, utente)` copia al massimo 7 + 1 = 8 byte: ci stanno. È la regola del **safe coding**: prima di scrivere in un buffer si controlla che ci sia spazio ([[sic.l19.s10]]).",
+        "`snprintf` riceve `sizeof riga`: non esce da `riga` per costruzione.",
+        "`strcat(riga, nota)` aggiunge la nota in fondo **senza sapere** quanto è grande `riga`, e su `nota` non c'è nessun controllo: è l'istruzione difettosa.",
+        "Con `Alberto`, `riga` contiene già `Alberto: ` = 7 + 2 = **9** caratteri (i due punti e lo spazio contano). Servono 9 + n + 1 byte (il `'\\0'`), e devono essere al massimo 32: n ≤ **22**.",
+        "Il controllo giusto confronta **tutto** quello che finirà in `riga` con la sua dimensione: `strlen(riga) + strlen(nota) >= sizeof riga` → rifiuta. Con 22 caratteri: 9 + 22 = 31, non è ≥ 32, passa (31 caratteri + `'\\0'` = 32 byte, giusti). Con 23: 32 ≥ 32, rifiutata.",
+        "Le altre: `strlen(nota) >= sizeof riga` dimentica i 9 caratteri già presenti (una nota di 31 passa e sfora di 9 byte); `riga[64]` sposta solo il limite: una nota più lunga sfora lo stesso.",
+        "Con `>` invece di `>=`: nota di 23, 9 + 23 = 32, e 32 > 32 è **falso**: passa. Servono 33 byte, ce ne sono 32: il byte di troppo è l'ultimo scritto, cioè il **terminatore**. È l'**off-by-one** di [[sic.l19.s12]]: il controllo c'è, ma sbaglia di uno."
+      ],
+      "soluzione": "1. **`strcat(riga, nota);`**. 2. **22** caratteri. 3. **`strlen(riga) + strlen(nota) >= sizeof riga`** → rifiuta.\n4. **Passa**, e il `'\\0'` finisce un byte oltre `riga`: un off-by-one.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. Istruzione che può uscire dal buffer",
+            "tipo": "scelta",
+            "opzioni": [
+              "if (strlen(utente) >= sizeof u)",
+              "strcpy(u, utente);",
+              "snprintf(riga, sizeof riga, \"%s: \", u);",
+              "strcat(riga, nota);"
+            ],
+            "accettate": [
+              "strcat(riga, nota);"
+            ],
+            "errori": {
+              "strcpy(u, utente);": "strcpy è nella lista del docente, ma qui prima c'è un controllo: quanti byte può copiare al massimo, dopo quell'if?",
+              "if (strlen(utente) >= sizeof u)": "Prova con un nome di 8 caratteri: con il '\\0' servono 9 byte, e u ne ha 8. Il controllo lo rifiuta: è giusto.",
+              "snprintf(riga, sizeof riga, \"%s: \", u);": "snprintf riceve sizeof riga: non scrive mai più di 32 byte."
+            }
+          },
+          {
+            "etichetta": "2. Caratteri massimi della nota con «Alberto»",
+            "tipo": "numero",
+            "accettate": [
+              22
+            ],
+            "errori": {
+              "23": "Hai dimenticato il terminatore '\\0': anche lui deve stare in riga.",
+              "24": "In riga, prima della nota, ci sono anche i due punti e lo spazio.",
+              "25": "Prima della nota ci sono anche «: » e, alla fine, serve il '\\0'.",
+              "31": "riga non è vuota: contiene già «Alberto: ».",
+              "32": "riga non è vuota, e il '\\0' occupa un byte."
+            }
+          },
+          {
+            "etichetta": "3. Controllo giusto prima di strcat",
+            "tipo": "scelta",
+            "opzioni": [
+              "if (strlen(nota) >= sizeof riga) return;",
+              "if (strlen(riga) + strlen(nota) > sizeof riga) return;",
+              "if (strlen(riga) + strlen(nota) >= sizeof riga) return;",
+              "Dichiarare char riga[64]; invece di char riga[32];"
+            ],
+            "accettate": [
+              "if (strlen(riga) + strlen(nota) >= sizeof riga) return;"
+            ],
+            "errori": {
+              "if (strlen(nota) >= sizeof riga) return;": "Confronta la sola nota con 32 byte, ma in riga ci sono già 9 caratteri: una nota di 31 passerebbe.",
+              "if (strlen(riga) + strlen(nota) > sizeof riga) return;": "Prova con una nota di 23: 9 + 23 = 32. È maggiore di 32? E quanti byte servono, con il '\\0'?",
+              "Dichiarare char riga[64]; invece di char riga[32];": "Così sposti solo il limite: una nota più lunga esce lo stesso. Il difetto è che manca il controllo."
+            }
+          },
+          {
+            "etichetta": "4. Versione con >, nota di 23 caratteri",
+            "tipo": "scelta",
+            "opzioni": [
+              "Viene rifiutata",
+              "Passa, e ci sta tutta",
+              "Passa, e il terminatore '\\0' finisce un byte oltre riga",
+              "Passa, e tutti i 23 caratteri finiscono oltre riga"
+            ],
+            "accettate": [
+              "Passa, e il terminatore '\\0' finisce un byte oltre riga"
+            ],
+            "errori": {
+              "Viene rifiutata": "Fai il conto del controllo: 9 + 23 = 32. 32 > 32 è vero o falso?",
+              "Passa, e ci sta tutta": "9 + 23 caratteri e poi il '\\0': quanti byte in tutto? Quanti ne ha riga?",
+              "Passa, e tutti i 23 caratteri finiscono oltre riga": "strcat scrive dall'inizio di riga in avanti: quasi tutto sta dentro. Quanti byte servono e quanti ce ne sono?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l19.f02",
+      "livello": "difficile",
+      "titolo": "Il servizio senza sorgente",
+      "testo": "Un'azienda usa un vecchio servizio di rete scritto in C. Il produttore non esiste più: c'è solo il **file eseguibile**, nessun sorgente. Un rapporto dice che la funzione che legge le richieste mette l'input in un array locale `char req[64]` con `gets`, senza controllo. Un collega propone il piano di difesa e lo motiva così:\n\n1. La stack protection non si può aggiungere: è una difesa a compile-time e richiede di **ricompilare** il programma, che non abbiamo in sorgente.\n2. Lo stack non eseguibile invece arriva con un aggiornamento del sistema operativo e protegge anche questo programma, senza ricompilarlo.\n3. Con lo stack non eseguibile, il codice macchina che l'attaccante mette in `req` non può essere eseguito.\n4. Quindi, con lo stack non eseguibile attivo, un overflow di `req` non permette più all'attaccante di far eseguire **nessun comando** sul server.\n5. Aggiungiamo la randomizzazione: l'attaccante non sa in anticipo a quale indirizzo sarà `req`, quindi gli è difficile scegliere un indirizzo\n   di ritorno che porti dentro il buffer.\n\nQuale passo è sbagliato? Quale attacco della dispensa lo smentisce? E se un giorno si potesse ricompilare con la stack protection, che cosa succederebbe a quell'attacco?",
+      "suggerimento": "Ripassa per **che cosa** è nato ciascuno dei sette attacchi di [[sic.l19.s12]] e [[sic.l19.s13]]. Per l'ultima domanda: che cosa controlla la stack protection, e che cosa cambia nel frame quell'attacco?",
+      "passi": [
+        "Passo 1: corretto. La stack protection aggiunge controlli al codice delle funzioni quando il programma viene compilato; la dispensa dice che quasi tutte le difese a compile-time richiedono di ricompilare.",
+        "Passo 2: corretto. È il motivo per cui il docente punta sulle difese a run-time: un aggiornamento del sistema operativo protegge anche programmi vulnerabili già esistenti ([[sic.l19.s10]]).",
+        "Passo 3: corretto. È proprio la definizione dell'Executable Address Space Protection ([[sic.l19.s11]]).",
+        "Passo 4: **sbagliato**. Lo stack non eseguibile blocca il codice **sullo stack**, non l'overflow. Il **Return to System Call** è nato proprio contro questa difesa: al posto del ritorno c'è l'indirizzo di una funzione di libreria già presente, come `system`, e sullo stack ci sono solo **dati** (un segnaposto e il comando come parametro). Nulla viene eseguito sullo stack, e il comando parte lo stesso.",
+        "Passo 5: corretto. La randomizzazione cambia a caso l'indirizzo dello stack per ogni processo: l'attaccante non può prevedere dove sarà il buffer.",
+        "Gli altri attacchi non smentiscono il passo 4: off-by-one e Replacement Stack Frame portano comunque a uno shellcode nel buffer, che lo stack non eseguibile blocca; lo heap overflow non c'entra, perché `req` è una variabile locale e sta sullo stack.",
+        "Con la stack protection: il Return to System Call sovrascrive FP salvato e indirizzo di ritorno, quindi il frame è **modificato**. Il controllo **in uscita** dalla funzione lo trova e termina il programma prima che il ritorno porti a `system`. La stack protection non guarda che cosa verrà eseguito, guarda se il frame è stato toccato."
+      ],
+      "soluzione": "Sbagliato il **passo 4**: lo smentisce il **Return to System Call**, che non esegue niente sullo stack. Con la stack protection verrebbe **fermato al ritorno** della funzione, perché il frame è stato modificato.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "accettate": [
+              "4"
+            ],
+            "errori": {
+              "1": "La stack protection aggiunge controlli al codice compilato: senza sorgente non si può ricompilare. Il passo è giusto.",
+              "2": "È proprio il vantaggio delle difese a run-time secondo il docente.",
+              "3": "È la definizione dello stack non eseguibile. Il problema è la conclusione che se ne trae dopo.",
+              "5": "La randomizzazione serve proprio a non far prevedere dove sarà il buffer."
+            }
+          },
+          {
+            "etichetta": "Attacco che smentisce il passo",
+            "tipo": "scelta",
+            "opzioni": [
+              "Return to System Call",
+              "Off-by-one",
+              "Replacement Stack Frame",
+              "Heap overflow"
+            ],
+            "accettate": [
+              "Return to System Call"
+            ],
+            "errori": {
+              "Off-by-one": "L'off-by-one cambia un byte del FP salvato per arrivare a uno shellcode nel buffer: lo stack non eseguibile lo blocca.",
+              "Replacement Stack Frame": "Il frame finto contiene un ritorno verso lo shellcode, che sta sullo stack: lo stack non eseguibile lo blocca.",
+              "Heap overflow": "req è un array locale: sta sullo stack, non nello heap."
+            }
+          },
+          {
+            "etichetta": "Con la stack protection, quell'attacco",
+            "tipo": "scelta",
+            "opzioni": [
+              "Verrebbe fermato quando la funzione ritorna, perché il frame è stato modificato",
+              "Non verrebbe fermato, perché non esegue codice sullo stack",
+              "Verrebbe fermato mentre gets scrive oltre req",
+              "Non verrebbe fermato, perché la stack protection controlla solo lo heap"
+            ],
+            "accettate": [
+              "Verrebbe fermato quando la funzione ritorna, perché il frame è stato modificato"
+            ],
+            "errori": {
+              "Non verrebbe fermato, perché non esegue codice sullo stack": "Questo vale per lo stack non eseguibile. La stack protection non guarda che cosa si esegue: controlla se il frame è intatto.",
+              "Verrebbe fermato mentre gets scrive oltre req": "gets non fa nessun controllo, e la stack protection non agisce durante la copia: controlla all'entrata e all'uscita della funzione.",
+              "Non verrebbe fermato, perché la stack protection controlla solo lo heap": "La stack protection controlla lo stack frame della funzione: è il frame che questo attacco modifica."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l19.f03",
+      "livello": "difficile",
+      "titolo": "Il puntatore nello heap",
+      "testo": "Un programma C, compilato **con la stack protection**, gestisce degli ordini. Il nome dell'ordine arriva da fuori.\n\n```c\nstruct ordine {\n    char nome[16];\n    void (*azione)(void);\n};\n\nvoid prepara(const char *input)\n{\n    struct ordine *o = malloc(sizeof *o);\n    o->azione = conferma;\n    strcpy(o->nome, input);\n    stampa_ordine(o);\n    o->azione();\n    free(o);\n}\n```\n- `void (*azione)(void)` è un **puntatore a funzione**: contiene l'indirizzo di una funzione, e `o->azione()` salta a quell'indirizzo\n  (qui di solito alla funzione `conferma`).\n- `o->nome` è il campo `nome` della struttura a cui punta `o`; `free(o)` restituisce la memoria presa con `malloc`.\n- Su questo PC (64 bit) `azione` occupa 8 byte e in memoria viene **subito dopo** i 16 byte di `nome`.\n\n1. Quanti caratteri può avere al massimo l'input senza toccare `azione`?\n2. Se l'input è più lungo, in quale momento il programma può prendere una strada diversa da quella prevista?\n3. La stack protection se ne accorge?\n4. Quale intervento **elimina** il difetto?",
+      "suggerimento": "Dove sta la struttura: sullo stack o nello heap ([[sic.l19.s3]])? Poi chiediti che cosa viene sovrascritto e **quando** il programma lo usa: è lo stesso ragionamento del «danno al ritorno» dello stack smashing, ma con un altro dato.",
+      "passi": [
+        "`nome` ha 16 byte: 15 caratteri + `'\\0'` = 16 byte ci stanno. Con 16 caratteri il `'\\0'` è il diciassettesimo byte e cade nel primo byte di `azione`. Massimo: **15**.",
+        "La struttura viene da `malloc`: sta nello **heap**, dove non c'è un indirizzo di ritorno ([[sic.l19.s13]]). Il dato che si rovina è `azione`, un indirizzo di funzione.",
+        "Un indirizzo sbagliato non fa danni finché nessuno lo usa: il programma devia quando esegue **`o->azione()`**, che salta all'indirizzo scritto in `azione`. Lo stesso schema del ritorno sullo stack: il danno si vede quando il dato viene **usato**, non quando viene scritto.",
+        "La stack protection controlla lo **stack frame** della funzione, all'entrata e all'uscita. Il frame di `prepara` contiene il puntatore `o`, il FP salvato e il ritorno: l'overflow non li tocca, perché scrive nello heap. Quindi **non** se ne accorge.",
+        "Elimina il difetto solo il **controllo prima della copia** (safe coding): con `strlen(input) >= sizeof o->nome` un input di 16 caratteri o più viene rifiutato prima di scrivere.",
+        "Spostare `azione` prima di `nome` salva quel puntatore, ma l'overflow resta: scrive oltre la fine della struttura, nella memoria dello heap che viene dopo (per esempio un altro ordine). Lo stack non eseguibile è una difesa a run-time sullo stack: non toglie l'overflow. `nome[64]` sposta solo il limite."
+      ],
+      "soluzione": "1. **15** caratteri. 2. Quando esegue **`o->azione()`**. 3. **No**: l'overflow è nello heap, il frame di `prepara` è intatto.\n4. Il **controllo della lunghezza prima della copia**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. Caratteri massimi senza toccare azione",
+            "tipo": "numero",
+            "accettate": [
+              15
+            ],
+            "errori": {
+              "16": "16 caratteri più il '\\0' fanno 17 byte: il terminatore cade nel primo byte di azione.",
+              "24": "Così conti anche azione: la domanda chiede quanti ne stanno in nome senza toccarlo.",
+              "23": "Così conti anche azione: la domanda chiede quanti ne stanno in nome senza toccarlo."
+            }
+          },
+          {
+            "etichetta": "2. Quando può deviare il programma",
+            "tipo": "scelta",
+            "opzioni": [
+              "Quando prepara ritorna, come nello stack smashing",
+              "Quando il programma esegue o->azione()",
+              "Subito, mentre strcpy scrive",
+              "Mai: nello heap non ci sono indirizzi"
+            ],
+            "accettate": [
+              "Quando il programma esegue o->azione()"
+            ],
+            "errori": {
+              "Quando prepara ritorna, come nello stack smashing": "La struttura sta nello heap: l'indirizzo di ritorno di prepara, sullo stack, non viene toccato.",
+              "Subito, mentre strcpy scrive": "strcpy scrive e basta: finché nessuno usa azione, il programma va avanti normalmente.",
+              "Mai: nello heap non ci sono indirizzi": "azione è proprio un indirizzo, ed è nello heap. Quando viene usato?"
+            }
+          },
+          {
+            "etichetta": "3. La stack protection se ne accorge?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì, al ritorno da prepara",
+              "Sì, appena strcpy esce da nome",
+              "No: nel frame di prepara non è cambiato niente"
+            ],
+            "accettate": [
+              "No: nel frame di prepara non è cambiato niente"
+            ],
+            "errori": {
+              "Sì, al ritorno da prepara": "Al ritorno controlla il frame di prepara. Che cosa è cambiato nel frame, se la scrittura avviene nello heap?",
+              "Sì, appena strcpy esce da nome": "La stack protection non sorveglia ogni scrittura: controlla il frame all'entrata e all'uscita della funzione."
+            }
+          },
+          {
+            "etichetta": "4. Intervento che elimina il difetto",
+            "tipo": "scelta",
+            "opzioni": [
+              "Prima della copia: if (strlen(input) >= sizeof o->nome) { free(o); return; }",
+              "Spostare azione prima di nome nella struttura",
+              "Attivare lo stack non eseguibile",
+              "Dichiarare char nome[64];"
+            ],
+            "accettate": [
+              "Prima della copia: if (strlen(input) >= sizeof o->nome) { free(o); return; }"
+            ],
+            "errori": {
+              "Spostare azione prima di nome nella struttura": "Così salvi azione, ma l'input troppo lungo esce lo stesso dalla struttura, nello heap che viene dopo.",
+              "Attivare lo stack non eseguibile": "Lo stack non eseguibile è una difesa a run-time sullo stack: l'overflow nello heap c'è ancora.",
+              "Dichiarare char nome[64];": "Sposti solo il limite: un input più lungo esce lo stesso."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l19.f04",
+      "livello": "difficile",
+      "titolo": "Il programma setUID",
+      "testo": "Su un server UNIX il programma `etichetta` serve agli utenti per stampare un'etichetta con il proprio nome. Il file appartiene a **root**, ha il bit **setUID** ([[sic.l12.s13]]) e tutti possono eseguirlo. Legge il nome con `gets` in un array locale `char nome[32]`. Il sistema è vecchio: **nessuna difesa a run-time**.\n\nMarco, un utente normale, sfrutta l'overflow e fa partire una shell (lo shellcode di [[sic.l19.s8]]).\n\n1. Con i diritti di chi gira la shell di Marco?\n2. L'amministratore scopre che `etichetta` non ha bisogno dei diritti di root per stampare, e **toglie il bit setUID**. Il difetto nel codice\n   è ancora lì. Marco ripete lo stesso attacco: con i diritti di chi gira ora la shell?\n3. Quale principio della lezione 11 ha applicato l'amministratore?\n4. Dopo quale intervento un nome troppo lungo **non scrive più** oltre `nome`?",
+      "suggerimento": "Lo shellcode gira con i privilegi del **processo attaccato**: chi è, per i diritti, un processo setUID mentre gira? Per la 4, distingui tra un intervento che **limita i danni** o **ferma** il programma e uno che toglie la scrittura fuori dal buffer.",
+      "passi": [
+        "Lo shellcode gira con i **privilegi del processo attaccato** ([[sic.l19.s1]]). Un programma setUID, mentre gira, ha i diritti del **proprietario** del file, qui root. Quindi la shell ha i diritti di **root**: accesso a tutto il sistema. È il rischio che [[sic.l12.s14]] aveva annunciato.",
+        "Senza setUID il processo ha i diritti di **chi lo lancia**: la shell di Marco gira con i diritti di **marco**, cioè quelli che aveva già. L'overflow c'è ancora, ma non gli dà niente in più.",
+        "Dare a un programma solo i diritti che gli servono è il [[sic.l11.g.privilegio-minimo|privilegio minimo]]. Un programma setUID root che non ne ha bisogno ne è l'esatto contrario.",
+        "Togliere setUID **limita i danni**, ma la scrittura oltre `nome` c'è ancora. Lo stack non eseguibile blocca lo shellcode sullo stack, non la scrittura (e il Return to System Call lo aggira). La stack protection **rileva** la corruzione e **termina** il programma: la scrittura fuori è già avvenuta.",
+        "Solo `fgets(nome, sizeof nome, stdin)` riceve la dimensione del buffer e non scrive mai oltre i 32 byte: è il safe coding con una funzione sicura ([[sic.l19.s10]]). Si ricompila, ma qui si può: il programma è dell'amministratore."
+      ],
+      "soluzione": "1. **root**. 2. **marco**: l'overflow resta, ma non dà più diritti in più. 3. **Privilegio minimo**.\n4. Solo **sostituire `gets` con `fgets(nome, sizeof nome, stdin)`**: gli altri interventi limitano i danni o fermano il programma, ma la\nscrittura oltre il buffer resta.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. Diritti della shell, con setUID",
+            "tipo": "scelta",
+            "opzioni": [
+              "Quelli di marco",
+              "Quelli di root",
+              "Quelli del gruppo di marco",
+              "Nessuno: il sistema operativo la blocca"
+            ],
+            "accettate": [
+              "Quelli di root"
+            ],
+            "errori": {
+              "Quelli di marco": "Lo shellcode gira con i privilegi del processo attaccato. Con il bit setUID, di chi sono i diritti del processo mentre gira?",
+              "Quelli del gruppo di marco": "setUID dà i diritti del proprietario del file, non del gruppo di chi lo lancia.",
+              "Nessuno: il sistema operativo la blocca": "Il sistema non ha difese a run-time: niente blocca lo shellcode."
+            }
+          },
+          {
+            "etichetta": "2. Diritti della shell, senza setUID",
+            "tipo": "scelta",
+            "opzioni": [
+              "Quelli di marco",
+              "Quelli di root",
+              "Quelli del gruppo di marco",
+              "Nessuno: il sistema operativo la blocca"
+            ],
+            "accettate": [
+              "Quelli di marco"
+            ],
+            "errori": {
+              "Quelli di root": "Senza il bit setUID il programma non prende più i diritti del proprietario del file.",
+              "Nessuno: il sistema operativo la blocca": "Il difetto c'è ancora e il sistema non ha difese a run-time: l'attacco riesce. Cambiano i diritti che ottiene.",
+              "Quelli del gruppo di marco": "Senza setUID il processo ha i diritti di chi lo lancia: un utente, non solo il suo gruppo."
+            }
+          },
+          {
+            "etichetta": "3. Principio applicato",
+            "tipo": "scelta",
+            "opzioni": [
+              "Privilegio minimo",
+              "Separazione dei compiti",
+              "Audit",
+              "Autenticazione multifattore"
+            ],
+            "accettate": [
+              "Privilegio minimo"
+            ],
+            "errori": {
+              "Separazione dei compiti": "La separazione dei compiti divide un'operazione delicata tra più persone. Qui si tolgono diritti inutili a un programma.",
+              "Audit": "L'audit è il controllo dei registri delle attività: qui non si controlla niente, si tolgono diritti.",
+              "Autenticazione multifattore": "Qui non cambia il modo di autenticarsi: cambiano i diritti con cui gira il programma."
+            }
+          },
+          {
+            "etichetta": "4. Intervento che toglie la scrittura oltre nome",
+            "tipo": "scelta",
+            "opzioni": [
+              "Togliere il bit setUID",
+              "Aggiornare il sistema operativo con lo stack non eseguibile",
+              "Ricompilare con la stack protection",
+              "Sostituire gets con fgets(nome, sizeof nome, stdin) e ricompilare"
+            ],
+            "accettate": [
+              "Sostituire gets con fgets(nome, sizeof nome, stdin) e ricompilare"
+            ],
+            "errori": {
+              "Togliere il bit setUID": "Così la shell avrebbe solo i diritti di marco: limiti i danni, ma il nome lungo scrive ancora oltre nome.",
+              "Aggiornare il sistema operativo con lo stack non eseguibile": "Lo stack non eseguibile blocca il codice sullo stack, non la scrittura: l'overflow avviene lo stesso.",
+              "Ricompilare con la stack protection": "La stack protection rileva il frame corrotto e termina il programma: quando lo rileva, la scrittura fuori è già avvenuta."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega perché un array locale scritto oltre la fine permette di cambiare dove ritorna la funzione. Usa stack frame, indirizzo di ritorno e program counter.",
+      "Compile-time e run-time: un esempio per tipo, e perché oggi contano soprattutto le seconde.",
+      "Perché Return to System Call funziona anche con lo stack non eseguibile?"
+    ],
+    "quiz": [
+      {
+        "id": "sic.l19.q1",
+        "domanda": "Secondo la dispensa, un buffer overflow è:",
+        "opzioni": [
+          "un errore di compilazione per un array troppo piccolo",
+          "una condizione di errore a run-time: si mettono in un buffer più dati di quanti ne possa contenere",
+          "il superamento del valore massimo di un tipo intero",
+          "l'esaurimento dello stack per troppe chiamate"
+        ],
+        "corretta": 1,
+        "spiegazione": "Errore **a run-time**, dati oltre la capacità. Il compilatore C non se ne accorge; le ultime due sono integer overflow e stack overflow."
+      },
+      {
+        "id": "sic.l19.q2",
+        "domanda": "Il worm Morris (1988) sfruttava la funzione C:",
+        "opzioni": [
+          "gets()",
+          "strcpy()",
+          "printf()",
+          "malloc()"
+        ],
+        "corretta": 0,
+        "spiegazione": "La dispensa cita **gets()**, che non controlla la dimensione del buffer. strcpy è insicura ma non è quella citata."
+      },
+      {
+        "id": "sic.l19.q3",
+        "domanda": "Lo shellcode è:",
+        "opzioni": [
+          "un comando digitato nella shell",
+          "sorgente C che il programma compila",
+          "un file di configurazione",
+          "codice macchina dell'attaccante, specifico di processore e sistema operativo"
+        ],
+        "corretta": 3,
+        "spiegazione": "È **codice macchina**, già eseguibile: per questo dipende da architettura e sistema operativo. Non va compilato né digitato."
+      },
+      {
+        "id": "sic.l19.q4",
+        "domanda": "Perché il docente punta soprattutto sulle difese a run-time?",
+        "opzioni": [
+          "Sono le uniche che funzionano",
+          "Non serve ricompilare: con un aggiornamento del sistema operativo proteggono anche programmi vulnerabili già esistenti",
+          "Velocizzano i programmi",
+          "Correggono il codice sorgente"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il problema è il **software vulnerabile già diffuso**. Le difese compile-time funzionano, ma chiedono di ricompilare."
+      },
+      {
+        "id": "sic.l19.q5",
+        "domanda": "Address Space Randomization serve a:",
+        "opzioni": [
+          "impedire di prevedere dove sarà il buffer in memoria",
+          "cifrare lo stack",
+          "rendere lo stack non eseguibile",
+          "controllare il frame in entrata e in uscita"
+        ],
+        "corretta": 0,
+        "spiegazione": "Stack a un indirizzo casuale: l'attaccante non sa quale ritorno scrivere."
+      },
+      {
+        "id": "sic.l19.q6",
+        "domanda": "Return to System Call è nato contro quale difesa?",
+        "opzioni": [
+          "Libsafe",
+          "Guard pages",
+          "Stack non eseguibile",
+          "Linguaggi di alto livello"
+        ],
+        "corretta": 2,
+        "spiegazione": "Se lo stack non si può eseguire, si salta a codice di libreria già presente (`system`), mettendo sullo stack solo dati."
+      },
+      {
+        "id": "sic.l19.q7",
+        "domanda": "Che cosa distingue un heap overflow da uno stack overflow classico?",
+        "opzioni": [
+          "Nello heap non si può scrivere oltre un buffer",
+          "Nello heap manca l'indirizzo di ritorno: si colpisce per esempio un puntatore a funzione",
+          "Lo heap è sempre non eseguibile",
+          "Lo heap esiste solo nei linguaggi di alto livello"
+        ],
+        "corretta": 1,
+        "spiegazione": "Dispensa: nello heap **non c'è ritorno**; si sovrascrive un **puntatore a funzione** chiamato dal codice. Lo heap esiste anche in C (`malloc`)."
+      },
+      {
+        "id": "sic.l19.q8",
+        "domanda": "Un off-by-one nasce tipicamente da:",
+        "opzioni": [
+          "una password di un carattere troppo lunga",
+          "un ciclo infinito",
+          "una condizione con <= invece di < (o >= invece di >) che copia un byte in più",
+          "un indirizzo di ritorno spostato di un'istruzione"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il controllo c'è ma è sbagliato di uno: **un byte in più**, che può cambiare il primo byte del FP salvato."
+      }
+    ]
+  }
+}

@@ -1,0 +1,722 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.arch",
+  "titolo": "Architetture dei calcolatori",
+  "fonte": "Dispensa M1 L04 (prof. R. Pietrini), «Architetture», paragrafi 1-4",
+  "incerto": [
+    "Gli esempi numerici di banda non sono in dispensa: sono miei, verificati con Python, con MB/s = milioni di byte al secondo (per le capacità resta 1 KB = 1024 byte).",
+    "La formula «istruzioni al secondo ≈ frequenza × IPC» non è in dispensa: serve a rendere concreto il confronto frequenza/IPC.",
+    "CPU al livello della lezione 4 (ALU, CU, registri; accumulatore solo come in Figura 1). Registri e ciclo fetch-decode-execute sono in «La CPU» (lezione 7)."
+  ],
+  "prossimo_passo": "Leggi fino a «Harvard e Harvard modificata» e fai e02. Poi studia i bus e prova e03, e05 ed e06.",
+  "sezioni": [
+    {
+      "id": "prg.arch.v2.s1",
+      "livello": "intuizione",
+      "titolo": "Che cos'è l'architettura di un computer",
+      "testo": "Pensa a una casa: l'architetto non posa i mattoni, decide **quali stanze servono** e come si collegano.\n\nL'**architettura di un computer** è la stessa cosa per una macchina: l'insieme di principi e metodi che descrivono la sua **struttura** e il suo **funzionamento**.\n\nNon è solo un progetto hardware. È un **ponte tra software e hardware**:\n\n- a livello alto definisce le capacità del computer e il suo **modello di programmazione**, cioè ciò che un programmatore deve sapere per usarlo;\n- a livello basso scende nel set di istruzioni, nella microarchitettura, nel progetto logico e fisico.\n\nPer Frederick P. Brooks, un pioniere del campo, è «l'arte di determinare le esigenze dell'utente di una struttura» e di soddisfarle al meglio **entro i vincoli economici e tecnologici**."
+    },
+    {
+      "id": "prg.arch.v2.s2",
+      "livello": "definizione",
+      "titolo": "Prima area: l'ISA, il vocabolario del processore",
+      "testo": "La disciplina si divide in **tre aree** collegate. La prima è l'**ISA** (*Instruction Set Architecture*, architettura del set di istruzioni).\n\nL'ISA è l'**interfaccia** tra software e hardware. Definisce:\n\n- il **repertorio di comandi** (istruzioni) che il processore sa eseguire;\n- i **tipi di dati** che può manipolare;\n- i **registri** a disposizione (piccole memorie velocissime dentro il processore);\n- le **modalità di indirizzamento**, cioè i modi per indicare dove sta un dato in memoria;\n- la **dimensione della parola**.\n\nIn breve, l'ISA è il **«vocabolario»** che il processore capisce.\n\nLa **parola** (*word*) è un gruppo di bit di dimensione fissa che il processore gestisce come **un'unica unità**, nel modo più efficiente. «Processore a 32 o a 64 bit» indica la dimensione della parola."
+    },
+    {
+      "id": "prg.arch.v2.s3",
+      "livello": "definizione",
+      "titolo": "Microarchitettura e design di sistema",
+      "testo": "**Seconda area: la microarchitettura**, detta anche **organizzazione del computer**. Descrive **come** un certo processore realizza l'ISA.\n\nDue processori con **la stessa ISA** eseguono lo stesso software, ma possono avere microarchitetture diverse. Cambiano per esempio:\n\n- la dimensione della **cache**;\n- la struttura della **pipeline** (una «catena di montaggio» delle istruzioni, la vediamo in *La CPU*);\n- il numero di **unità di esecuzione**.\n\nLa **cache** è una piccola memoria **velocissima** fisicamente **tra la CPU e la RAM**: fa da intermediario rapido per accelerare.\n\n**Terza area: il design di sistema.** Comprende gli altri componenti hardware che completano il sistema:\n\n- l'accesso diretto alla memoria (**DMA**), che vedremo in questa lezione;\n- il supporto alla **virtualizzazione** (far girare più macchine «virtuali» su una sola macchina fisica);\n- la gestione del **multiprocessing** (più processori insieme)."
+    },
+    {
+      "id": "prg.arch.v2.s4",
+      "livello": "definizione",
+      "titolo": "Dal progetto al chip: le fasi dell'implementazione",
+      "testo": "Definite ISA e microarchitettura, inizia l'**implementazione**: il progetto teorico diventa una macchina fisica. Le fasi sono quattro.\n\n| fase | che cosa si fa |\n| --- | --- |\n| 1. implementazione **logica** | si progettano i circuiti con le porte logiche: AND, OR, NOT... |\n| 2. implementazione dei **circuiti** | si progettano i transistor e i blocchi più grandi, come l'ALU e le cache |\n| 3. implementazione **fisica** | si disegnano i circuiti: dove va ogni componente sul chip e come si collega |\n| 4. **validazione** | si prova il computer intero con simulatori, emulatori, prototipi su FPGA |\n\nDopo la validazione: la **produzione** dei circuiti integrati finali.\n\nLa fase 1 usa le porte di *Logica booleana*. L'**ALU** è la parte che fa i calcoli.\n\nLa **validazione** è cruciale: il computer si prova per intero, in ogni situazione e con i tempi giusti, **prima** di fabbricarlo. Una **FPGA** è un chip riprogrammabile: fa da prototipo senza produrre un chip nuovo."
+    },
+    {
+      "id": "prg.arch.v2.s5",
+      "livello": "ragionamento",
+      "titolo": "Compromessi e clock",
+      "testo": "Un computer reale nasce da un **bilanciamento** tra obiettivi spesso in conflitto: **prestazioni, consumo energetico, costo, capacità di memoria, latenza e throughput**.\n\n- **Latenza**: quanto tempo aspetti perché una singola operazione finisca.\n- **Throughput**: per il docente, la quantità effettiva di lavoro o di dati che un sistema processa in un dato intervallo di tempo.\n\nPer anni le prestazioni si misuravano con la **frequenza di clock**.\n\nIl **clock** è un circuito **oscillatore** che genera un segnale regolare, come un **metronomo**. Ogni impulso è un **ciclo**; ogni azione del processore (prelevare un'istruzione, decodificarla, calcolare) richiede un numero preciso di cicli. Il segnale sale e scende sempre allo stesso ritmo:\n\n```text\n      ┌───┐   ┌───┐   ┌───┐   ┌───┐\n ─────┘   └───┘   └───┘   └───┘   └───\n      │ciclo 1│ciclo 2│ciclo 3│ciclo 4│\n```\n\nLa frequenza si misura in **Hertz** (Hz), cicli al secondo: 1 **MHz** è un milione di cicli al secondo, 1 **GHz** un miliardo. A 1 GHz un ciclo dura quindi $1/1.000.000.000$ di secondo, cioè 1 **ns** (nanosecondo).\n\nEsempio (numeri inventati): un'azione che richiede 4 cicli, a 1 GHz, dura 4 ns.\n\nA parità di architettura, un clock più veloce fa più operazioni nello stesso tempo."
+    },
+    {
+      "id": "prg.arch.v2.s6",
+      "livello": "ragionamento",
+      "titolo": "IPC ed efficienza energetica",
+      "testo": "Il docente avverte: la frequenza di clock **da sola è fuorviante**. Conta anche **quanto lavoro utile** si fa in un ciclo.\n\nUna metrica più moderna è l'**IPC** (*Istruzioni Per Ciclo*): quante istruzioni il processore completa, in media, a ogni ciclo.\n\nLe istruzioni al secondo sono, in sostanza, frequenza × IPC. Un esempio (inventato): guardiamo che cosa fanno due CPU nello **stesso nanosecondo**. A 4 GHz in un nanosecondo ci stanno 4 cicli, a 3 GHz 3 cicli.\n\n| CPU | clock | IPC | cicli in 1 ns | istruzioni in 1 ns |\n| --- | ---: | ---: | ---: | ---: |\n| **A** | 4 GHz | 1 | 4 | 4 × 1 = **4** |\n| **B** | 3 GHz | 2 | 3 | 3 × 2 = **6** |\n\nA fa più cicli (i suoi sono più corti), ma B fa più lavoro in ogni ciclo. In un secondo: A completa 4 miliardi di istruzioni, B 6 miliardi. B ha il clock **più basso** ma è **più veloce**. Per questo la progettazione moderna cerca di bilanciare **alta frequenza e alto IPC**.\n\nOggi conta anche l'**efficienza energetica**, quanto o più delle prestazioni pure, per via dei dispositivi mobili a batteria. Esempio della dispensa: la microarchitettura **Haswell di Intel**, che ha ridotto molto i consumi."
+    },
+    {
+      "id": "prg.arch.v2.s7",
+      "livello": "definizione",
+      "titolo": "Struttura e funzione: le quattro funzioni",
+      "testo": "Un calcolatore è complesso, quindi lo si studia **a livelli**. A ogni livello si guardano due cose:\n\n- la **struttura**: i componenti e come sono collegati;\n- la **funzione**: che cosa fa ogni componente.\n\nLe **quattro funzioni primarie** di un calcolatore sono:\n\n1. **Elaborazione** di dati (*processing*): trasformare dati grezzi in informazione utile. È il compito principale della **CPU**.\n2. **Memorizzazione** (*storage*): conservare dati e istruzioni. A **breve termine** (volatile, si perde senza corrente, es. RAM) o a **lungo termine** (persistente, es. SSD e HDD).\n3. **Trasferimento** (*data movement*): spostare dati tra computer ed esterno (**I/O**, input/output) o tra i componenti interni.\n4. **Controllo** (*control*): gestire e coordinare le altre tre. Lo fa l'**Unità di Controllo (CU)** dentro la CPU."
+    },
+    {
+      "id": "prg.arch.v2.s8",
+      "livello": "definizione",
+      "titolo": "L'architettura di von Neumann",
+      "testo": "Quasi tutti i calcolatori moderni seguono il modello proposto dal matematico **John von Neumann** negli **anni '40**. Ha **quattro componenti**:\n\n- una **CPU** (unità centrale di elaborazione) che esegue le operazioni;\n- una **memoria principale** che contiene **dati e istruzioni**;\n- un sistema di **ingresso/uscita (I/O)** per parlare con le periferiche;\n- un **bus di sistema** che collega tutto (un canale condiviso, lo vediamo più avanti).\n\nLo schema della dispensa (Figura 1). Le frecce indicano in che direzione viaggiano le informazioni:\n\n```text\n ┌──────────────────────────────────────────┐\n │ MEMORIA PRINCIPALE: dati E istruzioni    │\n └───┬───▲──────────────────────┬───▲───────┘\n     ▼   │                      ▼   │\n ┌────────────┐   ───►   ┌────────────────┐\n │ UNITÀ DI   │          │ ALU            │\n │ CONTROLLO  │   ◄───   │ ┌────────────┐ │\n └────────────┘          │ │accumulatore│ │\n                         │ └────────────┘ │\n                         └───▲───────┬────┘\n                             │       ▼\n                         ┌───────┐ ┌────────┐\n                         │ INPUT │ │ OUTPUT │\n                         └───────┘ └────────┘\n```\n\nCome si legge: la memoria scambia informazioni (andata e ritorno) con l'unità di controllo e con l'ALU; queste due si parlano tra loro; i dati entrano dall'**input** ed escono dall'**output**.\n\nL'**accumulatore** dentro l'ALU è un registro che tiene il risultato dei calcoli. Gli altri registri li vedrai in *La CPU*."
+    },
+    {
+      "id": "prg.arch.v2.s9",
+      "livello": "ragionamento",
+      "titolo": "Programma memorizzato e collo di bottiglia",
+      "testo": "L'idea più rivoluzionaria è lo **stored-program concept** (programma memorizzato): le **istruzioni** sono trattate **come dati** e stanno **nella stessa memoria**.\n\n**Perché conta?** Per fare un lavoro diverso basta **caricare un altro programma**: è la flessibilità del computer.\n\n**Trappola da test**: nel modello di von Neumann la memoria principale è la **memoria di lavoro (RAM)**. Le memorie di massa, come gli **hard disk**, sono **dispositivi di I/O**: i loro dati, per essere elaborati, devono prima essere caricati in RAM.\n\nIl prezzo da pagare è il **collo di bottiglia di von Neumann** (*von Neumann bottleneck*). Dati e istruzioni passano sullo **stesso bus** verso la memoria, quindi la CPU **non può** prelevare un'istruzione e un dato **nello stesso momento**.\n\nUn esempio (inventato): la CPU deve eseguire l'istruzione «somma il numero che sta nella cella 200». Le servono due cose dalla memoria, e c'è una sola strada:\n\n```text\n ┌─────┐   un solo bus   ┌─────────┐\n │ CPU │ ◄─────────────► │ MEMORIA │   una cosa per volta\n └─────┘                 └─────────┘\n```\n\n| momento | sul bus passa | la CPU |\n| :---: | --- | --- |\n| 1 | l'**istruzione** «somma la cella 200» | ha l'istruzione, non il dato: aspetta |\n| 2 | il **dato**, il numero contenuto nella cella 200 | ha tutto |\n| 3 | niente | fa il calcolo |\n\nAl momento 1 la CPU ha l'istruzione ma non il dato: deve **aspettare**. Rimedi moderni: **cache** e **gerarchie di bus**."
+    },
+    {
+      "id": "prg.arch.v2.s10",
+      "livello": "definizione",
+      "titolo": "Harvard e Harvard modificata",
+      "testo": "L'alternativa è l'**architettura Harvard**: memorie **e bus separati fisicamente** per istruzioni e per dati (Figura 2).\n\n```text\n                       ┌───────────┐\n                       │    ALU    │\n                       └─────┬─────┘\n ┌──────────────┐      ┌─────┴─────┐      ┌──────────┐\n │ MEMORIA DI   │      │ UNITÀ DI  │      │ MEMORIA  │\n │ PROGRAMMA    ├─bus──┤ CONTROLLO ├─bus──┤ DATI     │\n └──────────────┘      └─────┬─────┘      └──────────┘\n                       ┌─────┴─────┐\n                       │    I/O    │\n                       └───────────┘\n```\n\nRifacciamo l'esempio di prima, «somma il numero della cella 200». Ora le strade sono due: al **momento 1** l'istruzione arriva da sinistra e il dato da destra, **insieme**; al momento 2 la CPU fa già il calcolo.\n\n- **Vantaggio**: la CPU accede **contemporaneamente** a istruzioni e dati. Supera il collo di bottiglia, aumenta **parallelismo** e **throughput**.\n- **Svantaggio**: è **più complessa e costosa**, perché si duplicano i bus e i sistemi di gestione della memoria.\n\nOggi si usano spesso **architetture ibride** (o **Harvard modificate**):\n\n- tra **CPU e cache** si usa Harvard: **cache dati e cache istruzioni separate**;\n- verso la **RAM** si torna a un modello **von Neumann** unificato.\n\nVelocità di Harvard vicino ai core, semplicità di von Neumann per la memoria grande.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.arch.v2.x20\",\"titolo\":\"Un bus o due: lo stesso programma\",\"come_si_usa\":\"Premi **Passo successivo**: a sinistra un bus solo, a destra due, sullo stesso programma. Prima di alcuni passi scegli che cosa succede. Bordo verde = valore appena cambiato.\",\"cosa_osservare\":\"1. A sinistra, a ogni momento il bus porta **una cosa sola**: prima l'istruzione, poi il dato.\\n2. A destra istruzione e dato viaggiano **nello stesso momento**.\\n3. Stesso risultato (acc = 7), ma Harvard finisce prima: 4 momenti contro 6. Semplificazione: ogni passaggio dura un «momento».\",\"passi\":[{\"note\":[\"**Un solo bus** per istruzioni e dati. Accumulatore a 0.\",\"**Due bus separati**: uno porta le istruzioni, l'altro i dati. Accumulatore a 0.\"],\"colonne\":[[{\"titolo\":\"un solo bus (von Neumann)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"-\"],[\"bus\",\"-\"],[\"IR\",\"-\"],[\"acc\",\"0\"]]}],[{\"titolo\":\"due bus (Harvard)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"-\"],[\"bus istruzioni\",\"-\"],[\"bus dati\",\"-\"],[\"IR\",\"-\"],[\"acc\",\"0\"]]}]]},{\"note\":[\"Momento 1: sul bus passa l'**istruzione** 1. La CPU non ha ancora il dato: **aspetta**.\",\"Momento 1: istruzione 1 e dato arrivano **insieme**, su due strade diverse.\"],\"colonne\":[[{\"titolo\":\"un solo bus (von Neumann)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"1\"],[\"bus\",\"istruzione «somma la cella 200»\"],[\"IR\",\"somma la cella 200\"],[\"acc\",\"0\"]],\"celle\":[[1,1],[2,1]]}],[{\"titolo\":\"due bus (Harvard)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"1\"],[\"bus istruzioni\",\"«somma la cella 200»\"],[\"bus dati\",\"4\"],[\"IR\",\"somma la cella 200\"],[\"acc\",\"0\"]],\"celle\":[[1,1],[2,1],[3,1]]}]],\"prevedi\":{\"domanda\":\"Momento 1. A sinistra c'è **un solo bus**: che cosa ci passa?\",\"opzioni\":[{\"testo\":\"L'istruzione «somma la cella 200»\",\"giusta\":true,\"perche\":\"Prima la CPU deve sapere che cosa fare: solo leggendo l'istruzione scopre che le serve la cella 200.\"},{\"testo\":\"Il dato 4, dalla cella 200\",\"giusta\":false,\"perche\":\"Come fa la CPU a sapere che le serve la cella 200, se non ha ancora letto l'istruzione?\"},{\"testo\":\"L'istruzione e il dato, insieme\",\"giusta\":false,\"perche\":\"Su un solo bus passa **una cosa per volta**: è proprio il collo di bottiglia di von Neumann.\"}]}},{\"note\":[\"Momento 2: ora sul bus passa il **dato**, il contenuto della cella 200.\",\"Momento 2: la CPU calcola.\"],\"colonne\":[[{\"titolo\":\"un solo bus (von Neumann)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"2\"],[\"bus\",\"dato 4\"],[\"IR\",\"somma la cella 200\"],[\"acc\",\"0\"]],\"celle\":[[1,1]]}],[{\"titolo\":\"due bus (Harvard)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"2\"],[\"bus istruzioni\",\"-\"],[\"bus dati\",\"-\"],[\"IR\",\"somma la cella 200\"],[\"acc\",\"4\"]],\"celle\":[[1,1],[2,1],[4,1]]}]],\"prevedi\":{\"domanda\":\"Momento 2. A destra la CPU calcola già. Che cosa succede a sinistra?\",\"opzioni\":[{\"testo\":\"Sul bus passa il dato 4\",\"giusta\":true,\"perche\":\"A sinistra il dato arriva solo adesso, sulla stessa strada dell'istruzione: il calcolo dovrà aspettare il momento 3.\"},{\"testo\":\"Anche a sinistra la CPU calcola\",\"giusta\":false,\"perche\":\"Per sommare serve il dato: a sinistra è già arrivato?\"},{\"testo\":\"Passa l'istruzione 2\",\"giusta\":false,\"perche\":\"L'istruzione 1 non è ancora finita: le manca il dato.\"}]}},{\"note\":[\"Momento 3: la CPU calcola. Il bus è libero.\",\"Momento 3: istruzione 2 e dato arrivano **insieme**, su due strade diverse.\"],\"colonne\":[[{\"titolo\":\"un solo bus (von Neumann)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"3\"],[\"bus\",\"-\"],[\"IR\",\"somma la cella 200\"],[\"acc\",\"4\"]],\"celle\":[[1,1],[3,1]]}],[{\"titolo\":\"due bus (Harvard)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"3\"],[\"bus istruzioni\",\"«somma la cella 201»\"],[\"bus dati\",\"3\"],[\"IR\",\"somma la cella 201\"],[\"acc\",\"4\"]],\"celle\":[[1,1],[2,1],[3,1]]}]]},{\"note\":[\"Momento 4: sul bus passa l'**istruzione** 2. La CPU non ha ancora il dato: **aspetta**.\",\"Momento 4: la CPU calcola.\"],\"colonne\":[[{\"titolo\":\"un solo bus (von Neumann)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"4\"],[\"bus\",\"istruzione «somma la cella 201»\"],[\"IR\",\"somma la cella 201\"],[\"acc\",\"4\"]],\"celle\":[[1,1],[2,1]]}],[{\"titolo\":\"due bus (Harvard)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"4\"],[\"bus istruzioni\",\"-\"],[\"bus dati\",\"-\"],[\"IR\",\"somma la cella 201\"],[\"acc\",\"7\"]],\"celle\":[[1,1],[2,1],[4,1]]}]]},{\"note\":[\"Momento 5: ora sul bus passa il **dato**, il contenuto della cella 201.\",\"**Finito** dopo 4 momenti: acc = 7.\"],\"colonne\":[[{\"titolo\":\"un solo bus (von Neumann)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"5\"],[\"bus\",\"dato 3\"],[\"IR\",\"somma la cella 201\"],[\"acc\",\"4\"]],\"celle\":[[1,1]]}],[{\"titolo\":\"due bus (Harvard)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"4\"],[\"bus istruzioni\",\"-\"],[\"bus dati\",\"-\"],[\"IR\",\"somma la cella 201\"],[\"acc\",\"7\"]]}]],\"prevedi\":{\"domanda\":\"A destra è finito dopo **4 momenti**. A sinistra, quanti momenti servono in tutto?\",\"opzioni\":[{\"testo\":\"6\",\"giusta\":true,\"perche\":\"Ogni istruzione chiede 3 momenti: istruzione, dato, calcolo. Due istruzioni: 6.\"},{\"testo\":\"4, come a destra: le istruzioni sono le stesse\",\"giusta\":false,\"perche\":\"Le istruzioni sono le stesse, ma a sinistra istruzione e dato non possono viaggiare insieme. Quanti momenti per istruzione?\"},{\"testo\":\"8\",\"giusta\":false,\"perche\":\"Il calcolo non usa il bus: istruzione, dato e calcolo fanno 3 momenti per istruzione, non 4.\"}]}},{\"note\":[\"Momento 6: la CPU calcola. Il bus è libero.\",\"Questa colonna ha già finito: guarda l'altra.\"],\"colonne\":[[{\"titolo\":\"un solo bus (von Neumann)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"6\"],[\"bus\",\"-\"],[\"IR\",\"somma la cella 201\"],[\"acc\",\"7\"]],\"celle\":[[1,1],[3,1]]}],[{\"titolo\":\"due bus (Harvard)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"4\"],[\"bus istruzioni\",\"-\"],[\"bus dati\",\"-\"],[\"IR\",\"somma la cella 201\"],[\"acc\",\"7\"]]}]]},{\"note\":[\"**Finito** dopo 6 momenti: acc = 7.\",\"Questa colonna ha già finito: guarda l'altra.\"],\"colonne\":[[{\"titolo\":\"un solo bus (von Neumann)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"6\"],[\"bus\",\"-\"],[\"IR\",\"somma la cella 201\"],[\"acc\",\"7\"]]}],[{\"titolo\":\"due bus (Harvard)\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"4\"],[\"bus istruzioni\",\"-\"],[\"bus dati\",\"-\"],[\"IR\",\"somma la cella 201\"],[\"acc\",\"7\"]]}]]}]}\n```"
+    },
+    {
+      "id": "prg.arch.v2.s11",
+      "livello": "definizione",
+      "titolo": "La CPU in tre componenti",
+      "testo": "La **CPU** (o **microprocessore**) è il **cuore** del calcolatore. Dentro ci sono **tre componenti logici**:\n\n- **ALU** (Unità Aritmetico-Logica): è il **«calcolatore»** vero e proprio. Fa le operazioni aritmetiche (somma, sottrazione…) e logiche (AND, OR, NOT, XOR, le stesse di *Logica booleana*).\n- **CU** (Unità di Controllo): è il **«cervello»**. **Interpreta** le istruzioni prese dalla memoria e **genera i segnali di controllo** che dirigono i dati tra ALU, registri e resto del sistema.\n- **Registri**: piccole memorie ad **altissima velocità dentro la CPU**. Tengono i dati e le istruzioni in uso, così si va meno spesso nella memoria principale, più lenta.\n\nQuali registri ci sono e come la CPU esegue un'istruzione passo per passo lo vedrai in *La CPU*."
+    },
+    {
+      "id": "prg.arch.v2.s12",
+      "livello": "ragionamento",
+      "titolo": "Multicore e parallelismo a livello di thread",
+      "testo": "Per decenni le CPU sono diventate più veloci **alzando la frequenza di clock**. Poi si è arrivati a un muro fisico: frequenze più alte portano **consumo energetico** e **calore** insostenibili.\n\nRisposta: invece di un «cervello» più veloce, **più cervelli sullo stesso chip**. Un processore **multi-core** ha **due o più core** (unità di elaborazione indipendenti) in **un unico circuito integrato**; ogni core ha **la propria ALU, CU e registri**.\n\nOgni core esegue un **thread** (un flusso di istruzioni) in modo autonomo e simultaneo: esecuzione davvero parallela. Il **sistema operativo** (il programma che gestisce il computer) assegna compiti diversi a core diversi. Li vedremo in *Introduzione ai sistemi operativi* e in *Processi, thread e concorrenza*.\n\nIl vero guadagno arriva quando **un programma** è **multi-threaded**, diviso in parti eseguibili in parallelo su core diversi: è il **parallelismo a livello di thread** (*Thread-Level Parallelism*). Serve per rendering video, simulazioni scientifiche, intelligenza artificiale."
+    },
+    {
+      "id": "prg.arch.v2.s13",
+      "livello": "definizione",
+      "titolo": "Il bus e l'architettura master-slave",
+      "testo": "CPU, memoria e periferiche comunicano attraverso il **bus**: un **canale di comunicazione condiviso** da tutte le unità. Fisicamente è integrato sulla **scheda madre** (*motherboard*), la piastra che ospita CPU, memoria e connettori.\n\nSe tutti parlano sullo stesso canale, chi decide? Il bus usa un'architettura **master-slave**:\n\n- la **CPU** è il **master** e ha il controllo del bus;\n- le altre unità sono **slave**: usano il bus solo con il suo permesso.\n\nLa CPU dice **chi invia** e **chi riceve**, con indirizzi e segnali di controllo: niente **collisioni** di dati.\n\n**Pregi**\n- **Semplicità e costi ridotti**: un solo canale invece di un filo per ogni coppia.\n- **Flessibilità ed espandibilità**: un dispositivo nuovo si collega con un'interfaccia standard.\n\n**Difetti**\n- **Standardizzazione necessaria**: tutti i produttori devono seguire le stesse regole.\n- **Lentezza** (collo di bottiglia): un solo dispositivo alla volta.\n- **Capacità limitata**: servono bus dedicati per chi chiede molto, come le schede grafiche.\n- **Carico sulla CPU**: gestisce ogni trasferimento, anche tra periferiche. Rimedio: **controller specializzati** autonomi."
+    },
+    {
+      "id": "prg.arch.v2.s14",
+      "livello": "definizione",
+      "titolo": "Bus dati, indirizzi e controllo",
+      "testo": "Il bus si divide in **tre parti logiche** (Figura 3). Ogni componente è attaccato a **tutte e tre** le linee. A destra vedi che cosa ci passa sopra quando la CPU legge la cella 200, che contiene 42 (esempio inventato, lo riprendiamo in *Arbitraggio e protocollo master-slave*):\n\n```text\n ┌─────┐   ┌─────────┐   ┌─────┐\n │ CPU │   │ MEMORIA │   │ I/O │\n └──┬──┘   └────┬────┘   └──┬──┘\n ───┼───────────┼───────────┼──── bus di CONTROLLO  «leggi»  cosa fare\n ───┼───────────┼───────────┼──── bus INDIRIZZI     200      dove\n ───┴───────────┴───────────┴──── bus DATI          42       il dato\n```\n\n1. **Bus dati** (*data bus*): trasporta i **dati veri e propri** tra CPU, memoria e interfacce di I/O.\n2. **Bus indirizzi** (*address bus*): trasporta l'**indirizzo**, cioè **quale** cella di memoria o quale dispositivo la CPU vuole leggere o scrivere.\n3. **Bus di controllo** (*control bus*): porta i segnali che coordinano tutto. **Seleziona** i dispositivi coinvolti, definisce la **direzione** (lettura o scrittura), **sincronizza** le operazioni.\n\nParagone: per un pacco servono il **pacco** (dato), l'**indirizzo** e l'**ordine** «ritira» o «consegna» (controllo)."
+    },
+    {
+      "id": "prg.arch.v2.s15",
+      "livello": "ragionamento",
+      "titolo": "Ampiezza, memoria indirizzabile e banda",
+      "testo": "L'efficienza di un bus dipende da tre caratteristiche.\n\n**Ampiezza del bus dati**: quanti bit passano **insieme**. Un bus a 64 bit trasferisce **il doppio** dei dati per ciclo di clock rispetto a uno a 32 bit.\n\n**Ampiezza del bus indirizzi**: decide **quanta memoria** si può indirizzare. Con **N** fili ogni filo è 0 o 1, quindi le combinazioni sono $2^N$ (come le righe di una tabella di verità in *Logica booleana*):\n\n| fili | indirizzi | quali |\n| ---: | ---: | --- |\n| 2 | 4 | 00, 01, 10, 11 |\n| 3 | 8 | 000, 001, 010, 011, 100, 101, 110, 111 |\n\nOgni filo in più **raddoppia** gli indirizzi. Con 1 locazione = 1 byte:\n\n| fili (N) | indirizzi | memoria |\n| ---: | --- | --- |\n| 20 | $2^{20} = 1.048.576$ | **1 MB** |\n| 32 | $2^{32}$ | **4 GB** |\n\n(Ricorda da *Rappresentazione binaria*: 1 KB = $2^{10}$ byte, 1 GB = $2^{30}$ byte.)\n\n**Frequenza di clock del bus**, in MHz o GHz: quanti trasferimenti al secondo.\n\nLa **larghezza di banda teorica** (quanti byte al secondo) è:\n$$\\text{banda} = \\text{ampiezza in byte} \\times \\text{frequenza}$$\n\nEsempio: bus a 64 bit a 100 MHz. 64 bit = 8 byte, quindi\n$$8 \\times 100\\,000\\,000 = 800\\,000\\,000 \\text{ byte/s}$$\ncioè **800 MB/s**. Per le velocità si usa il milione: qui 1 MB/s = $10^6$ byte al secondo.\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"prg.arch.v2.x23\",\"titolo\":\"Calcola la banda\",\"domanda\":\"Un bus dati è largo **32 bit** e lavora a **100 MHz**. Qual è la sua banda teorica?\",\"opzioni\":[{\"testo\":\"400 MB/s\",\"giusta\":true,\"perche\":\"Sì: 32 bit = **4 byte** per trasferimento, 100 milioni di trasferimenti al secondo: 4 × 100 = 400 milioni di byte al secondo.\"},{\"testo\":\"3200 MB/s\",\"giusta\":false,\"perche\":\"Hai moltiplicato i **bit** per la frequenza: sono 3200 milioni di **bit** al secondo. Prima converti l'ampiezza in byte (dividi per 8).\"},{\"testo\":\"25 MB/s\",\"giusta\":false,\"perche\":\"Hai diviso invece di moltiplicare: la banda è **ampiezza in byte × frequenza**.\"},{\"testo\":\"4 MB/s\",\"giusta\":false,\"perche\":\"4 sono i byte di **un** trasferimento. In un secondo i trasferimenti sono 100 milioni, non uno.\"}]}\n```"
+    },
+    {
+      "id": "prg.arch.v2.s16",
+      "livello": "ragionamento",
+      "titolo": "Arbitraggio e protocollo master-slave",
+      "testo": "Il bus è una **risorsa condivisa**: serve un **arbitraggio** che decide **chi** è il **master** in ogni momento. Il master principale è la **CPU**, ma possono diventarlo anche altri dispositivi, come i **controller DMA**.\n\nIl protocollo master-slave ha **quattro passi**:\n\n1. il **master** prende il controllo del bus;\n2. mette un **indirizzo** sul bus indirizzi e un segnale di **lettura o scrittura** sul bus di controllo;\n3. lo **slave** (una cella di memoria o una porta di I/O) il cui indirizzo corrisponde **si attiva**;\n4. in **lettura** lo slave mette il dato sul **bus dati**; in **scrittura** lo slave legge il dato che il master ha messo sul bus dati.\n\nTraccia di una **lettura** della cella 200, che contiene 42 (lo stesso esempio di *Bus dati, indirizzi e controllo*). Per ogni passo vedi che cosa c'è sui tre bus; il trattino vuol dire «ancora niente»:\n\n| passo | indirizzi | controllo | dati |\n| --- | :---: | :---: | :---: |\n| 1. la CPU diventa **master** | - | - | - |\n| 2. la CPU chiede la cella 200 | 200 | «leggi» | - |\n| 3. la cella 200 si riconosce e si attiva: è lo **slave** | 200 | «leggi» | - |\n| 4. la cella mette il suo dato e la CPU lo prende | 200 | «leggi» | **42** |\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.arch.v2.x21\",\"titolo\":\"Lettura e scrittura con il protocollo master-slave\",\"come_si_usa\":\"Premi **Passo successivo**: a sinistra una lettura, a destra una scrittura, con gli stessi 4 passi. Prima di alcuni passi scegli tu. Riga blu = lo slave; bordo verde = appena cambiato.\",\"cosa_osservare\":\"1. I passi 1, 2 e 3 sono **uguali** nelle due colonne: cambia il comando sul bus di controllo.\\n2. Nella scrittura il dato sul bus c'è già dal passo 2: lo mette il master.\\n3. Al passo 4 il dato va in direzioni **opposte**: dallo slave alla CPU (lettura), dal bus allo slave (scrittura).\",\"passi\":[{\"note\":[\"All'inizio i bus sono liberi.\",\"All'inizio i bus sono liberi.\"],\"colonne\":[[{\"titolo\":\"i tre bus\",\"intestazione\":[\"bus\",\"contenuto\"],\"righe\":[[\"indirizzi\",\"-\"],[\"controllo\",\"-\"],[\"dati\",\"-\"]]},{\"titolo\":\"memoria\",\"intestazione\":[\"cella\",\"contenuto\"],\"righe\":[[\"120\",\"0\"],[\"200\",\"42\"]]}],[{\"titolo\":\"i tre bus\",\"intestazione\":[\"bus\",\"contenuto\"],\"righe\":[[\"indirizzi\",\"-\"],[\"controllo\",\"-\"],[\"dati\",\"-\"]]},{\"titolo\":\"memoria\",\"intestazione\":[\"cella\",\"contenuto\"],\"righe\":[[\"120\",\"0\"],[\"200\",\"42\"]]}]]},{\"note\":[\"Passo 1: la **CPU diventa master**: ha il controllo del bus.\",\"Passo 1: la **CPU diventa master**: ha il controllo del bus.\"],\"colonne\":[[{\"titolo\":\"i tre bus\",\"intestazione\":[\"bus\",\"contenuto\"],\"righe\":[[\"indirizzi\",\"-\"],[\"controllo\",\"-\"],[\"dati\",\"-\"]]},{\"titolo\":\"memoria\",\"intestazione\":[\"cella\",\"contenuto\"],\"righe\":[[\"120\",\"0\"],[\"200\",\"42\"]]}],[{\"titolo\":\"i tre bus\",\"intestazione\":[\"bus\",\"contenuto\"],\"righe\":[[\"indirizzi\",\"-\"],[\"controllo\",\"-\"],[\"dati\",\"-\"]]},{\"titolo\":\"memoria\",\"intestazione\":[\"cella\",\"contenuto\"],\"righe\":[[\"120\",\"0\"],[\"200\",\"42\"]]}]]},{\"note\":[\"Passo 2: la CPU mette l'**indirizzo 200** e il comando «leggi».\",\"Passo 2: la CPU mette l'**indirizzo 120** e il comando «scrivi», e il **dato 17** sul bus dati.\"],\"colonne\":[[{\"titolo\":\"i tre bus\",\"intestazione\":[\"bus\",\"contenuto\"],\"righe\":[[\"indirizzi\",\"200\"],[\"controllo\",\"«leggi»\"],[\"dati\",\"-\"]],\"celle\":[[0,1],[1,1]]},{\"titolo\":\"memoria\",\"intestazione\":[\"cella\",\"contenuto\"],\"righe\":[[\"120\",\"0\"],[\"200\",\"42\"]]}],[{\"titolo\":\"i tre bus\",\"intestazione\":[\"bus\",\"contenuto\"],\"righe\":[[\"indirizzi\",\"120\"],[\"controllo\",\"«scrivi»\"],[\"dati\",\"17\"]],\"celle\":[[0,1],[1,1],[2,1]]},{\"titolo\":\"memoria\",\"intestazione\":[\"cella\",\"contenuto\"],\"righe\":[[\"120\",\"0\"],[\"200\",\"42\"]]}]],\"prevedi\":{\"domanda\":\"Passo 2 della **scrittura** (colonna di destra): la CPU vuole scrivere 17 nella cella 120. Che cosa mette sui bus?\",\"opzioni\":[{\"testo\":\"120 sugli indirizzi, «scrivi» sul controllo e 17 sui dati\",\"giusta\":true,\"perche\":\"In scrittura il dato ce l'ha il master: lo mette sul bus dati insieme all'indirizzo e al comando.\"},{\"testo\":\"120 e «scrivi»; il dato lo mette la cella al passo 4\",\"giusta\":false,\"perche\":\"Chi possiede il valore 17? La cella 120 contiene ancora quello vecchio.\"},{\"testo\":\"17 sugli indirizzi e 120 sui dati\",\"giusta\":false,\"perche\":\"Il bus indirizzi dice **dove**, il bus dati porta **che cosa**: quale dei due è la cella?\"}]}},{\"note\":[\"Passo 3: la cella 200 riconosce il suo indirizzo e **si attiva**: è lo **slave**.\",\"Passo 3: la cella 120 riconosce il suo indirizzo e **si attiva**: è lo **slave**.\"],\"colonne\":[[{\"titolo\":\"i tre bus\",\"intestazione\":[\"bus\",\"contenuto\"],\"righe\":[[\"indirizzi\",\"200\"],[\"controllo\",\"«leggi»\"],[\"dati\",\"-\"]]},{\"titolo\":\"memoria\",\"intestazione\":[\"cella\",\"contenuto\"],\"righe\":[[\"120\",\"0\"],[\"200\",\"42\"]],\"evidenzia\":[1]}],[{\"titolo\":\"i tre bus\",\"intestazione\":[\"bus\",\"contenuto\"],\"righe\":[[\"indirizzi\",\"120\"],[\"controllo\",\"«scrivi»\"],[\"dati\",\"17\"]]},{\"titolo\":\"memoria\",\"intestazione\":[\"cella\",\"contenuto\"],\"righe\":[[\"120\",\"0\"],[\"200\",\"42\"]],\"evidenzia\":[0]}]]},{\"note\":[\"Passo 4, **lettura**: lo slave mette il suo contenuto, **42**, sul bus dati; la CPU lo prende. La cella non cambia.\",\"Passo 4, **scrittura**: lo slave legge il dato dal bus e lo salva. Ora la cella 120 contiene **17**.\"],\"colonne\":[[{\"titolo\":\"i tre bus\",\"intestazione\":[\"bus\",\"contenuto\"],\"righe\":[[\"indirizzi\",\"200\"],[\"controllo\",\"«leggi»\"],[\"dati\",\"42\"]],\"celle\":[[2,1]]},{\"titolo\":\"memoria\",\"intestazione\":[\"cella\",\"contenuto\"],\"righe\":[[\"120\",\"0\"],[\"200\",\"42\"]],\"evidenzia\":[1]}],[{\"titolo\":\"i tre bus\",\"intestazione\":[\"bus\",\"contenuto\"],\"righe\":[[\"indirizzi\",\"120\"],[\"controllo\",\"«scrivi»\"],[\"dati\",\"17\"]]},{\"titolo\":\"memoria\",\"intestazione\":[\"cella\",\"contenuto\"],\"righe\":[[\"120\",\"17\"],[\"200\",\"42\"]],\"evidenzia\":[0],\"celle\":[[0,1]]}]],\"prevedi\":{\"domanda\":\"Passo 4. Dove va il dato nella lettura, e dove nella scrittura?\",\"opzioni\":[{\"testo\":\"Lettura: dalla cella 200 alla CPU. Scrittura: dal bus alla cella 120\",\"giusta\":true,\"perche\":\"È l'unico passo diverso: in lettura lo slave **mette** il dato sul bus, in scrittura lo **prende**.\"},{\"testo\":\"In tutte e due la CPU prende il dato dal bus\",\"giusta\":false,\"perche\":\"In scrittura il dato sul bus l'ha messo la CPU: chi deve prenderlo?\"},{\"testo\":\"Lettura: la cella 200 si svuota e il 42 va alla CPU\",\"giusta\":false,\"perche\":\"Leggere non cambia la cella: il 42 viene **copiato** sul bus dati.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.arch.v2.s17",
+      "livello": "ragionamento",
+      "titolo": "Gestire l'I/O: polling e interrupt",
+      "testo": "Le periferiche di I/O sono **lente**: se la CPU le aspetta, resta bloccata a lungo.\n\n**Polling** (attesa attiva): la CPU chiede **continuamente** alla periferica «sei pronta?». Mentre chiede, non fa altro.\n\n**Interrupt** (interruzione): la CPU fa **altro lavoro**. Quando la periferica è pronta, manda un **segnale di interrupt** su una **linea del bus di controllo**.\n\nMettiamole a confronto: la stessa periferica è pronta solo al quarto momento.\n\n| momento | con il **polling** | con l'**interrupt** |\n| :---: | --- | --- |\n| 1 | «sei pronta?» no | lavora al suo programma |\n| 2 | «sei pronta?» no | lavora al suo programma |\n| 3 | «sei pronta?» no | lavora al suo programma |\n| 4 | «sei pronta?» sì → prende il dato | arriva il **segnale di interrupt** → esegue la ISR, che prende il dato |\n| lavoro utile | **nessuno** | **3 momenti** |\n\nChe cosa fa la CPU quando arriva l'interrupt:\n\n1. **sospende** il programma in esecuzione;\n2. **salva il suo stato** (a che punto era, con quali valori);\n3. esegue una routine apposita, la **ISR** (*Interrupt Service Routine*), che gestisce la periferica;\n4. **ripristina** lo stato;\n5. **riprende** il programma interrotto da dove si era fermato.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.arch.v2.x22\",\"titolo\":\"Polling e interrupt, momento per momento\",\"come_si_usa\":\"Premi **Passo successivo**: la stessa periferica, a sinistra con il polling, a destra con l'interrupt. Prima di alcuni passi scegli tu. Bordo verde = appena cambiato.\",\"cosa_osservare\":\"1. Nei momenti 1-3 a sinistra la CPU **chiede e basta**; a destra lavora.\\n2. Al momento 4 con l'interrupt è la **periferica** ad avvisare, e la CPU salva lo stato prima della ISR.\\n3. Il contatore del lavoro utile alla fine: 2 contro 5.\",\"passi\":[{\"note\":[\"La CPU deve prendere un dato da una periferica lenta, che sarà pronta al **momento 4**.\",\"Stessa periferica, pronta al **momento 4**. La CPU la programma e va avanti.\"],\"colonne\":[[{\"titolo\":\"polling\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"-\"],[\"CPU\",\"(ancora niente)\"],[\"periferica\",\"non pronta\"],[\"lavoro utile\",\"0 momenti\"]],\"toni\":{\"non pronta\":\"grigio\",\"pronta\":\"verde\"}}],[{\"titolo\":\"interrupt\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"-\"],[\"CPU\",\"(ancora niente)\"],[\"periferica\",\"non pronta\"],[\"lavoro utile\",\"0 momenti\"]],\"toni\":{\"non pronta\":\"grigio\",\"pronta\":\"verde\"}}]]},{\"note\":[\"Momento 1: la CPU chiede e la risposta è no. **Nessun lavoro utile.**\",\"Momento 1: la CPU lavora al suo programma (la periferica non l'ha ancora avvisata).\"],\"colonne\":[[{\"titolo\":\"polling\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"1\"],[\"CPU\",\"«sei pronta?» no\"],[\"periferica\",\"non pronta\"],[\"lavoro utile\",\"0 momenti\"]],\"toni\":{\"non pronta\":\"grigio\",\"pronta\":\"verde\"},\"celle\":[[1,1]]}],[{\"titolo\":\"interrupt\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"1\"],[\"CPU\",\"lavora al suo programma\"],[\"periferica\",\"non pronta\"],[\"lavoro utile\",\"1 momenti\"]],\"toni\":{\"non pronta\":\"grigio\",\"pronta\":\"verde\"},\"celle\":[[1,1],[3,1]]}]],\"prevedi\":{\"domanda\":\"Momento 1: la periferica non è pronta. Che cosa fa la CPU nelle due colonne?\",\"opzioni\":[{\"testo\":\"A sinistra chiede «sei pronta?»; a destra lavora al suo programma\",\"giusta\":true,\"perche\":\"Col polling la CPU chiede di continuo e non fa altro; con l'interrupt lavora finché la periferica non la avvisa.\"},{\"testo\":\"In tutte e due aspetta la periferica\",\"giusta\":false,\"perche\":\"Con l'interrupt la CPU non aspetta: chi avvisa quando la periferica è pronta?\"},{\"testo\":\"A destra chiede ogni tanto se è pronta\",\"giusta\":false,\"perche\":\"Quello sarebbe ancora polling. Con l'interrupt la CPU non chiede niente.\"}]}},{\"note\":[\"Momento 2: la CPU chiede e la risposta è no. **Nessun lavoro utile.**\",\"Momento 2: la CPU lavora al suo programma (la periferica non l'ha ancora avvisata).\"],\"colonne\":[[{\"titolo\":\"polling\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"2\"],[\"CPU\",\"«sei pronta?» no\"],[\"periferica\",\"non pronta\"],[\"lavoro utile\",\"0 momenti\"]],\"toni\":{\"non pronta\":\"grigio\",\"pronta\":\"verde\"},\"celle\":[]}],[{\"titolo\":\"interrupt\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"2\"],[\"CPU\",\"lavora al suo programma\"],[\"periferica\",\"non pronta\"],[\"lavoro utile\",\"2 momenti\"]],\"toni\":{\"non pronta\":\"grigio\",\"pronta\":\"verde\"},\"celle\":[[3,1]]}]]},{\"note\":[\"Momento 3: la CPU chiede e la risposta è no. **Nessun lavoro utile.**\",\"Momento 3: la CPU lavora al suo programma (la periferica non l'ha ancora avvisata).\"],\"colonne\":[[{\"titolo\":\"polling\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"3\"],[\"CPU\",\"«sei pronta?» no\"],[\"periferica\",\"non pronta\"],[\"lavoro utile\",\"0 momenti\"]],\"toni\":{\"non pronta\":\"grigio\",\"pronta\":\"verde\"},\"celle\":[]}],[{\"titolo\":\"interrupt\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"3\"],[\"CPU\",\"lavora al suo programma\"],[\"periferica\",\"non pronta\"],[\"lavoro utile\",\"3 momenti\"]],\"toni\":{\"non pronta\":\"grigio\",\"pronta\":\"verde\"},\"celle\":[[3,1]]}]]},{\"note\":[\"Momento 4: finalmente «sì». La CPU prende il dato.\",\"Momento 4: la periferica manda l'**interrupt** sul bus di controllo. La CPU fa i 5 passi e prende il dato.\"],\"colonne\":[[{\"titolo\":\"polling\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"4\"],[\"CPU\",\"«sei pronta?» sì → prende il dato\"],[\"periferica\",\"pronta\"],[\"lavoro utile\",\"0 momenti\"]],\"toni\":{\"non pronta\":\"grigio\",\"pronta\":\"verde\"},\"celle\":[[1,1],[2,1]]}],[{\"titolo\":\"interrupt\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"4\"],[\"CPU\",\"interrupt: sospende, salva lo stato, ISR (prende il dato), ripristina, riprende\"],[\"periferica\",\"pronta\"],[\"lavoro utile\",\"3 momenti\"]],\"toni\":{\"non pronta\":\"grigio\",\"pronta\":\"verde\"},\"celle\":[[1,1],[2,1]]}]],\"prevedi\":{\"domanda\":\"Momento 4, a destra: arriva l'interrupt. Che cosa fa la CPU **prima** di eseguire la ISR?\",\"opzioni\":[{\"testo\":\"Sospende il programma e ne salva lo stato\",\"giusta\":true,\"perche\":\"Deve poter riprendere da dove si era fermata: per questo salva lo stato prima e lo ripristina dopo la ISR.\"},{\"testo\":\"Esegue subito la ISR\",\"giusta\":false,\"perche\":\"Finita la ISR, come farebbe a riprendere il programma da dove era?\"},{\"testo\":\"Termina il programma che stava eseguendo\",\"giusta\":false,\"perche\":\"L'interrupt **interrompe**, non termina: alla fine il programma riprende.\"}]}},{\"note\":[\"Momento 5: ora la CPU torna al suo programma.\",\"Momento 5: la CPU lavora al suo programma.\"],\"colonne\":[[{\"titolo\":\"polling\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"5\"],[\"CPU\",\"lavora al suo programma\"],[\"periferica\",\"pronta\"],[\"lavoro utile\",\"1 momenti\"]],\"toni\":{\"non pronta\":\"grigio\",\"pronta\":\"verde\"},\"celle\":[[1,1],[3,1]]}],[{\"titolo\":\"interrupt\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"5\"],[\"CPU\",\"lavora al suo programma\"],[\"periferica\",\"pronta\"],[\"lavoro utile\",\"4 momenti\"]],\"toni\":{\"non pronta\":\"grigio\",\"pronta\":\"verde\"},\"celle\":[[1,1],[3,1]]}]]},{\"note\":[\"Momento 6: la CPU lavora al suo programma. Lavoro utile: **2** momenti.\",\"Momento 6: la CPU lavora al suo programma. Lavoro utile: **5** momenti.\"],\"colonne\":[[{\"titolo\":\"polling\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"6\"],[\"CPU\",\"lavora al suo programma\"],[\"periferica\",\"pronta\"],[\"lavoro utile\",\"2 momenti\"]],\"toni\":{\"non pronta\":\"grigio\",\"pronta\":\"verde\"},\"celle\":[[3,1]]}],[{\"titolo\":\"interrupt\",\"intestazione\":[\"\",\"valore\"],\"righe\":[[\"momento\",\"6\"],[\"CPU\",\"lavora al suo programma\"],[\"periferica\",\"pronta\"],[\"lavoro utile\",\"5 momenti\"]],\"toni\":{\"non pronta\":\"grigio\",\"pronta\":\"verde\"},\"celle\":[[3,1]]}]],\"prevedi\":{\"domanda\":\"Momento 6. Quanti momenti di lavoro utile ha fatto la CPU, a sinistra e a destra?\",\"opzioni\":[{\"testo\":\"2 a sinistra, 5 a destra\",\"giusta\":true,\"perche\":\"A sinistra i momenti 1-4 sono andati in domande; a destra solo il momento 4 è servito alla periferica.\"},{\"testo\":\"5 e 5\",\"giusta\":false,\"perche\":\"A sinistra, nei momenti da 1 a 3, la CPU che cosa faceva?\"},{\"testo\":\"2 e 6\",\"giusta\":false,\"perche\":\"Al momento 4 la CPU di destra ha eseguito la ISR per la periferica: è lavoro del suo programma?\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.arch.v2.s18",
+      "livello": "ragionamento",
+      "titolo": "DMA: accesso diretto alla memoria",
+      "testo": "Per trasferire **grandi blocchi** di dati (es. dal disco alla memoria) anche l'interrupt è inefficiente: la CPU verrebbe coinvolta per **ogni singola parola**.\n\nSi usa allora un **controller DMA** (*Direct Memory Access*, accesso diretto alla memoria): un dispositivo specializzato che può fare da **bus master**.\n\nEcco chi fa che cosa, in tre tempi:\n\n| tempo | CPU | DMA |\n| --- | --- | --- |\n| **inizio** | programma il DMA: indirizzo di partenza in RAM, quantità di dati, periferica coinvolta | riceve i dati del lavoro |\n| **durante** | esegue altre istruzioni | diventa **master del bus** e sposta tutto il blocco: disco → RAM |\n| **fine** | riceve **un solo** interrupt | ha finito e lo avvisa |\n\nQuanto si risparmia? Con 4096 byte e parole da 8 byte le parole sono $4096 / 8 = 512$: gestendo il trasferimento via interrupt la CPU verrebbe interrotta **512 volte**, con il DMA **una volta sola**.\n\nIl DMA è uno dei **controller specializzati** che tolgono carico alla CPU."
+    },
+    {
+      "id": "prg.arch.v2.s19",
+      "livello": "definizione",
+      "titolo": "Bus gerarchici e bus di espansione",
+      "testo": "Con **un solo bus**, più dispositivi colleghi e più le prestazioni peggiorano, per **due motivi**:\n\n1. aumenta il **ritardo di propagazione** dei segnali elettrici (il tempo che un segnale impiega a percorrere il bus);\n2. il bus diventa un **collo di bottiglia** quando la richiesta totale di dati si avvicina alla sua capacità massima.\n\nSoluzione: una **gerarchia di bus**, a più livelli:\n\n```text\n ┌─────┐ bus LOCALE: veloce ┌───────┐\n │ CPU ├────────────────────┤ cache │\n └──┬──┘                    └───────┘\n ───┴── bus di SISTEMA (dorsale) ──┬── RAM\n                              ┌────┴───┐\n                              │ bridge │ separa e filtra il traffico\n                              └────┬───┘\n ───┬──────┬── bus di ESPANSIONE ──┴──\n   PCI    USB   ...  (periferiche più lente)\n```\n\n- **Bus locale**: veloce, per CPU e cache.\n- **Bus di sistema**: la **dorsale** principale.\n- **Bus di espansione** (come **PCI** o **USB**): per le periferiche, più lente.\n- I **bridge** collegano i bus e **filtrano** il traffico.\n\nIl traffico veloce CPU-cache resta separato da quello lento: ognuno va alla sua velocità.\n\nIl **bus di espansione** dà **modularità**: aggiungi schede (video, di rete) negli **slot**. Può essere **interno** (slot) o **esterno** (porte come USB)."
+    },
+    {
+      "id": "prg.arch.v2.s20",
+      "livello": "definizione",
+      "titolo": "Il chipset: Northbridge e Southbridge",
+      "testo": "Per anni la gerarchia di bus è stata realizzata con un **chipset**: un insieme di chip sulla scheda madre che gestisce i dati tra CPU, RAM e schede di espansione. Aveva **due bridge** (Figura 4):\n\n```text\n                      ┌─────┐\n                      │ CPU │\n                      └──┬──┘\n                         │ FSB (Front-Side Bus)\n ┌─────────────┐  ┌──────┴────────────┐  ┌─────┐\n │ grafica     ├──┤ NORTHBRIDGE (MCH) ├──┤ RAM │\n │ (PCI-E)     │  │ traffico veloce   │  └─────┘\n └─────────────┘  └──────┬────────────┘\n                  ┌──────┴────────────┐\n                  │ SOUTHBRIDGE (ICH) │\n                  │ traffico lento    │\n                  └──────┬────────────┘\n      PCI   USB   ISA   IDE   BIOS   Legacy\n```\n\n- **Northbridge** = **MCH** (*Memory Controller Hub*). Collegato alla CPU dal **FSB** (*Front-Side Bus*). Gestiva le comunicazioni velocissime con la **RAM** e con il **bus grafico** (AGP, poi PCI Express).\n- **Southbridge** = **ICH** (*I/O Controller Hub*). Collegato al Northbridge. Gestiva le periferiche **lente**: bus PCI, dischi (SATA/PATA), porte USB, audio, rete.\n\nSeparava il traffico veloce dal lento, ma il **FSB** restava un collo di bottiglia, soprattutto nei sistemi **multiprocessore**."
+    },
+    {
+      "id": "prg.arch.v2.s21",
+      "livello": "ragionamento",
+      "titolo": "L'evoluzione moderna: IMC, punto-punto, PCH",
+      "testo": "Lo schema Northbridge/Southbridge oggi è **superato**. Per più prestazioni e meno latenza ci sono state **due strade**.\n\n**1. Integrare il Northbridge nella CPU.** Il **controller della memoria (IMC)** e il **controller PCI Express** sono stati spostati sul **die** della CPU. Il die è la piastrina di semiconduttore su cui è realizzato il circuito. Il **FSB sparisce**: la CPU parla direttamente con RAM e grafica.\n\n**2. Collegamenti punto-punto.** Al posto di un bus condiviso, collegamenti **seriali dedicati** ad alta velocità tra coppie di componenti: **HyperTransport** (AMD), **QPI** (*QuickPath Interconnect*) e **UPI** (*Ultra Path Interconnect*) di Intel. Danno più banda e permettono comunicazioni **simultanee** tra coppie diverse.\n\nLo schema di oggi, da confrontare con quello della sezione precedente:\n\n```text\n ┌─────┐  ┌─────────────────────┐  ┌─────────┐\n │ RAM ├──┤ CPU con dentro:     ├──┤ grafica │\n └─────┘  │ IMC (controller     │  │ (PCIe)  │\n          │ della memoria) e    │  └─────────┘\n          │ controller PCIe     │\n          └──────────┬──────────┘\n                     │ DMI (Direct Media Interface)\n          ┌──────────┴──────────┐\n          │ PCH (Intel) o       │\n          │ chipset (AMD)       │\n          └──────────┬──────────┘\n      USB    SATA    audio    rete\n```\n\nIl Northbridge non c'è più: le sue funzioni sono **dentro la CPU**.\n\nLe funzioni rimaste del Southbridge stanno in un solo chip: il **PCH** (*Platform Controller Hub*) nei sistemi Intel, o semplicemente «**chipset**» negli AMD. È collegato alla CPU da un'interconnessione dedicata, per esempio **DMI** (*Direct Media Interface*).\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.arch.v2.x40\",\"titolo\":\"Dove sta? Il chipset di ieri e quello di oggi\",\"come_si_usa\":\"Leggi il pezzo e l'epoca, poi tocca dove si trova.\",\"cosa_osservare\":\"1. Ieri il traffico **veloce** (RAM, grafica) passava dal Northbridge, quello **lento** dal Southbridge.\\n2. Oggi il veloce è **dentro la CPU** (IMC e controller PCI Express); il lento è nel **PCH**.\\n3. Lo stesso controller cambia posto con l'epoca: conta la velocità del traffico, non il nome del pezzo.\",\"categorie\":[\"Northbridge\",\"Southbridge\",\"Dentro la CPU\",\"PCH\"],\"elementi\":[{\"testo\":\"PC del 2005: il circuito che gestisce gli accessi alla RAM.\",\"in\":\"Northbridge\",\"perche\":\"Nel chipset classico il traffico veloce con la RAM passava dal Northbridge (MCH, *Memory Controller Hub*).\"},{\"testo\":\"PC del 2005: il controller dei dischi IDE.\",\"in\":\"Southbridge\",\"perche\":\"I dischi sono periferiche lente: li gestiva il Southbridge (ICH).\"},{\"testo\":\"PC di oggi con processore Intel: il controller delle porte USB.\",\"in\":\"PCH\",\"perche\":\"Le funzioni rimaste del Southbridge stanno nel PCH, collegato alla CPU dal DMI.\"},{\"testo\":\"PC di oggi: il controller della memoria (IMC).\",\"in\":\"Dentro la CPU\",\"perche\":\"Il controller della memoria è stato spostato sul die della CPU: il FSB sparisce.\"},{\"testo\":\"PC del 2005: lo slot della scheda grafica PCI Express.\",\"in\":\"Northbridge\",\"perche\":\"Il bus grafico (AGP, poi PCI Express) è traffico veloce: era collegato al Northbridge.\",\"indizio\":\"La scheda grafica ha bisogno di traffico veloce o lento?\"},{\"testo\":\"PC di oggi: il controller PCI Express a cui si collega la scheda grafica.\",\"in\":\"Dentro la CPU\",\"perche\":\"Insieme all'IMC, nella CPU è entrato anche il controller PCI Express: la grafica parla direttamente con la CPU. «Periferica» non vuol dire per forza PCH.\",\"indizio\":\"Che cosa conteneva il Northbridge, oltre al controller della RAM? Dove è finito?\"},{\"testo\":\"PC del 2005: il BIOS.\",\"in\":\"Southbridge\",\"perche\":\"Nello schema del chipset il BIOS sta sotto il Southbridge, con PCI, USB, ISA, IDE: traffico lento.\",\"indizio\":\"Il BIOS è importante, ma il suo traffico è veloce o lento?\"},{\"testo\":\"PC di oggi con processore Intel: l'audio e la rete integrati.\",\"in\":\"PCH\",\"perche\":\"Audio e rete erano del Southbridge; oggi stanno nel PCH (negli AMD, il «chipset»).\"}]}\n```"
+    },
+    {
+      "id": "prg.arch.v2.s22",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- Pensare che l'hard disk sia la «memoria» di von Neumann. È un dispositivo di **I/O**; la memoria principale è la **RAM**.\n- Dire che lo svantaggio di Harvard è la lentezza. È **più complessa e costosa**; anzi, è più veloce.\n- Giudicare una CPU solo dai GHz. Conta anche l'**IPC**.\n- Confondere ISA e microarchitettura. L'ISA è **cosa** il processore sa fare; la microarchitettura (organizzazione) è **come** lo fa.\n- Calcolare la banda con i bit. Prima converti l'ampiezza in **byte** (64 bit = 8 byte).\n- Pensare che con il DMA arrivi un interrupt per ogni parola. Ne arriva **uno solo**, alla fine.\n- Confondere Northbridge (**MCH**, RAM e grafica, via FSB) e Southbridge (**ICH**, periferiche lente).\n- Dire che il bus di controllo trasporta i dati. Trasporta **segnali**: seleziona, dà la direzione, sincronizza."
+    },
+    {
+      "id": "prg.arch.v2.s23",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Architettura: ISA, microarchitettura (organizzazione), design di sistema; si misura con frequenza e IPC, pensando ai consumi.\n- Quattro funzioni: elaborazione, memorizzazione, trasferimento, controllo.\n- Von Neumann: CPU, memoria, I/O, bus; programma memorizzato e collo di bottiglia. Harvard: memorie separate; oggi ibride.\n- Bus master-slave: dati, indirizzi, controllo; $2^N$ indirizzi; banda = byte × frequenza. I/O con polling, interrupt (ISR), DMA.\n- Bus gerarchici, Northbridge (MCH) e Southbridge (ICH), oggi IMC sul die, QPI/UPI/HyperTransport e PCH via DMI."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.arch.v2.t1",
+      "nome": "Calcolare la memoria indirizzabile",
+      "quando": "Conosci i bit del bus indirizzi e vuoi sapere quante locazioni raggiunge, o il contrario.",
+      "esempio": {
+        "testo": "Bus indirizzi a 20 bit, una locazione = 1 byte.",
+        "passi": [
+          "Ogni filo vale 0 o 1: con N fili le combinazioni sono $2^N$.",
+          "$2^{20} = 1\\,048\\,576$ locazioni.",
+          "Poiché 1 MB = $2^{20}$ byte (lezione 2), sono **1 MB**.",
+          "Al contrario: per 4 GB = $2^{32}$ byte servono 32 bit di indirizzo."
+        ]
+      }
+    },
+    {
+      "id": "prg.arch.v2.t2",
+      "nome": "Calcolare la banda di un bus",
+      "quando": "Conosci ampiezza del bus dati e frequenza, e vuoi i byte al secondo.",
+      "esempio": {
+        "testo": "Bus dati a 32 bit, frequenza 66 MHz.",
+        "passi": [
+          "Converti l'ampiezza in byte: 32 bit / 8 = 4 byte. La formula vuole i byte.",
+          "Frequenza: 66 MHz = 66 milioni di trasferimenti al secondo.",
+          "Banda = $4 \\times 66\\,000\\,000 = 264\\,000\\,000$ byte/s.",
+          "Risultato: **264 MB/s** (MB = milioni di byte)."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.arch.v2.e01",
+      "livello": "base",
+      "testo": "Un bus indirizzi ha 16 bit e ogni locazione contiene 1 byte. Quante locazioni si indirizzano? Quanti KB sono?",
+      "suggerimento": "Con N bit ci sono $2^N$ combinazioni. 1 KB = 1024 byte.",
+      "passi": [
+        "$2^{16} = 65\\,536$ locazioni: ogni combinazione di 16 bit è un indirizzo diverso.",
+        "$65\\,536 / 1024 = 64$, perché $2^{16} / 2^{10} = 2^6$."
+      ],
+      "soluzione": "**65.536** locazioni, cioè **64 KB**.",
+      "dopo_sezione": "prg.arch.v2.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Locazioni indirizzabili",
+            "tipo": "numero",
+            "accettate": [
+              65536
+            ],
+            "errori": {
+              "16": "16 sono i fili: con 16 fili le combinazioni sono 2 alla 16.",
+              "32": "2 × 16 non è 2 alla 16."
+            }
+          },
+          {
+            "etichetta": "Quanti KB sono",
+            "tipo": "numero",
+            "accettate": [
+              64
+            ],
+            "errori": {
+              "65536": "Questi sono byte: 1 KB = 1024 byte.",
+              "65,536": "Hai diviso per 1000: per la dispensa 1 KB = 1024 byte.",
+              "65,5": "Hai diviso per 1000: per la dispensa 1 KB = 1024 byte."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.arch.v2.e02",
+      "livello": "base",
+      "testo": "A quale delle quattro funzioni del calcolatore appartiene ogni azione? (a) la CPU somma due numeri; (b) un file resta sull'SSD a computer spento; (c) premi un tasto e il carattere arriva al computer; (d) la CU decide quale componente deve agire.",
+      "suggerimento": "Le funzioni sono elaborazione, memorizzazione, trasferimento, controllo.",
+      "passi": [
+        "(a) trasforma dati: è il compito principale della CPU.",
+        "(b) conserva dati a lungo termine (persistente).",
+        "(c) movimento di dati dall'esterno (I/O).",
+        "(d) coordina le altre funzioni: lo fa la CU."
+      ],
+      "soluzione": "(a) **elaborazione**; (b) **memorizzazione**; (c) **trasferimento**; (d) **controllo**.",
+      "dopo_sezione": "prg.arch.v2.s7",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) la CPU somma due numeri",
+            "tipo": "scelta",
+            "opzioni": [
+              "elaborazione",
+              "memorizzazione",
+              "trasferimento",
+              "controllo"
+            ],
+            "accettate": [
+              "elaborazione"
+            ]
+          },
+          {
+            "etichetta": "(b) un file resta sull'SSD a computer spento",
+            "tipo": "scelta",
+            "opzioni": [
+              "elaborazione",
+              "memorizzazione",
+              "trasferimento",
+              "controllo"
+            ],
+            "accettate": [
+              "memorizzazione"
+            ]
+          },
+          {
+            "etichetta": "(c) premi un tasto e il carattere arriva al computer",
+            "tipo": "scelta",
+            "opzioni": [
+              "elaborazione",
+              "memorizzazione",
+              "trasferimento",
+              "controllo"
+            ],
+            "accettate": [
+              "trasferimento"
+            ],
+            "errori": {
+              "elaborazione": "Il carattere non viene trasformato: viene spostato dall'esterno al computer."
+            }
+          },
+          {
+            "etichetta": "(d) la CU decide quale componente deve agire",
+            "tipo": "scelta",
+            "opzioni": [
+              "elaborazione",
+              "memorizzazione",
+              "trasferimento",
+              "controllo"
+            ],
+            "accettate": [
+              "controllo"
+            ],
+            "errori": {
+              "elaborazione": "La CU non calcola: coordina gli altri componenti."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.arch.v2.e03",
+      "livello": "base",
+      "testo": "Calcola la banda teorica di un bus dati a 64 bit con frequenza 200 MHz.",
+      "suggerimento": "Banda = ampiezza in **byte** × frequenza.",
+      "passi": [
+        "64 bit = 8 byte.",
+        "200 MHz = 200 milioni di trasferimenti al secondo.",
+        "$8 \\times 200\\,000\\,000 = 1\\,600\\,000\\,000$ byte/s."
+      ],
+      "soluzione": "**1600 MB/s** (1,6 miliardi di byte al secondo).",
+      "dopo_sezione": "prg.arch.v2.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Banda teorica (MB/s)",
+            "tipo": "numero",
+            "accettate": [
+              1600
+            ],
+            "formato": "in MB/s",
+            "errori": {
+              "12800": "Hai usato i bit: prima converti l'ampiezza in byte (64 bit = 8 byte).",
+              "25": "Hai diviso: la banda è ampiezza in byte × frequenza."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.arch.v2.e04",
+      "livello": "medio",
+      "testo": "Un computer ha 16 GB di RAM. Quanti bit deve avere almeno il bus indirizzi (1 locazione = 1 byte)? Perché un sistema a 32 bit di indirizzo non potrebbe usarla tutta?",
+      "suggerimento": "Scrivi 16 GB come potenza di 2: 16 = $2^4$ e 1 GB = $2^{30}$.",
+      "passi": [
+        "16 GB = $2^4 \\times 2^{30} = 2^{34}$ byte.",
+        "Servono quindi $2^{34}$ indirizzi diversi, cioè 34 bit.",
+        "Con 32 bit gli indirizzi sono $2^{32}$ = 4 GB: le celle oltre i 4 GB non hanno un indirizzo esprimibile."
+      ],
+      "soluzione": "Almeno **34 bit**. Con 32 bit si arriva solo a **4 GB**: il resto della RAM non sarebbe raggiungibile.",
+      "dopo_sezione": "prg.arch.v2.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Bit minimi del bus indirizzi",
+            "tipo": "numero",
+            "accettate": [
+              34
+            ],
+            "errori": {
+              "16": "16 sono i GB, non i bit: cerca la potenza di 2 che arriva a 16 GB.",
+              "33": "2 alla 33 byte sono 8 GB: non bastano per 16 GB.",
+              "32": "2 alla 32 byte sono 4 GB: non bastano per 16 GB."
+            }
+          },
+          {
+            "etichetta": "Con 32 bit, quanti GB si raggiungono?",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "32": "32 sono i bit: le locazioni sono 2 alla 32 byte. Quanti GB fanno?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.arch.v2.e05",
+      "livello": "medio",
+      "testo": "Descrivi, con i 4 passi del protocollo master-slave, una **scrittura**: la CPU scrive il valore 25 nella cella 300.",
+      "suggerimento": "In scrittura è il master a mettere il dato sul bus dati; lo slave lo legge.",
+      "passi": [
+        "Passo 1: la CPU, master, prende il controllo del bus (l'arbitraggio glielo concede).",
+        "Passo 2: mette 300 sul bus indirizzi e il segnale «scrivi» sul bus di controllo.",
+        "Passo 3: la cella 300 riconosce il suo indirizzo e si attiva come slave.",
+        "Passo 4: la CPU mette 25 sul bus dati; lo slave lo legge e lo memorizza."
+      ],
+      "soluzione": "Alla fine la cella 300 contiene **25**. Rispetto alla lettura cambia solo il passo 4: il dato va dal master allo slave.",
+      "dopo_sezione": "prg.arch.v2.s16",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Al passo 2, che cosa c'è sul bus indirizzi?",
+            "tipo": "numero",
+            "accettate": [
+              300
+            ],
+            "errori": {
+              "25": "25 è il dato: sul bus indirizzi va il numero della cella."
+            }
+          },
+          {
+            "etichetta": "Al passo 4, chi ha messo il dato 25 sul bus dati?",
+            "tipo": "scelta",
+            "opzioni": [
+              "la CPU (master)",
+              "la cella 300 (slave)"
+            ],
+            "accettate": [
+              "la CPU (master)"
+            ],
+            "errori": {
+              "la cella 300 (slave)": "Questo succede nella lettura. Nella scrittura il dato parte dal master."
+            }
+          },
+          {
+            "etichetta": "Alla fine, che cosa contiene la cella 300?",
+            "tipo": "numero",
+            "accettate": [
+              25
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.arch.v2.e06",
+      "livello": "medio",
+      "testo": "Bisogna trasferire 4096 byte dal disco alla RAM, una parola da 8 byte alla volta. Quanti interrupt riceve la CPU se interviene per ogni parola? E con il DMA?",
+      "suggerimento": "Conta le parole. Con il DMA la CPU interviene solo all'inizio (lo programma) e alla fine.",
+      "passi": [
+        "Parole: $4096 / 8 = 512$.",
+        "Gestione via interrupt: un interrupt per parola, quindi 512 volte la CPU sospende, salva lo stato, esegue la ISR, ripristina.",
+        "Con il DMA: la CPU programma il controller (indirizzo di partenza, quantità, periferica), poi il DMA fa da bus master.",
+        "Alla fine il DMA manda un solo interrupt."
+      ],
+      "soluzione": "**512** interrupt contro **1** solo con il DMA. Nel frattempo la CPU è libera di eseguire altre istruzioni.",
+      "dopo_sezione": "prg.arch.v2.s18",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Interrupt se la CPU interviene per ogni parola",
+            "tipo": "numero",
+            "accettate": [
+              512
+            ],
+            "errori": {
+              "4096": "4096 sono i byte: le parole sono da 8 byte."
+            }
+          },
+          {
+            "etichetta": "Interrupt con il DMA",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "0": "Il DMA avvisa la CPU con un interrupt alla fine del trasferimento."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.arch.v2.e07",
+      "livello": "difficile",
+      "testo": "Un blocco di dati va da un disco SATA alla RAM con il DMA. Descrivi il percorso (a) con il chipset Northbridge/Southbridge e (b) in un sistema moderno Intel.",
+      "suggerimento": "Chiediti chi gestisce i dischi e chi gestisce la RAM in ciascuno dei due schemi.",
+      "passi": [
+        "(a) I dischi SATA sono periferiche lente: li gestisce il Southbridge (ICH).",
+        "(a) La RAM la gestisce il Northbridge (MCH), collegato al Southbridge. Col DMA la CPU resta libera.",
+        "(b) Oggi il controller di memoria (IMC) è sul die della CPU; le periferiche lente stanno nel PCH, collegato via DMI."
+      ],
+      "soluzione": "(a) disco → **Southbridge (ICH)** → **Northbridge (MCH)** → RAM. (b) disco → **PCH** → **DMI** → **IMC nella CPU** → RAM. Il Northbridge non c'è più.",
+      "dopo_sezione": "prg.arch.v2.s21",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Chipset vecchio: il primo chip dopo il disco SATA",
+            "tipo": "scelta",
+            "opzioni": [
+              "Northbridge (MCH)",
+              "Southbridge (ICH)",
+              "PCH",
+              "IMC nella CPU"
+            ],
+            "accettate": [
+              "Southbridge (ICH)"
+            ],
+            "errori": {
+              "Northbridge (MCH)": "Il Northbridge gestiva RAM e grafica: i dischi erano attaccati al Southbridge."
+            }
+          },
+          {
+            "etichetta": "(a) Poi, prima della RAM",
+            "tipo": "scelta",
+            "opzioni": [
+              "Northbridge (MCH)",
+              "Southbridge (ICH)",
+              "PCH",
+              "IMC nella CPU"
+            ],
+            "accettate": [
+              "Northbridge (MCH)"
+            ]
+          },
+          {
+            "etichetta": "(b) Sistema Intel moderno: il chip che riceve i dati dal disco",
+            "tipo": "scelta",
+            "opzioni": [
+              "Northbridge (MCH)",
+              "Southbridge (ICH)",
+              "PCH",
+              "IMC nella CPU"
+            ],
+            "accettate": [
+              "PCH"
+            ],
+            "errori": {
+              "Southbridge (ICH)": "Oggi il Southbridge come chip a sé non c'è più: le sue funzioni stanno in un altro chip."
+            }
+          },
+          {
+            "etichetta": "(b) Il collegamento tra quel chip e la CPU",
+            "tipo": "scelta",
+            "opzioni": [
+              "FSB",
+              "DMI",
+              "QPI",
+              "PCI Express"
+            ],
+            "accettate": [
+              "DMI"
+            ],
+            "errori": {
+              "FSB": "Il FSB collegava la CPU al Northbridge, e nei sistemi moderni è sparito."
+            }
+          },
+          {
+            "etichetta": "(b) Chi scrive i dati in RAM",
+            "tipo": "scelta",
+            "opzioni": [
+              "Northbridge (MCH)",
+              "Southbridge (ICH)",
+              "PCH",
+              "IMC nella CPU"
+            ],
+            "accettate": [
+              "IMC nella CPU"
+            ],
+            "errori": {
+              "Northbridge (MCH)": "Nei sistemi moderni il Northbridge non c'è più: le sue funzioni sono dentro la CPU."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.arch.v2.e08",
+      "livello": "difficile",
+      "testo": "Bus A: 64 bit a 200 MHz. Bus B: 32 bit a 400 MHz. (1) Quale ha più banda? (2) Quattro dispositivi sul bus A chiedono ognuno 500 MB/s: che cosa succede, e che soluzione propone la dispensa?",
+      "suggerimento": "Calcola le due bande con la formula. Poi confronta la richiesta totale con la capacità.",
+      "passi": [
+        "A: 8 byte × 200 milioni = 1600 MB/s.",
+        "B: 4 byte × 400 milioni = 1600 MB/s. Stessa banda: metà ampiezza, doppia frequenza.",
+        "Richiesta totale: $4 \\times 500 = 2000$ MB/s, più dei 1600 disponibili.",
+        "Il bus diventa un collo di bottiglia: i dispositivi aspettano il turno. Rimedio: bus gerarchici con bridge, che separano il traffico."
+      ],
+      "soluzione": "(1) **Uguali**: 1600 MB/s. (2) Servono 2000 MB/s: il bus è un **collo di bottiglia**. Rimedio: **bus gerarchici** con bridge (o bus dedicati, come per la grafica).",
+      "dopo_sezione": "prg.arch.v2.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) Quale bus ha più banda?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Bus A",
+              "Bus B",
+              "Uguali"
+            ],
+            "accettate": [
+              "Uguali"
+            ],
+            "errori": {
+              "Bus B": "B ha la frequenza doppia ma è largo la metà: fai il conto ampiezza in byte × frequenza.",
+              "Bus A": "A è largo il doppio ma va a metà frequenza: fai il conto ampiezza in byte × frequenza."
+            }
+          },
+          {
+            "etichetta": "(1) La banda di ciascuno (MB/s)",
+            "tipo": "numero",
+            "accettate": [
+              1600
+            ]
+          },
+          {
+            "etichetta": "(2) La banda chiesta dai 4 dispositivi insieme (MB/s)",
+            "tipo": "numero",
+            "accettate": [
+              2000
+            ]
+          },
+          {
+            "etichetta": "(2) La soluzione della dispensa",
+            "tipo": "scelta",
+            "opzioni": [
+              "bus gerarchici con bridge",
+              "un clock più alto per la CPU",
+              "il polling",
+              "l'architettura Harvard"
+            ],
+            "accettate": [
+              "bus gerarchici con bridge"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega la differenza tra ISA e microarchitettura con un esempio.",
+      "Spiega da dove nasce il collo di bottiglia di von Neumann e come lo attenua l'architettura Harvard modificata.",
+      "Spiega che cosa fa la CPU quando arriva un interrupt e perché il DMA è migliore per i grandi trasferimenti."
+    ],
+    "quiz": [
+      {
+        "id": "prg.arch.v2.q1",
+        "domanda": "Con quale altro nome la dispensa indica la microarchitettura?",
+        "opzioni": [
+          "Set di istruzioni",
+          "Design di sistema",
+          "Organizzazione del computer",
+          "Modello di programmazione"
+        ],
+        "corretta": 2,
+        "spiegazione": "Microarchitettura = **organizzazione del computer**: come un processore realizza l'ISA. Il set di istruzioni è l'ISA; il design di sistema è la terza area; il modello di programmazione è ciò che il programmatore deve sapere."
+      },
+      {
+        "id": "prg.arch.v2.q2",
+        "domanda": "Nel modello di von Neumann, come si considera un hard disk?",
+        "opzioni": [
+          "Un dispositivo di I/O",
+          "Parte della memoria principale",
+          "Una cache"
+        ],
+        "corretta": 0,
+        "spiegazione": "La memoria principale è la RAM: i dati del disco vanno caricati lì prima di essere elaborati, quindi il disco è I/O. La cache è un'altra cosa: piccola memoria veloce tra CPU e RAM."
+      },
+      {
+        "id": "prg.arch.v2.q3",
+        "domanda": "Qual è lo svantaggio dell'architettura Harvard secondo la dispensa?",
+        "opzioni": [
+          "È più lenta di von Neumann",
+          "È più complessa e costosa",
+          "Non permette di caricare nuovi programmi"
+        ],
+        "corretta": 1,
+        "spiegazione": "Duplicare bus e gestione della memoria la rende **più complessa e costosa**. Non è più lenta: anzi, accede insieme a istruzioni e dati. Può caricare programmi diversi come qualsiasi computer."
+      },
+      {
+        "id": "prg.arch.v2.q4",
+        "domanda": "Banda teorica di un bus dati a 64 bit a 100 MHz?",
+        "opzioni": [
+          "6400 MB/s",
+          "64 MB/s",
+          "100 MB/s",
+          "800 MB/s"
+        ],
+        "corretta": 3,
+        "spiegazione": "64 bit = 8 byte; $8 \\times 100$ milioni = 800 milioni di byte/s = 800 MB/s. 6400 viene dal moltiplicare i bit invece dei byte; 64 e 100 usano un solo fattore."
+      },
+      {
+        "id": "prg.arch.v2.q5",
+        "domanda": "Che cosa fa il controller DMA alla fine di un trasferimento?",
+        "opzioni": [
+          "Invia un singolo interrupt alla CPU",
+          "Invia un interrupt per ogni parola trasferita",
+          "Attende che la CPU lo interroghi con il polling"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il DMA gestisce da solo il blocco e alla fine manda **un solo** interrupt. Un interrupt per parola è l'inefficienza che il DMA evita; il polling è attesa attiva della CPU."
+      },
+      {
+        "id": "prg.arch.v2.q6",
+        "domanda": "Il Northbridge, detto anche MCH, che cosa gestiva?",
+        "opzioni": [
+          "Dischi SATA, USB e audio",
+          "RAM e bus grafico, collegato alla CPU tramite FSB",
+          "Il collegamento DMI con il PCH"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il Northbridge (Memory Controller Hub) gestiva RAM e grafica, collegato alla CPU dal FSB. Dischi, USB e audio erano del Southbridge (ICH). DMI e PCH sono dell'architettura moderna."
+      },
+      {
+        "id": "prg.arch.v2.q7",
+        "domanda": "Quale di queste è un'interconnessione punto-punto di Intel?",
+        "opzioni": [
+          "HyperTransport",
+          "Front-Side Bus",
+          "PCI",
+          "UPI (Ultra Path Interconnect)"
+        ],
+        "corretta": 3,
+        "spiegazione": "Intel usa **QPI** e **UPI**. HyperTransport è punto-punto ma di **AMD**. Il FSB e il PCI sono bus condivisi, non collegamenti punto-punto."
+      },
+      {
+        "id": "prg.arch.v2.q8",
+        "domanda": "Perché la sola frequenza di clock è una misura fuorviante delle prestazioni?",
+        "opzioni": [
+          "Perché il clock non influisce sulla velocità",
+          "Perché conta anche quante istruzioni si completano per ciclo (IPC)",
+          "Perché si misura in Hertz e non in byte"
+        ],
+        "corretta": 1,
+        "spiegazione": "Un processore con IPC più alto può battere uno con clock più alto. Il clock però conta, quindi la prima è falsa; l'unità di misura non c'entra."
+      },
+      {
+        "id": "prg.arch.v2.q9",
+        "domanda": "Che cos'è il polling?",
+        "opzioni": [
+          "Un segnale inviato dalla periferica alla CPU",
+          "Un trasferimento gestito dal controller DMA",
+          "L'attesa attiva in cui la CPU interroga di continuo la periferica"
+        ],
+        "corretta": 2,
+        "spiegazione": "Polling = la CPU chiede ripetutamente «sei pronta?» ed è occupata ad aspettare. Il segnale dalla periferica è l'interrupt; il trasferimento senza CPU è il DMA."
+      }
+    ]
+  }
+}

@@ -1,0 +1,822 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.pila",
+  "titolo": "Stack e queue",
+  "fonte": "Dispensa prof. M. Bellone, modulo 3, lezione 3 («Implementazioni semplici su strutture dati astratte: stack, queue»); definizioni di pila e coda dalla lezione 1",
+  "incerto": [
+    "Lezione 3, sezione 2.2: «isEmpty restituisce true se lo stack è vuoto (falso se pieno)». Restituisce false quando lo stack non è vuoto. Corretto nel testo.",
+    "Lezione 3, Figura 1: la didascalia dice «array, lista, coda e pila» ma la figura mostra solo push e pop su una pila.",
+    "Lezione 1: «dequeue rimuove l'elemento in testa (elemento asservito)»: probabilmente «servito». Nella Figura 4 all'uscita c'è qn, ma per la definizione esce q1.",
+    "Codice 6: il commento «gcc main.c queue.c -o queue_demo» nomina due file, ma il programma è uno solo.",
+    "La queue della dispensa ha un difetto non segnalato: svuotata con dequeue, il successivo enqueue rimette front = 0 ma non rear, e i vecchi valori ricompaiono (provato: stampa «5 7»). Rimedio nel testo (rear = -1).",
+    "Codice 7: la dispensa dice che il sesto push «verrà scritto fuori dai limiti», ma la push controlla isFull e stampa solo l'errore. La scrittura fuori dai limiti è mostrata con una push senza controllo: «top = 60» è l'uscita su questo PC con -O2, comportamento indefinito.",
+    "«Strutture dinamiche senza limite fisico»: il limite c'è, è la memoria disponibile. Precisato nel testo.",
+    "Formula della coda circolare (rear = (rear + 1) % MAX): approfondimento, non nella dispensa. Il programma completo dello stack e della coda è compilato intero; nel testo è mostrato a pezzi."
+  ],
+  "prossimo_passo": "Leggi le sezioni 1–5 (che cosa sono pila e coda) e prova e01 ed e02; poi dalla 6 alla 10 per il codice e prova e04.",
+  "mappa": "Secondo argomento del capitolo 3. Dopo il quadro e l'array ([[prg.sd]]) le prime due **strutture dati astratte**: pila e coda, realizzate **con un array**.\n```text\n strutture dati lineari\n ├─ array ............... Strutture dati e array\n ├─ PILA (stack) LIFO ┐\n ├─ CODA (queue) FIFO ┘  questo argomento:\n │                       1. che cosa sono (ADT)\n │                       2. come si fanno con un array\n │                       3. limiti e overflow\n └─ lista collegata ..... Liste concatenate (dopo):\n                         l'altra implementazione\n```\nLe componenti: **ADT e strutture concrete**; **pila** (definizione, usi, implementazione con `top`); **coda** (definizione, usi, implementazione con `front` e `rear`); **confronto e limiti**; **stack overflow**.",
+  "prerequisiti": [
+    {
+      "rif": "prg.sd.s3",
+      "perche": "Il quadro delle strutture lineari: pila e coda a colpo d'occhio."
+    },
+    {
+      "rif": "prg.lib.s8",
+      "perche": "Push, pop e LIFO li hai già visti con la pila delle chiamate."
+    },
+    {
+      "rif": "prg.lib.s9",
+      "perche": "Stack frame e stack overflow: l'altra accezione di «stack»."
+    },
+    {
+      "rif": "prg.fun.s16",
+      "perche": "Pre e post incremento: sono il cuore di push, pop, enqueue e dequeue."
+    },
+    {
+      "rif": "prg.file.s17",
+      "perche": "struct: la pila è una struct con un array e un indice."
+    },
+    {
+      "rif": "prg.lib.s14",
+      "perche": "Passaggio per valore: spiega perché le funzioni ricevono Stack *."
+    },
+    {
+      "rif": "prg.proc.v2.s17",
+      "perche": "La coda FIFO dei processi pronti (FCFS)."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.pila.g.stack",
+      "termine": "pila (stack)",
+      "inglese": "stack",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "struttura dati astratta LIFO (questo argomento)",
+        "zona di memoria di un processo con lo stack delle chiamate"
+      ],
+      "docente": "Sequenza ordinata S = [s1, …, sn] in cui sn è l'elemento in cima; push e pop agiscono solo sulla cima. Segue la logica LIFO.",
+      "spiegato_in": "prg.pila.s3"
+    },
+    {
+      "id": "prg.pila.g.queue",
+      "termine": "coda (queue)",
+      "inglese": "queue",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "struttura dati FIFO (questo argomento)",
+        "il fondo di una lista: «inserire in coda»"
+      ],
+      "docente": "Struttura dati astratta che mantiene una sequenza ordinata [q1, …, qn]; enqueue inserisce in fondo, dequeue rimuove e restituisce l'elemento in testa. Segue la logica FIFO.",
+      "spiegato_in": "prg.pila.s5"
+    },
+    {
+      "id": "prg.pila.g.lifo",
+      "termine": "LIFO",
+      "inglese": "Last In, First Out",
+      "tipo": "ufficiale",
+      "docente": "Last In, First Out: l'ultimo elemento inserito è il primo a essere rimosso.",
+      "spiegato_in": "prg.pila.s1"
+    },
+    {
+      "id": "prg.pila.g.fifo",
+      "termine": "FIFO",
+      "inglese": "First In, First Out",
+      "tipo": "ufficiale",
+      "docente": "First In, First Out: il primo elemento inserito è il primo a essere rimosso.",
+      "spiegato_in": "prg.pila.s1"
+    },
+    {
+      "id": "prg.pila.g.adt",
+      "termine": "struttura dati astratta (ADT)",
+      "inglese": "Abstract Data Type",
+      "tipo": "ufficiale",
+      "docente": "Modello concettuale che definisce il comportamento di una struttura dati e le operazioni possibili, indipendentemente dall'implementazione: descrive cosa fa, non come.",
+      "spiegato_in": "prg.pila.s2"
+    },
+    {
+      "id": "prg.pila.g.concreta",
+      "termine": "struttura dati concreta",
+      "tipo": "ufficiale",
+      "docente": "Implementazione reale in memoria, come un array, di una o più strutture dati astratte.",
+      "spiegato_in": "prg.pila.s2"
+    },
+    {
+      "id": "prg.pila.g.push-pop",
+      "termine": "push / pop / peek",
+      "tipo": "ufficiale",
+      "docente": "push inserisce in cima; pop rimuove e restituisce la cima; peek (o top) restituisce la cima senza rimuoverla.",
+      "spiegato_in": "prg.pila.s3"
+    },
+    {
+      "id": "prg.pila.g.enqueue-dequeue",
+      "termine": "enqueue / dequeue",
+      "tipo": "ufficiale",
+      "docente": "enqueue (accodamento) inserisce in fondo alla coda; dequeue (deaccodamento) rimuove l'elemento in testa, il più vecchio.",
+      "spiegato_in": "prg.pila.s5"
+    },
+    {
+      "id": "prg.pila.g.overflow",
+      "termine": "overflow e underflow",
+      "inglese": "overflow, underflow",
+      "tipo": "ufficiale",
+      "docente": "Overflow: tentativo di scrivere oltre i limiti di una struttura piena (push su stack pieno). Underflow: tentativo di togliere da una struttura vuota.",
+      "spiegato_in": "prg.pila.s17"
+    },
+    {
+      "id": "prg.pila.g.coda-circolare",
+      "termine": "queue circolare",
+      "inglese": "circular queue",
+      "tipo": "ufficiale",
+      "docente": "Coda su array che riutilizza le caselle liberate in testa, ricominciando da 0 dopo l'ultima.",
+      "nota": "Nella dispensa è solo nominata come estensione.",
+      "spiegato_in": "prg.pila.s15"
+    },
+    {
+      "id": "prg.pila.g.rpn",
+      "termine": "notazione postfissa (RPN)",
+      "inglese": "Reverse Polish Notation",
+      "tipo": "ufficiale",
+      "docente": "Notazione in cui l'operatore segue gli operandi (3 4 +); si valuta interamente con una pila.",
+      "spiegato_in": "prg.pila.s4"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.pila.s1",
+      "livello": "intuizione",
+      "titolo": "Due regole d'ordine: LIFO e FIFO",
+      "testo": "Pila e coda le hai già incontrate in [[prg.sd.s3]]. Qui le definiamo con le parole del docente e le **programmiamo in C con un array**.\n\nLe due strutture contengono una sequenza di elementi; cambia solo **quale elemento esce**:\n\n- la **pila** (*stack*) segue **LIFO**, *Last In, First Out*: esce **l'ultimo entrato**. Operazioni: **push** (inserimento) e **pop** (rimozione);\n- la **coda** (*queue*) segue **FIFO**, *First In, First Out*: esce **il primo entrato**. Operazioni: **enqueue** (inserimento in fondo) e **dequeue** (rimozione dalla testa).\n```text\n stessa sequenza: entrano 10, 20, 30; poi ne esce uno\n\n PILA (LIFO)                 CODA (FIFO)\n ┌────┐                      entra ► 30  20  10 ► esce\n │ 30 │ ◄ cima: esce 30              fondo      testa\n │ 20 │                      esce 10: il più vecchio\n │ 10 │\n └────┘\n esce l'ultimo entrato       esce il primo entrato\n```\n### Parole con più significati\n- **stack**: (1) la **struttura dati** di questa lezione; (2) la **zona di memoria** di un processo che contiene lo **stack delle chiamate** ([[prg.lib.s9]]). La (2) è un caso della (1): un frame entra a ogni chiamata ed esce al ritorno. Anche **stack overflow** ha due sensi ([[prg.pila.s17|sezione 17]]).\n- **coda**: (1) la **struttura FIFO** (*queue*); (2) il **fondo** di una coda o di una lista: «inserire in coda» vuol dire «in fondo». Con le liste ([[prg.lista]]) incontrerai il secondo senso."
+    },
+    {
+      "id": "prg.pila.s2",
+      "livello": "definizione",
+      "titolo": "Strutture dati astratte e concrete",
+      "testo": "**Definizione del docente.** Le **strutture dati astratte** (ADT, *Abstract Data Types*) sono **modelli concettuali** che definiscono il **comportamento** di una struttura dati e le **operazioni possibili**, **indipendentemente dall'implementazione concreta**. Sono «astratte» perché descrivono **cosa fanno**, non **come lo fanno**.\n\nLe **strutture dati concrete** (o non astratte) sono le **implementazioni reali in memoria**, come gli array, di una o più strutture astratte: contengono l'implementazione tecnica.\n\nSullo stesso esempio:\n\n| livello | che cosa descrive | per la pila |\n| --- | --- | --- |\n| **ADT** (astratta) | il **cosa**: operazioni e regole | `push(x)`: x va in cima; `pop()`: esce la cima; regola **LIFO** |\n| **struttura concreta** | il **come**: l'implementazione in memoria | un array e un indice `top` (questa lezione), oppure una lista collegata ([[prg.lista]]) |\n\nChi usa una pila conosce solo push e pop; come sono fatte dentro è un problema di chi la implementa. Per il docente nelle strutture dati non conta solo il dato isolato, ma **come si comporta nella sequenza del suo utilizzo**.\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"prg.pila.x2\",\"domanda\":\"La pila è una **struttura dati astratta** (ADT). Che cosa vuol dire, per il docente?\",\"opzioni\":[{\"testo\":\"Che descrive **che cosa** fa (push, pop, regola LIFO), non **come** è fatta in memoria.\",\"giusta\":true,\"perche\":\"Sì: «astratte perché descrivono cosa fanno, non come lo fanno». Il come (array o lista collegata) è la struttura **concreta**.\"},{\"testo\":\"Che non si può programmare in C, perché il C non ha una libreria per le pile.\",\"giusta\":false,\"perche\":\"Che il C non abbia una libreria standard per le pile è vero, ma non c'entra: la pila si programma a mano, ed è proprio quello che fa la lezione.\"},{\"testo\":\"Che esiste solo nella teoria, mentre nei programmi si usano gli array.\",\"giusta\":false,\"perche\":\"No: l'ADT si **realizza** con una struttura concreta (un array, una lista). La stessa pila astratta può avere più implementazioni.\"},{\"testo\":\"Che i suoi elementi sono di tipi diversi.\",\"giusta\":false,\"perche\":\"Astratto non vuol dire eterogeneo: nella lezione la pila contiene `int`.\"}]}\n```"
+    },
+    {
+      "id": "prg.pila.s3",
+      "livello": "definizione",
+      "titolo": "La pila secondo il docente",
+      "testo": "**Definizione del docente (lezione 1).** Una pila è una **sequenza ordinata di elementi** $S = [s_1, s_2, \\dots, s_n]$ dove $s_n$ è l'**elemento in cima**. Supporta operazioni che agiscono **esclusivamente su $s_n$**:\n\n- `push(s_n)`: **inserisce** l'elemento $s_n$ in cima alla pila;\n- `pop()`: **rimuove e restituisce** l'elemento $s_n$ in cima.\n\nAltre operazioni tipiche: **`peek`** (o **`top`**), che restituisce la cima **senza rimuoverla**, e **`isEmpty`**, che dice se la pila è vuota. La Figura 3 della lezione 1 (con la pila che parte da 1):\n```text\n push 2   push 3   push 4      pop      pop\n                   [4]\n          [3]      [3]         [3]\n [2]      [2]      [2]         [2]      [2]\n [1]      [1]      [1]         [1]      [1]\n                            esce 4   esce 3\n```\nLe pile sono diffuse per la **semplicità** (si fanno con array o con liste collegate) e l'**efficienza**: push e pop costano $O(1)$ (notazione in [[prg.sd.s4]]), perché lavorano solo sulla cima, senza guardare gli altri elementi. Un altro vantaggio per il docente: la **semplicità di controllo del flusso**, utile per **contesti annidati** come chiamate di funzione o blocchi di codice."
+    },
+    {
+      "id": "prg.pila.s4",
+      "livello": "ragionamento",
+      "titolo": "A che cosa serve una pila",
+      "testo": "Gli usi elencati dal docente:\n\n- **gestione delle chiamate di funzione**: a ogni chiamata il programma salva lo stato (variabili locali, **indirizzo di ritorno**) in una **pila di attivazione** (*call stack*); al ritorno lo toglie e il controllo torna al chiamante. È la base della **ricorsione** (lo hai visto in [[prg.lib.s9]]);\n- **annullamento (undo)**: ogni azione dell'utente va in una pila; «Annulla» toglie e annulla l'**ultima**;\n- **parsing di espressioni**: compilatori e interpreti usano pile per parentesi, operatori e precedenze; la **notazione postfissa** (**RPN**, notazione polacca inversa) si valuta **interamente con una pila**;\n- **backtracking**: nei labirinti e nei problemi combinatori la pila ricorda le scelte fatte; davanti a un vicolo cieco si fa **pop** e si prova un'alternativa.\n\n### La notazione postfissa, passo per passo\nIn notazione postfissa l'operatore viene **dopo** i suoi operandi: `3 4 +` vuol dire 3 + 4. Le parentesi non servono. La regola: un **numero** fa push; un **operatore** fa due pop, calcola, fa push del risultato.\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.pila.x4\",\"titolo\":\"Una pila valuta un'espressione postfissa\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo legge il simbolo indicato da ▲. Prima di ogni operatore scegli che cosa succede. Nella pila la cima è in alto; il bordo verde è il valore appena entrato.\",\"cosa_osservare\":\"1. Un numero fa sempre **push**.\\n2. Un operatore fa **due pop**: esce prima il **secondo** operando, poi il primo.\\n3. Con `-` e `/` l'ordine conta: 7 − 6 non è 6 − 7, e 8 / 2 non è 2 / 8.\",\"passi\":[{\"nota\":\"L'espressione postfissa `7 2 3 * - 8 2 / +` (in notazione normale: 7 − 2 × 3 + 8 / 2). Si legge da sinistra a destra; la pila è vuota. Prima degli operatori ti chiedo che cosa succede.\",\"pannelli\":[{\"titolo\":\"espressione\",\"righe\":[\"7 2 3 * - 8 2 / +\"]},{\"titolo\":\"pila\",\"intestazione\":[\"posizione\",\"valore\"],\"righe\":[[\"(vuota)\",\"\"]]}]},{\"nota\":\"`7` è un numero: **push**.\",\"pannelli\":[{\"titolo\":\"espressione\",\"righe\":[\"7 2 3 * - 8 2 / +\",\"▲\"]},{\"titolo\":\"pila\",\"intestazione\":[\"posizione\",\"valore\"],\"righe\":[[\"s1 ◄ cima\",\"7\"]],\"celle\":[[0,1]]}]},{\"nota\":\"`2` è un numero: **push**.\",\"pannelli\":[{\"titolo\":\"espressione\",\"righe\":[\"7 2 3 * - 8 2 / +\",\"  ▲\"]},{\"titolo\":\"pila\",\"intestazione\":[\"posizione\",\"valore\"],\"righe\":[[\"s2 ◄ cima\",\"2\"],[\"s1\",\"7\"]],\"celle\":[[0,1]]}]},{\"nota\":\"`3` è un numero: **push**.\",\"pannelli\":[{\"titolo\":\"espressione\",\"righe\":[\"7 2 3 * - 8 2 / +\",\"    ▲\"]},{\"titolo\":\"pila\",\"intestazione\":[\"posizione\",\"valore\"],\"righe\":[[\"s3 ◄ cima\",\"3\"],[\"s2\",\"2\"],[\"s1\",\"7\"]],\"celle\":[[0,1]]}]},{\"nota\":\"`*`: **pop** di 3 (secondo operando) e di 2 (primo), calcola 2 * 3 = 6, **push** di 6.\",\"pannelli\":[{\"titolo\":\"espressione\",\"righe\":[\"7 2 3 * - 8 2 / +\",\"      ▲\"]},{\"titolo\":\"pila\",\"intestazione\":[\"posizione\",\"valore\"],\"righe\":[[\"s2 ◄ cima\",\"6\"],[\"s1\",\"7\"]],\"celle\":[[0,1]]}],\"prevedi\":{\"domanda\":\"Arriva `*` e la pila contiene 7, 2, 3 (3 in cima). Quali due valori si moltiplicano?\",\"opzioni\":[{\"testo\":\"3 e 2, i due in cima\",\"giusta\":true,\"perche\":\"Due **pop**: escono prima il 3, poi il 2, gli ultimi entrati. 2 × 3 = 6 torna nella pila.\"},{\"testo\":\"7 e 2, i primi due entrati\",\"giusta\":false,\"perche\":\"Escono per primi gli entrati per **primi** solo in una coda (FIFO). Da quale parte si toglie, in una pila?\"},{\"testo\":\"7, 2 e 3: tutti quelli nella pila\",\"giusta\":false,\"perche\":\"`*` ha **due** operandi: due pop, non di più. Il 7 aspetta il suo operatore.\"}]}},{\"nota\":\"`-`: **pop** di 6 (secondo operando) e di 7 (primo), calcola 7 - 6 = 1, **push** di 1.\",\"pannelli\":[{\"titolo\":\"espressione\",\"righe\":[\"7 2 3 * - 8 2 / +\",\"        ▲\"]},{\"titolo\":\"pila\",\"intestazione\":[\"posizione\",\"valore\"],\"righe\":[[\"s1 ◄ cima\",\"1\"]],\"celle\":[[0,1]]}],\"prevedi\":{\"domanda\":\"Arriva `-` e la pila contiene 7 e 6 (6 in cima). Quale valore entra nella pila?\",\"opzioni\":[{\"testo\":\"1, cioè 7 − 6\",\"giusta\":true,\"perche\":\"Il primo pop dà 6: è il **secondo** operando (stava a destra). Il secondo pop dà 7, il primo operando: 7 − 6 = 1.\"},{\"testo\":\"−1, cioè 6 − 7\",\"giusta\":false,\"perche\":\"Il 6 esce per primo, ma nell'espressione il 6 è nato **dopo** il 7. Chi sta a sinistra del meno, nell'espressione normale?\"},{\"testo\":\"13, cioè 7 + 6\",\"giusta\":false,\"perche\":\"L'operatore letto è `-`: si applica proprio quello ai due valori tolti.\"}]}},{\"nota\":\"`8` è un numero: **push**.\",\"pannelli\":[{\"titolo\":\"espressione\",\"righe\":[\"7 2 3 * - 8 2 / +\",\"          ▲\"]},{\"titolo\":\"pila\",\"intestazione\":[\"posizione\",\"valore\"],\"righe\":[[\"s2 ◄ cima\",\"8\"],[\"s1\",\"1\"]],\"celle\":[[0,1]]}]},{\"nota\":\"`2` è un numero: **push**.\",\"pannelli\":[{\"titolo\":\"espressione\",\"righe\":[\"7 2 3 * - 8 2 / +\",\"            ▲\"]},{\"titolo\":\"pila\",\"intestazione\":[\"posizione\",\"valore\"],\"righe\":[[\"s3 ◄ cima\",\"2\"],[\"s2\",\"8\"],[\"s1\",\"1\"]],\"celle\":[[0,1]]}]},{\"nota\":\"`/`: **pop** di 2 (secondo operando) e di 8 (primo), calcola 8 / 2 = 4, **push** di 4.\",\"pannelli\":[{\"titolo\":\"espressione\",\"righe\":[\"7 2 3 * - 8 2 / +\",\"              ▲\"]},{\"titolo\":\"pila\",\"intestazione\":[\"posizione\",\"valore\"],\"righe\":[[\"s2 ◄ cima\",\"4\"],[\"s1\",\"1\"]],\"celle\":[[0,1]]}],\"prevedi\":{\"domanda\":\"Arriva `/` e la pila contiene 1, 8, 2 (2 in cima). Quale valore entra nella pila? (Sono `int` del C.)\",\"opzioni\":[{\"testo\":\"4\",\"giusta\":true,\"perche\":\"Primo pop: 2, il secondo operando. Secondo pop: 8, il primo. 8 / 2 = 4.\"},{\"testo\":\"0\",\"giusta\":false,\"perche\":\"0 è il risultato di 2 / 8 in divisione intera: hai messo gli operandi al contrario. Quale dei due è uscito per primo, e che posto aveva nell'espressione?\"},{\"testo\":\"0,25\",\"giusta\":false,\"perche\":\"Due errori insieme: gli operandi sono al contrario, e tra due `int` il C fa la divisione **intera**, senza decimali.\"}]}},{\"nota\":\"`+`: **pop** di 4 (secondo operando) e di 1 (primo), calcola 1 + 4 = 5, **push** di 5.\",\"pannelli\":[{\"titolo\":\"espressione\",\"righe\":[\"7 2 3 * - 8 2 / +\",\"                ▲\"]},{\"titolo\":\"pila\",\"intestazione\":[\"posizione\",\"valore\"],\"righe\":[[\"s1 ◄ cima\",\"5\"]],\"celle\":[[0,1]]}]},{\"nota\":\"Fine: nella pila resta un solo valore, **5**: è il risultato. La pila non ha mai avuto più di 3 elementi.\",\"pannelli\":[{\"titolo\":\"espressione\",\"righe\":[\"7 2 3 * - 8 2 / +\"]},{\"titolo\":\"pila\",\"intestazione\":[\"posizione\",\"valore\"],\"righe\":[[\"s1 ◄ cima\",\"5\"]]}]}]}\n```"
+    },
+    {
+      "id": "prg.pila.s5",
+      "livello": "definizione",
+      "titolo": "La coda secondo il docente",
+      "testo": "**Definizione del docente (lezione 1).** Una coda è una **struttura dati astratta** che mantiene una **sequenza ordinata** di elementi $[q_1, q_2, \\dots, q_n]$ e supporta due operazioni fondamentali:\n\n- `enqueue(q)`, **accodamento**: inserisce un elemento **in fondo**: $[q_1, \\dots, q_n] \\to [q_1, \\dots, q_n, q_{n+1}]$;\n- `dequeue()`, **deaccodamento**: rimuove e restituisce l'elemento **in testa**, il più vecchio: $[q_2, \\dots, q_n]$, e restituisce $q_1$.\n```text\n                 fondo (back)          testa (front)\n enqueue(q4) ►  [ q4 ][ q3 ][ q2 ][ q1 ]  ► dequeue(): esce q1\n                 In ──────────────────► Out\n```\nLa dispensa chiama l'elemento in testa «elemento asservito»: probabilmente voleva dire «**servito**», quello che esce per primo. Nella Figura 4 della dispensa all'uscita c'è $q_n$: per la definizione è $q_1$, il più vecchio.\n\nLa caratteristica principale: **l'ordine è sempre garantito**, gli elementi si gestiscono nell'ordine di arrivo. Con la giusta implementazione (array circolari o liste collegate) enqueue e dequeue costano $O(1)$.\n\nUsi: **coda di stampa** (i documenti si stampano in ordine di arrivo), **pacchetti di rete** elaborati nell'ordine corretto, **processi in attesa** nello scheduler del sistema operativo ([[prg.proc.v2.s17]]), **code di messaggi** fra processi, **streaming** audio e video."
+    },
+    {
+      "id": "prg.pila.s6",
+      "livello": "definizione",
+      "titolo": "Gli strumenti del C: struct e typedef",
+      "testo": "Il C **non ha una libreria standard** per pile e code: struttura e funzioni si scrivono a mano, con **array** e **`struct`** ([[prg.file.s17]]), più `stdio.h` e `stdbool.h` (per `bool`, `true`, `false`, [[prg.tipi.s15]]).\n\nUna pila con array ha bisogno di **due dati che stanno insieme**: l'array degli elementi e l'indice della cima. La `struct` li raggruppa:\n\n```c\ntypedef struct {\n    int data[MAX];\n    int top;\n} Stack;\n```\n\n**`typedef`** dà un **nome nuovo a un tipo**: qui il tipo `struct { ... }` si chiama semplicemente `Stack`. Così si scrive `Stack s;` invece di ripetere `struct ...` ogni volta.\n\nCon una variabile `Stack s;` i campi si usano con il **punto**: `s.top = -1;`, `s.data[0] = 10;`. In memoria `s` è un blocco unico: 100 `int` di `data` e poi `top`, 404 byte su questo PC."
+    },
+    {
+      "id": "prg.pila.s7",
+      "livello": "definizione",
+      "titolo": "Passare la pila a una funzione: Stack *s e ->",
+      "testo": "Le funzioni della dispensa hanno un parametro `Stack *s` e scrivono `s->top`. È un'**anticipazione dei puntatori** ([[prg.punt]]); qui il minimo che serve.\n\n**Il problema.** In C gli argomenti passano **per valore** ([[prg.lib.s14]]): la funzione riceve una **copia**. Una `push` che ricevesse `Stack s` modificherebbe la copia, e la pila di `main` resterebbe vuota (lo provi nell'esercizio e08).\n\n**La soluzione.** Si passa l'**indirizzo** della pila: `push(&s, 10);`. `&s` è l'indirizzo di `s` ([[prg.tipi.s3]]); il parametro `Stack *s` è un **puntatore a Stack**, una variabile che contiene quell'indirizzo ([[prg.tipi.s22]]). La funzione lavora così sulla pila **originale**.\n```text\n frame di main                 frame di push\n ┌────────────────────────┐    ┌───────────────────┐\n │ s (Stack, 404 byte)    │    │ s (Stack *)       │\n │ ind. 1000: data[0]     │◄───┤ contiene 1000     │\n │ ...                    │    ├───────────────────┤\n │ ind. 1400: top = -1    │    │ value = 10        │\n └────────────────────────┘    └───────────────────┘\n push(&s, 10): &s vale 1000    s->top = «il top della\n                               Stack all'indirizzo 1000»\n```\n- **`s->top`** vuol dire «il campo `top` della struttura che sta all'indirizzo contenuto in `s`». È una scorciatoia per `(*s).top`.\n- I due `s` sono **variabili diverse** con lo stesso nome: in `main` è la pila (404 byte), in `push` è un indirizzo (8 byte). Ognuna vale nel suo **scope** ([[prg.lib.s15]]).\n- Anche `isEmpty` e `peek` ricevono `Stack *`: non modificano niente, ma così evitano di copiare 404 byte."
+    },
+    {
+      "id": "prg.pila.s8",
+      "livello": "definizione",
+      "titolo": "Codice 1: lo stack con un array",
+      "testo": "La dichiarazione della dispensa:\n\n```c\n#include <stdio.h>\n#include <stdbool.h>\n\n#define MAX 100 // dimensione massima dello stack\n\ntypedef struct {\n    int data[MAX]; // array per contenere gli elementi\n    int top;       // indice dell'elemento in cima\n} Stack;\n```\n- `MAX` è la **capacità massima**, una costante del preprocessore ([[prg.tipi.s9]]);\n- `data` contiene gli elementi: `data[0]` è la **base**, la cima si sposta verso indici più alti;\n- `top` è l'**indice dell'elemento in cima**.\n\nLo stack nasce **vuoto**, quindi `top` si **inizializza a -1**: nessuna casella è ancora occupata. Ecco che cosa dice il valore di `top` (con `MAX = 100` gli indici di `data` vanno da 0 a 99):\n\n| valore di `top` | elementi nella pila | controllo vero |\n| --- | --- | --- |\n| **-1** | nessuno | `isEmpty` |\n| **0** | 1, in `data[0]` | |\n| **k** | k + 1 | |\n| **99** (`MAX - 1`) | 100 | `isFull` |"
+    },
+    {
+      "id": "prg.pila.s9",
+      "livello": "ragionamento",
+      "titolo": "isEmpty e isFull",
+      "testo": "Le due funzioni di controllo (inizio del Codice 2):\n\n```c\nbool isEmpty(Stack *s) {\n    return s->top == -1;\n}\n\nbool isFull(Stack *s) {\n    return s->top == MAX - 1;\n}\n```\n- `isEmpty` restituisce `true` se `top == -1`: **nessun elemento**. (La dispensa scrive «`false` se pieno»: in realtà restituisce `false` quando la pila **non è vuota**, anche con un solo elemento.)\n- `isFull` restituisce `true` se `top == MAX - 1`: l'ultima casella, indice 99, è occupata.\n\n`return s->top == -1;` restituisce direttamente il risultato del confronto ([[prg.fun.s13]]): niente `if`.\n\nServono a gestire i due casi pericolosi:\n\n- **overflow**: push su una pila **piena**;\n- **underflow**: pop o peek su una pila **vuota**."
+    },
+    {
+      "id": "prg.pila.s10",
+      "livello": "ragionamento",
+      "titolo": "push, pop e peek riga per riga",
+      "testo": "```c\nvoid push(Stack *s, int value) {\n    if (isFull(s)) {\n        printf(\"Errore: Stack pieno\\n\");\n        return;\n    }\n    s->data[++(s->top)] = value;\n}\n```\nSe la pila è piena, messaggio e `return` (la funzione è `void`, esce senza fare niente). Altrimenti `s->data[++(s->top)] = value;`: il **pre-incremento** ([[prg.fun.s16]]) **prima** aumenta `top`, **poi** lo usa come indice. Con `top = -1`, il primo elemento va in `data[0]`.\n\n```c\nint pop(Stack *s) {\n    if (isEmpty(s)) {\n        printf(\"Errore: Stack vuoto\\n\");\n        return -1; // valore di errore\n    }\n    return s->data[(s->top)--];\n}\n\nint peek(Stack *s) {\n    if (isEmpty(s)) {\n        printf(\"Errore: Stack vuoto\\n\");\n        return -1;\n    }\n    return s->data[s->top];\n}\n```\n- `pop`: `s->data[(s->top)--]` è un **post-decremento**: **prima** usa `top` come indice (legge la cima), **poi** lo diminuisce. Se la pila è vuota restituisce **-1 come valore di errore**: una scelta semplice, ma ambigua se nella pila c'è proprio un -1.\n- `peek`: legge `data[top]` e **non tocca `top`**.\n\nPerché pre in push e post in pop? Perché `top` indica sempre **l'ultima casella occupata**: per inserire bisogna prima spostarsi su una libera; per togliere si legge quella occupata e poi si scende.\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.pila.x10\",\"titolo\":\"push, peek e pop dentro l'array\",\"come_si_usa\":\"Premi **Passo successivo**. Nel codice sono blu la chiamata di `main` e la riga della funzione che lavora; nella tabella il bordo verde è il valore appena scritto, la riga blu quella appena letta.\",\"cosa_osservare\":\"1. `push` **prima** aumenta top, **poi** scrive (pre-incremento).\\n2. `pop` **prima** legge, **poi** diminuisce top (post-decremento).\\n3. `pop` non cancella il valore: lo lascia fuori dalla pila, e il prossimo `push` lo sovrascrive.\",\"passi\":[{\"nota\":\"`s.top = -1;` Lo stack è **vuoto**: nessuna casella è nella pila. Le caselle di `data` esistono, ma hanno valori sconosciuti (?).\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// main\",\"s.top = -1;\",\"push(&s, 10);\",\"push(&s, 20);\",\"push(&s, 30);\",\"peek(&s);\",\"pop(&s);\",\"push(&s, 40);\",\"\",\"// dentro le funzioni\",\"push: s->data[++(s->top)] = value;\",\"peek: return s->data[s->top];\",\"pop:  return s->data[(s->top)--];\"],\"evidenzia\":[1]},{\"titolo\":\"s.data (prime 4 caselle su 100)\",\"intestazione\":[\"casella\",\"valore\",\"nella pila\",\"top\"],\"righe\":[[\"data[0]\",\"?\",\"no\",\"\"],[\"data[1]\",\"?\",\"no\",\"\"],[\"data[2]\",\"?\",\"no\",\"\"],[\"data[3]\",\"?\",\"no\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"s.top\",\"valore restituito\"],\"righe\":[[\"-1\",\"–\"]]}]},{\"nota\":\"`push(&s, 10)`: `++(s->top)` porta prima top a 0, poi `data[0] = 10`.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// main\",\"s.top = -1;\",\"push(&s, 10);\",\"push(&s, 20);\",\"push(&s, 30);\",\"peek(&s);\",\"pop(&s);\",\"push(&s, 40);\",\"\",\"// dentro le funzioni\",\"push: s->data[++(s->top)] = value;\",\"peek: return s->data[s->top];\",\"pop:  return s->data[(s->top)--];\"],\"evidenzia\":[2,10]},{\"titolo\":\"s.data (prime 4 caselle su 100)\",\"intestazione\":[\"casella\",\"valore\",\"nella pila\",\"top\"],\"righe\":[[\"data[0]\",\"10\",\"sì\",\"◄ top\"],[\"data[1]\",\"?\",\"no\",\"\"],[\"data[2]\",\"?\",\"no\",\"\"],[\"data[3]\",\"?\",\"no\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[0,1]]},{\"titolo\":\"variabili\",\"intestazione\":[\"s.top\",\"valore restituito\"],\"righe\":[[\"0\",\"–\"]]}],\"prevedi\":{\"domanda\":\"`push(&s, 10)` con `top = -1`. In quale casella va il 10?\",\"opzioni\":[{\"testo\":\"`data[0]`\",\"giusta\":true,\"perche\":\"`++(s->top)` è un **pre**-incremento: prima top sale da -1 a 0, poi si usa come indice.\"},{\"testo\":\"`data[-1]`\",\"giusta\":false,\"perche\":\"Succederebbe con `(s->top)++`. Il `++` è scritto **prima** di `s->top`: in quale momento sale top?\"},{\"testo\":\"`data[1]`\",\"giusta\":false,\"perche\":\"top sale di **uno**, da -1. A quale valore arriva?\"}]}},{\"nota\":\"`push(&s, 20)`: `++(s->top)` porta prima top a 1, poi `data[1] = 20`.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// main\",\"s.top = -1;\",\"push(&s, 10);\",\"push(&s, 20);\",\"push(&s, 30);\",\"peek(&s);\",\"pop(&s);\",\"push(&s, 40);\",\"\",\"// dentro le funzioni\",\"push: s->data[++(s->top)] = value;\",\"peek: return s->data[s->top];\",\"pop:  return s->data[(s->top)--];\"],\"evidenzia\":[3,10]},{\"titolo\":\"s.data (prime 4 caselle su 100)\",\"intestazione\":[\"casella\",\"valore\",\"nella pila\",\"top\"],\"righe\":[[\"data[0]\",\"10\",\"sì\",\"\"],[\"data[1]\",\"20\",\"sì\",\"◄ top\"],[\"data[2]\",\"?\",\"no\",\"\"],[\"data[3]\",\"?\",\"no\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[1,1]]},{\"titolo\":\"variabili\",\"intestazione\":[\"s.top\",\"valore restituito\"],\"righe\":[[\"1\",\"–\"]]}]},{\"nota\":\"`push(&s, 30)`: `++(s->top)` porta prima top a 2, poi `data[2] = 30`.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// main\",\"s.top = -1;\",\"push(&s, 10);\",\"push(&s, 20);\",\"push(&s, 30);\",\"peek(&s);\",\"pop(&s);\",\"push(&s, 40);\",\"\",\"// dentro le funzioni\",\"push: s->data[++(s->top)] = value;\",\"peek: return s->data[s->top];\",\"pop:  return s->data[(s->top)--];\"],\"evidenzia\":[4,10]},{\"titolo\":\"s.data (prime 4 caselle su 100)\",\"intestazione\":[\"casella\",\"valore\",\"nella pila\",\"top\"],\"righe\":[[\"data[0]\",\"10\",\"sì\",\"\"],[\"data[1]\",\"20\",\"sì\",\"\"],[\"data[2]\",\"30\",\"sì\",\"◄ top\"],[\"data[3]\",\"?\",\"no\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[2,1]]},{\"titolo\":\"variabili\",\"intestazione\":[\"s.top\",\"valore restituito\"],\"righe\":[[\"2\",\"–\"]]}]},{\"nota\":\"`peek(&s)`: legge `data[top]`, cioè `data[2]` = 30. **Non cambia niente.**\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// main\",\"s.top = -1;\",\"push(&s, 10);\",\"push(&s, 20);\",\"push(&s, 30);\",\"peek(&s);\",\"pop(&s);\",\"push(&s, 40);\",\"\",\"// dentro le funzioni\",\"push: s->data[++(s->top)] = value;\",\"peek: return s->data[s->top];\",\"pop:  return s->data[(s->top)--];\"],\"evidenzia\":[5,11]},{\"titolo\":\"s.data (prime 4 caselle su 100)\",\"intestazione\":[\"casella\",\"valore\",\"nella pila\",\"top\"],\"righe\":[[\"data[0]\",\"10\",\"sì\",\"\"],[\"data[1]\",\"20\",\"sì\",\"\"],[\"data[2]\",\"30\",\"sì\",\"◄ top\"],[\"data[3]\",\"?\",\"no\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"evidenzia\":[2]},{\"titolo\":\"variabili\",\"intestazione\":[\"s.top\",\"valore restituito\"],\"righe\":[[\"2\",\"30\"]]}]},{\"nota\":\"`pop(&s)`: `(s->top)--` usa top = 2 come indice (restituisce 30), **poi** lo porta a 1. Il 30 **è ancora** in `data[2]`, ma ora è fuori dalla pila.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// main\",\"s.top = -1;\",\"push(&s, 10);\",\"push(&s, 20);\",\"push(&s, 30);\",\"peek(&s);\",\"pop(&s);\",\"push(&s, 40);\",\"\",\"// dentro le funzioni\",\"push: s->data[++(s->top)] = value;\",\"peek: return s->data[s->top];\",\"pop:  return s->data[(s->top)--];\"],\"evidenzia\":[6,12]},{\"titolo\":\"s.data (prime 4 caselle su 100)\",\"intestazione\":[\"casella\",\"valore\",\"nella pila\",\"top\"],\"righe\":[[\"data[0]\",\"10\",\"sì\",\"\"],[\"data[1]\",\"20\",\"sì\",\"◄ top\"],[\"data[2]\",\"30\",\"no\",\"\"],[\"data[3]\",\"?\",\"no\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"evidenzia\":[2]},{\"titolo\":\"variabili\",\"intestazione\":[\"s.top\",\"valore restituito\"],\"righe\":[[\"1\",\"30\"]]}],\"prevedi\":{\"domanda\":\"`pop(&s)` con `top = 2`. Che cosa restituisce, e quanto vale `top` dopo?\",\"opzioni\":[{\"testo\":\"Restituisce 30, poi `top` vale 1\",\"giusta\":true,\"perche\":\"`(s->top)--` è un **post**-decremento: prima si usa top = 2 come indice (si legge il 30), poi top scende a 1.\"},{\"testo\":\"Restituisce 20, poi `top` vale 1\",\"giusta\":false,\"perche\":\"Sarebbe un pre-decremento, `--(s->top)`. Qui il `--` è scritto **dopo**: si legge prima o dopo che top cali?\"},{\"testo\":\"Restituisce 30, e `top` resta 2\",\"giusta\":false,\"perche\":\"Il `--` c'è: dopo la lettura top cambia. Di quanto?\"}]}},{\"nota\":\"`push(&s, 40)`: `++(s->top)` porta prima top a 2, poi `data[2] = 40`. Il 40 **sovrascrive** il vecchio 30.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// main\",\"s.top = -1;\",\"push(&s, 10);\",\"push(&s, 20);\",\"push(&s, 30);\",\"peek(&s);\",\"pop(&s);\",\"push(&s, 40);\",\"\",\"// dentro le funzioni\",\"push: s->data[++(s->top)] = value;\",\"peek: return s->data[s->top];\",\"pop:  return s->data[(s->top)--];\"],\"evidenzia\":[7,10]},{\"titolo\":\"s.data (prime 4 caselle su 100)\",\"intestazione\":[\"casella\",\"valore\",\"nella pila\",\"top\"],\"righe\":[[\"data[0]\",\"10\",\"sì\",\"\"],[\"data[1]\",\"20\",\"sì\",\"\"],[\"data[2]\",\"40\",\"sì\",\"◄ top\"],[\"data[3]\",\"?\",\"no\",\"\"]],\"toni\":{\"sì\":\"verde\",\"no\":\"grigio\"},\"celle\":[[2,1]]},{\"titolo\":\"variabili\",\"intestazione\":[\"s.top\",\"valore restituito\"],\"righe\":[[\"2\",\"–\"]]}],\"prevedi\":{\"domanda\":\"`push(&s, 40)`, dopo il pop. In quale casella va il 40?\",\"opzioni\":[{\"testo\":\"`data[2]`, sopra il vecchio 30\",\"giusta\":true,\"perche\":\"top è 1, il pre-incremento lo porta a 2 e il 40 **sovrascrive** il 30. La pila guarda solo top, non che cosa c'è nelle caselle.\"},{\"testo\":\"`data[3]`, perché in `data[2]` c'è ancora il 30\",\"giusta\":false,\"perche\":\"Il 30 è ancora nell'array, ma per la pila non conta: quale casella indica top + 1?\"},{\"testo\":\"`data[1]`\",\"giusta\":false,\"perche\":\"`data[1]` è la cima attuale, con il 20: un push la sovrascriverebbe e perderebbe un elemento.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.pila.s11",
+      "livello": "ragionamento",
+      "titolo": "Codice 3: l'esempio completo",
+      "testo": "Il Codice 3 della dispensa mette insieme le funzioni viste, più `printStack` (che scorre `data` da 0 a `top`, dalla base alla cima) e questo `main`:\n\n```c\nint main(void) {\n    Stack s;\n    s.top = -1; // inizializzazione dello stack\n\n    // Inserimento di elementi\n    push(&s, 10);\n    push(&s, 20);\n    push(&s, 30);\n\n    printStack(&s);\n\n    // Visualizzazione dell'elemento in cima\n    int topElement = peek(&s);\n    printf(\"Elemento in cima (peek): %d\\n\", topElement);\n\n    // Rimozione dell'elemento in cima\n    int removed = pop(&s);\n    printf(\"Elemento rimosso: %d\\n\", removed);\n\n    printStack(&s); // dopo il pop\n    return 0;\n}\n```\n1. righe 2-3: la pila e la sua **inizializzazione** a vuota;\n2. righe 6-8: tre push, con l'**indirizzo** `&s`;\n3. riga 10: stampa dalla base alla cima;\n4. righe 13-18: `peek` legge il 30 senza toglierlo, `pop` lo toglie;\n5. riga 20: resta 10 20.\n\nIl programma intero è: la dichiarazione ([[prg.pila.s8|sezione 8]]), le funzioni delle sezioni 9 e 10, `printStack` e questo `main`. Uscita vera:\n\n```text\nContenuto dello stack (dalla base alla cima):\n10 20 30 \nElemento in cima (peek): 30\nElemento rimosso: 30\nContenuto dello stack (dalla base alla cima):\n10 20 \n```\nOgni operazione costa $O(1)$: nessuna scorre la pila, tranne `printStack`, che è $O(n)$."
+    },
+    {
+      "id": "prg.pila.s12",
+      "livello": "definizione",
+      "titolo": "La queue con un array: front e rear",
+      "testo": "Anche la coda si fa con un array e una `struct` (Codice 4), ma servono **due indici**:\n\n- **`front`**: indice del **primo** elemento, la **testa** (da cui si esce);\n- **`rear`**: indice dell'**ultimo** elemento, il **fondo** (in cui si entra).\n\n```c\n#include <stdio.h>\n#include <stdbool.h>\n\n#define MAX 100 // dimensione massima della queue\n\ntypedef struct {\n    int data[MAX]; // array per contenere gli elementi\n    int front;     // indice del primo elemento\n    int rear;      // indice dell'ultimo elemento\n} Queue;\n\nvoid initQueue(Queue *q) {\n    q->front = -1;\n    q->rear = -1;\n}\n```\nLa coda nasce vuota: `initQueue` mette **front e rear a -1**. Le regole:\n\n- `enqueue` **incrementa `rear`**; `dequeue` **incrementa `front`**;\n- la coda è **vuota** se `front == -1` (mai usata) **oppure** `front > rear` (tutto quello che è entrato è anche uscito);\n- la coda è **piena** se `rear == MAX - 1`.\n\n```c\nbool isEmpty(Queue *q) {\n    return q->front == -1 || q->front > q->rear;\n}\n\nbool isFull(Queue *q) {\n    return q->rear == MAX - 1;\n}\n```"
+    },
+    {
+      "id": "prg.pila.s13",
+      "livello": "ragionamento",
+      "titolo": "enqueue e dequeue riga per riga",
+      "testo": "```c\nvoid enqueue(Queue *q, int value) {\n    if (isFull(q)) {\n        printf(\"Errore: Queue piena\\n\");\n        return;\n    }\n    if (isEmpty(q)) {\n        q->front = 0;\n    }\n    q->data[++(q->rear)] = value;\n}\n\nint dequeue(Queue *q) {\n    if (isEmpty(q)) {\n        printf(\"Errore: Queue vuota\\n\");\n        return -1;\n    }\n    return q->data[(q->front)++];\n}\n```\n- `enqueue`: se è piena, errore. Se è vuota, **front va a 0** (il primo elemento sarà in `data[0]`). Poi `q->data[++(q->rear)] = value;`: come la push, **pre-incremento** di `rear` e scrittura.\n- `dequeue`: se è vuota, -1. Altrimenti `q->data[(q->front)++]`: **post-incremento**, legge la testa e **poi** sposta `front` avanti.\n\nLe due operazioni muovono **indici diversi**: la coda «scivola» verso destra nell'array. Ecco che cosa comporta:\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.pila.x13\",\"titolo\":\"enqueue e dequeue dentro l'array\",\"come_si_usa\":\"Premi **Passo successivo**. Nel codice sono blu la chiamata e la riga che lavora; nella tabella «sì» (verde) sono le caselle della coda, da front a rear, «uscito» (grigio) quelle già tolte.\",\"cosa_osservare\":\"1. `enqueue` muove solo **rear**, `dequeue` solo **front**: la coda «scivola» verso destra.\\n2. `dequeue` non cancella il valore e non sposta gli altri: cambia solo front.\\n3. All'ultimo passo la coda contiene 4 elementi su 5 caselle, ma risulta **piena**.\",\"passi\":[{\"nota\":\"`initQueue`: front = rear = -1, la coda è **vuota**. Per vedere bene il limite, qui MAX vale 5.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// main (qui MAX = 5)\",\"initQueue(&q);\",\"enqueue(&q, 5);\",\"enqueue(&q, 10);\",\"enqueue(&q, 15);\",\"dequeue(&q);\",\"enqueue(&q, 20);\",\"enqueue(&q, 25);\",\"enqueue(&q, 30);\",\"\",\"// dentro le funzioni\",\"enqueue: if (isEmpty(q)) q->front = 0;\",\"enqueue: q->data[++(q->rear)] = value;\",\"dequeue: return q->data[(q->front)++];\",\"isFull:  return q->rear == MAX - 1;\"],\"evidenzia\":[1]},{\"titolo\":\"q.data (MAX = 5)\",\"intestazione\":[\"casella\",\"valore\",\"nella coda\",\"indice\"],\"righe\":[[\"data[0]\",\"?\",\"–\",\"\"],[\"data[1]\",\"?\",\"–\",\"\"],[\"data[2]\",\"?\",\"–\",\"\"],[\"data[3]\",\"?\",\"–\",\"\"],[\"data[4]\",\"?\",\"–\",\"\"]],\"toni\":{\"sì\":\"verde\",\"uscito\":\"grigio\"}},{\"titolo\":\"variabili\",\"intestazione\":[\"front\",\"rear\",\"isEmpty\",\"isFull\",\"restituito\"],\"righe\":[[\"-1\",\"-1\",\"sì\",\"no\",\"–\"]]}]},{\"nota\":\"`enqueue(&q, 5)`: la coda era vuota, quindi `front = 0`; poi `++(q->rear)`: rear = 0 e `data[0] = 5`.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// main (qui MAX = 5)\",\"initQueue(&q);\",\"enqueue(&q, 5);\",\"enqueue(&q, 10);\",\"enqueue(&q, 15);\",\"dequeue(&q);\",\"enqueue(&q, 20);\",\"enqueue(&q, 25);\",\"enqueue(&q, 30);\",\"\",\"// dentro le funzioni\",\"enqueue: if (isEmpty(q)) q->front = 0;\",\"enqueue: q->data[++(q->rear)] = value;\",\"dequeue: return q->data[(q->front)++];\",\"isFull:  return q->rear == MAX - 1;\"],\"evidenzia\":[2,11,12]},{\"titolo\":\"q.data (MAX = 5)\",\"intestazione\":[\"casella\",\"valore\",\"nella coda\",\"indice\"],\"righe\":[[\"data[0]\",\"5\",\"sì\",\"front e rear\"],[\"data[1]\",\"?\",\"–\",\"\"],[\"data[2]\",\"?\",\"–\",\"\"],[\"data[3]\",\"?\",\"–\",\"\"],[\"data[4]\",\"?\",\"–\",\"\"]],\"toni\":{\"sì\":\"verde\",\"uscito\":\"grigio\"},\"celle\":[[0,1]]},{\"titolo\":\"variabili\",\"intestazione\":[\"front\",\"rear\",\"isEmpty\",\"isFull\",\"restituito\"],\"righe\":[[\"0\",\"0\",\"no\",\"no\",\"–\"]]}],\"prevedi\":{\"domanda\":\"`enqueue(&q, 5)` sulla coda vuota (front = rear = -1). Quanto valgono front e rear dopo?\",\"opzioni\":[{\"testo\":\"front = 0, rear = 0\",\"giusta\":true,\"perche\":\"La coda era vuota, quindi il primo `if` mette `front = 0`; poi il pre-incremento porta rear a 0 e il 5 va in `data[0]`.\"},{\"testo\":\"front = -1, rear = 0\",\"giusta\":false,\"perche\":\"rear è giusto. Rileggi il primo `if` di `enqueue`: che cosa succede a front quando la coda è vuota?\"},{\"testo\":\"front = 0, rear = 1\",\"giusta\":false,\"perche\":\"rear parte da -1 e sale di uno, **prima** di scrivere: a quale valore arriva?\"}]}},{\"nota\":\"`enqueue(&q, 10)`: rear sale a 1, `data[1] = 10`. front resta fermo: la **testa** non cambia.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// main (qui MAX = 5)\",\"initQueue(&q);\",\"enqueue(&q, 5);\",\"enqueue(&q, 10);\",\"enqueue(&q, 15);\",\"dequeue(&q);\",\"enqueue(&q, 20);\",\"enqueue(&q, 25);\",\"enqueue(&q, 30);\",\"\",\"// dentro le funzioni\",\"enqueue: if (isEmpty(q)) q->front = 0;\",\"enqueue: q->data[++(q->rear)] = value;\",\"dequeue: return q->data[(q->front)++];\",\"isFull:  return q->rear == MAX - 1;\"],\"evidenzia\":[3,12]},{\"titolo\":\"q.data (MAX = 5)\",\"intestazione\":[\"casella\",\"valore\",\"nella coda\",\"indice\"],\"righe\":[[\"data[0]\",\"5\",\"sì\",\"front\"],[\"data[1]\",\"10\",\"sì\",\"rear\"],[\"data[2]\",\"?\",\"–\",\"\"],[\"data[3]\",\"?\",\"–\",\"\"],[\"data[4]\",\"?\",\"–\",\"\"]],\"toni\":{\"sì\":\"verde\",\"uscito\":\"grigio\"},\"celle\":[[1,1]]},{\"titolo\":\"variabili\",\"intestazione\":[\"front\",\"rear\",\"isEmpty\",\"isFull\",\"restituito\"],\"righe\":[[\"0\",\"1\",\"no\",\"no\",\"–\"]]}]},{\"nota\":\"`enqueue(&q, 15)`: rear sale a 2, `data[2] = 15`. front resta fermo: la **testa** non cambia.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// main (qui MAX = 5)\",\"initQueue(&q);\",\"enqueue(&q, 5);\",\"enqueue(&q, 10);\",\"enqueue(&q, 15);\",\"dequeue(&q);\",\"enqueue(&q, 20);\",\"enqueue(&q, 25);\",\"enqueue(&q, 30);\",\"\",\"// dentro le funzioni\",\"enqueue: if (isEmpty(q)) q->front = 0;\",\"enqueue: q->data[++(q->rear)] = value;\",\"dequeue: return q->data[(q->front)++];\",\"isFull:  return q->rear == MAX - 1;\"],\"evidenzia\":[4,12]},{\"titolo\":\"q.data (MAX = 5)\",\"intestazione\":[\"casella\",\"valore\",\"nella coda\",\"indice\"],\"righe\":[[\"data[0]\",\"5\",\"sì\",\"front\"],[\"data[1]\",\"10\",\"sì\",\"\"],[\"data[2]\",\"15\",\"sì\",\"rear\"],[\"data[3]\",\"?\",\"–\",\"\"],[\"data[4]\",\"?\",\"–\",\"\"]],\"toni\":{\"sì\":\"verde\",\"uscito\":\"grigio\"},\"celle\":[[2,1]]},{\"titolo\":\"variabili\",\"intestazione\":[\"front\",\"rear\",\"isEmpty\",\"isFull\",\"restituito\"],\"righe\":[[\"0\",\"2\",\"no\",\"no\",\"–\"]]}]},{\"nota\":\"`dequeue(&q)`: `q->data[(q->front)++]` legge `data[0]` = 5, **poi** front sale a 1. La casella 0 è ormai fuori dalla coda, ma il 5 è ancora scritto lì.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// main (qui MAX = 5)\",\"initQueue(&q);\",\"enqueue(&q, 5);\",\"enqueue(&q, 10);\",\"enqueue(&q, 15);\",\"dequeue(&q);\",\"enqueue(&q, 20);\",\"enqueue(&q, 25);\",\"enqueue(&q, 30);\",\"\",\"// dentro le funzioni\",\"enqueue: if (isEmpty(q)) q->front = 0;\",\"enqueue: q->data[++(q->rear)] = value;\",\"dequeue: return q->data[(q->front)++];\",\"isFull:  return q->rear == MAX - 1;\"],\"evidenzia\":[5,13]},{\"titolo\":\"q.data (MAX = 5)\",\"intestazione\":[\"casella\",\"valore\",\"nella coda\",\"indice\"],\"righe\":[[\"data[0]\",\"5\",\"uscito\",\"\"],[\"data[1]\",\"10\",\"sì\",\"front\"],[\"data[2]\",\"15\",\"sì\",\"rear\"],[\"data[3]\",\"?\",\"–\",\"\"],[\"data[4]\",\"?\",\"–\",\"\"]],\"toni\":{\"sì\":\"verde\",\"uscito\":\"grigio\"},\"evidenzia\":[0]},{\"titolo\":\"variabili\",\"intestazione\":[\"front\",\"rear\",\"isEmpty\",\"isFull\",\"restituito\"],\"righe\":[[\"1\",\"2\",\"no\",\"no\",\"5\"]]}],\"prevedi\":{\"domanda\":\"`dequeue(&q)` sulla coda 5, 10, 15. Che cosa cambia?\",\"opzioni\":[{\"testo\":\"Restituisce 5, front passa a 1; in `data[0]` il 5 resta scritto\",\"giusta\":true,\"perche\":\"`(q->front)++` legge `data[0]` e poi sposta front. Nessun elemento si muove e niente viene cancellato.\"},{\"testo\":\"Restituisce 5 e gli altri scorrono a sinistra: 10 in `data[0]`, 15 in `data[1]`\",\"giusta\":false,\"perche\":\"Nel codice di `dequeue` non c'è nessun ciclo che sposti gli elementi: cambia un solo indice. Quale?\"},{\"testo\":\"Restituisce 15 e rear scende a 1\",\"giusta\":false,\"perche\":\"Questo è il comportamento di una pila (LIFO). Da quale estremo esce un elemento in una coda?\"}]}},{\"nota\":\"`enqueue(&q, 20)`: rear sale a 3, `data[3] = 20`. front resta fermo: la **testa** non cambia.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// main (qui MAX = 5)\",\"initQueue(&q);\",\"enqueue(&q, 5);\",\"enqueue(&q, 10);\",\"enqueue(&q, 15);\",\"dequeue(&q);\",\"enqueue(&q, 20);\",\"enqueue(&q, 25);\",\"enqueue(&q, 30);\",\"\",\"// dentro le funzioni\",\"enqueue: if (isEmpty(q)) q->front = 0;\",\"enqueue: q->data[++(q->rear)] = value;\",\"dequeue: return q->data[(q->front)++];\",\"isFull:  return q->rear == MAX - 1;\"],\"evidenzia\":[6,12]},{\"titolo\":\"q.data (MAX = 5)\",\"intestazione\":[\"casella\",\"valore\",\"nella coda\",\"indice\"],\"righe\":[[\"data[0]\",\"5\",\"uscito\",\"\"],[\"data[1]\",\"10\",\"sì\",\"front\"],[\"data[2]\",\"15\",\"sì\",\"\"],[\"data[3]\",\"20\",\"sì\",\"rear\"],[\"data[4]\",\"?\",\"–\",\"\"]],\"toni\":{\"sì\":\"verde\",\"uscito\":\"grigio\"},\"celle\":[[3,1]]},{\"titolo\":\"variabili\",\"intestazione\":[\"front\",\"rear\",\"isEmpty\",\"isFull\",\"restituito\"],\"righe\":[[\"1\",\"3\",\"no\",\"no\",\"–\"]]}]},{\"nota\":\"`enqueue(&q, 25)`: rear sale a 4, `data[4] = 25`. front resta fermo: la **testa** non cambia.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// main (qui MAX = 5)\",\"initQueue(&q);\",\"enqueue(&q, 5);\",\"enqueue(&q, 10);\",\"enqueue(&q, 15);\",\"dequeue(&q);\",\"enqueue(&q, 20);\",\"enqueue(&q, 25);\",\"enqueue(&q, 30);\",\"\",\"// dentro le funzioni\",\"enqueue: if (isEmpty(q)) q->front = 0;\",\"enqueue: q->data[++(q->rear)] = value;\",\"dequeue: return q->data[(q->front)++];\",\"isFull:  return q->rear == MAX - 1;\"],\"evidenzia\":[7,12]},{\"titolo\":\"q.data (MAX = 5)\",\"intestazione\":[\"casella\",\"valore\",\"nella coda\",\"indice\"],\"righe\":[[\"data[0]\",\"5\",\"uscito\",\"\"],[\"data[1]\",\"10\",\"sì\",\"front\"],[\"data[2]\",\"15\",\"sì\",\"\"],[\"data[3]\",\"20\",\"sì\",\"\"],[\"data[4]\",\"25\",\"sì\",\"rear\"]],\"toni\":{\"sì\":\"verde\",\"uscito\":\"grigio\"},\"celle\":[[4,1]]},{\"titolo\":\"variabili\",\"intestazione\":[\"front\",\"rear\",\"isEmpty\",\"isFull\",\"restituito\"],\"righe\":[[\"1\",\"4\",\"no\",\"sì\",\"–\"]]}]},{\"nota\":\"`enqueue(&q, 30)`: rear vale MAX − 1 = 4, quindi `isFull` è vero: **«Errore: Queue piena»**. Eppure la casella 0 è libera: **gli spazi liberati in testa non vengono riutilizzati**.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// main (qui MAX = 5)\",\"initQueue(&q);\",\"enqueue(&q, 5);\",\"enqueue(&q, 10);\",\"enqueue(&q, 15);\",\"dequeue(&q);\",\"enqueue(&q, 20);\",\"enqueue(&q, 25);\",\"enqueue(&q, 30);\",\"\",\"// dentro le funzioni\",\"enqueue: if (isEmpty(q)) q->front = 0;\",\"enqueue: q->data[++(q->rear)] = value;\",\"dequeue: return q->data[(q->front)++];\",\"isFull:  return q->rear == MAX - 1;\"],\"evidenzia\":[8,14]},{\"titolo\":\"q.data (MAX = 5)\",\"intestazione\":[\"casella\",\"valore\",\"nella coda\",\"indice\"],\"righe\":[[\"data[0]\",\"5\",\"uscito\",\"\"],[\"data[1]\",\"10\",\"sì\",\"front\"],[\"data[2]\",\"15\",\"sì\",\"\"],[\"data[3]\",\"20\",\"sì\",\"\"],[\"data[4]\",\"25\",\"sì\",\"rear\"]],\"toni\":{\"sì\":\"verde\",\"uscito\":\"grigio\"},\"evidenzia\":[0]},{\"titolo\":\"variabili\",\"intestazione\":[\"front\",\"rear\",\"isEmpty\",\"isFull\",\"restituito\"],\"righe\":[[\"1\",\"4\",\"no\",\"sì\",\"–\"]]}],\"prevedi\":{\"domanda\":\"`enqueue(&q, 30)`: rear vale 4, ma la casella `data[0]` è libera. Che cosa succede?\",\"opzioni\":[{\"testo\":\"«Errore: Queue piena»: il 30 non entra\",\"giusta\":true,\"perche\":\"`isFull` guarda **solo** rear: `rear == MAX - 1` è vero. La casella 0, liberata dal dequeue, non viene più usata.\"},{\"testo\":\"Il 30 va in `data[0]`, che è libera\",\"giusta\":false,\"perche\":\"Questo lo fa la **coda circolare**, che ricomincia da 0. Qui rear può solo salire: che cosa controlla `isFull`?\"},{\"testo\":\"Il 30 va in `data[5]`\",\"giusta\":false,\"perche\":\"Prima di scrivere `enqueue` chiama `isFull`. E comunque `data[5]` non esiste: con MAX = 5 l'ultimo indice è 4.\"}]}}]}\n```\nPer il docente questa implementazione su **array statico** gestisce overflow (coda piena) e underflow (coda vuota) in modo semplice; non è la più efficiente in memoria, ma è chiara per introdurre i concetti."
+    },
+    {
+      "id": "prg.pila.s14",
+      "livello": "ragionamento",
+      "titolo": "Codice 6: l'esempio completo della coda",
+      "testo": "Il Codice 6 aggiunge `frontValue` (il `peek` della coda: legge `data[front]` senza toglierlo) e `printQueue` (scorre da `front` a `rear`). Il `main`:\n\n```c\nint main(void) {\n    Queue q;\n    initQueue(&q);\n\n    enqueue(&q, 5);\n    enqueue(&q, 10);\n    enqueue(&q, 15);\n\n    printQueue(&q);\n\n    int first = frontValue(&q);\n    printf(\"Elemento in testa (front): %d\\n\", first);\n\n    int removed = dequeue(&q);\n    printf(\"Elemento rimosso: %d\\n\", removed);\n\n    printQueue(&q);\n    return 0;\n}\n```\n```text\nContenuto della queue (dalla testa alla coda):\n5 10 15 \nElemento in testa (front): 5\nElemento rimosso: 5\nContenuto della queue (dalla testa alla coda):\n10 15 \n```\nEsce il **5**, il primo entrato: FIFO. Confronta con lo stack, dove con 10, 20, 30 usciva il 30.\n\nIn fondo al Codice 6 la dispensa scrive `// gcc main.c queue.c -o queue_demo`: due file sorgente, ma il codice è **uno solo**. Basta `gcc queue.c -o queue_demo` ([[prg.cintro.s10]])."
+    },
+    {
+      "id": "prg.pila.s15",
+      "livello": "errori_comuni",
+      "titolo": "I limiti della coda con array (e un difetto)",
+      "testo": "**Il limite che dice il docente.** Con questa implementazione **gli spazi liberati in testa non vengono riutilizzati**: `front` va solo avanti, e quando `rear` arriva a `MAX - 1` la coda risulta piena anche se in testa ci sono caselle libere (l'hai visto nello strumento). È una **forte limitazione**: finito lo spazio, non si inserisce più niente. Il rimedio proposto è la **queue circolare**, che **riusa le caselle** ricominciando da 0 dopo l'ultima.\n\nApprofondimento, non nella dispensa: l'indice avanza con il resto della divisione ([[prg.fun.s11]]), `rear = (rear + 1) % MAX`: dopo 99 viene 0.\n\n**Un difetto che la dispensa non dice.** Quando la coda si svuota per dequeue (`front > rear`), il successivo `enqueue` rimette `front = 0` ma **non** `rear`: la coda **ricomincia dalla casella 0 e si porta dietro i vecchi valori**.\n\n```c\nint main(void) {\n    Queue q;\n    initQueue(&q);\n    enqueue(&q, 3);\n    printf(\"tolto %d\\n\", dequeue(&q));\n    enqueue(&q, 8);\n    printQueue(&q);\n    return 0;\n}\n```\n```text\ntolto 3\nContenuto della queue (dalla testa alla coda):\n3 8 \n```\nIl 3 era uscito, ma **ricompare**. Rimedio: quando la coda è vuota, oltre a `front = 0` rimettere anche `rear = -1`; così la stampa dà solo `8`."
+    },
+    {
+      "id": "prg.pila.s16",
+      "livello": "ragionamento",
+      "titolo": "Stack e queue a confronto",
+      "testo": "Il confronto della dispensa, con lo stesso schema per le due strutture:\n\n| | **stack** | **queue** |\n| --- | --- | --- |\n| **logica** | LIFO | FIFO |\n| **adatta a** | ordine **inverso**: backtracking, chiamate di funzione, espressioni | ordine **cronologico**: processi, thread, flussi di dati |\n| **operazioni** | `push`, `pop`: $O(1)$ | `enqueue`, `dequeue`: $O(1)$ |\n| **indici** (con array) | `top` | `front` e `rear` |\n\nEntrambe sono **collezioni lineari**, con inserimento e rimozione in $O(1)$ **se implementate correttamente**: la scelta dell'implementazione influisce su flessibilità ed efficienza.\n\n**Limiti degli array statici** usati qui:\n\n1. dimensione **fissa, decisa in compilazione** (`#define MAX 100`): spreco se è troppo grande, **overflow** se è superata;\n2. nella queue gli spazi liberati in testa non si riutilizzano.\n\nL'alternativa sono le **liste collegate** ([[prg.lista]]): memoria dinamica e dimensione **teoricamente illimitata** (in pratica limitata dalla memoria disponibile), al prezzo di gestire i puntatori. Per il docente gli array statici sono ottimi per **scopi didattici**; in applicazioni reali si usano code circolari o strutture basate su puntatori.\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.pila.x40\",\"titolo\":\"Pila o coda?\",\"come_si_usa\":\"Leggi la situazione e tocca la struttura che la gestisce.\",\"cosa_osservare\":\"1. Una sola domanda decide: esce per primo l'**ultimo** entrato (pila) o il **primo** (coda)?\\n2. Ordine **inverso** e «tornare indietro» sono pile; ordine di **arrivo** è una coda.\\n3. Le parole ingannano: «cronologia» può essere una pila, uno «stack» chiamato così può essere una coda.\",\"categorie\":[\"Pila\",\"Coda\"],\"elementi\":[{\"testo\":\"Il tasto «Indietro» del browser riporta all'ultima pagina visitata, poi a quella prima.\",\"in\":\"Pila\",\"perche\":\"Esce per prima la pagina entrata per **ultima**: LIFO.\"},{\"testo\":\"I pacchetti che arrivano dalla rete vengono elaborati nell'ordine di arrivo.\",\"in\":\"Coda\",\"perche\":\"Il primo arrivato è il primo elaborato: FIFO, l'ordine **cronologico**.\"},{\"testo\":\"Controllare che in `((a + b) * c)` ogni `)` chiuda la `(` aperta più di recente.\",\"in\":\"Pila\",\"perche\":\"Ogni `(` fa push, ogni `)` fa pop: deve chiudere l'**ultima** aperta. È il parsing di espressioni del docente.\"},{\"testo\":\"Lo scheduler dà la CPU al processo pronto che aspetta da più tempo.\",\"in\":\"Coda\",\"perche\":\"Chi aspetta da più tempo è entrato per primo: FIFO, come i processi pronti di [[prg.proc.v2.s17]].\"},{\"testo\":\"Un programma legge 5 numeri e li deve stampare in ordine inverso.\",\"in\":\"Pila\",\"perche\":\"Cinque push e cinque pop: esce per primo l'ultimo letto. L'ordine **inverso** è il segno della pila.\"},{\"testo\":\"Due processi si scambiano messaggi: il ricevente li legge nell'ordine in cui sono stati inviati.\",\"in\":\"Coda\",\"perche\":\"Il primo inviato è il primo letto: una **coda di messaggi**, FIFO.\"},{\"testo\":\"Un editor tiene la **cronologia** delle modifiche in ordine di tempo; «Annulla» toglie la più recente.\",\"in\":\"Pila\",\"perche\":\"«Cronologia» fa pensare all'ordine di arrivo, ma esce la modifica **più recente**, l'ultima entrata: LIFO.\",\"indizio\":\"Quale modifica esce per prima: la più vecchia o la più recente?\"},{\"testo\":\"Lo streaming: i campioni audio arrivano dalla rete in un buffer e da lì vanno all'altoparlante.\",\"in\":\"Coda\",\"perche\":\"I campioni devono uscire nell'ordine in cui sono arrivati, altrimenti il suono andrebbe al contrario: FIFO.\",\"indizio\":\"Se uscisse per primo l'ultimo campione arrivato, che cosa sentiresti?\"},{\"testo\":\"In un labirinto, davanti a un vicolo cieco si torna all'ultimo bivio in cui restava una strada da provare.\",\"in\":\"Pila\",\"perche\":\"Si torna al bivio visto **per ultimo**: è il backtracking, che ricorda le scelte in una pila e fa pop.\",\"indizio\":\"A quale bivio si torna: il primo incontrato o l'ultimo?\"},{\"testo\":\"Un server chiama «stack delle richieste» l'elenco in cui le mette, e le serve nell'ordine di arrivo.\",\"in\":\"Coda\",\"perche\":\"Il nome non conta: conta chi esce per primo. Qui esce la richiesta arrivata per prima: FIFO, una coda.\",\"indizio\":\"Conta il nome dell'elenco o chi viene servito per primo?\"}]}\n```"
+    },
+    {
+      "id": "prg.pila.s17",
+      "livello": "definizione",
+      "titolo": "Approfondimento: lo stack overflow",
+      "testo": "**Overflow** (letteralmente «traboccare»): si tenta di **scrivere dati oltre i limiti** di una struttura di memoria predefinita, per esempio troppi elementi in un array o in uno stack statico. Nello stack: un **push** quando la pila ha già raggiunto la **capacità massima**.\n\nIl Codice 7 della dispensa usa le stesse funzioni con `MAX 5` e messaggi con «(overflow)» e «(underflow)», più una funzione `initStack` che mette `top` a -1; poi fa sei push:\n\n```c\n// Inizializzazione dello stack\nvoid initStack(Stack *s) {\n    s->top = -1;\n}\n\nint main(void) {\n    Stack s;\n    initStack(&s);\n\n    // Inserimento di elementi fino al limite\n    push(&s, 10);\n    push(&s, 20);\n    push(&s, 30);\n    push(&s, 40);\n    push(&s, 50);\n\n    printStack(&s);\n\n    // Tentativo oltre la capacità: overflow\n    push(&s, 60);\n    return 0;\n}\n```\n```text\nContenuto dello stack (dalla base alla cima):\n10 20 30 40 50 \nErrore: Stack pieno (overflow)\n```\n**Attenzione:** la dispensa dice che «il sesto elemento verrà scritto fuori dai limiti», ma questo codice **controlla** con `isFull`: il sesto push stampa l'errore e **non scrive niente**. Il pericolo vero c'è **senza** controllo. Ecco che cosa succede se la push scrive senza `isFull` (i campi di una `struct` stanno in memoria nell'ordine in cui sono dichiarati, quindi `top` viene subito dopo `data[4]`):\n```text\n struct con MAX = 5: data[0..4], poi subito top\n\n  data[0] data[1] data[2] data[3] data[4]   top\n [  10  ][  20  ][  30  ][  40  ][  50  ][  4  ]\n\n sesto push senza controllo: top = 5, data[5] = 60\n ma data[5] non esiste: la casella dopo data[4] è top\n\n [  10  ][  20  ][  30  ][  40  ][  50  ][ 60  ]\n                                           ▲ top\n top ora vale 60: la pila è corrotta\n```\nProvato su questo PC (compilato con ottimizzazioni `-O2`), il programma stampa `top = 60`: il sesto valore ha **sovrascritto `top`**. È **comportamento indefinito**: su un altro compilatore può andare diversamente.\n\nLe conseguenze per il docente: **corruzione della memoria** (variabili vicine sovrascritte), **crash del programma** (accesso a memoria non valida, **errori di segmentazione**), **vulnerabilità**: un overflow può essere sfruttato per eseguire codice malevolo (*buffer overflow*). Si previene con **controlli espliciti** prima di ogni push (`isFull()`) e con strutture dinamiche. È la base della **programmazione difensiva**.\n\nDa non confondere con lo **stack overflow** di [[prg.lib.s9]]: lì si riempie la zona di memoria delle **chiamate di funzione**."
+    },
+    {
+      "id": "prg.pila.s18",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Invertire LIFO e FIFO**: dalla pila esce l'ultimo entrato, dalla coda il primo.\n- **Inizializzare `top` a 0**: 0 vuol dire «un elemento in `data[0]`»; vuota è -1.\n- **Credere che `pop` cancelli il valore**: sposta solo `top`; il valore resta nell'array finché un push lo sovrascrive.\n- **Confondere `++(s->top)` con `(s->top)++`**: nella push serve il pre-incremento, nella pop il post-decremento.\n- **Passare la pila per valore** (`Stack s` invece di `Stack *s`): la funzione cambia una copia.\n- **Credere che la coda con array sia piena solo quando è piena davvero**: dopo dei dequeue le caselle in testa sono perse.\n- **Confondere `isEmpty` con «non pieno»**: sono due controlli diversi."
+    },
+    {
+      "id": "prg.pila.s19",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- ADT = che cosa fa (operazioni, regole); struttura concreta = come è fatta in memoria.\n- Pila: LIFO, push, pop, peek, isEmpty; usi: chiamate di funzione, undo, espressioni postfisse, backtracking.\n- Coda: FIFO, enqueue in fondo, dequeue dalla testa; usi: stampa, rete, processi, messaggi.\n- In C: `typedef struct` con array; pila con `top` (vuota = -1, piena = MAX − 1); coda con `front` e `rear`; si passa l'indirizzo (`Stack *s`, `s->top`).\n- Limiti: dimensione fissa, overflow, spazi persi in testa alla coda → coda circolare o liste collegate."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.pila.t1",
+      "nome": "Seguire una sequenza di operazioni su pila e coda",
+      "quando": "Quando una domanda dà una serie di push/pop o enqueue/dequeue e chiede che cosa esce o che cosa resta.",
+      "esempio": {
+        "testo": "Pila: push 1, push 2, pop, push 3. Coda: enqueue 1, enqueue 2, dequeue, enqueue 3.",
+        "passi": [
+          "Scrivi la struttura come una riga, con il lato da cui si esce ben chiaro: per la pila la cima a destra, per la coda la testa a sinistra.",
+          "Pila: [1] → [1 2] → pop toglie 2 → [1] → [1 3]. Uscito: 2.",
+          "Coda: [1] → [1 2] → dequeue toglie 1 → [2] → [2 3]. Uscito: 1.",
+          "Controllo: nella pila esce sempre l'elemento scritto per ultimo, nella coda il più vecchio."
+        ]
+      }
+    },
+    {
+      "id": "prg.pila.t2",
+      "nome": "Valutare un'espressione postfissa",
+      "quando": "Quando una domanda dà un'espressione RPN come `6 2 / 3 +`.",
+      "esempio": {
+        "testo": "`6 2 / 3 +`",
+        "passi": [
+          "Numero → push: [6], poi [6 2].",
+          "Operatore → pop del secondo operando (2), pop del primo (6), calcolo 6 / 2 = 3, push: [3].",
+          "3 → push: [3 3]; + → 3 + 3 = 6: [6].",
+          "Alla fine resta un solo valore: il risultato, **6**."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.pila.e01",
+      "livello": "base",
+      "dopo_sezione": "prg.pila.s3",
+      "testo": "Su una pila vuota esegui: push 1, push 2, push 3, pop, push 4, pop, pop. (a) Quali valori escono, nell'ordine? (b) Che cosa resta nella pila?",
+      "suggerimento": "Scrivi la pila come una riga con la cima a destra.",
+      "passi": [
+        "[1] → [1 2] → [1 2 3] → pop: esce 3 → [1 2].",
+        "push 4 → [1 2 4] → pop: esce 4 → [1 2] → pop: esce 2 → [1]."
+      ],
+      "soluzione": "(a) 3, 4, 2; (b) solo 1.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) valori usciti, in ordine (separati da spazi)",
+            "tipo": "testo",
+            "accettate": [
+              "3 4 2",
+              "3, 4, 2",
+              "3,4,2"
+            ],
+            "errori": {
+              "1 2 3": "Questo è l'ordine FIFO di una coda: dalla pila esce l'ultimo entrato.",
+              "3 2 1": "Dopo il primo pop c'è push 4: il secondo pop toglie il 4."
+            }
+          },
+          {
+            "etichetta": "(b) che cosa resta",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "4": "Il 4 è uscito con il secondo pop."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.pila.e02",
+      "livello": "base",
+      "dopo_sezione": "prg.pila.s5",
+      "testo": "Su una coda vuota esegui: enqueue 1, enqueue 2, enqueue 3, dequeue, enqueue 4, dequeue. (a) Quali valori escono? (b) Che cosa resta, dalla testa al fondo?",
+      "suggerimento": "Dalla coda esce sempre il più vecchio.",
+      "passi": [
+        "[1 2 3] → dequeue: esce 1 → [2 3].",
+        "enqueue 4 → [2 3 4] → dequeue: esce 2 → [3 4]."
+      ],
+      "soluzione": "(a) 1, 2; (b) 3 4.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) valori usciti, in ordine",
+            "tipo": "testo",
+            "accettate": [
+              "1 2",
+              "1, 2",
+              "1,2"
+            ],
+            "errori": {
+              "3 4": "Questo è un comportamento LIFO: dalla coda esce il primo entrato."
+            }
+          },
+          {
+            "etichetta": "(b) contenuto finale, dalla testa",
+            "tipo": "testo",
+            "accettate": [
+              "3 4",
+              "3, 4",
+              "3,4"
+            ],
+            "errori": {
+              "4 3": "La testa è l'elemento più vecchio: il 3 è entrato prima del 4."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.pila.e03",
+      "livello": "base",
+      "dopo_sezione": "prg.pila.s4",
+      "testo": "Valuta con una pila l'espressione postfissa `5 1 2 + 4 * + 3 -`. (a) Qual è il risultato? (b) Quanti elementi contiene al massimo la pila durante il calcolo?",
+      "suggerimento": "Numero → push; operatore → due pop, calcolo, push. Lo strumento della sezione fa lo stesso su un'altra espressione: prova come lì.",
+      "passi": [
+        "5, 1, 2 → [5 1 2] (3 elementi).",
+        "+ → 1 + 2 = 3 → [5 3]; 4 → [5 3 4]; * → 3 × 4 = 12 → [5 12].",
+        "+ → 5 + 12 = 17 → [17]; 3 → [17 3]; − → 17 − 3 = 14."
+      ],
+      "soluzione": "(a) 14; (b) 3.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) risultato",
+            "tipo": "numero",
+            "accettate": [
+              14
+            ],
+            "errori": {
+              "-14": "Nella sottrazione il primo pop dà il secondo operando: 17 − 3, non 3 − 17.",
+              "17": "Manca l'ultimo passo: 3 e −."
+            }
+          },
+          {
+            "etichetta": "(b) altezza massima",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "2": "Dopo 5, 1, 2 nella pila ci sono tre numeri, prima del primo operatore."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.pila.e04",
+      "livello": "medio",
+      "dopo_sezione": "prg.pila.s10",
+      "testo": "Con le funzioni della dispensa (MAX 100), che cosa stampa questo `main`?\n\n```c\nint main(void) {\n    Stack s;\n    s.top = -1;\n    push(&s, 7);\n    push(&s, 8);\n    pop(&s);\n    push(&s, 9);\n    push(&s, 10);\n    pop(&s);\n    printf(\"%d %d %d\\n\", s.top, peek(&s), s.data[2]);\n    return 0;\n}\n```",
+      "suggerimento": "Segui `top` e le caselle di `data`; ricorda che pop non cancella.",
+      "passi": [
+        "push 7, push 8: data[0] = 7, data[1] = 8, top = 1.",
+        "pop: top = 0. push 9: top = 1, data[1] = 9. push 10: top = 2, data[2] = 10.",
+        "pop: top = 1, ma data[2] contiene ancora 10. peek legge data[1] = 9."
+      ],
+      "soluzione": "```text\n1 9 10\n```",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "s.top",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "2": "L'ultimo pop ha riportato top da 2 a 1.",
+              "3": "Ricorda i due pop: ognuno abbassa top di 1."
+            }
+          },
+          {
+            "etichetta": "peek(&s)",
+            "tipo": "numero",
+            "accettate": [
+              9
+            ],
+            "errori": {
+              "10": "Il 10 è uscito con l'ultimo pop: la cima è il 9.",
+              "8": "L'8 è stato tolto dal primo pop e sovrascritto dal 9."
+            }
+          },
+          {
+            "etichetta": "s.data[2]",
+            "tipo": "numero",
+            "accettate": [
+              10
+            ],
+            "errori": {
+              "0": "pop non cancella: sposta solo top. Il 10 resta nella casella."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.pila.e05",
+      "livello": "medio",
+      "dopo_sezione": "prg.pila.s13",
+      "testo": "Coda della dispensa con `MAX 5`: enqueue 1, 2, 3, 4, 5; poi due dequeue; poi enqueue 6. (a) Quanto valgono `front` e `rear` dopo i due dequeue? (b) L'enqueue di 6 riesce? (c) Quante caselle libere sono sprecate?",
+      "suggerimento": "`dequeue` muove solo front; `isFull` guarda solo rear.",
+      "passi": [
+        "Dopo 5 enqueue: front = 0, rear = 4.",
+        "Due dequeue: front = 2, rear = 4 (escono 1 e 2).",
+        "enqueue 6: rear == MAX − 1 = 4, quindi «Errore: Queue piena», anche se data[0] e data[1] sono libere: 2 caselle sprecate."
+      ],
+      "soluzione": "(a) front = 2, rear = 4; (b) no, «Errore: Queue piena»; (c) 2.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) front",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "0": "dequeue fa (q->front)++: ogni dequeue sposta front avanti di 1."
+            }
+          },
+          {
+            "etichetta": "(a) rear",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "2": "dequeue non tocca rear: solo enqueue lo muove."
+            }
+          },
+          {
+            "etichetta": "(b) enqueue 6 riesce?",
+            "tipo": "scelta",
+            "opzioni": [
+              "sì",
+              "no"
+            ],
+            "accettate": [
+              "no"
+            ],
+            "errori": {
+              "sì": "isFull guarda solo rear == MAX − 1, che è vero: le caselle libere in testa non contano."
+            }
+          },
+          {
+            "etichetta": "(c) caselle sprecate",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.pila.e06",
+      "livello": "medio",
+      "dopo_sezione": "prg.pila.s9",
+      "testo": "Stack della dispensa con `MAX 100`. (a) Quanti elementi contiene quando `top` vale 6? (b) Quanto vale `top` quando la pila è piena? (c) Quanto vale `top` dopo `push`, `push`, `pop` partendo da vuota?",
+      "suggerimento": "top è l'indice dell'ultima casella occupata; gli indici partono da 0.",
+      "passi": [
+        "top = 6: occupate data[0]…data[6], cioè 7 elementi.",
+        "Piena: top = MAX − 1 = 99.",
+        "-1 → 0 → 1 → 0."
+      ],
+      "soluzione": "(a) 7; (b) 99; (c) 0.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) elementi con top = 6",
+            "tipo": "numero",
+            "accettate": [
+              7
+            ],
+            "errori": {
+              "6": "top è un indice: con top = 6 sono occupate le caselle da 0 a 6."
+            }
+          },
+          {
+            "etichetta": "(b) top a pila piena",
+            "tipo": "numero",
+            "accettate": [
+              99
+            ],
+            "errori": {
+              "100": "100 è MAX: l'ultima casella valida è data[99]."
+            }
+          },
+          {
+            "etichetta": "(c) top finale",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ],
+            "errori": {
+              "1": "Il pop abbassa top di 1.",
+              "-1": "Due push e un solo pop: resta un elemento, in data[0]."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.pila.e07",
+      "livello": "difficile",
+      "dopo_sezione": "prg.pila.s15",
+      "testo": "Con le funzioni della coda della dispensa (Codice 6), che cosa stampa questo `main`? Perché?\n\n```c\nint main(void) {\n    Queue q;\n    initQueue(&q);\n    enqueue(&q, 5);\n    printf(\"tolto %d\\n\", dequeue(&q));\n    enqueue(&q, 7);\n    printQueue(&q);\n    return 0;\n}\n```",
+      "suggerimento": "Dopo il dequeue, front > rear. Che cosa fa enqueue con una coda vuota?",
+      "passi": [
+        "enqueue 5: front = 0, rear = 0, data[0] = 5.",
+        "dequeue: restituisce 5, front = 1. Ora front > rear: vuota.",
+        "enqueue 7: isEmpty è vero, quindi front = 0; poi rear = 1, data[1] = 7.",
+        "printQueue va da front = 0 a rear = 1: stampa 5 e 7. Il 5 «risorge»."
+      ],
+      "soluzione": "```text\ntolto 5\nContenuto della queue (dalla testa alla coda):\n5 7 \n```",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "che cosa stampa l'ultima riga (i numeri)",
+            "tipo": "testo",
+            "accettate": [
+              "5 7",
+              "5, 7",
+              "5,7"
+            ],
+            "errori": {
+              "7": "Sarebbe giusto con la correzione (rear = -1 quando la coda è vuota). Il codice della dispensa rimette solo front a 0.",
+              "5": "Il 7 entra in data[1], e printQueue arriva fino a rear = 1."
+            }
+          },
+          {
+            "etichetta": "valore di rear alla fine",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "0": "rear non viene azzerato: dopo l'enqueue di 5 valeva 0, ora sale a 1."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.pila.e08",
+      "livello": "difficile",
+      "dopo_sezione": "prg.pila.s7",
+      "testo": "Che cosa stampa questo programma, in cui la push riceve la pila **per valore**?\n\n```c\n#include <stdio.h>\n#define MAX 100\n\ntypedef struct {\n    int data[MAX];\n    int top;\n} Stack;\n\nvoid pushCopia(Stack s, int value) { // senza *\n    s.data[++(s.top)] = value;\n    printf(\"dentro: top = %d\\n\", s.top);\n}\n\nint main(void) {\n    Stack s;\n    s.top = -1;\n    pushCopia(s, 10); // senza &\n    printf(\"fuori: top = %d\\n\", s.top);\n    return 0;\n}\n```",
+      "suggerimento": "Il parametro `Stack s` è una copia di 404 byte.",
+      "passi": [
+        "`pushCopia(s, 10)` copia la pila di main nel parametro.",
+        "Dentro: la copia passa a top = 0 e lo stampa.",
+        "Fuori: la pila di main non è mai stata toccata, top = -1."
+      ],
+      "soluzione": "```text\ndentro: top = 0\nfuori: top = -1\n```",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "top stampato dentro",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ]
+          },
+          {
+            "etichetta": "top stampato fuori",
+            "tipo": "numero",
+            "accettate": [
+              -1
+            ],
+            "errori": {
+              "0": "La funzione ha modificato una copia: per cambiare la pila di main serve l'indirizzo (&s e Stack *s)."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.pila.e09",
+      "livello": "base",
+      "dopo_sezione": "prg.pila.s17",
+      "testo": "Nel Codice 7 della dispensa (`MAX 5`, sei push con controllo `isFull`): (a) quanti numeri stampa `printStack`? (b) Il valore 60 finisce in memoria? (c) Quale messaggio compare?",
+      "suggerimento": "La push controlla `isFull` prima di scrivere.",
+      "passi": [
+        "I primi 5 push riempiono data[0..4]: printStack stampa 5 numeri.",
+        "Il sesto push trova top = 4 = MAX − 1: stampa l'errore ed esce senza scrivere."
+      ],
+      "soluzione": "(a) 5; (b) no; (c) «Errore: Stack pieno (overflow)».",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) numeri stampati",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "6": "Il 60 non entra: isFull lo blocca."
+            }
+          },
+          {
+            "etichetta": "(b) il 60 viene scritto?",
+            "tipo": "scelta",
+            "opzioni": [
+              "sì, fuori dall'array",
+              "no"
+            ],
+            "accettate": [
+              "no"
+            ],
+            "errori": {
+              "sì, fuori dall'array": "Succederebbe senza controllo. Questa push chiama isFull e, se è vero, esce prima di scrivere."
+            }
+          },
+          {
+            "etichetta": "(c) messaggio",
+            "tipo": "scelta",
+            "opzioni": [
+              "Errore: Stack pieno (overflow)",
+              "Errore: Stack vuoto (underflow)",
+              "nessun messaggio"
+            ],
+            "accettate": [
+              "Errore: Stack pieno (overflow)"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega la differenza fra struttura dati astratta e concreta usando la pila come esempio.",
+      "Spiega perché nella push si scrive `++(s->top)` e nella pop `(s->top)--`, e che cosa succederebbe invertendoli.",
+      "Spiega perché la coda con array della dispensa può risultare piena anche se ha caselle libere, e che cosa propone il docente."
+    ],
+    "quiz": [
+      {
+        "id": "prg.pila.q1",
+        "domanda": "Lo stack segue il principio…",
+        "opzioni": [
+          "FIFO",
+          "LIFO",
+          "FILO solo se è pieno",
+          "nessun ordine"
+        ],
+        "corretta": 1,
+        "spiegazione": "Last In, First Out: esce l'ultimo inserito. FIFO è la coda."
+      },
+      {
+        "id": "prg.pila.q2",
+        "domanda": "Secondo il docente, le strutture dati astratte (ADT)…",
+        "opzioni": [
+          "descrivono cosa fanno, non come lo fanno",
+          "sono le implementazioni in memoria, come gli array",
+          "esistono solo nei linguaggi a oggetti",
+          "non hanno operazioni"
+        ],
+        "corretta": 0,
+        "spiegazione": "Sono modelli concettuali di comportamento e operazioni; le implementazioni in memoria sono le strutture concrete."
+      },
+      {
+        "id": "prg.pila.q3",
+        "domanda": "Nello stack della dispensa, che valore ha `top` quando lo stack è vuoto?",
+        "opzioni": [
+          "0",
+          "MAX",
+          "-1",
+          "1"
+        ],
+        "corretta": 2,
+        "spiegazione": "-1: nessuna casella occupata. Con top = 0 c'è già un elemento in data[0]."
+      },
+      {
+        "id": "prg.pila.q4",
+        "domanda": "Che cosa fa `peek`?",
+        "opzioni": [
+          "restituisce la cima senza rimuoverla",
+          "rimuove la cima",
+          "dice se lo stack è vuoto",
+          "inserisce in cima"
+        ],
+        "corretta": 0,
+        "spiegazione": "peek (o top) legge data[top] senza toccare top. Rimuovere è pop, controllare il vuoto è isEmpty."
+      },
+      {
+        "id": "prg.pila.q5",
+        "domanda": "In `s->data[++(s->top)] = value;`, che cosa succede per primo?",
+        "opzioni": [
+          "si scrive value in data[top], poi top aumenta",
+          "top diminuisce",
+          "si controlla se lo stack è pieno",
+          "top aumenta, poi si scrive in data[top]"
+        ],
+        "corretta": 3,
+        "spiegazione": "Pre-incremento: prima si aumenta top, poi lo si usa come indice. Il controllo isFull è nella riga prima."
+      },
+      {
+        "id": "prg.pila.q6",
+        "domanda": "Nella queue della dispensa, `dequeue` modifica…",
+        "opzioni": [
+          "solo rear",
+          "front e rear",
+          "solo front",
+          "nessun indice"
+        ],
+        "corretta": 2,
+        "spiegazione": "q->data[(q->front)++]: legge la testa e sposta front avanti. rear lo muove solo enqueue."
+      },
+      {
+        "id": "prg.pila.q7",
+        "domanda": "Quando la queue della dispensa è considerata vuota?",
+        "opzioni": [
+          "quando rear == MAX − 1",
+          "quando front == -1 oppure front > rear",
+          "solo quando front == rear",
+          "quando rear == -1 e basta"
+        ],
+        "corretta": 1,
+        "spiegazione": "È la condizione di isEmpty. rear == MAX − 1 è la condizione di coda piena."
+      },
+      {
+        "id": "prg.pila.q8",
+        "domanda": "Quale uso è tipico di una pila (e non di una coda)?",
+        "opzioni": [
+          "la coda di stampa",
+          "i pacchetti di rete in ordine di arrivo",
+          "i processi in attesa in ordine di arrivo",
+          "l'annullamento (undo) delle operazioni"
+        ],
+        "corretta": 3,
+        "spiegazione": "Undo annulla l'ultima azione: LIFO. Gli altri tre mantengono l'ordine di arrivo: FIFO."
+      },
+      {
+        "id": "prg.pila.q9",
+        "domanda": "Che cos'è l'underflow in uno stack?",
+        "opzioni": [
+          "un pop su stack vuoto",
+          "un push su stack pieno",
+          "un indice negativo in un array",
+          "un errore di compilazione"
+        ],
+        "corretta": 0,
+        "spiegazione": "Underflow = togliere da una struttura vuota; overflow = inserire in una struttura piena."
+      },
+      {
+        "id": "prg.pila.q10",
+        "domanda": "Qual è il limite della queue con array statico indicato dal docente?",
+        "opzioni": [
+          "dequeue costa O(n)",
+          "non si possono inserire numeri negativi",
+          "gli spazi liberati in testa non vengono riutilizzati",
+          "funziona solo con MAX pari"
+        ],
+        "corretta": 2,
+        "spiegazione": "front va solo avanti; la coda risulta piena quando rear arriva in fondo. Il rimedio è la queue circolare."
+      }
+    ]
+  }
+}

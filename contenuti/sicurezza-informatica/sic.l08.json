@@ -1,0 +1,656 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l08",
+  "titolo": "Lezione 8: Principi di autenticazione",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 8",
+  "incerto": [
+    "Dispensa: primo requisito di base, «processi che agiscono per conto di eventi»: il senso è «per conto di utenti» (la lezione 11 riporta lo stesso requisito con «processi che agiscono per conto di utenti autorizzati»). Corretto in s3.",
+    "Dispensa: multifattore come uso combinato di «uno o più» mezzi. Con uno solo non è multifattore: riquadro «Al test / In realtà» in s8.",
+    "La regola «un fattore = una tipologia» (password + PIN = un solo fattore) è una precisazione nostra, coerente con le quattro tipologie della dispensa.",
+    "La dispensa nomina l'«area di rischio» senza definirla: qui è letta come le categorie di danno (righe della tabella).",
+    "Tabella: la lettura «impatto massimo coperto da ogni livello» e la scelta del livello più alto tra le categorie sono nostre; coincidono con l'esempio del docente (basso → 1, moderato → 2 o 3, alto → 4)."
+  ],
+  "prossimo_passo": "Sezioni 1-3 con lo strumento «chi fa cosa» ed e02; poi i quattro modi (4-5) con la classifica ed e04; poi il rischio (6-8) con lo strumento della tabella ed e05. La sezione 9 è il ripasso prima del test.",
+  "mappa": "```text\n lezioni 1-7: concetti, minacce, crittografia\n              │\n              ▼\n LEZIONE 8: principi di autenticazione\n  · che cos'è, i requisiti\n  · modello: RA, CSP, claimant,\n    verifier, RP\n  · i 4 modi (conosce, possiede,\n    è, fa) e il multifattore\n  · rischio: livelli e impatto\n              │\n     ┌────────┼──────────┐\n     ▼        ▼          ▼\n  l. 9      l. 10      l. 11-13\n password  token,     controllo\n           biometria, degli accessi\n           remota\n```",
+  "prerequisiti": [
+    {
+      "rif": "sic.l07",
+      "perche": "Certificati e chiavi: il token del modello può essere una chiave crittografica, e la RA ricorda la CA."
+    },
+    {
+      "rif": "sic.l05",
+      "perche": "L'autenticazione dei messaggi: è l'altra accezione della parola «autenticazione»."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l08.g.autenticazione-utente",
+      "termine": "autenticazione dell'utente",
+      "inglese": "user authentication",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "autenticazione dell'utente (chi sei): questa lezione",
+        "autenticazione del messaggio (da chi viene, è integro?): lezioni 5 e 7"
+      ],
+      "docente": "Processo con cui un utente fornisce la propria identità a un sistema e il sistema stabilisce la validità dell'identità fornita. Comprende identificazione e verifica.",
+      "spiegato_in": "sic.l08.s1"
+    },
+    {
+      "id": "sic.l08.g.replay",
+      "termine": "attacco replay",
+      "inglese": "replay attack",
+      "tipo": "ufficiale",
+      "docente": "Uno dei requisiti chiede meccanismi di autenticazione resistenti agli attacchi replay.",
+      "nota": "L'attaccante registra uno scambio di autenticazione valido e lo ripete più tardi.",
+      "spiegato_in": "sic.l08.s3"
+    },
+    {
+      "id": "sic.l08.g.ra",
+      "termine": "Registration Authority (RA)",
+      "tipo": "ufficiale",
+      "docente": "Entità affidabile che garantisce per l'identità dell'utente al CSP.",
+      "spiegato_in": "sic.l08.s4"
+    },
+    {
+      "id": "sic.l08.g.csp",
+      "termine": "Credential Service Provider (CSP)",
+      "tipo": "ufficiale",
+      "docente": "Emette all'utente una credenziale elettronica.",
+      "spiegato_in": "sic.l08.s4"
+    },
+    {
+      "id": "sic.l08.g.credenziale",
+      "termine": "credenziale",
+      "inglese": "credential",
+      "tipo": "ufficiale",
+      "docente": "Struttura di dati che lega un'identità e alcuni suoi attributi a un token posseduto dall'iscritto; può essere verificata quando viene presentata.",
+      "spiegato_in": "sic.l08.s4"
+    },
+    {
+      "id": "sic.l08.g.token",
+      "termine": "token",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "nel modello: chiave crittografica o password cifrata che identifica l'iscritto",
+        "nei quattro modi: oggetto posseduto (smart card, chiave elettronica)"
+      ],
+      "docente": "Nel modello: una chiave crittografica o una password cifrata. Tra i modi di autenticazione: le cose possedute (chiavi elettroniche, smart card).",
+      "spiegato_in": "sic.l08.s6"
+    },
+    {
+      "id": "sic.l08.g.claimant-verifier",
+      "termine": "claimant e verifier",
+      "tipo": "ufficiale",
+      "docente": "Il claimant è l'entità che deve essere autenticata; il verifier è l'entità che deve verificarne l'identità.",
+      "spiegato_in": "sic.l08.s4"
+    },
+    {
+      "id": "sic.l08.g.rp",
+      "termine": "Relying Party (RP)",
+      "tipo": "ufficiale",
+      "docente": "Usa le informazioni fornite dal verifier per garantire l'accesso del claimant al sistema.",
+      "spiegato_in": "sic.l08.s4"
+    },
+    {
+      "id": "sic.l08.g.multifattore",
+      "termine": "autenticazione multifattore",
+      "inglese": "multifactor authentication",
+      "tipo": "ufficiale",
+      "docente": "Uso combinato di più mezzi della lista delle quattro tipologie (conosce, possiede, è, fa).",
+      "spiegato_in": "sic.l08.s8"
+    },
+    {
+      "id": "sic.l08.g.livello-sicurezza",
+      "termine": "livello di sicurezza",
+      "inglese": "assurance level",
+      "tipo": "ufficiale",
+      "docente": "Grado di certezza di un'organizzazione su un utente che ha presentato una credenziale; quattro livelli, da confidenza scarsa (1) a molto alta (4).",
+      "spiegato_in": "sic.l08.s10"
+    },
+    {
+      "id": "sic.l08.g.impatto",
+      "termine": "impatto potenziale",
+      "inglese": "potential impact",
+      "tipo": "ufficiale",
+      "docente": "Effetti di una violazione di sicurezza su organizzazioni e individui; tre livelli (FIPS): basso, moderato, alto.",
+      "spiegato_in": "sic.l08.s10"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l08.s1",
+      "livello": "definizione",
+      "titolo": "Che cos'è l'autenticazione",
+      "testo": "Da questa lezione si passa dalla crittografia alle **persone**: come fa un sistema a sapere **chi** lo sta usando?\n\n**Attenzione alla parola.** Nelle lezioni 5 e 7 «autenticazione» era quella **dei messaggi** (hash, MAC, firma: il messaggio viene da chi dice ed è integro). Qui è quella **dell'utente**: la persona è chi dice di essere?\n\nPer il docente è la **difesa primaria** contro gli attacchi e la base della maggior parte dei controlli d'accesso. Ingloba **due funzioni**:\n\n1. **identificazione**: l'utente si identifica fornendo una propria credenziale (per esempio il nome utente);\n2. **verifica**: il sistema verifica l'utente scambiando le **informazioni di autenticazione** (per esempio la password).\n\n| momento | nel login dell'utente «u042» | fa parte dell'autenticazione? |\n| --- | --- | --- |\n| **identificazione** | «io sono u042» | sì |\n| **verifica** | il sistema controlla che la password sia quella di u042 | sì |\n| **autorizzazione** | che cosa può fare u042? (lezione 11) | **no**: viene dopo |\n\n**Definizione del docente:** l'autenticazione è il processo con cui un utente fornisce la propria **identità** a un sistema e il sistema stabilisce la **validità** dell'identità fornita.\n\n**Definizione del NIST:** il processo che stabilisce la **conferma dell'identità** dell'utente, presentata **in formato digitale** a un sistema informatico. Può avvenire **in rete** (anche su internet) o **su base locale**."
+    },
+    {
+      "id": "sic.l08.s3",
+      "livello": "definizione",
+      "titolo": "I requisiti di sicurezza",
+      "testo": "**Due requisiti di base:**\n\n1. **identificare** gli utenti, i **processi che agiscono per conto degli utenti** e i **dispositivi**;\n2. **autenticare** queste identità: è il **prerequisito** per l'accesso ai sistemi informativi.\n\n**Nove requisiti derivati:**\n\n1. **autenticazione multifattore** per l'accesso locale e remoto, per gli account **con e senza privilegi**;\n2. meccanismi **resistenti agli attacchi replay** (l'attaccante **registra** uno scambio di autenticazione valido e **lo ripete** più tardi), sempre per accesso locale e remoto, con e senza privilegi;\n3. **niente riuso degli identificativi** per un intervallo di tempo definito;\n4. **identificativo disabilitato** dopo un periodo di **inattività**;\n5. password **sufficientemente complesse**, con cambio di caratteri quando se ne crea una nuova;\n6. **divieto di riusare** le password per un certo numero di **generazioni**;\n7. **password temporanea** ammessa, con **cambio immediato** a una permanente;\n8. password **memorizzate e trasmesse solo protette** da crittografia;\n9. **oscuramento del feedback**: il login non mostra niente di utile all'attaccante (la password appare come ●●●●, nessun messaggio dice se è sbagliato l'utente o la password)."
+    },
+    {
+      "id": "sic.l08.s4",
+      "livello": "ragionamento",
+      "titolo": "Il modello: chi fa cosa",
+      "testo": "Il modello della dispensa (da Stallings) ha **due fasi**. Un sistema reale può essere più complesso: il modello serve a mostrare **ruoli e funzioni**.\n\n**Registrazione** (una volta). Requisito fondamentale: per autenticarsi l'utente deve essere **registrato**.\n\n- **Registration Authority (RA)**: entità **affidabile** che **garantisce** al CSP l'identità dell'utente;\n- **Credential Service Provider (CSP)**: emette all'utente una **credenziale elettronica**; l'utente diventa un **iscritto**;\n- **credenziale**: **struttura di dati** che lega un'**identità** e alcuni suoi **attributi** a un **token** posseduto dall'iscritto; si verifica quando viene presentata;\n- **token**: per esempio una **chiave crittografica** o una **password cifrata** che identifica l'iscritto.\n\n**Autenticazione** (a ogni accesso):\n\n1. il **claimant** (l'entità da autenticare) dimostra al **verifier**, con un **protocollo di autenticazione**, di **avere il token**;\n2. il verifier passa alla **Relying Party (RP)** le informazioni sull'identità: il **nome**, un **codice identificativo** assegnato alla registrazione e altri **attributi** verificati;\n3. la RP si **affida** a queste informazioni e **concede l'accesso**.\n\nSeguilo su un esempio, dalla registrazione all'accesso:\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l08.x1\",\"titolo\":\"Il modello di autenticazione, chi fa cosa\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo aggiunge una riga (blu la registrazione, gialla l'autenticazione); nei passi chiave scegli prima il ruolo.\",\"cosa_osservare\":\"1. La **registrazione** (RA, CSP) si fa una volta; l'**autenticazione** (claimant, verifier, RP) a ogni accesso.\\n2. Il **verifier** controlla il token; la **RP** concede l'accesso fidandosi del verifier: il sito dove entri non vede la password.\\n3. I ruoli sono funzioni, non organizzazioni: lo stesso gestore fa da CSP e da verifier.\\n4. Lo stesso Mario è **iscritto** dopo la registrazione e **claimant** quando chiede di entrare.\",\"passi\":[{\"nota\":\"Esempio nostro, semplificato: Mario chiede un'**identità digitale** per entrare nei siti pubblici. Ogni passo aggiunge una riga: chi agisce, quale ruolo del modello ha, che cosa passa. Nei passi dove il nome inganna ti chiedo il ruolo prima di mostrarlo.\",\"pannelli\":[{\"intestazione\":[\"fase\",\"chi agisce\",\"ruolo nel modello\",\"che cosa passa\"],\"righe\":[[\"–\",\"–\",\"–\",\"–\"]]}]},{\"nota\":\"Mario chiede l'identità digitale a un gestore. Prima un operatore controlla il suo documento (di persona o in video) e **garantisce** al gestore che Mario è chi dice: è la **RA**.\",\"pannelli\":[{\"intestazione\":[\"fase\",\"chi agisce\",\"ruolo nel modello\",\"che cosa passa\"],\"righe\":[[\"registrazione\",\"operatore che controlla la carta d'identità di Mario\",\"**RA**\",\"al gestore: «è davvero Mario Rossi»\"]],\"toni\":{\"registrazione\":\"blu\",\"autenticazione\":\"giallo\"},\"evidenzia\":[0],\"celle\":[[0,2]]}],\"prevedi\":{\"domanda\":\"Un operatore controlla il documento di Mario e lo conferma al gestore. Che ruolo ha?\",\"opzioni\":[{\"testo\":\"RA: garantisce l'identità al CSP\",\"giusta\":true,\"perche\":\"Siamo alla **registrazione**: l'operatore non emette niente e non controlla un login, garantisce chi è Mario.\"},{\"testo\":\"Verifier: sta verificando un documento\",\"giusta\":false,\"perche\":\"La parola «verifica» inganna. Il verifier lavora **a ogni accesso** e controlla il token. Qui Mario non ha ancora nessun token: in che fase siamo?\"},{\"testo\":\"CSP: è lui che dà l'identità a Mario\",\"giusta\":false,\"perche\":\"Il CSP **emette** la credenziale. L'operatore fa una cosa che viene prima: quale?\"}]}},{\"nota\":\"Il gestore **emette la credenziale**: lega l'identità di Mario (e attributi come il codice fiscale) a un **token** che Mario possiede, qui una password e un'app sul telefono con una chiave crittografica. Ora Mario è un **iscritto**.\",\"pannelli\":[{\"intestazione\":[\"fase\",\"chi agisce\",\"ruolo nel modello\",\"che cosa passa\"],\"righe\":[[\"registrazione\",\"operatore che controlla la carta d'identità di Mario\",\"**RA**\",\"al gestore: «è davvero Mario Rossi»\"],[\"registrazione\",\"gestore dell'identità digitale\",\"**CSP**\",\"a Mario: credenziale = identità ↔ token (password e app con una chiave)\"]],\"toni\":{\"registrazione\":\"blu\",\"autenticazione\":\"giallo\"},\"evidenzia\":[1],\"celle\":[[1,2]]}]},{\"nota\":\"Mesi dopo Mario apre il sito dell'INPS e sceglie «entra con l'identità digitale». Lo stesso Mario cambia nome: da iscritto diventa **claimant**, l'entità che deve essere autenticata.\",\"pannelli\":[{\"intestazione\":[\"fase\",\"chi agisce\",\"ruolo nel modello\",\"che cosa passa\"],\"righe\":[[\"registrazione\",\"operatore che controlla la carta d'identità di Mario\",\"**RA**\",\"al gestore: «è davvero Mario Rossi»\"],[\"registrazione\",\"gestore dell'identità digitale\",\"**CSP**\",\"a Mario: credenziale = identità ↔ token (password e app con una chiave)\"],[\"autenticazione\",\"Mario, sul sito dell'INPS\",\"**claimant**\",\"«voglio entrare con l'identità digitale»\"]],\"toni\":{\"registrazione\":\"blu\",\"autenticazione\":\"giallo\"},\"evidenzia\":[2],\"celle\":[[2,2]]}]},{\"nota\":\"Il sito manda Mario al server del gestore: lì Mario scrive la password e conferma sull'app. Il server controlla che il claimant **possieda il token**: è il **verifier**. La stessa organizzazione fa da CSP e da verifier: nel modello sono **ruoli**, non aziende.\",\"pannelli\":[{\"intestazione\":[\"fase\",\"chi agisce\",\"ruolo nel modello\",\"che cosa passa\"],\"righe\":[[\"registrazione\",\"operatore che controlla la carta d'identità di Mario\",\"**RA**\",\"al gestore: «è davvero Mario Rossi»\"],[\"registrazione\",\"gestore dell'identità digitale\",\"**CSP**\",\"a Mario: credenziale = identità ↔ token (password e app con una chiave)\"],[\"autenticazione\",\"Mario, sul sito dell'INPS\",\"**claimant**\",\"«voglio entrare con l'identità digitale»\"],[\"autenticazione\",\"server del gestore\",\"**verifier**\",\"Mario prova di avere il token: password + conferma sull'app\"]],\"toni\":{\"registrazione\":\"blu\",\"autenticazione\":\"giallo\"},\"evidenzia\":[3],\"celle\":[[3,2]]}],\"prevedi\":{\"domanda\":\"Chi controlla la password e la conferma sull'app di Mario?\",\"opzioni\":[{\"testo\":\"Il server del gestore, che fa da verifier\",\"giusta\":true,\"perche\":\"Il controllo del token lo fa chi conosce la credenziale: il gestore. Il sito dell'INPS non vede mai la password.\"},{\"testo\":\"Il sito dell'INPS: è lì che Mario vuole entrare\",\"giusta\":false,\"perche\":\"Il sito dove vuoi entrare non è per forza quello che verifica. Il sito dell'INPS conosce la credenziale di Mario?\"},{\"testo\":\"Nessun verifier: il gestore è il CSP, quindi controlla come CSP\",\"giusta\":false,\"perche\":\"Una stessa organizzazione può avere più ruoli. Conta la **funzione**: emettere la credenziale (una volta) o controllarla a un accesso?\"}]}},{\"nota\":\"Il verifier passa al sito le **informazioni sull'identità**: il nome, un codice identificativo assegnato alla registrazione e altri attributi verificati. Niente password.\",\"pannelli\":[{\"intestazione\":[\"fase\",\"chi agisce\",\"ruolo nel modello\",\"che cosa passa\"],\"righe\":[[\"registrazione\",\"operatore che controlla la carta d'identità di Mario\",\"**RA**\",\"al gestore: «è davvero Mario Rossi»\"],[\"registrazione\",\"gestore dell'identità digitale\",\"**CSP**\",\"a Mario: credenziale = identità ↔ token (password e app con una chiave)\"],[\"autenticazione\",\"Mario, sul sito dell'INPS\",\"**claimant**\",\"«voglio entrare con l'identità digitale»\"],[\"autenticazione\",\"server del gestore\",\"**verifier**\",\"Mario prova di avere il token: password + conferma sull'app\"],[\"autenticazione\",\"server del gestore → sito dell'INPS\",\"verifier → RP\",\"asserzione: nome, codice identificativo, attributi verificati\"]],\"toni\":{\"registrazione\":\"blu\",\"autenticazione\":\"giallo\"},\"evidenzia\":[4],\"celle\":[[4,2]]}]},{\"nota\":\"Il sito dell'INPS **si fida** del verifier e **concede l'accesso**: è la **Relying Party**. Tra Mario e il sito si apre una sessione autenticata.\",\"pannelli\":[{\"intestazione\":[\"fase\",\"chi agisce\",\"ruolo nel modello\",\"che cosa passa\"],\"righe\":[[\"registrazione\",\"operatore che controlla la carta d'identità di Mario\",\"**RA**\",\"al gestore: «è davvero Mario Rossi»\"],[\"registrazione\",\"gestore dell'identità digitale\",\"**CSP**\",\"a Mario: credenziale = identità ↔ token (password e app con una chiave)\"],[\"autenticazione\",\"Mario, sul sito dell'INPS\",\"**claimant**\",\"«voglio entrare con l'identità digitale»\"],[\"autenticazione\",\"server del gestore\",\"**verifier**\",\"Mario prova di avere il token: password + conferma sull'app\"],[\"autenticazione\",\"server del gestore → sito dell'INPS\",\"verifier → RP\",\"asserzione: nome, codice identificativo, attributi verificati\"],[\"autenticazione\",\"sito dell'INPS\",\"**RP**\",\"a Mario: sessione autenticata, l'area personale si apre\"]],\"toni\":{\"registrazione\":\"blu\",\"autenticazione\":\"giallo\"},\"evidenzia\":[5],\"celle\":[[5,2]]}],\"prevedi\":{\"domanda\":\"Il sito dell'INPS riceve le informazioni e apre l'area personale di Mario. Che ruolo ha?\",\"opzioni\":[{\"testo\":\"RP: si affida al verifier e concede l'accesso\",\"giusta\":true,\"perche\":\"Non ha controllato nessun token: usa il risultato del verifier per decidere l'accesso.\"},{\"testo\":\"Verifier: è lui a decidere se Mario entra\",\"giusta\":false,\"perche\":\"Decidere l'accesso e verificare l'identità sono due funzioni diverse. Il sito ha controllato lui la password?\"},{\"testo\":\"CSP: tiene i dati di Mario\",\"giusta\":false,\"perche\":\"Il CSP è chi ha **emesso** la credenziale alla registrazione. Il sito dell'INPS non ha emesso niente.\"}]}}]}\n```"
+    },
+    {
+      "id": "sic.l08.s6",
+      "livello": "definizione",
+      "titolo": "I quattro modi di autenticazione",
+      "testo": "Quattro **tipologie**, da usare da sole o **combinate** per avere più sicurezza:\n\n| | tipologia | esempi della dispensa |\n| --- | --- | --- |\n| 1 | **conosce** | password, PIN, domande predefinite |\n| 2 | **possiede** (token) | chiave elettronica, smart card, chiave fisica |\n| 3 | **è** (biometria statica) | impronta, retina, volto |\n| 4 | **fa** (biometria dinamica) | voce, scrittura a mano, ritmo di digitazione |\n\n**Statica** contro **dinamica**: la statica misura una caratteristica del corpo che non dipende da un'azione; la dinamica misura **come fai** qualcosa, che cambia un po' ogni volta. Le cose possedute si chiamano anche **token**: qui «token» vuol dire **oggetto**, più stretto che nel modello (dove era anche una password cifrata).\n\n### Prova tu: nove prove, quattro tipologie\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l08.x40\",\"titolo\":\"Che cosa sai, che cosa hai, che cosa sei, che cosa fai?\",\"come_si_usa\":\"Leggi la prova e tocca la tipologia giusta: conta che cosa viene **misurato**, non il dispositivo che lo legge.\",\"cosa_osservare\":\"1. **Conosce**: informazioni in testa (password, PIN, domande predefinite).\\n2. **Possiede**: oggetti, chiamati anche token (chiavi elettroniche, smart card, chiavi fisiche).\\n3. **È** contro **fa**: il corpo fermo (impronta, retina, volto) contro il modo di fare un'azione (voce, scrittura, digitazione).\\n4. Il dispositivo (telefono, tablet, smart card) non decide la tipologia: decide la prova.\",\"categorie\":[\"conosce\",\"possiede\",\"è\",\"fa\"],\"elementi\":[{\"testo\":\"La risposta alla domanda «nome del tuo primo animale».\",\"in\":\"conosce\",\"perche\":\"È un'informazione che tieni in testa, come una password: una delle **domande predefinite** della dispensa.\"},{\"testo\":\"Una chiave USB che deve essere inserita nel PC per poter entrare.\",\"in\":\"possiede\",\"perche\":\"È un oggetto: come chiavi elettroniche e smart card, è un **token** posseduto.\"},{\"testo\":\"La scansione della retina all'ingresso di un laboratorio.\",\"in\":\"è\",\"perche\":\"La retina è una caratteristica del corpo che non dipende da un'azione: **biometria statica**.\"},{\"testo\":\"Il modo in cui muovi il mouse mentre usi il sito della banca.\",\"in\":\"fa\",\"perche\":\"Si misura **come fai** un'azione, che cambia un po' ogni volta: **biometria dinamica**, come il ritmo di digitazione.\"},{\"testo\":\"Il PIN che digiti per sbloccare la smart card.\",\"in\":\"conosce\",\"perche\":\"La smart card è un oggetto, ma la prova di questa riga è il **PIN**, che sai a memoria.\",\"indizio\":\"La prova qui è l'oggetto o il numero che hai in testa?\"},{\"testo\":\"L'impronta digitale appoggiata sul sensore del telefono.\",\"in\":\"è\",\"perche\":\"Il telefono è solo il lettore: la prova è il **dito**, una caratteristica del corpo (biometria statica).\",\"indizio\":\"La prova è il telefono o il tuo dito?\"},{\"testo\":\"La tua voce mentre leggi una frase al telefono con la banca.\",\"in\":\"fa\",\"perche\":\"La voce sembra una cosa che «sei», ma la dispensa mette i **pattern vocali** nella biometria **dinamica**: si misura come parli, un'azione.\",\"indizio\":\"Si misura una parte del corpo ferma, o il modo in cui fai un'azione?\"},{\"testo\":\"La firma fatta a mano su un tablet, misurata con velocità e pressione del tratto.\",\"in\":\"fa\",\"perche\":\"Scrittura a mano: un'azione, quindi **biometria dinamica**.\"},{\"testo\":\"La chiave metallica dell'armadio dei server.\",\"in\":\"possiede\",\"perche\":\"Anche una **chiave fisica** è nella lista della dispensa delle cose possedute.\"}]}\n```"
+    },
+    {
+      "id": "sic.l08.s8",
+      "livello": "ragionamento",
+      "titolo": "Punti deboli e multifattore",
+      "testo": "Tutti e quattro i modi, **se implementati correttamente**, danno un'autenticazione sicura. Ma ognuno ha i suoi problemi:\n\n| modo | problemi |\n| --- | --- |\n| **conosce** | una password poco robusta può essere **rubata** o indovinata; l'utente può **dimenticarla** |\n| **possiede** | il token può essere **rubato** o **contraffatto**; l'utente può **perderlo** |\n| **biometria** (è, fa) | tre problemi seri: **falsi positivi e falsi negativi** (lezione 10); accettata con **molta più riluttanza**; **costi** decisamente alti |\n\nPer questo si combinano. **Autenticazione multifattore** (*multifactor authentication*): uso **combinato** di più mezzi della lista delle quattro tipologie. I controlli sono **in serie**: chi non supera il primo non arriva al secondo. Per il docente la robustezza dipende spesso dal **numero di fattori**: due fattori sono più robusti di uno, tre più di due.\n\n- **Al test:** la definizione del docente dice uso combinato di «uno o più» mezzi. **In realtà:** sono **due o più**. **Perché:** con un mezzo solo non c'è niente da combinare.\n\n**Un fattore = una tipologia.** Password + PIN sono due prove ma **un solo fattore** (tutte e due «conosce»). Bancomat + PIN sono **due** fattori: possiede + conosce."
+    },
+    {
+      "id": "sic.l08.s9",
+      "livello": "definizione",
+      "titolo": "Il rischio: tre concetti, due confidenze",
+      "testo": "Quanto deve essere forte l'autenticazione si decide **valutando i rischi**. La dispensa nomina **tre concetti** separati ma **strettamente correlati**:\n\n1. **livello di sicurezza** (*assurance level*, livello di garanzia);\n2. **impatto potenziale** (*potential impact*);\n3. **area di rischio** (*area of risk*): le **categorie** di danno, cioè le righe della tabella che vedrai fra due sezioni (perdita finanziaria, sicurezza personale…).\n\nIl **livello di sicurezza** è il **grado di certezza** di un'organizzazione che chi presenta una credenziale sia davvero chi dice. La garanzia sull'identità si basa su **due gradi di confidenza**:\n\n1. nel **processo di esame** con cui si è stabilita l'identità di chi **ha ricevuto** la credenziale (la registrazione, la RA);\n2. che chi **usa** la credenziale sia **lo stesso** a cui è stata **fornita** (l'autenticazione, il verifier).\n\nUna credenziale data senza controlli è debole anche con un'autenticazione perfetta."
+    },
+    {
+      "id": "sic.l08.s10",
+      "livello": "definizione",
+      "titolo": "Livelli di sicurezza e livelli di impatto",
+      "testo": "**Quattro livelli di sicurezza** (confidenza sulla validità dell'identità):\n\n| livello | confidenza | tecniche tipiche |\n| --- | --- | --- |\n| **1** | scarsa o nessuna | ID + password della registrazione |\n| **2** | moderata | qualche tecnica di autenticazione sicura |\n| **3** | alta | **più di un fattore** |\n| **4** | molto alta | **multifattore + registrazione di persona** |\n\nIl livello 4 alza **tutte e due** le confidenze: la registrazione di persona la **prima** (chi ha ricevuto la credenziale), il multifattore la **seconda** (chi la sta usando).\n\n**Tre livelli di impatto potenziale** (standard **FIPS**): gli **effetti di una violazione** di sicurezza, qui un errore di autenticazione, su organizzazioni e individui. Nell'esempio del docente l'errore porta a un accesso non autorizzato a un **database**, con una **perdita finanziaria**:\n\n| impatto | effetti sfavorevoli | perdita finanziaria (esempio del docente) |\n| --- | --- | --- |\n| **basso** | di **minore entità** | non significativa |\n| **moderato** | di **considerevole entità** | consistente |\n| **alto** | di entità **critica o catastrofica** | severa o catastrofica |\n\nQuale livello di sicurezza serve per un impatto **dipende dal contesto**: si legge nella tabella della prossima sezione."
+    },
+    {
+      "id": "sic.l08.s12",
+      "livello": "ragionamento",
+      "titolo": "La tabella: dall'impatto al livello",
+      "testo": "Una riga per ogni **categoria** di danno, una colonna per ogni **livello**. Ogni casella dice l'**impatto massimo** che quel livello copre in quella categoria:\n\n| categoria | livello 1 | livello 2 | livello 3 | livello 4 |\n| --- | --- | --- | --- | --- |\n| disagio, danno alla reputazione | basso | moderato | moderato | alto |\n| perdita finanziaria | basso | moderato | moderato | alto |\n| danno a programmi o interessi | nessuno | basso | moderato | alto |\n| rilascio di informazioni sensibili | nessuno | basso | moderato | alto |\n| sicurezza personale | nessuno | nessuno | basso | moderato/alto |\n| violazioni civili o penali | nessuno | basso | moderato | alto |\n\n**Come si legge:** nella riga della categoria vai da sinistra a destra e fermati al **primo livello** che arriva all'impatto stimato. L'esempio del docente, perdita finanziaria: impatto **basso** → **livello 1**; **moderato** → livello **2 o 3**; **alto** → livello **4**. Con «sicurezza personale», invece, anche un impatto basso chiede il livello 3.\n\nIl docente aggiunge che l'analisi si fa **per ogni categoria**. Il sistema deve coprirle **tutte**, quindi si sceglie il livello **più alto** (ragionamento nostro, coerente con la tabella):\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l08.x4\",\"titolo\":\"Dalla tabella al livello di sicurezza\",\"come_si_usa\":\"Premi **Passo successivo**: per ogni categoria si legge la sua riga da sinistra a destra, fino al primo livello che copre l'impatto stimato. Nei passi chiave scegli prima tu.\",\"cosa_osservare\":\"1. Ogni categoria ha la **sua** riga: lo stesso impatto può chiedere livelli diversi.\\n2. Si cerca il **primo** livello che copre l'impatto, non uno qualsiasi.\\n3. Impatto nessuno: basta il livello 1, anche nella riga più severa.\\n4. Il livello del sistema è il **massimo** dei livelli trovati, non la media.\",\"passi\":[{\"nota\":\"Un portale con quattro categorie di danno. Per ognuna l'organizzazione ha stimato l'**impatto** di un errore di autenticazione. Le colonne «liv. 1–4» sono la riga della tabella della dispensa: l'impatto massimo che ogni livello copre.\",\"pannelli\":[{\"intestazione\":[\"categoria\",\"impatto stimato\",\"liv. 1\",\"liv. 2\",\"liv. 3\",\"liv. 4\",\"livello minimo\"],\"righe\":[[\"perdita finanziaria\",\"basso\",\"basso\",\"moderato\",\"moderato\",\"alto\",\"?\"],[\"rilascio di informazioni sensibili\",\"moderato\",\"nessuno\",\"basso\",\"moderato\",\"alto\",\"?\"],[\"sicurezza personale\",\"nessuno\",\"nessuno\",\"nessuno\",\"basso\",\"moderato/alto\",\"?\"],[\"disagio, danno alla reputazione\",\"moderato\",\"basso\",\"moderato\",\"moderato\",\"alto\",\"?\"],[\"**sistema**\",\"–\",\"–\",\"–\",\"–\",\"–\",\"?\"]],\"toni\":{\"nessuno\":\"grigio\",\"basso\":\"verde\",\"moderato\":\"giallo\",\"alto\":\"rosso\"}}]},{\"nota\":\"**perdita finanziaria**, impatto basso: nella riga si va da sinistra a destra: il primo livello che arriva a «basso» è il **1**.\",\"pannelli\":[{\"intestazione\":[\"categoria\",\"impatto stimato\",\"liv. 1\",\"liv. 2\",\"liv. 3\",\"liv. 4\",\"livello minimo\"],\"righe\":[[\"perdita finanziaria\",\"basso\",\"basso\",\"moderato\",\"moderato\",\"alto\",\"1\"],[\"rilascio di informazioni sensibili\",\"moderato\",\"nessuno\",\"basso\",\"moderato\",\"alto\",\"?\"],[\"sicurezza personale\",\"nessuno\",\"nessuno\",\"nessuno\",\"basso\",\"moderato/alto\",\"?\"],[\"disagio, danno alla reputazione\",\"moderato\",\"basso\",\"moderato\",\"moderato\",\"alto\",\"?\"],[\"**sistema**\",\"–\",\"–\",\"–\",\"–\",\"–\",\"?\"]],\"toni\":{\"nessuno\":\"grigio\",\"basso\":\"verde\",\"moderato\":\"giallo\",\"alto\":\"rosso\"},\"evidenzia\":[0],\"celle\":[[0,6],[0,2]]}]},{\"nota\":\"**rilascio di informazioni sensibili**, impatto moderato: nella riga si va da sinistra a destra: il primo livello che arriva a «moderato» è il **3**.\",\"pannelli\":[{\"intestazione\":[\"categoria\",\"impatto stimato\",\"liv. 1\",\"liv. 2\",\"liv. 3\",\"liv. 4\",\"livello minimo\"],\"righe\":[[\"perdita finanziaria\",\"basso\",\"basso\",\"moderato\",\"moderato\",\"alto\",\"1\"],[\"rilascio di informazioni sensibili\",\"moderato\",\"nessuno\",\"basso\",\"moderato\",\"alto\",\"3\"],[\"sicurezza personale\",\"nessuno\",\"nessuno\",\"nessuno\",\"basso\",\"moderato/alto\",\"?\"],[\"disagio, danno alla reputazione\",\"moderato\",\"basso\",\"moderato\",\"moderato\",\"alto\",\"?\"],[\"**sistema**\",\"–\",\"–\",\"–\",\"–\",\"–\",\"?\"]],\"toni\":{\"nessuno\":\"grigio\",\"basso\":\"verde\",\"moderato\":\"giallo\",\"alto\":\"rosso\"},\"evidenzia\":[1],\"celle\":[[1,6],[1,4]]}],\"prevedi\":{\"domanda\":\"**Rilascio di informazioni sensibili**, impatto **moderato**. La riga è: nessuno, basso, moderato, alto. Qual è il livello minimo?\",\"opzioni\":[{\"testo\":\"3\",\"giusta\":true,\"perche\":\"Il primo livello che arriva a «moderato» in **questa** riga è il 3: al livello 2 si ferma a basso.\"},{\"testo\":\"2\",\"giusta\":false,\"perche\":\"È il livello della perdita finanziaria moderata. Ma ogni categoria ha la **sua** riga: che cosa copre il livello 2 qui?\"},{\"testo\":\"4\",\"giusta\":false,\"perche\":\"Il 4 copre anche il moderato, ma si cerca il **primo** livello che basta, non uno qualsiasi.\"}]}},{\"nota\":\"**sicurezza personale**, impatto nessuno: non c'è niente da coprire, quindi va bene qualsiasi livello, anche l'1.\",\"pannelli\":[{\"intestazione\":[\"categoria\",\"impatto stimato\",\"liv. 1\",\"liv. 2\",\"liv. 3\",\"liv. 4\",\"livello minimo\"],\"righe\":[[\"perdita finanziaria\",\"basso\",\"basso\",\"moderato\",\"moderato\",\"alto\",\"1\"],[\"rilascio di informazioni sensibili\",\"moderato\",\"nessuno\",\"basso\",\"moderato\",\"alto\",\"3\"],[\"sicurezza personale\",\"nessuno\",\"nessuno\",\"nessuno\",\"basso\",\"moderato/alto\",\"1\"],[\"disagio, danno alla reputazione\",\"moderato\",\"basso\",\"moderato\",\"moderato\",\"alto\",\"?\"],[\"**sistema**\",\"–\",\"–\",\"–\",\"–\",\"–\",\"?\"]],\"toni\":{\"nessuno\":\"grigio\",\"basso\":\"verde\",\"moderato\":\"giallo\",\"alto\":\"rosso\"},\"evidenzia\":[2],\"celle\":[[2,6]]}],\"prevedi\":{\"domanda\":\"**Sicurezza personale**, impatto **nessuno**. È la riga più severa della tabella. Qual è il livello minimo?\",\"opzioni\":[{\"testo\":\"1\",\"giusta\":true,\"perche\":\"Con impatto nessuno qualsiasi livello va bene, anche l'1: non c'è niente da coprire.\"},{\"testo\":\"3\",\"giusta\":false,\"perche\":\"Il 3 serve se l'impatto sulla sicurezza personale è **basso**. Qui quale impatto è stato stimato?\"},{\"testo\":\"4\",\"giusta\":false,\"perche\":\"La severità della riga conta solo se c'è un impatto da coprire. Qui l'impatto stimato qual è?\"}]}},{\"nota\":\"**disagio, danno alla reputazione**, impatto moderato: nella riga si va da sinistra a destra: il primo livello che arriva a «moderato» è il **2**.\",\"pannelli\":[{\"intestazione\":[\"categoria\",\"impatto stimato\",\"liv. 1\",\"liv. 2\",\"liv. 3\",\"liv. 4\",\"livello minimo\"],\"righe\":[[\"perdita finanziaria\",\"basso\",\"basso\",\"moderato\",\"moderato\",\"alto\",\"1\"],[\"rilascio di informazioni sensibili\",\"moderato\",\"nessuno\",\"basso\",\"moderato\",\"alto\",\"3\"],[\"sicurezza personale\",\"nessuno\",\"nessuno\",\"nessuno\",\"basso\",\"moderato/alto\",\"1\"],[\"disagio, danno alla reputazione\",\"moderato\",\"basso\",\"moderato\",\"moderato\",\"alto\",\"2\"],[\"**sistema**\",\"–\",\"–\",\"–\",\"–\",\"–\",\"?\"]],\"toni\":{\"nessuno\":\"grigio\",\"basso\":\"verde\",\"moderato\":\"giallo\",\"alto\":\"rosso\"},\"evidenzia\":[3],\"celle\":[[3,6],[3,3]]}]},{\"nota\":\"Il livello deve reggere **tutte** le categorie insieme: si prende il **più alto**, cioè **3** (ragionamento nostro, vedi la sezione). Con il livello 1 o 2 il rilascio di informazioni sensibili moderato non sarebbe coperto.\",\"pannelli\":[{\"intestazione\":[\"categoria\",\"impatto stimato\",\"liv. 1\",\"liv. 2\",\"liv. 3\",\"liv. 4\",\"livello minimo\"],\"righe\":[[\"perdita finanziaria\",\"basso\",\"basso\",\"moderato\",\"moderato\",\"alto\",\"1\"],[\"rilascio di informazioni sensibili\",\"moderato\",\"nessuno\",\"basso\",\"moderato\",\"alto\",\"3\"],[\"sicurezza personale\",\"nessuno\",\"nessuno\",\"nessuno\",\"basso\",\"moderato/alto\",\"1\"],[\"disagio, danno alla reputazione\",\"moderato\",\"basso\",\"moderato\",\"moderato\",\"alto\",\"2\"],[\"**sistema**\",\"–\",\"–\",\"–\",\"–\",\"–\",\"**3**\"]],\"toni\":{\"nessuno\":\"grigio\",\"basso\":\"verde\",\"moderato\":\"giallo\",\"alto\":\"rosso\"},\"evidenzia\":[4],\"celle\":[[4,6]]}],\"prevedi\":{\"domanda\":\"Le quattro categorie chiedono i livelli 1, 3, 1, 2. Quale livello deve avere il sistema?\",\"opzioni\":[{\"testo\":\"3\",\"giusta\":true,\"perche\":\"Il sistema deve coprire **tutte** le categorie insieme: serve il più alto.\"},{\"testo\":\"2\",\"giusta\":false,\"perche\":\"La media (7/4 ≈ 1.75) lascerebbe scoperta una categoria: quale?\"},{\"testo\":\"1\",\"giusta\":false,\"perche\":\"Il livello 1 basta per la perdita finanziaria, ma il sistema ha anche altre categorie.\"},{\"testo\":\"4\",\"giusta\":false,\"perche\":\"Il 4 copre tutto, ma nessuna categoria lo chiede: non è il minimo.\"}]}}]}\n```"
+    },
+    {
+      "id": "sic.l08.s14",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "- Autenticazione = **identificazione** + **verifica**. Non è l'**autorizzazione** (che cosa puoi fare, lezione 11) né l'autenticazione **del messaggio** (lezioni 5 e 7).\n- **2** requisiti di base e **9** derivati (multifattore, anti-replay, identificativi, password, feedback oscurato).\n- Registrazione: la **RA** garantisce, il **CSP** emette **credenziale** e **token**. Accesso: il **claimant** prova al **verifier** di avere il token; la **RP** concede l'accesso fidandosi del verifier. Verifier **controlla**, RP **concede**.\n- Quattro modi: **conosce**, **possiede**, **è** (statica: impronta, retina, volto), **fa** (dinamica: voce, scrittura, ritmo di digitazione). La **voce** è «fa».\n- **Multifattore** = più **tipologie**: password + PIN = un fattore; smart card + PIN = due.\n- Rischio: **livello di sicurezza** (1–4), **impatto potenziale** (basso, moderato, alto: FIPS), **area di rischio**. Livello 3 = più di un fattore; livello 4 = multifattore **e** registrazione di persona.\n- Tabella: si parte dall'**impatto** e si cerca il **primo** livello che lo copre; il sistema prende il **più alto** tra le categorie."
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sic.l08.e01",
+      "livello": "base",
+      "dopo_sezione": "sic.l08.s3",
+      "testo": "Per ogni situazione, quale **requisito derivato** viene violato?\n\n1. Il login risponde «la password dell'utente mrossi è sbagliata».\n2. L'account di un dipendente andato via un anno fa è ancora attivo e nessuno lo usa.\n3. Alla scadenza, l'utente può rimettere la stessa password di prima.",
+      "suggerimento": "Rileggi i nove requisiti derivati: cerca quello che parla di feedback, di inattività e di generazioni di password.",
+      "passi": [
+        "Il messaggio conferma che mrossi esiste e che è la password a essere sbagliata: è un'informazione utile all'attaccante.",
+        "Un identificativo che non si usa da tempo va disabilitato.",
+        "Riusare la password di prima viola il divieto di riuso per un certo numero di generazioni."
+      ],
+      "soluzione": "1: oscuramento del feedback; 2: disabilitazione dopo inattività; 3: divieto di riuso delle password per un numero di generazioni.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Situazione 1",
+            "tipo": "scelta",
+            "opzioni": [
+              "oscuramento del feedback",
+              "disabilitazione dopo inattività",
+              "divieto di riuso delle password",
+              "resistenza al replay"
+            ],
+            "accettate": [
+              "oscuramento del feedback"
+            ],
+            "errori": {
+              "resistenza al replay": "Il replay è ripetere uno scambio registrato: qui il problema è che cosa il sistema mostra."
+            }
+          },
+          {
+            "etichetta": "Situazione 2",
+            "tipo": "scelta",
+            "opzioni": [
+              "oscuramento del feedback",
+              "disabilitazione dopo inattività",
+              "divieto di riuso delle password",
+              "resistenza al replay"
+            ],
+            "accettate": [
+              "disabilitazione dopo inattività"
+            ]
+          },
+          {
+            "etichetta": "Situazione 3",
+            "tipo": "scelta",
+            "opzioni": [
+              "oscuramento del feedback",
+              "disabilitazione dopo inattività",
+              "divieto di riuso delle password",
+              "resistenza al replay"
+            ],
+            "accettate": [
+              "divieto di riuso delle password"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l08.e02",
+      "livello": "base",
+      "dopo_sezione": "sic.l08.s4",
+      "testo": "Nel modello di autenticazione della dispensa:\n\n1. chi **garantisce** al CSP l'identità di chi si iscrive?\n2. chi **controlla** che il claimant possieda il token?\n3. chi **concede** l'accesso al sistema?",
+      "suggerimento": "Ripercorri lo strumento «chi fa cosa»: registrazione, poi autenticazione.",
+      "passi": [
+        "Alla registrazione la RA garantisce l'identità al CSP.",
+        "All'accesso il claimant prova al verifier di avere il token.",
+        "Il verifier passa le informazioni alla RP, che concede l'accesso."
+      ],
+      "soluzione": "1: RA; 2: verifier; 3: Relying Party.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Garantisce l'identità",
+            "tipo": "scelta",
+            "opzioni": [
+              "RA",
+              "CSP",
+              "verifier",
+              "RP"
+            ],
+            "accettate": [
+              "RA"
+            ],
+            "errori": {
+              "CSP": "Il CSP riceve la garanzia ed emette la credenziale: a garantire è un'altra entità."
+            }
+          },
+          {
+            "etichetta": "Controlla il token",
+            "tipo": "scelta",
+            "opzioni": [
+              "RA",
+              "CSP",
+              "verifier",
+              "RP"
+            ],
+            "accettate": [
+              "verifier"
+            ]
+          },
+          {
+            "etichetta": "Concede l'accesso",
+            "tipo": "scelta",
+            "opzioni": [
+              "RA",
+              "CSP",
+              "verifier",
+              "RP"
+            ],
+            "accettate": [
+              "RP"
+            ],
+            "errori": {
+              "verifier": "Il verifier controlla l'identità e la passa a un'altra entità, che decide l'accesso."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l08.e04",
+      "livello": "medio",
+      "dopo_sezione": "sic.l08.s8",
+      "testo": "Quanti **fattori** (tipologie diverse) usa ogni accesso?\n\n1. bancomat + PIN;\n2. password + risposta a una domanda segreta;\n3. badge + impronta digitale + PIN.",
+      "suggerimento": "Conta le **tipologie**, non le prove.",
+      "passi": [
+        "Bancomat = possiede, PIN = conosce: 2.",
+        "Password e domanda segreta sono tutte e due «conosce»: 1.",
+        "Badge = possiede, impronta = è, PIN = conosce: 3."
+      ],
+      "soluzione": "1: 2 fattori; 2: 1 fattore; 3: 3 fattori.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Bancomat + PIN",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ]
+          },
+          {
+            "etichetta": "Password + domanda segreta",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "2": "Sono due prove, ma della stessa tipologia (conosce): un solo fattore."
+            }
+          },
+          {
+            "etichetta": "Badge + impronta + PIN",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l08.e05",
+      "livello": "medio",
+      "dopo_sezione": "sic.l08.s12",
+      "testo": "Usa la tabella qui sopra. Qual è il **livello minimo** di sicurezza per ogni caso?\n\n1. perdita finanziaria, impatto moderato;\n2. sicurezza personale, impatto basso;\n3. rilascio di informazioni sensibili, impatto basso.",
+      "suggerimento": "Nella riga della categoria vai da sinistra a destra: il primo livello che arriva all'impatto stimato.",
+      "passi": [
+        "Perdita finanziaria: basso, moderato, moderato, alto. Moderato compare al livello 2.",
+        "Sicurezza personale: nessuno, nessuno, basso, moderato/alto. Basso compare al livello 3.",
+        "Rilascio di informazioni sensibili: nessuno, basso, moderato, alto. Basso compare al livello 2."
+      ],
+      "soluzione": "1: livello 2; 2: livello 3; 3: livello 2.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Caso 1",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "3": "Anche il 3 copre «moderato», ma la domanda chiede il livello minimo.",
+              "1": "Il livello 1 copre solo un impatto basso in questa riga."
+            }
+          },
+          {
+            "etichetta": "Caso 2",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "1": "Nella riga della sicurezza personale il livello 1 copre «nessun» impatto.",
+              "2": "Anche al livello 2 la sicurezza personale ha «nessuno»."
+            }
+          },
+          {
+            "etichetta": "Caso 3",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Al livello 1 il rilascio di informazioni sensibili ha «nessuno»: non copre un impatto basso."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l08.f01",
+      "livello": "difficile",
+      "titolo": "Il portale della farmacia ospedaliera",
+      "testo": "Il portale con cui i medici di un ospedale ordinano i farmaci per i reparti deve essere protetto. La direzione stima così l'impatto di un errore di autenticazione (un estraneo che entra come un medico):\n\n| categoria | impatto stimato |\n| --- | --- |\n| sicurezza personale (un paziente riceve il farmaco sbagliato) | moderato |\n| perdita finanziaria | basso |\n| rilascio di informazioni sensibili (terapie dei pazienti) | moderato |\n\nIl fornitore propone: **registrazione** con un modulo web e verifica via e-mail; **accesso** con password, PIN e risposta a una domanda segreta, «tre controlli in serie».\n\n1. Con la tabella della [[sic.l08.s12|sezione 8]], quale livello di sicurezza minimo deve avere il portale?\n2. Quanti fattori usa l'accesso proposto?\n3. La garanzia sull'identità ha due gradi di confidenza ([[sic.l08.s9]]). Quali dei due la proposta **non** porta al livello richiesto?",
+      "suggerimento": "Per ogni categoria leggi la riga da sinistra e fermati al primo livello che copre l'impatto; poi prendi il più alto. Per i fattori conta le tipologie, non le prove.",
+      "passi": [
+        "Sicurezza personale, impatto moderato: livello 1 nessuno, 2 nessuno, 3 basso, 4 moderato/alto. Il primo che copre «moderato» è il **4**.",
+        "Perdita finanziaria bassa: basta il livello 1. Informazioni sensibili, moderato: nessuno, basso, **moderato** → livello 3.",
+        "Il portale deve coprire tutte le categorie, quindi vale il livello più alto: **4**. Ingannevole: le due righe più «da ospedale» (terapie riservate) chiedono il 3; è la sicurezza personale, con lo stesso impatto moderato, a chiedere il 4.",
+        "Password, PIN e domanda segreta sono tre prove della stessa tipologia, «qualcosa che conosci» ([[sic.l08.s6]]): **un solo fattore**. I controlli in serie non cambiano la tipologia.",
+        "Il livello 4 chiede multifattore **e** registrazione di persona ([[sic.l08.s10]]). La registrazione via e-mail non controlla chi c'è davvero dietro il modulo: resta debole la **prima** confidenza (chi ha ricevuto la credenziale). Un solo fattore lascia debole la **seconda** (chi la sta usando): chi conosce i tre segreti entra. Quindi **tutte e due**."
+      ],
+      "soluzione": "1. Livello 4 (lo impone la sicurezza personale); 2. un fattore; 3. tutte e due le confidenze.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. Livello minimo",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "3": "Il 3 basta per le informazioni sensibili. Guarda la riga «sicurezza personale»: che cosa copre il livello 3?",
+              "2": "Il 2 non copre nemmeno un impatto moderato sulle informazioni sensibili: rileggi le righe.",
+              "1": "Il livello 1 basta solo per la perdita finanziaria: il portale deve coprire tutte le categorie."
+            }
+          },
+          {
+            "etichetta": "2. Fattori",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "3": "Sono tre prove, ma di quante tipologie diverse? Un fattore è una tipologia.",
+              "2": "Il PIN e la domanda segreta sono anche loro «qualcosa che conosci»."
+            }
+          },
+          {
+            "etichetta": "3. Confidenze non adeguate",
+            "tipo": "scelta",
+            "opzioni": [
+              "Solo la prima (chi ha ricevuto la credenziale)",
+              "Solo la seconda (chi la sta usando)",
+              "Tutte e due"
+            ],
+            "accettate": [
+              "Tutte e due"
+            ],
+            "errori": {
+              "Solo la prima (chi ha ricevuto la credenziale)": "La registrazione è debole, ma anche l'accesso: con un solo fattore chi conosce i segreti è indistinguibile dal medico.",
+              "Solo la seconda (chi la sta usando)": "Il livello 4 chiede anche la registrazione di persona. Una verifica via e-mail che cosa dimostra di chi compila il modulo?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l08.f02",
+      "livello": "difficile",
+      "titolo": "Due modi di entrare come Mario",
+      "testo": "Un sistema rilascia le credenziali dopo un controllo dei documenti fatto da un operatore della RA ([[sic.l08.s4]]). Eva vuole entrare come Mario. Due casi separati:\n\n- **Caso A.** Eva corrompe l'operatore della RA: si presenta con i documenti di Mario e l'operatore li accetta. Il CSP rilascia la credenziale «Mario» e il token direttamente a Eva.\n- **Caso B.** Mario si è registrato regolarmente. Il sistema chiede solo la password; Eva la ruba con un falso sito, e ha **solo** quella.\n\nLa garanzia sull'identità ha due gradi di confidenza ([[sic.l08.s9]]): la **prima** riguarda chi ha ricevuto la credenziale, la **seconda** se chi la usa è la stessa persona a cui è stata data.\n\nPer ogni caso: quale confidenza è stata tradita? E se il sistema avesse chiesto al login anche una smart card personale (secondo fattore, consegnata dal CSP all'iscritto), Eva sarebbe stata fermata?",
+      "suggerimento": "Nel caso A, a chi consegna il CSP il token e l'eventuale smart card? Il verifier che cosa confronta, e con che cosa?",
+      "passi": [
+        "Caso A: l'errore è alla registrazione. La credenziale «Mario» è stata data **a Eva**: è tradita la **prima** confidenza, quella nel processo di esame dell'identità.",
+        "Al login Eva usa una credenziale che è davvero sua (le è stata consegnata): per il verifier la persona che la usa è quella a cui è stata data. La seconda confidenza non è toccata.",
+        "Per lo stesso motivo la smart card **non** la ferma: il CSP l'avrebbe consegnata a Eva, insieme al resto. Il multifattore protegge la seconda confidenza, non la prima. Per questo il livello 4 chiede anche la registrazione di persona: sono due difese per due punti diversi.",
+        "Caso B: la registrazione era corretta, quindi la prima confidenza regge. Chi usa la credenziale (Eva) non è chi l'ha ricevuta (Mario): è tradita la **seconda**.",
+        "La smart card qui **la ferma**: Eva ha la password ma non l'oggetto che Mario possiede. Un fattore di un'altra tipologia ([[sic.l08.s8]]) toglie valore al solo furto della password."
+      ],
+      "soluzione": "Caso A: prima confidenza, la smart card non la ferma. Caso B: seconda confidenza, la smart card la ferma.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Caso A: confidenza tradita",
+            "tipo": "scelta",
+            "opzioni": [
+              "La prima",
+              "La seconda",
+              "Tutte e due"
+            ],
+            "accettate": [
+              "La prima"
+            ],
+            "errori": {
+              "La seconda": "Al login Eva usa una credenziale che il CSP ha consegnato proprio a lei. Dove sta l'inganno?",
+              "Tutte e due": "La seconda chiede se chi usa la credenziale è chi l'ha ricevuta. Chi l'ha ricevuta, nel caso A?"
+            }
+          },
+          {
+            "etichetta": "Caso A: la smart card la ferma?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "Sì": "A chi avrebbe consegnato la smart card il CSP?"
+            }
+          },
+          {
+            "etichetta": "Caso B: confidenza tradita",
+            "tipo": "scelta",
+            "opzioni": [
+              "La prima",
+              "La seconda",
+              "Tutte e due"
+            ],
+            "accettate": [
+              "La seconda"
+            ],
+            "errori": {
+              "La prima": "Mario si è registrato regolarmente: la credenziale è andata alla persona giusta.",
+              "Tutte e due": "La registrazione di Mario è stata corretta: che cosa è andato storto, e quando?"
+            }
+          },
+          {
+            "etichetta": "Caso B: la smart card la ferma?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "Sì"
+            ],
+            "errori": {
+              "No": "Eva ha solo la password. La smart card è un oggetto che possiede Mario: come la supera?"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega la differenza tra verifier e Relying Party, usando il percorso di un utente che entra in un portale.",
+      "Perché password + PIN non è autenticazione a due fattori, mentre smart card + PIN sì?",
+      "Spiega i due gradi di confidenza che definiscono la garanzia sull'identità, e quale dei due migliora con la registrazione di persona."
+    ],
+    "quiz": [
+      {
+        "id": "sic.l08.q1",
+        "domanda": "Secondo la dispensa, l'autenticazione dell'utente ingloba due funzioni. Quali?",
+        "opzioni": [
+          "cifratura e decifratura",
+          "identificazione e verifica",
+          "autorizzazione e audit",
+          "registrazione e revoca"
+        ],
+        "corretta": 1,
+        "spiegazione": "L'utente si identifica (fornisce una credenziale) e il sistema lo verifica. Autorizzazione e audit sono funzioni del controllo degli accessi; cifratura e registrazione sono altri processi."
+      },
+      {
+        "id": "sic.l08.q2",
+        "domanda": "Nel modello di autenticazione digitale, quale entità garantisce l'identità dell'utente al Credential Service Provider?",
+        "opzioni": [
+          "la Relying Party",
+          "il verifier",
+          "la Registration Authority",
+          "il claimant"
+        ],
+        "corretta": 2,
+        "spiegazione": "È la RA, entità affidabile della registrazione. La RP concede l'accesso, il verifier controlla il token, il claimant è chi deve essere autenticato."
+      },
+      {
+        "id": "sic.l08.q3",
+        "domanda": "Nel modello della dispensa, come si chiama l'entità che deve essere autenticata?",
+        "opzioni": [
+          "claimant",
+          "verifier",
+          "relying party",
+          "registration authority"
+        ],
+        "corretta": 0,
+        "spiegazione": "Claimant è chi «rivendica» un'identità e deve dimostrarla. Il verifier la controlla; RP e RA hanno altri ruoli."
+      },
+      {
+        "id": "sic.l08.q4",
+        "domanda": "Il ritmo di digitazione sulla tastiera appartiene a quale tipologia di autenticazione?",
+        "opzioni": [
+          "qualcosa che l'individuo conosce",
+          "qualcosa che l'individuo possiede",
+          "qualcosa che l'individuo è (biometria statica)",
+          "qualcosa che l'individuo fa (biometria dinamica)"
+        ],
+        "corretta": 3,
+        "spiegazione": "È un comportamento: biometria dinamica, con voce e scrittura a mano. La biometria statica è impronta, retina, volto; non è qualcosa che si sa né un oggetto."
+      },
+      {
+        "id": "sic.l08.q5",
+        "domanda": "Una smart card, secondo la dispensa, è un esempio di:",
+        "opzioni": [
+          "qualcosa che l'individuo possiede (token)",
+          "qualcosa che l'individuo conosce",
+          "biometria statica",
+          "biometria dinamica"
+        ],
+        "corretta": 0,
+        "spiegazione": "Chiavi elettroniche, smart card e chiavi fisiche sono cose possedute, chiamate anche token. Non sono informazioni da ricordare né caratteristiche del corpo."
+      },
+      {
+        "id": "sic.l08.q6",
+        "domanda": "Quale combinazione è autenticazione a due fattori?",
+        "opzioni": [
+          "password + PIN",
+          "password + domanda segreta",
+          "smart card + PIN",
+          "impronta digitale + impronta di un altro dito"
+        ],
+        "corretta": 2,
+        "spiegazione": "Smart card (possiede) + PIN (conosce): due tipologie. Password, PIN e domanda segreta sono tutti «conosce»; due impronte sono entrambe biometria statica."
+      },
+      {
+        "id": "sic.l08.q7",
+        "domanda": "Quali sono i tre concetti correlati della valutazione dei rischi per l'autenticazione?",
+        "opzioni": [
+          "riservatezza, integrità, disponibilità",
+          "livello di sicurezza, impatto potenziale, area di rischio",
+          "identificazione, verifica, autorizzazione",
+          "basso, moderato, alto"
+        ],
+        "corretta": 1,
+        "spiegazione": "Sono i tre concetti della dispensa. Riservatezza, integrità e disponibilità sono le proprietà della sicurezza; basso, moderato e alto sono solo i livelli d'impatto."
+      },
+      {
+        "id": "sic.l08.q8",
+        "domanda": "Quale livello di sicurezza prevede autenticazione multifattore e anche registrazione di persona?",
+        "opzioni": [
+          "livello 1",
+          "livello 2",
+          "livello 3",
+          "livello 4"
+        ],
+        "corretta": 3,
+        "spiegazione": "Il livello 4, confidenza molto alta, per i servizi più critici. Il livello 3 usa più di un fattore ma senza registrazione di persona; 1 e 2 non chiedono il multifattore."
+      },
+      {
+        "id": "sic.l08.q9",
+        "domanda": "Secondo la tabella della dispensa, se l'impatto potenziale di una perdita finanziaria è moderato, quale livello è consigliabile?",
+        "opzioni": [
+          "livello 1",
+          "livello 2 o 3",
+          "solo il livello 4",
+          "nessun livello: serve un'altra tecnica"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il docente: basso → livello 1, moderato → livello 2 o 3, alto → livello 4. Il livello 1 copre solo un impatto basso; il 4 è per l'impatto alto."
+      },
+      {
+        "id": "sic.l08.q10",
+        "domanda": "Lo standard FIPS citato nella dispensa elenca quanti livelli di impatto potenziale?",
+        "opzioni": [
+          "due",
+          "tre",
+          "quattro",
+          "sei"
+        ],
+        "corretta": 1,
+        "spiegazione": "Tre: basso, moderato, alto. Quattro sono i livelli di sicurezza; sei sono le categorie (righe) della tabella."
+      }
+    ]
+  }
+}

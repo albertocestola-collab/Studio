@@ -1,0 +1,709 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.fun",
+  "titolo": "Funzioni, operatori e precedenza",
+  "fonte": "Dispensa M2 L5 (prof. R. Pietrini), «Funzioni, operatori e precedenza», paragrafi 1, 2, 3 e Tabella 1.1",
+  "incerto": [
+    "La dispensa dice che «main è una parola chiave (riservata)»: falso, main non è tra le 32 keyword di L4. Corretto nel testo.",
+    "Nella Tabella 1.1 lo XOR è stampato «∧» e il decremento «−»: in C sono ^ e --. Corretti nel testo.",
+    "La tabella del docente non ha sizeof e cast, e mette ++ e -- solo tra gli unari: nel C standard x++ e x-- stanno al livello 1. Per il test vale il docente.",
+    "«Senza tipo restituito si assume int»: valeva nel C89; dal C99 è vietato e Clang con -std=c11 dà errore. Detto nel testo.",
+    "for, ++i, +=, while, != e if sono usati prima di L7: spiegati in breve, con rimando.",
+    "Nel programma del massimo la stringa ha un refuso («`e» per «è»): riscritta. Alcuni listati hanno commenti accorciati; il programma del modulo va a capo dentro un'istruzione apposta. Stesso comportamento."
+  ],
+  "prossimo_passo": "Leggi da «La prima funzione: printMessage» a «Variabili locali automatiche» e prova l'esercizio e02. Poi gli operatori, la tecnica delle parentesi implicite e l'esercizio e07.",
+  "sezioni": [
+    {
+      "id": "prg.fun.s1",
+      "livello": "intuizione",
+      "titolo": "Perché servono le funzioni",
+      "testo": "Hai già usato delle funzioni: `printf` e `scanf` sono **funzioni**, e anche `main` lo è (visto in *Introduzione al linguaggio C*).\n\nUna **funzione** è un pezzo di programma con un **nome**, che fa un lavoro preciso. Quando ti serve quel lavoro la **chiami** per nome, invece di riscrivere le istruzioni.\n\nPer il docente la funzione è l'**elemento fondamentale** di ogni programma C. Rende i programmi più facili da scrivere, leggere, comprendere, correggere (debug), modificare e mantenere. È l'approccio *building-block* di *Introduzione al linguaggio C*."
+    },
+    {
+      "id": "prg.fun.s2",
+      "livello": "definizione",
+      "titolo": "La prima funzione: printMessage",
+      "testo": "Il programma «Ciao Mondo!» lo conosci. Ecco una funzione `printMessage` che fa la stessa cosa:\n\n```c\nvoid printMessage(void)\n{\n    printf(\"Ciao Mondo!\\n\");\n}\n```\n\nRispetto a `main` cambiano la **prima** e l'**ultima** riga (qui manca `return 0;`). La prima riga di una **definizione di funzione** dice al compilatore, da sinistra a destra, **quattro cose**:\n\n1. **chi può chiamarla** (qui non c'è: la dispensa lo rimanda);\n2. il **tipo di valore restituito**;\n3. il **nome**;\n4. gli **argomenti** che riceve.\n\nIl **primo** `void` dice «non restituisce valori»; il **secondo**, tra parentesi, «non riceve argomenti». Scegli **nomi significativi**: rendono il programma leggibile.\n\n**Errore della dispensa.** Il docente scrive che `main` è una parola chiave riservata. Non lo è: non è tra le 32 keyword (viste in *Tipi di dato primitivi*). È un nome con un ruolo speciale: **ogni programma deve avere main**, e l'esecuzione inizia sempre lì."
+    },
+    {
+      "id": "prg.fun.s3",
+      "livello": "ragionamento",
+      "titolo": "Cosa succede quando chiami una funzione",
+      "testo": "```c\n#include <stdio.h>\nvoid printMessage(void)\n{\n    printf(\"Ciao Mondo!\\n\");\n}\nint main(void)\n{\n    printMessage();\n    return 0;\n}\n```\n\n- righe 2-5: **definizione**. Definire non è eseguire: il computer per ora la conosce soltanto.\n- riga 6: inizia `main`; l'esecuzione parte **sempre** da qui.\n- riga 8: la **chiamata**. Le parentesi dicono che è una funzione; vuote perché non passi argomenti.\n- riga 9: termina `main`.\n\n```text\nCiao Mondo!\n```\n\nEcco il viaggio del controllo (l'istruzione che il computer sta eseguendo). A sinistra `main`, a destra `printMessage`, con i numeri di riga del programma:\n\n```text\n         main                                printMessage\n ┌─────────────────────────┐         ┌──────────────────────────────┐\n │ 8   printMessage(); ────┼── (1) ─►│ 4   printf(\"Ciao Mondo!\\n\"); │\n │                         │  salta  │     (2) stampa Ciao Mondo!   │\n │ 9   return 0;  ◄────────┼── (3) ──┼── 5 }                        │\n └─────────────────────────┘  torna  └──────────────────────────────┘\n```\n\n1. Alla chiamata (riga 8) il controllo **salta** alla prima istruzione di `printMessage` (riga 4).\n2. `printf` stampa.\n3. La `}` della riga 5 chiude la funzione: si **torna** in `main`, all'istruzione **subito dopo** la chiamata (riga 9).\n\nCon `printf` è uguale, solo che non la scrivi tu: è nella **libreria standard**.\n\nIn una funzione `void` puoi scrivere `return;` alla fine, ma è **opzionale**: arrivare alla `}` ha lo stesso effetto."
+    },
+    {
+      "id": "prg.fun.s4",
+      "livello": "ragionamento",
+      "titolo": "Più chiamate e il ciclo for",
+      "testo": "Con due chiamate di fila, `printMessage` va e torna due volte: stampa due righe. La dispensa poi la chiama in un **ciclo** `for`, spiegato solo in *Controllo del flusso e cicli*. Ecco il minimo:\n\n```c\n#include <stdio.h>\nvoid printMessage(void)\n{\n    printf(\"Ciao Mondo!\\n\");\n}\nint main(void)\n{\n    int i;\n    for (i = 1; i <= 5; ++i)\n        printMessage();\n    return 0;\n}\n```\n\n- riga 8: `i` è il **contatore** del ciclo.\n- riga 9: `for (i = 1; i <= 5; ++i)` ha tre parti: `i = 1` si fa una volta all'inizio; `i <= 5` si controlla prima di ogni giro (se è falsa, il ciclo finisce); `++i` aumenta `i` di 1 dopo ogni giro (vedi *Incremento e decremento*).\n- riga 10: l'istruzione ripetuta.\n\nEcco i giri uno per uno: a ogni giro si controlla `i <= 5`, si chiama la funzione, poi `++i`.\n\n| giro | i | `i <= 5 ?` | che cosa succede |\n| --- | --- | --- | --- |\n| 1 | 1 | sì | chiama `printMessage`: stampa Ciao Mondo!, poi i = 2 |\n| 2 | 2 | sì | chiama `printMessage`: stampa Ciao Mondo!, poi i = 3 |\n| 3 | 3 | sì | chiama `printMessage`: stampa Ciao Mondo!, poi i = 4 |\n| 4 | 4 | sì | chiama `printMessage`: stampa Ciao Mondo!, poi i = 5 |\n| 5 | 5 | sì | chiama `printMessage`: stampa Ciao Mondo!, poi i = 6 |\n| – | 6 | **no** | la condizione è falsa: il ciclo finisce |\n\nCinque giri, cinque chiamate, cinque righe:\n\n```text\nCiao Mondo!\nCiao Mondo!\nCiao Mondo!\nCiao Mondo!\nCiao Mondo!\n```"
+    },
+    {
+      "id": "prg.fun.s5",
+      "livello": "definizione",
+      "titolo": "Argomenti e parametro formale",
+      "testo": "I valori tra parentesi in una chiamata sono gli **argomenti** (per `printf`: la stringa di formato, poi i valori). Anche le tue funzioni possono riceverne.\n\nEsempio del docente: il **numero triangolare**, la somma dei primi $n$ numeri naturali: $T_n = 1 + 2 + \\cdots + n = \\frac{n(n+1)}{2}$.\n\n```c\n// n-esimo numero triangolare\n#include <stdio.h>\nvoid calculateTriangularNumber(int n)\n{\n    int i, triangularNumber = 0;\n    for (i = 1; i <= n; ++i)\n        triangularNumber += i;\n    printf(\"Triangular number %i is %i\\n\", n, triangularNumber);\n}\nint main(void)\n{\n    calculateTriangularNumber(10);\n    calculateTriangularNumber(20);\n    calculateTriangularNumber(50);\n    return 0;\n}\n```\n\n- riga 3: niente valore restituito (`void`), **un** argomento `int` chiamato `n`. Il nome `n` è il **parametro formale**: segue le regole dei nomi delle variabili e nel corpo indica l'argomento.\n- riga 5: `i` fa da contatore, `triangularNumber` accumula la somma.\n- righe 6-7: il `for` somma 1, 2, …, n. `triangularNumber += i` vuol dire `triangularNumber = triangularNumber + i` (vedi *Gli operatori op=*).\n- riga 8: stampa; `%i` è un intero, come `%d`.\n- righe 12-14: tre chiamate con argomenti diversi.\n\n```text\nTriangular number 10 is 55\nTriangular number 20 is 210\nTriangular number 50 is 1275\n```\n\nA ogni chiamata l'**argomento** (il valore tra parentesi) viene **copiato** nel **parametro formale** `n`. Il corpo è sempre lo stesso, ma lavora con un `n` diverso: ecco perché i risultati cambiano.\n\n| riga | chiamata in `main` | `n` riceve | il `for` calcola |\n| --- | --- | --- | --- |\n| 12 | `calculateTriangularNumber(10);` | **10** | 1 + 2 + ... + 10 = 55 |\n| 13 | `calculateTriangularNumber(20);` | **20** | 1 + 2 + ... + 20 = 210 |\n| 14 | `calculateTriangularNumber(50);` | **50** | 1 + 2 + ... + 50 = 1275 |"
+    },
+    {
+      "id": "prg.fun.s6",
+      "livello": "definizione",
+      "titolo": "Variabili locali automatiche",
+      "testo": "Le variabili definite **dentro** una funzione sono **variabili locali automatiche**:\n\n- **automatiche**: vengono create a **ogni chiamata** e spariscono alla fine;\n- **locali**: sono accessibili **solo** dalla loro funzione;\n- il valore iniziale lo ricevono **a ogni chiamata**.\n\nPer precisione si può scrivere la keyword `auto`: `auto int i, triangularNumber = 0;`. Il compilatore le considera **già** automatiche, quindi `auto` si usa raramente.\n\n```c\n#include <stdio.h>\nvoid prova(int n)\n{\n    int k = 0;\n    k = k + n;\n    n = n * 10;\n    printf(\"n = %d, k = %d\\n\", n, k);\n}\nint main(void)\n{\n    int x = 3;\n    prova(x);\n    prova(x);\n    printf(\"x = %d\\n\", x);\n    return 0;\n}\n```\n\n- riga 2: `n` riceve una **copia** dell'argomento.\n- righe 4-7: `k` parte da 0 e diventa 3; `n` diventa 30; stampa.\n- righe 12-14: due chiamate uguali, poi stampa `x`.\n\nSeguiamo le caselle di memoria durante la **prima** chiamata `prova(x)` (riga 12):\n\n```text\n 1) la chiamata: il VALORE di x viene copiato in n; k nasce\n\n        main                        prova\n      ┌───┬────┐                 ┌───┬────┐\n      │ x │  3 │ ─── copia 3 ──► │ n │  3 │   n è una casella NUOVA\n      └───┴────┘                 │ k │  0 │   k nasce e vale 0 (riga 4)\n                                 └───┴────┘\n\n 2) le righe 5-7, poco prima della } di prova\n\n      ┌───┬────┐                 ┌───┬────┐\n      │ x │  3 │                 │ n │ 30 │   n = n * 10 cambia solo n\n      └───┴────┘                 │ k │  3 │   k = k + n, cioè 0 + 3\n                                 └───┴────┘   stampa: n = 30, k = 3\n\n 3) la } di prova: n e k spariscono, si torna in main\n\n      ┌───┬────┐\n      │ x │  3 │   x non è mai stata toccata\n      └───┴────┘\n```\n\nLa **seconda** chiamata (riga 13) rifà tutto da capo, con caselle nuove. L'uscita:\n\n```text\nn = 30, k = 3\nn = 30, k = 3\nx = 3\n```\n\nLa seconda chiamata stampa ancora `k = 3`, perché `k` rinasce a 0. E `x` vale 3: `prova` ha cambiato solo la **sua copia**. Dove vivono queste caselle (lo **stack**) lo vedrai in *Librerie e raccolte di funzioni*."
+    },
+    {
+      "id": "prg.fun.s7",
+      "livello": "definizione",
+      "titolo": "Restituire un valore: return",
+      "testo": "Spesso la funzione non deve stampare, ma **restituire** il risultato alla **routine chiamante**:\n\n```c\nreturn espressione;\n```\n\nLe parentesi attorno all'espressione sono opzionali. Il **tipo restituito** va **prima del nome**: `float kmh_to_mph(float km_speed)` riceve e restituisce un `float`; `int gcd(int u, int v)` riceve due `int` e restituisce un `int`.\n\n```c\n#include <stdio.h>\nfloat kmh_to_mph(float km_speed)\n{\n    return km_speed / 1.609f;\n}\nint main(void)\n{\n    float mph;\n    mph = kmh_to_mph(100.0f);\n    printf(\"100 km/h = %f mph\\n\", mph);\n    return 0;\n}\n```\n\n- righe 2-5: divide per 1,609 (km in un miglio) e **restituisce** il risultato.\n- riga 9: la chiamata viene **sostituita** dal valore restituito, che va in `mph`.\n\nIl viaggio del valore, passo per passo:\n\n```text\n riga 9 di main    mph = kmh_to_mph(100.0f);\n                                      │\n                                      │ 1) il valore 100.0 viene copiato\n                                      ▼    nel parametro km_speed\n riga 2            float kmh_to_mph(float km_speed)\n riga 4                return km_speed / 1.609f;\n                               │\n                               │ 2) calcola 100.0 / 1.609 = 62.150406...\n                               │    e restituisce il risultato a main\n                               ▼\n riga 9 di main    mph = 62.150406;   la chiamata è stata SOSTITUITA\n                                      dal valore restituito\n```\n\n```text\n100 km/h = 62.150406 mph\n```\n\nIl valore esatto è 62,150404: le ultime cifre vengono dall'imprecisione del `float` (vista in *Tipi di dato primitivi*).\n\nRegole del docente:\n\n- una funzione restituisce **un solo** valore;\n- il C **non distingue** procedure e funzioni: c'è solo la funzione, che **può** restituire un valore;\n- senza tipo restituito si assume `int`: **cattiva pratica**, e dal C99 vietata (vedi *Errori comuni*)."
+    },
+    {
+      "id": "prg.fun.s8",
+      "livello": "ragionamento",
+      "titolo": "Il massimo comun divisore",
+      "testo": "Ripetiamo l'MCD di Euclide da *Cos'è un algoritmo*. Usa il **modulo** `%`, il resto della divisione intera (vedi *L'operatore modulo*).\n\n```c\n// MCD di due interi non negativi\n#include <stdio.h>\nint gcd(int u, int v)\n{\n    int temp;\n    while (v != 0) {\n        temp = u % v;\n        u = v;\n        v = temp;\n    }\n    return u;\n}\nint main(void)\n{\n    int result;\n    result = gcd(150, 35);\n    printf(\"The gcd of 150 and 35 is %i\\n\", result);\n    result = gcd(1026, 405);\n    printf(\"The gcd of 1026 and 405 is %i\\n\", result);\n    printf(\"The gcd of 83 and 240 is %i\\n\", gcd(83, 240));\n    return 0;\n}\n```\n\n- riga 3: `gcd` riceve `u` e `v`, restituisce un `int`.\n- riga 6: `while (v != 0)` ripete il blocco tra graffe **finché** `v` è diverso da zero (`!=` = «diverso da»; il `while` è in *Controllo del flusso e cicli*).\n- righe 7-9: il resto va in `temp`, `u` prende `v`, `v` prende il resto.\n- riga 11: restituisce `u`, l'MCD.\n- righe 16-17: il valore di `gcd(150, 35)` va in `result`; alla riga 20 quello di `gcd(83, 240)` va **direttamente** a `printf`.\n\nEcco la traccia della chiamata `gcd(150, 35)` della riga 16. All'inizio `u` riceve una copia di 150 e `v` una copia di 35; ogni riga della tabella è un giro del `while`:\n\n| giro | u | v | `v != 0 ?` | `temp = u % v` | poi `u = v` e `v = temp` |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 150 | 35 | sì | `150 % 35` = 10 | u = 35, v = 10 |\n| 2 | 35 | 10 | sì | `35 % 10` = 5 | u = 10, v = 5 |\n| 3 | 10 | 5 | sì | `10 % 5` = 0 | u = 5, v = 0 |\n| – | 5 | 0 | **no** | il ciclo finisce | `return u`, cioè **5** |\n\nQuando `v` arriva a 0 il ciclo si ferma e `return u;` manda indietro 5: in `main` la chiamata `gcd(150, 35)` viene sostituita da 5, che finisce in `result`. Le caselle `u`, `v` e `temp` spariscono.\n\n```text\nThe gcd of 150 and 35 is 5\nThe gcd of 1026 and 405 is 27\nThe gcd of 83 and 240 is 1\n```\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.fun.x20\",\"titolo\":\"gcd(150, 35): dentro la chiamata\",\"come_si_usa\":\"Premi **Passo successivo**: la riga blu è quella eseguita; nella tabella le caselle della funzione chiamata stanno **sopra** quelle di `main`, il bordo verde segna i valori cambiati. In tre punti prima scegli che cosa succederà.\",\"cosa_osservare\":\"1. Alla chiamata nascono le caselle `u`, `v`, `temp`, con le **copie** degli argomenti.\\n2. A ogni giro `v` diventa il resto: 35, 10, 5, 0.\\n3. Dopo il `return` le caselle di `gcd` spariscono e il valore arriva in `result`.\",\"passi\":[{\"nota\":\"Si parte da `main`, non dalla prima riga: la definizione di `gcd` (righe 3-12) per ora è solo conosciuta.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[12]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**main**\",\"`result`\",\"?\"]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"Riga 16: per assegnare `result` serve il valore di `gcd(150, 35)`. Il controllo **salta** dentro `gcd`.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[15]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**main**\",\"`result`\",\"?\"]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"Nascono le caselle di `gcd`: `u` riceve una **copia** di 150, `v` una copia di 35. `main` aspetta.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[2]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**gcd(150, 35)**\",\"`u`\",\"150\"],[\"\",\"`v`\",\"35\"],[\"\",\"`temp`\",\"?\"],[\"**main**\",\"`result`\",\"?\"]],\"celle\":[[0,2],[1,2],[2,2]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"`v != 0`? 35 è diverso da 0: **sì**, si entra nel ciclo.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[5]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**gcd(150, 35)**\",\"`u`\",\"150\"],[\"\",\"`v`\",\"35\"],[\"\",\"`temp`\",\"?\"],[\"**main**\",\"`result`\",\"?\"]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"`temp = u % v`: il resto di 150 diviso 35 è 10.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[6]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**gcd(150, 35)**\",\"`u`\",\"150\"],[\"\",\"`v`\",\"35\"],[\"\",\"`temp`\",\"10\"],[\"**main**\",\"`result`\",\"?\"]],\"celle\":[[2,2]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}],\"prevedi\":{\"domanda\":\"Riga 7, `temp = u % v;` con u = 150 e v = 35. Quanto vale `temp`?\",\"opzioni\":[{\"testo\":\"10\",\"giusta\":true,\"perche\":\"35 sta 4 volte in 150 (4 × 35 = 140) e avanzano 10: `%` dà il **resto**.\"},{\"testo\":\"4\",\"giusta\":false,\"perche\":\"4 è quante volte 35 sta in 150: quello è il quoziente, che dà `/`. Che cosa dà `%`?\"},{\"testo\":\"4,28…\",\"giusta\":false,\"perche\":\"Tra due `int` non nascono decimali, e comunque `%` non è una divisione: che cosa restituisce?\"}]}},{\"nota\":\"`u = v` e poi `v = temp`: `u` prende 35, `v` prende 10. Si torna al controllo.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[7,8]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**gcd(150, 35)**\",\"`u`\",\"35\"],[\"\",\"`v`\",\"10\"],[\"\",\"`temp`\",\"10\"],[\"**main**\",\"`result`\",\"?\"]],\"celle\":[[0,2],[1,2]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"`v != 0`? 10 è diverso da 0: **sì**, si entra nel ciclo.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[5]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**gcd(150, 35)**\",\"`u`\",\"35\"],[\"\",\"`v`\",\"10\"],[\"\",\"`temp`\",\"10\"],[\"**main**\",\"`result`\",\"?\"]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"`temp = u % v`: il resto di 35 diviso 10 è 5.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[6]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**gcd(150, 35)**\",\"`u`\",\"35\"],[\"\",\"`v`\",\"10\"],[\"\",\"`temp`\",\"5\"],[\"**main**\",\"`result`\",\"?\"]],\"celle\":[[2,2]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"`u = v` e poi `v = temp`: `u` prende 10, `v` prende 5. Si torna al controllo.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[7,8]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**gcd(150, 35)**\",\"`u`\",\"10\"],[\"\",\"`v`\",\"5\"],[\"\",\"`temp`\",\"5\"],[\"**main**\",\"`result`\",\"?\"]],\"celle\":[[0,2],[1,2]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"`v != 0`? 5 è diverso da 0: **sì**, si entra nel ciclo.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[5]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**gcd(150, 35)**\",\"`u`\",\"10\"],[\"\",\"`v`\",\"5\"],[\"\",\"`temp`\",\"5\"],[\"**main**\",\"`result`\",\"?\"]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"`temp = u % v`: il resto di 10 diviso 5 è 0.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[6]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**gcd(150, 35)**\",\"`u`\",\"10\"],[\"\",\"`v`\",\"5\"],[\"\",\"`temp`\",\"0\"],[\"**main**\",\"`result`\",\"?\"]],\"celle\":[[2,2]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"`u = v` e poi `v = temp`: `u` prende 5, `v` prende 0. Si torna al controllo.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[7,8]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**gcd(150, 35)**\",\"`u`\",\"5\"],[\"\",\"`v`\",\"0\"],[\"\",\"`temp`\",\"0\"],[\"**main**\",\"`result`\",\"?\"]],\"celle\":[[0,2],[1,2]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"`v != 0`? `v` vale 0: **no**, il ciclo finisce.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[5]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**gcd(150, 35)**\",\"`u`\",\"5\"],[\"\",\"`v`\",\"0\"],[\"\",\"`temp`\",\"0\"],[\"**main**\",\"`result`\",\"?\"]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}],\"prevedi\":{\"domanda\":\"Si torna al `while (v != 0)` con u = 5 e v = 0. Che cosa succede?\",\"opzioni\":[{\"testo\":\"La condizione è falsa: si salta al `return u;`\",\"giusta\":true,\"perche\":\"`0 != 0` è falso: il corpo non si esegue più. Ed è un bene: `u % v` con v = 0 sarebbe una divisione per zero.\"},{\"testo\":\"Si fa un ultimo giro, poi si esce\",\"giusta\":false,\"perche\":\"Nel `while` la condizione si controlla **prima** del corpo. Che cosa dice adesso `v != 0`?\"},{\"testo\":\"Restituisce v, che vale 0\",\"giusta\":false,\"perche\":\"Guarda la riga 11: quale variabile manda indietro il `return`?\"}]}},{\"nota\":\"`return u;` manda indietro **5**.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[10]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**gcd(150, 35)**\",\"`u`\",\"5\"],[\"\",\"`v`\",\"0\"],[\"\",\"`temp`\",\"0\"],[\"**main**\",\"`result`\",\"?\"]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"Di nuovo in `main`: la chiamata è sostituita da 5, che va in `result`. Le caselle di `gcd` **non esistono più**.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[15]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**main**\",\"`result`\",\"5\"]],\"celle\":[[0,2]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}],\"prevedi\":{\"domanda\":\"`return u;` manda indietro 5 e si torna in `main`, alla riga 16. Che cosa c'è adesso in memoria?\",\"opzioni\":[{\"testo\":\"Solo `result`, che vale 5\",\"giusta\":true,\"perche\":\"La chiamata è sostituita dal valore restituito, che va in `result`. `u`, `v` e `temp` sono **locali automatiche**: spariscono alla fine della chiamata.\"},{\"testo\":\"`result` = 5, e ancora `u` = 5, `v` = 0, `temp` = 0\",\"giusta\":false,\"perche\":\"Le caselle di `gcd` sono variabili locali automatiche: fino a quando vivono?\"},{\"testo\":\"`result` = 0, il valore di `v`\",\"giusta\":false,\"perche\":\"Che cosa c'è scritto dopo `return`?\"}]}},{\"nota\":\"`printf` stampa il risultato.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[16]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**main**\",\"`result`\",\"5\"]]},{\"titolo\":\"schermo\",\"righe\":[\"The gcd of 150 and 35 is 5\"],\"cambiate\":[0]}]},{\"nota\":\"La seconda chiamata funziona allo stesso modo (è l'esercizio e04: prova a farla a mano). Risultato: 27.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[17]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**main**\",\"`result`\",\"27\"]],\"celle\":[[0,2]]},{\"titolo\":\"schermo\",\"righe\":[\"The gcd of 150 and 35 is 5\"]}]},{\"nota\":\"Stampa.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[18]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**main**\",\"`result`\",\"27\"]]},{\"titolo\":\"schermo\",\"righe\":[\"The gcd of 150 and 35 is 5\",\"The gcd of 1026 and 405 is 27\"],\"cambiate\":[1]}]},{\"nota\":\"Qui il valore di `gcd(83, 240)` va **direttamente** a `printf`, senza passare da `result` (la riga del docente qui va a capo, per stare nello schermo).\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[19,20]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**main**\",\"`result`\",\"27\"]]},{\"titolo\":\"schermo\",\"righe\":[\"The gcd of 150 and 35 is 5\",\"The gcd of 1026 and 405 is 27\",\"The gcd of 83 and 240 is 1\"],\"cambiate\":[2]}]},{\"nota\":\"Fine del programma.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  // MCD di due interi non negativi\",\" 2  #include <stdio.h>\",\" 3  int gcd(int u, int v)\",\" 4  {\",\" 5      int temp;\",\" 6      while (v != 0) {\",\" 7          temp = u % v;\",\" 8          u = v;\",\" 9          v = temp;\",\"10      }\",\"11      return u;\",\"12  }\",\"13  int main(void)\",\"14  {\",\"15      int result;\",\"16      result = gcd(150, 35);\",\"17      printf(\\\"The gcd of 150 and 35 is %i\\\\n\\\", result);\",\"18      result = gcd(1026, 405);\",\"19      printf(\\\"The gcd of 1026 and 405 is %i\\\\n\\\", result);\",\"20      printf(\\\"The gcd of 83 and 240 is %i\\\\n\\\",\",\"21             gcd(83, 240));\",\"22      return 0;\",\"23  }\"],\"evidenzia\":[21]},{\"titolo\":\"le caselle (la funzione chiamata in cima)\",\"intestazione\":[\"funzione\",\"variabile\",\"valore\"],\"righe\":[[\"**main**\",\"`result`\",\"27\"]]},{\"titolo\":\"schermo\",\"righe\":[\"The gcd of 150 and 35 is 5\",\"The gcd of 1026 and 405 is 27\",\"The gcd of 83 and 240 is 1\"]}]}]}\n```"
+    },
+    {
+      "id": "prg.fun.s9",
+      "livello": "definizione",
+      "titolo": "Operatori aritmetici e precedenza",
+      "testo": "`+` `-` `*` `/` sono **operatori aritmetici binari**: lavorano su **due** valori.\n\n```c\n// Vari operatori aritmetici\n#include <stdio.h>\nint main(void)\n{\n    int a = 100;\n    int b = 2;\n    int c = 25;\n    int d = 4;\n    int result;\n    result = a - b; // sottrazione\n    printf(\"a - b = %i\\n\", result);\n    result = b * c; // moltiplicazione\n    printf(\"b * c = %i\\n\", result);\n    result = a / c; // divisione\n    printf(\"a / c = %i\\n\", result);\n    result = a + b * c; // precedenza\n    printf(\"a + b * c = %i\\n\", result);\n    printf(\"a * b + c * d = %i\\n\", a * b + c * d);\n    return 0;\n}\n```\n\n- righe 10-17: ogni risultato va in `result` e si stampa; `a + b * c` (riga 16) non fa 2550 ma 150.\n- riga 18: a `printf` si passa direttamente un'**espressione**.\n\n```text\na - b = 98\nb * c = 50\na / c = 4\na + b * c = 150\na * b + c * d = 300\n```\n\nOgni operatore ha una **precedenza**: si calcola prima quello con precedenza **maggiore**. `*` e `/` vengono prima di `+` e `-`, come in algebra: `a + b * c` vale `a + (b * c)`. A parità di precedenza decide la **proprietà associativa**: da sinistra a destra o da destra a sinistra, secondo l'operatore.\n\nLe **parentesi** (annidate: dall'**interno**) cambiano l'ordine: `(a + b) * c` dà 2550.\n\nUn modo per vedere l'ordine è l'**albero** dell'espressione: ogni operatore sta sopra i suoi due valori, e si calcola **dal basso verso l'alto**. Con `a = 100`, `b = 2`, `c = 25`:\n\n```text\n a + b * c                          (a + b) * c\n\n     +     2) 100 + 50 = 150              *     2) 102 * 25 = 2550\n    / \\                                  / \\\n 100   *   1) 2 * 25 = 50               +   25   1) 100 + 2 = 102\n      / \\                              / \\\n     2   25                         100   2\n```\n\nA sinistra il `*` sta più in basso: si fa per primo (passo 1), poi il `+` (passo 2). A destra le parentesi hanno portato il `+` in basso: ora è lui il passo 1.\n\nAllo stesso modo `a * b + c * d` vale `(a * b) + (c * d)`: 200 + 100 = 300.\n\n**Nota**: dividere per zero può causare la **terminazione anomala**; in ogni caso il risultato non ha senso."
+    },
+    {
+      "id": "prg.fun.s10",
+      "livello": "ragionamento",
+      "titolo": "Aritmetica intera e meno unario",
+      "testo": "```c\n// Altre espressioni aritmetiche\n#include <stdio.h>\nint main(void)\n{\n    int a = 25;\n    int b = 2;\n    float c = 25.0;\n    float d = 2.0;\n    printf(\"6 + a / 5 * b = %i\\n\", 6 + a / 5 * b);\n    printf(\"a / b * b = %i\\n\", a / b * b);\n    printf(\"c / d * d = %f\\n\", c / d * d);\n    printf(\"-a = %i\\n\", -a);\n    return 0;\n}\n```\n\n- righe 5-8: `a`, `b` interi; `c`, `d` reali.\n- righe 9-10: due espressioni tra interi.\n- riga 11: lo stesso calcolo tra `float`, con `%f`.\n- riga 12: `-a`.\n\n```text\n6 + a / 5 * b = 16\na / b * b = 24\nc / d * d = 25.000000\n-a = -25\n```\n\n**Prima riga**: `/` e `*` prima di `+`, tra loro da sinistra. Ogni riga qui sotto è un passo: si calcola il pezzo indicato nell'ultima colonna.\n\n| passo | l'espressione | il calcolo |\n| --- | --- | --- |\n| 0 | `6 + a / 5 * b` | com'è scritta |\n| 1 | `6 + 25 / 5 * 2` | si mettono i valori: a = 25, b = 2 |\n| 2 | `6 + 5 * 2` | 25 / 5 = 5 (`/` e `*` da sinistra: prima la `/`) |\n| 3 | `6 + 10` | 5 * 2 = 10 (poi la `*`) |\n| 4 | `16` | 6 + 10 = 16 (per ultimo il `+`) |\n\n**Seconda riga: 24, non 25.** Se un termine è fatto di **due interi**, il C usa l'**aritmetica intera**: i decimali si **perdono**. 25 / 2 fa 12, non 12,5; 12 × 2 = 24. Così `7 / 2` fa 3.\n\n**Terza riga**: con i `float` i decimali restano. Le due righe a confronto:\n\n| tipi | espressione | con i valori | dopo la `/` | risultato |\n| --- | --- | --- | --- | --- |\n| **interi** | `a / b * b` | `25 / 2 * 2` | `12 * 2`: **il ,5 si è perso** | 24 |\n| **float** | `c / d * d` | `25.0 / 2.0 * 2.0` | `12.5 * 2.0` | 25.0 |\n\nSenza decimali usa `int`: è più veloce; se servono, `float`, `double` o `long double` secondo precisione e grandezza.\n\n**Ultima riga.** Il meno è **binario** (sottrae) o **unario** (cambia segno a **un** valore). Il meno unario ha precedenza su tutti gli altri aritmetici, tranne il più unario (`+a`), che ha la stessa. Quindi `c = -a * b;` moltiplica `-a` per `b`."
+    },
+    {
+      "id": "prg.fun.s11",
+      "livello": "definizione",
+      "titolo": "L'operatore modulo",
+      "testo": "L'**operatore modulo** `%` dà il **resto** della divisione del primo valore per il secondo.\n\n```c\n// L'operatore modulo\n#include <stdio.h>\nint main(void)\n{\n    int a = 25, b = 5, c = 10, d = 7;\n    printf(\"a %% b = %i\\n\", a % b);\n    printf(\"a %% c = %i\\n\", a % c);\n    printf(\"a %% d = %i\\n\", a % d);\n    printf(\"a / d * d + a %% d = %i\\n\",\n           a / d * d + a % d);\n    return 0;\n}\n```\n\n- riga 5: quattro variabili in un'unica istruzione.\n- righe 6-8: in `printf`, `%%` stampa `%`: `printf` guarda il carattere dopo `%` per sapere come stampare, e un secondo `%` vuol dire «stampa %».\n- righe 9-10: un'istruzione su due righe. Si può andare a capo dove è permesso uno spazio; una stringa invece va chiusa e riaperta.\n\n```text\na % b = 0\na % c = 5\na % d = 4\na / d * d + a % d = 25\n```\n\n25 diviso 5: resto 0; diviso 10: resto 5; diviso 7: resto 4. L'ultima riga, con `a = 25` e `d = 7`, passo per passo:\n\n25 diviso 7: il 7 ci sta 3 volte (3 × 7 = 21) e avanzano 4.\n\n| espressione | con i valori | risultato | che cos'è |\n| --- | --- | --- | --- |\n| `a / d` | `25 / 7` | 3 | il **quoziente** intero |\n| `a % d` | `25 % 7` | 4 | il **resto** |\n| `a / d * d + a % d` | `3 * 7 + 4` | 25 | si ritrova **a** |\n\nVale per ogni coppia di interi: con `a` e `b` interi, `a / b * b + a % b` vale **sempre** `a`.\n\n`%` è definito **solo per gli interi** e ha la **stessa precedenza** di `*` e `/`: `table + value % TABLE_SIZE` vale `table + (value % TABLE_SIZE)`."
+    },
+    {
+      "id": "prg.fun.s12",
+      "livello": "definizione",
+      "titolo": "Gli operatori op=",
+      "testo": "Lo ripetiamo da *Tipi di dato primitivi*: `=` calcola la destra e la scrive nella variabile a sinistra, cancellando il valore vecchio.\n\nIl C unisce un operatore aritmetico e `=` nella forma `op=`, con `op` tra `+ - * / %`:\n\n| forma breve | vuol dire | con i valori del programma sotto |\n| --- | --- | --- |\n| `count += 10;` | `count = count + 10;` | 5 + 10 = 15 |\n| `counter -= 5;` | `counter = counter - 5;` | 20 - 5 = 15 |\n| `a /= b + c;` | `a = a / (b + c);` | 12 / (1 + 2) = 4 |\n\n`+=` si legge «più uguale», `-=` «meno uguale». In `a /= b + c` la somma si fa **prima** perché tutti gli operatori, **tranne la virgola**, hanno precedenza maggiore degli assegnamenti (che hanno tutti la stessa).\n\n```c\n#include <stdio.h>\nint main(void)\n{\n    int count = 5, counter = 20;\n    int a = 12, b = 1, c = 2;\n    count += 10;\n    counter -= 5;\n    a /= b + c;\n    printf(\"count = %d\\n\", count);\n    printf(\"counter = %d\\n\", counter);\n    printf(\"a = %d\\n\", a);\n    return 0;\n}\n```\n\n- righe 6-8: le tre istruzioni della tabella, con `count = 5`, `counter = 20`, `a = 12`, `b = 1`, `c = 2`.\n\n```text\ncount = 15\ncounter = 15\na = 4\n```\n\nTre motivi per usarli: più **facili da scrivere** (non ripeti la variabile), più **facili da leggere**, a volte più **veloci** (il compilatore genera meno codice)."
+    },
+    {
+      "id": "prg.fun.s13",
+      "livello": "definizione",
+      "titolo": "Operatori relazionali e logici",
+      "testo": "Lo ripetiamo perché qui serve: in *Logica booleana* hai visto AND, OR, NOT. Il C usa i **numeri**: **zero** è falso, **ogni valore diverso da zero** è vero. Il risultato è sempre `1` o `0`, di tipo `int`.\n\n**Relazionali**: `<` minore, `<=` minore o uguale, `>` maggiore, `>=` maggiore o uguale, `==` uguale (due `=`!), `!=` diverso.\n\n**Logici**: `a && b` (AND) vale 1 se **entrambi** sono ≠ 0; `a || b` (OR) se **almeno uno** è ≠ 0; `!a` (NOT) vale 1 se `a` è 0.\n\n| `a` | `b` | `a && b` | `a || b` |\n| --- | --- | --- | --- |\n| 0 | 0 | 0 | 0 |\n| 0 | non 0 | 0 | 1 |\n| non 0 | 0 | 0 | 1 |\n| non 0 | non 0 | **1** | 1 |\n\n`!a` vale 1 se `a` è 0, vale 0 se `a` non è 0 (per esempio `!0` = 1, `!5` = 0).\n\nValgono per i tipi base (tranne `void`) o per due puntatori.\n\n```c\n#include <stdio.h>\nint main(void)\n{\n    int a = 5, b = 3;\n    printf(\"%d %d %d\\n\", a < b, a >= b, a == b);\n    printf(\"%d %d\\n\", a != b, a == 5);\n    printf(\"%d %d %d\\n\", a && b, 0 || b, !a);\n    printf(\"%d %d\\n\", !0, (a > b) && (b > 7));\n    return 0;\n}\n```\n\n- righe 5-6: 5 < 3 → 0; 5 >= 3 → 1; 5 == 3 → 0; 5 != 3 → 1; 5 == 5 → 1.\n- riga 7: 5 e 3 sono ≠ 0 → 1; `0 || 3` → 1; `!5` → 0.\n- riga 8: `!0` → 1; `1 && 0` → 0.\n\n```text\n0 1 0\n1 1\n1 1 0\n1 0\n```"
+    },
+    {
+      "id": "prg.fun.s14",
+      "livello": "ragionamento",
+      "titolo": "Lo short-circuit",
+      "testo": "Il C garantisce che `&&` e `||` si valutano **da sinistra a destra**, e a volte il secondo operando **non si calcola** (*short-circuit*):\n\n- in `a && b`, se `a` è 0 il risultato è già 0;\n- in `a || b`, se `a` è ≠ 0 il risultato è già 1.\n\nL'esempio usa `if` (in *Controllo del flusso e cicli*): `if (condizione) istruzione;` esegue l'istruzione **solo se** la condizione è ≠ 0.\n\n```c\n#include <stdio.h>\nint checkData(int x)\n{\n    printf(\"checkData chiamata\\n\");\n    return x > 0;\n}\nint main(void)\n{\n    int dataFlag = 1;\n    if (dataFlag || checkData(5))\n        printf(\"primo if: vero\\n\");\n    dataFlag = 0;\n    if (dataFlag || checkData(5))\n        printf(\"secondo if: vero\\n\");\n    return 0;\n}\n```\n\n- righe 2-6: `checkData` stampa un messaggio, così vediamo **se** parte.\n- righe 9-11: `dataFlag` è 1: per `||` basta, `checkData` non viene chiamata.\n- righe 12-14: ora è 0: serve il secondo operando, e `checkData` parte.\n\n```text\nprimo if: vero\ncheckData chiamata\nsecondo if: vero\n```\n\nEcco la strada che segue il C per `dataFlag || checkData(5)`:\n\n```text\n 1) guarda il primo operando: dataFlag è diverso da 0?\n          │\n          ├── sì ──► il risultato è già 1: checkData NON viene chiamata\n          │          (primo if, dove dataFlag vale 1)\n          │\n          └── no ──► serve il secondo operando: chiama checkData(5),\n                     e il valore che restituisce decide il risultato\n                     (secondo if, dove dataFlag vale 0)\n```\n\n`checkData` viene chiamata **solo se** `dataFlag` è 0. Serve anche a proteggersi: in `x != 0 && 10 / x > 1` si divide solo se `x` non è 0."
+    },
+    {
+      "id": "prg.fun.s15",
+      "livello": "definizione",
+      "titolo": "Operatori bitwise",
+      "testo": "Gli operatori **bitwise** lavorano sui **singoli bit** di espressioni intere. Ripetiamo da *Rappresentazione binaria*: 12 = 1100, 10 = 1010.\n\n- `i & j` AND bit a bit; `i | j` OR bit a bit;\n- `i ^ j` XOR bit a bit (nella dispensa stampato per errore «∧»);\n- `~i` complemento a uno (inverte ogni bit);\n- `i << n`, `i >> n` shift a sinistra e a destra di `n` bit.\n\n| espressione | bit | valore |\n| --- | --- | --- |\n| `i` | `0000 1100` | 12 |\n| `j` | `0000 1010` | 10 |\n| `i & j` | `0000 1000` | 8 |\n| `i | j` | `0000 1110` | 14 |\n| `i ^ j` | `0000 0110` | 6 |\n| `i << 2` | `0011 0000` | 48 |\n| `i >> 2` | `0000 0011` | 3 |\n\nShift a sinistra di 1 = **per 2**; a destra = **diviso 2** (intero).\n\n```c\n#include <stdio.h>\nint main(void)\n{\n    int i = 12, j = 10;\n    printf(\"i & j  = %d\\n\", i & j);\n    printf(\"i | j  = %d\\n\", i | j);\n    printf(\"i ^ j  = %d\\n\", i ^ j);\n    printf(\"~i     = %d\\n\", ~i);\n    printf(\"i << 2 = %d\\n\", i << 2);\n    printf(\"i >> 2 = %d\\n\", i >> 2);\n    return 0;\n}\n```\n\n- righe 5-10: ogni `printf` applica un operatore a 12 e 10.\n\n```text\ni & j  = 8\ni | j  = 14\ni ^ j  = 6\n~i     = -13\ni << 2 = 48\ni >> 2 = 3\n```\n\nPerché `~12` fa −13? Un `int` ha 32 bit su un PC tipico di oggi: `~` li inverte tutti e il risultato, in **complemento a 2**, vale −13. In generale `~x` vale `-x - 1`."
+    },
+    {
+      "id": "prg.fun.s16",
+      "livello": "ragionamento",
+      "titolo": "Incremento e decremento",
+      "testo": "`++` aumenta di 1 una variabile, `--` la diminuisce di 1. Se `lv` è una variabile:\n\n- `++lv` **pre-incremento**: incrementa e restituisce il **nuovo** valore;\n- `lv++` **post-incremento**: restituisce il valore **attuale**, poi incrementa;\n- `--lv` **pre-decremento** e `lv--` **post-decremento**: lo stesso, togliendo 1.\n\nDa soli, `x++;` e `++x;` fanno la stessa cosa. La differenza si vede quando il valore **si usa**.\n\n```c\n#include <stdio.h>\nint main(void)\n{\n    int x = 5, y;\n    y = x++;\n    printf(\"x = %d, y = %d\\n\", x, y);\n    y = ++x;\n    printf(\"x = %d, y = %d\\n\", x, y);\n    y = x--;\n    printf(\"x = %d, y = %d\\n\", x, y);\n    y = --x;\n    printf(\"x = %d, y = %d\\n\", x, y);\n    return 0;\n}\n```\n\n- righe 5-12: quattro assegnamenti, ognuno seguito da una `printf`.\n\nGuardiamo al rallentatore le prime due righe. Conta l'**ordine** dei passi:\n\n| passo | riga 5: `y = x++;` (x vale 5), «post»: prima **usa**, poi aumenta | riga 7: `y = ++x;` (x vale 6), «pre»: prima **aumenta**, poi usa |\n| --- | --- | --- |\n| 1 | legge x e mette da parte 5 | aumenta x: x = 7 |\n| 2 | aumenta x: x = 6 | legge il **nuovo** x: 7 |\n| 3 | scrive in y il 5: **y = 5** | scrive in y il 7: **y = 7** |\n\nTutte e quattro le righe, con il valore di `x` prima e dopo:\n\n| riga | istruzione | x prima | che cosa fa | x dopo | y |\n| --- | --- | --- | --- | --- | --- |\n| 5 | `y = x++;` | 5 | prima **usa** x (5), poi lo aumenta | 6 | 5 |\n| 7 | `y = ++x;` | 6 | prima **aumenta** x, poi lo usa (7) | 7 | 7 |\n| 9 | `y = x--;` | 7 | prima **usa** x (7), poi lo diminuisce | 6 | 7 |\n| 11 | `y = --x;` | 6 | prima **diminuisce** x, poi lo usa (5) | 5 | 5 |\n\n```text\nx = 6, y = 5\nx = 7, y = 7\nx = 6, y = 7\nx = 5, y = 5\n```\n\nNella tabella della dispensa il decremento è stampato «−»: si scrive `--`. Evita `x++ + x++`: il risultato non è definito.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.fun.x21\",\"titolo\":\"x++ e ++x al rallentatore\",\"colonne\":[\"y = x++ (post)\",\"y = ++x (pre)\"],\"come_si_usa\":\"Premi **Passo successivo**: le due colonne partono con x = 5 ed eseguono `y = x++` (a sinistra) e `y = ++x` (a destra), un pezzetto alla volta. Negli ultimi due passi prima scegli che cosa succederà.\",\"cosa_osservare\":\"1. In tutte e due le colonne alla fine **x vale 6**.\\n2. Cambia solo **l'ordine** di «leggi» e «aumenta», e quindi il valore che finisce in y: 5 a sinistra, 6 a destra.\",\"passi\":[{\"note\":[\"`x` vale 5, `y` non ha ancora un valore.\",\"`x` vale 5, `y` non ha ancora un valore.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\"1  #include <stdio.h>\",\"2  int main(void)\",\"3  {\",\"4      int x = 5, y;\",\"5      y = x++;\",\"6      printf(\\\"x = %d, y = %d\\\\n\\\", x, y);\",\"7      return 0;\",\"8  }\"],\"evidenzia\":[3]},{\"titolo\":\"le caselle\",\"intestazione\":[\"x\",\"y\",\"valore dell'espressione\"],\"righe\":[[\"5\",\"?\",\"?\"]]}],[{\"titolo\":\"il programma\",\"righe\":[\"1  #include <stdio.h>\",\"2  int main(void)\",\"3  {\",\"4      int x = 5, y;\",\"5      y = ++x;\",\"6      printf(\\\"x = %d, y = %d\\\\n\\\", x, y);\",\"7      return 0;\",\"8  }\"],\"evidenzia\":[3]},{\"titolo\":\"le caselle\",\"intestazione\":[\"x\",\"y\",\"valore dell'espressione\"],\"righe\":[[\"5\",\"?\",\"?\"]]}]]},{\"note\":[\"**1)** `x++` **legge** x e mette da parte il valore **vecchio**, 5: è il valore dell'espressione.\",\"**1)** `++x` **aumenta** subito x: x = 6.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\"1  #include <stdio.h>\",\"2  int main(void)\",\"3  {\",\"4      int x = 5, y;\",\"5      y = x++;\",\"6      printf(\\\"x = %d, y = %d\\\\n\\\", x, y);\",\"7      return 0;\",\"8  }\"],\"evidenzia\":[4]},{\"titolo\":\"le caselle\",\"intestazione\":[\"x\",\"y\",\"valore dell'espressione\"],\"righe\":[[\"5\",\"?\",\"5\"]],\"celle\":[[0,2]]}],[{\"titolo\":\"il programma\",\"righe\":[\"1  #include <stdio.h>\",\"2  int main(void)\",\"3  {\",\"4      int x = 5, y;\",\"5      y = ++x;\",\"6      printf(\\\"x = %d, y = %d\\\\n\\\", x, y);\",\"7      return 0;\",\"8  }\"],\"evidenzia\":[4]},{\"titolo\":\"le caselle\",\"intestazione\":[\"x\",\"y\",\"valore dell'espressione\"],\"righe\":[[\"6\",\"?\",\"?\"]],\"celle\":[[0,0]]}]]},{\"note\":[\"**2)** Solo adesso **aumenta** x: x = 6.\",\"**2)** Poi **legge** il valore **nuovo**, 6: è il valore dell'espressione.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\"1  #include <stdio.h>\",\"2  int main(void)\",\"3  {\",\"4      int x = 5, y;\",\"5      y = x++;\",\"6      printf(\\\"x = %d, y = %d\\\\n\\\", x, y);\",\"7      return 0;\",\"8  }\"],\"evidenzia\":[4]},{\"titolo\":\"le caselle\",\"intestazione\":[\"x\",\"y\",\"valore dell'espressione\"],\"righe\":[[\"6\",\"?\",\"5\"]],\"celle\":[[0,0]]}],[{\"titolo\":\"il programma\",\"righe\":[\"1  #include <stdio.h>\",\"2  int main(void)\",\"3  {\",\"4      int x = 5, y;\",\"5      y = ++x;\",\"6      printf(\\\"x = %d, y = %d\\\\n\\\", x, y);\",\"7      return 0;\",\"8  }\"],\"evidenzia\":[4]},{\"titolo\":\"le caselle\",\"intestazione\":[\"x\",\"y\",\"valore dell'espressione\"],\"righe\":[[\"6\",\"?\",\"6\"]],\"celle\":[[0,2]]}]]},{\"note\":[\"**3)** L'assegnamento scrive in y il valore dell'espressione: y = 5.\",\"**3)** L'assegnamento scrive in y il valore dell'espressione: y = 6.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\"1  #include <stdio.h>\",\"2  int main(void)\",\"3  {\",\"4      int x = 5, y;\",\"5      y = x++;\",\"6      printf(\\\"x = %d, y = %d\\\\n\\\", x, y);\",\"7      return 0;\",\"8  }\"],\"evidenzia\":[4]},{\"titolo\":\"le caselle\",\"intestazione\":[\"x\",\"y\",\"valore dell'espressione\"],\"righe\":[[\"6\",\"5\",\"5\"]],\"celle\":[[0,1]]}],[{\"titolo\":\"il programma\",\"righe\":[\"1  #include <stdio.h>\",\"2  int main(void)\",\"3  {\",\"4      int x = 5, y;\",\"5      y = ++x;\",\"6      printf(\\\"x = %d, y = %d\\\\n\\\", x, y);\",\"7      return 0;\",\"8  }\"],\"evidenzia\":[4]},{\"titolo\":\"le caselle\",\"intestazione\":[\"x\",\"y\",\"valore dell'espressione\"],\"righe\":[[\"6\",\"6\",\"6\"]],\"celle\":[[0,1]]}]],\"prevedi\":{\"domanda\":\"Terzo pezzetto: l'assegnamento scrive in `y` il valore dell'espressione. Che cosa finisce in `y`, a sinistra (`x++`) e a destra (`++x`)?\",\"opzioni\":[{\"testo\":\"5 a sinistra, 6 a destra\",\"giusta\":true,\"perche\":\"`x++` vale il valore **vecchio** (5), anche se x è già 6; `++x` vale il valore **nuovo** (6).\"},{\"testo\":\"6 e 6: in tutte e due x è già 6\",\"giusta\":false,\"perche\":\"x vale 6 in tutte e due, è vero. Ma in `y` va il valore **dell'espressione**: quanto vale l'espressione `x++`?\"},{\"testo\":\"6 a sinistra, 5 a destra\",\"giusta\":false,\"perche\":\"Hai scambiato pre e post: guarda dove sta il `++`, prima o dopo il nome?\"}]}},{\"note\":[\"La `printf` stampa `x = 6, y = 5`.\",\"La `printf` stampa `x = 6, y = 6`.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\"1  #include <stdio.h>\",\"2  int main(void)\",\"3  {\",\"4      int x = 5, y;\",\"5      y = x++;\",\"6      printf(\\\"x = %d, y = %d\\\\n\\\", x, y);\",\"7      return 0;\",\"8  }\"],\"evidenzia\":[5]},{\"titolo\":\"le caselle\",\"intestazione\":[\"x\",\"y\",\"valore dell'espressione\"],\"righe\":[[\"6\",\"5\",\"5\"]]},{\"titolo\":\"schermo\",\"righe\":[\"x = 6, y = 5\"],\"cambiate\":[0]}],[{\"titolo\":\"il programma\",\"righe\":[\"1  #include <stdio.h>\",\"2  int main(void)\",\"3  {\",\"4      int x = 5, y;\",\"5      y = ++x;\",\"6      printf(\\\"x = %d, y = %d\\\\n\\\", x, y);\",\"7      return 0;\",\"8  }\"],\"evidenzia\":[5]},{\"titolo\":\"le caselle\",\"intestazione\":[\"x\",\"y\",\"valore dell'espressione\"],\"righe\":[[\"6\",\"6\",\"6\"]]},{\"titolo\":\"schermo\",\"righe\":[\"x = 6, y = 6\"],\"cambiate\":[0]}]],\"prevedi\":{\"domanda\":\"A sinistra la riga 6, `printf(\\\"x = %d, y = %d\\\\n\\\", x, y);`, dopo `y = x++;`. Che cosa stampa?\",\"opzioni\":[{\"testo\":\"`x = 6, y = 5`\",\"giusta\":true,\"perche\":\"L'aumento di x è già avvenuto dentro `y = x++;`: alla `printf` x vale 6, y ha il vecchio 5.\"},{\"testo\":\"`x = 5, y = 5`\",\"giusta\":false,\"perche\":\"Il «poi aumenta» arriva dopo la lettura, ma non dopo la `printf`: l'istruzione `y = x++;` è finita o no?\"},{\"testo\":\"`x = 6, y = 6`\",\"giusta\":false,\"perche\":\"Questo è il risultato della colonna di destra, con `++x`. A sinistra che cosa è finito in y?\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.fun.s17",
+      "livello": "definizione",
+      "titolo": "L'operatore condizionale ?:",
+      "testo": "`a ? b : c` restituisce `b` se `a` è diverso da zero, altrimenti `c`. **Solo uno** tra `b` e `c` viene valutato. Ha **tre** operandi: è **ternario**. `b` e `c` devono avere lo stesso tipo, oppure vengono convertiti con le regole aritmetiche usuali.\n\n```c\n#include <stdio.h>\nint main(void)\n{\n    int a = 10, b = 20;\n    int max;\n    max = (a > b) ? a : b;\n    printf(\"Il massimo vale %d\\n\", max);\n    return 0;\n}\n```\n\n- riga 6: `(a > b)` vale 0, quindi si prende `b`: `max` vale 20.\n- riga 7: stampa `max`.\n\nLa riga 6, `max = (a > b) ? a : b;`, passo per passo con `a = 10` e `b = 20`:\n\n1. la condizione: `a > b` → `10 > 20` → falso, vale 0;\n2. vale 0, quindi si prende il **terzo** operando: `b` → 20 (se fosse stata diversa da 0 si sarebbe preso `a`, e `b` non si calcolava);\n3. l'assegnamento: `max = 20`.\n\n```text\nIl massimo vale 20\n```"
+    },
+    {
+      "id": "prg.fun.s18",
+      "livello": "definizione",
+      "titolo": "La tabella di precedenza",
+      "testo": "La **Tabella 1.1** del docente, raggruppata per livelli. Il livello 1 ha la precedenza **più alta**; nello stesso livello decide l'associatività, nella colonna «ordine»: s → d = da sinistra a destra, d → s = da destra a sinistra. Le descrizioni sono quelle del docente.\n\n| livello | operatori | descrizione | ordine |\n| --- | --- | --- | --- |\n| 1 | `()` `[]` `->` `.` | chiamata di funzione, elemento di array, membro di struttura (con `->` e con `.`) | s → d |\n| 2 | `-` `+` `++` `--` `!` `~` `*` `&` | unari: meno e più unario, incremento, decremento, negazione logica, complemento a uno, indirezione (`*`), indirizzo (`&`) | **d → s** |\n| 3 | `*` `/` `%` | moltiplicazione, divisione, modulo | s → d |\n| 4 | `+` `-` | addizione, sottrazione | s → d |\n| 5 | `<<` `>>` | shift a sinistra, shift a destra | s → d |\n| 6 | `<` `<=` `>` `>=` | minore, minore o uguale, maggiore, maggiore o uguale | s → d |\n| 7 | `==` `!=` | uguaglianza, diversità | s → d |\n| 8 | `&` | AND bit a bit | s → d |\n| 9 | `^` | XOR bit a bit | s → d |\n| 10 | `|` | OR bit a bit | s → d |\n| 11 | `&&` | AND logico | s → d |\n| 12 | `||` | OR logico | s → d |\n| 13 | `?:` | operatore condizionale | **d → s** |\n| 14 | `=` `+=` `-=` `*=` `/=` `%=` | operatori di assegnamento | **d → s** |\n| 15 | `,` | operatore virgola | s → d |\n\n`()` è la **chiamata di funzione**; `[]` (array), `->` e `.` (strutture), `*` (indirezione) e `&` (indirizzo, quello di `scanf`) arriveranno più avanti.\n\nDa ricordare:\n\n- **unari**, `?:` e **assegnamenti** vanno da **destra a sinistra**; tutti gli altri da sinistra a destra;\n- aritmetici, shift, relazionali, `== !=`;\n- bitwise in ordine `&`, `^`, `|`; poi `&&`, poi `||`;\n- sotto gli assegnamenti c'è solo la **virgola**.\n\nNella tabella del docente mancano `sizeof` e il cast (il cast è in *Librerie e raccolte di funzioni*)."
+    },
+    {
+      "id": "prg.fun.s19",
+      "livello": "ragionamento",
+      "titolo": "Leggere la tabella: gli esempi del docente",
+      "testo": "1. `b | c & d * e` vale `b | (c & (d * e))`: `*` sta sopra `&`, che sta sopra `|`.\n2. `b % c * d` vale `(b % c) * d`: stesso livello, da sinistra.\n3. `++a->b` vale `++(a->b)`: `->` (livello 1) batte `++`.\n4. `a = b = 0` vale `a = (b = 0)`: da destra. `b` diventa 0, il valore di `b = 0` è 0 e va in `a`.\n\nL'esempio 1 come albero, con i valori del programma qui sotto. Si calcola dal basso: l'operatore di livello più alto nella tabella sta più in basso.\n\n```text\n b | c & d * e        con b = 1, c = 6, d = 3, e = 2\n\n     |         3) 1 | 6 = 7    livello 10: per ultimo\n    / \\\n   1   &       2) 6 & 6 = 6    livello 8\n      / \\\n     6   *     1) 3 * 2 = 6    livello 3: per primo\n        / \\\n       3   2\n```\n\nVerifica col compilatore:\n\n```c\n#include <stdio.h>\nint main(void)\n{\n    int a, b = 1, c = 6, d = 3, e = 2;\n    printf(\"%d\\n\", b | c & d * e);\n    printf(\"%d\\n\", b | (c & (d * e)));\n    printf(\"%d\\n\", (b | c) & (d * e));\n    printf(\"%d\\n\", 17 % 5 * 3);\n    a = b = 0;\n    printf(\"%d %d\\n\", a, b);\n    return 0;\n}\n```\n\n- righe 5-7: senza parentesi, con quelle del docente, con altre: solo l'ultima cambia.\n- riga 8: (17 % 5) × 3 = 6; 17 % 15 farebbe 2.\n- righe 9-10: entrambe 0.\n\n```text\n7\n7\n6\n6\n0 0\n```\n\nSulla riga 5 il compilatore dà un **warning** («'&' within '|'»): non è un errore, consiglia le parentesi. Nel dubbio, **mettile**.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.fun.x22\",\"titolo\":\"Un'espressione calcolata un pezzo alla volta\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo calcola **un** operatore; la riga verde è lo stato attuale. In tre punti prima scegli che cosa succederà.\",\"cosa_osservare\":\"1. Le parentesi implicite vengono **prima** dei conti: decidono l'ordine.\\n2. Gli operatori con livello più alto (qui `*`) si calcolano per primi.\\n3. Alla fine `||` ha già un 1 a sinistra: `f == 2` **non si calcola nemmeno** (short-circuit).\",\"passi\":[{\"nota\":\"L'espressione com'è scritta. Prima di calcolare bisogna capire **chi lega con chi**: lo dice la tabella di precedenza.\",\"pannelli\":[{\"titolo\":\"i valori\",\"intestazione\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"],\"righe\":[[\"1\",\"2\",\"3\",\"6\",\"0\",\"2\"]]},{\"titolo\":\"l'espressione, passo dopo passo\",\"righe\":[\"r = a + b * c > d && !e || f == 2\"],\"cambiate\":[0]}]},{\"nota\":\"Le **parentesi implicite**: `*` prima di `+`, poi `>`, poi `==`, poi `!` e `&&`, per ultimo `||`.\",\"pannelli\":[{\"titolo\":\"i valori\",\"intestazione\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"],\"righe\":[[\"1\",\"2\",\"3\",\"6\",\"0\",\"2\"]]},{\"titolo\":\"l'espressione, passo dopo passo\",\"righe\":[\"r = a + b * c > d && !e || f == 2\",\"r = (((a + (b * c)) > d) && (!e)) || (f == 2)\"],\"cambiate\":[1]}],\"prevedi\":{\"domanda\":\"Prima dei conti, le parentesi implicite di `r = a + b * c > d && !e || f == 2`. Quali mette il C?\",\"opzioni\":[{\"testo\":\"`r = (((a + (b * c)) > d) && (!e)) || (f == 2)`\",\"giusta\":true,\"perche\":\"Dall'alto della tabella: `!` (2), `*` (3), `+` (4), `>` (6), `==` (7), `&&` (11), `||` (12); per ultimo `=`.\"},{\"testo\":\"`r = ((((a + b) * c) > d) && (!e)) || (f == 2)`\",\"giusta\":false,\"perche\":\"Hai letto da sinistra a destra. `+` e `*` hanno lo stesso livello nella tabella?\"},{\"testo\":\"`r = (((a + (b * c)) > d) && ((!e) || (f == 2)))`\",\"giusta\":false,\"perche\":\"Qui `||` viene prima di `&&`. Guarda i loro livelli: 11 e 12. Chi lega più forte?\"}]}},{\"nota\":\"Al posto dei nomi, i valori delle variabili.\",\"pannelli\":[{\"titolo\":\"i valori\",\"intestazione\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"],\"righe\":[[\"1\",\"2\",\"3\",\"6\",\"0\",\"2\"]]},{\"titolo\":\"l'espressione, passo dopo passo\",\"righe\":[\"r = a + b * c > d && !e || f == 2\",\"r = (((a + (b * c)) > d) && (!e)) || (f == 2)\",\"r = (((1 + (2 * 3)) > 6) && (!0)) || (2 == 2)\"],\"cambiate\":[2]}]},{\"nota\":\"`2 * 3` = **6** (prodotto).\",\"pannelli\":[{\"titolo\":\"i valori\",\"intestazione\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"],\"righe\":[[\"1\",\"2\",\"3\",\"6\",\"0\",\"2\"]]},{\"titolo\":\"l'espressione, passo dopo passo\",\"righe\":[\"r = a + b * c > d && !e || f == 2\",\"r = (((a + (b * c)) > d) && (!e)) || (f == 2)\",\"r = (((1 + (2 * 3)) > 6) && (!0)) || (2 == 2)\",\"r = (((1 + 6) > 6) && (!0)) || (2 == 2)\"],\"cambiate\":[3]}]},{\"nota\":\"`1 + 6` = **7** (somma).\",\"pannelli\":[{\"titolo\":\"i valori\",\"intestazione\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"],\"righe\":[[\"1\",\"2\",\"3\",\"6\",\"0\",\"2\"]]},{\"titolo\":\"l'espressione, passo dopo passo\",\"righe\":[\"r = a + b * c > d && !e || f == 2\",\"r = (((a + (b * c)) > d) && (!e)) || (f == 2)\",\"r = (((1 + (2 * 3)) > 6) && (!0)) || (2 == 2)\",\"r = (((1 + 6) > 6) && (!0)) || (2 == 2)\",\"r = ((7 > 6) && (!0)) || (2 == 2)\"],\"cambiate\":[4]}]},{\"nota\":\"`7 > 6` = **1** (confronto: 1 se vero, 0 se falso).\",\"pannelli\":[{\"titolo\":\"i valori\",\"intestazione\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"],\"righe\":[[\"1\",\"2\",\"3\",\"6\",\"0\",\"2\"]]},{\"titolo\":\"l'espressione, passo dopo passo\",\"righe\":[\"r = a + b * c > d && !e || f == 2\",\"r = (((a + (b * c)) > d) && (!e)) || (f == 2)\",\"r = (((1 + (2 * 3)) > 6) && (!0)) || (2 == 2)\",\"r = (((1 + 6) > 6) && (!0)) || (2 == 2)\",\"r = ((7 > 6) && (!0)) || (2 == 2)\",\"r = (1 && (!0)) || (2 == 2)\"],\"cambiate\":[5]}]},{\"nota\":\"A sinistra di `&&` c'è 1: non basta per decidere, serve anche la parte destra. `!0` vale 1: «non» rovescia vero e falso.\",\"pannelli\":[{\"titolo\":\"i valori\",\"intestazione\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"],\"righe\":[[\"1\",\"2\",\"3\",\"6\",\"0\",\"2\"]]},{\"titolo\":\"l'espressione, passo dopo passo\",\"righe\":[\"r = a + b * c > d && !e || f == 2\",\"r = (((a + (b * c)) > d) && (!e)) || (f == 2)\",\"r = (((1 + (2 * 3)) > 6) && (!0)) || (2 == 2)\",\"r = (((1 + 6) > 6) && (!0)) || (2 == 2)\",\"r = ((7 > 6) && (!0)) || (2 == 2)\",\"r = (1 && (!0)) || (2 == 2)\",\"r = (1 && 1) || (2 == 2)\"],\"cambiate\":[6]}],\"prevedi\":{\"domanda\":\"Si arriva a `(1 && (!0)) || (2 == 2)`. A sinistra di `&&` c'è 1: serve calcolare la parte destra, `!0`?\",\"opzioni\":[{\"testo\":\"Sì: con 1 a sinistra, `&&` non sa ancora il risultato\",\"giusta\":true,\"perche\":\"`1 && x` vale 1 se x è vero e 0 se è falso: decide la destra. Lo short-circuit di `&&` scatta solo con 0 a sinistra.\"},{\"testo\":\"No: è lo short-circuit, il risultato è già 1\",\"giusta\":false,\"perche\":\"Lo short-circuit di `&&` scatta con quale valore a sinistra? Con 1, il risultato dipende ancora dalla destra?\"}]}},{\"nota\":\"`1 && 1` = **1** («e»: 1 solo se tutti e due sono veri).\",\"pannelli\":[{\"titolo\":\"i valori\",\"intestazione\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"],\"righe\":[[\"1\",\"2\",\"3\",\"6\",\"0\",\"2\"]]},{\"titolo\":\"l'espressione, passo dopo passo\",\"righe\":[\"r = a + b * c > d && !e || f == 2\",\"r = (((a + (b * c)) > d) && (!e)) || (f == 2)\",\"r = (((1 + (2 * 3)) > 6) && (!0)) || (2 == 2)\",\"r = (((1 + 6) > 6) && (!0)) || (2 == 2)\",\"r = ((7 > 6) && (!0)) || (2 == 2)\",\"r = (1 && (!0)) || (2 == 2)\",\"r = (1 && 1) || (2 == 2)\",\"r = 1 || (2 == 2)\"],\"cambiate\":[7]}]},{\"nota\":\"**Short-circuit**: a sinistra di `||` c'è un valore vero. Il risultato è già 1: la parte destra **non si calcola**. Il programma vero, compilato, stampa proprio 1.\",\"pannelli\":[{\"titolo\":\"i valori\",\"intestazione\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"],\"righe\":[[\"1\",\"2\",\"3\",\"6\",\"0\",\"2\"]]},{\"titolo\":\"l'espressione, passo dopo passo\",\"righe\":[\"r = a + b * c > d && !e || f == 2\",\"r = (((a + (b * c)) > d) && (!e)) || (f == 2)\",\"r = (((1 + (2 * 3)) > 6) && (!0)) || (2 == 2)\",\"r = (((1 + 6) > 6) && (!0)) || (2 == 2)\",\"r = ((7 > 6) && (!0)) || (2 == 2)\",\"r = (1 && (!0)) || (2 == 2)\",\"r = (1 && 1) || (2 == 2)\",\"r = 1 || (2 == 2)\",\"r = 1\"],\"cambiate\":[8]}],\"prevedi\":{\"domanda\":\"Resta `r = 1 || (2 == 2)`. Che cosa fa il C?\",\"opzioni\":[{\"testo\":\"Dà 1 senza calcolare `2 == 2`\",\"giusta\":true,\"perche\":\"Con un valore vero a sinistra, `||` vale già 1: la destra non si calcola (short-circuit).\"},{\"testo\":\"Calcola `2 == 2` = 1, poi `1 || 1` = 1\",\"giusta\":false,\"perche\":\"Il risultato sarebbe lo stesso, ma il C fa davvero quel calcolo? Che cosa sa già guardando solo la sinistra?\"},{\"testo\":\"`r = 2`: `||` somma i due 1\",\"giusta\":false,\"perche\":\"`||` è un operatore logico: che valori può dare?\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.fun.s20",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Usare una funzione void come valore.** `number = calculateTriangularNumber(20);` dà **errore di compilazione**: «assigning to 'int' from incompatible type 'void'». `void` è l'assenza di tipo.\n- **Omettere il tipo restituito.** `doppio(int x) {...}` con un compilatore recente dà errore: «type specifier missing, defaults to 'int'; ISO C99 and later do not support implicit int». Con TDM-GCC, il compilatore della dispensa, di solito è solo un avviso, ma resta sbagliato.\n- **Dire che main è una parola chiave.**\n- **Dimenticare l'aritmetica intera**: `25 / 2` fa 12.\n- **Usare % con i float**: solo interi.\n- **Confondere = e ==**, **& e &&** (`12 & 10` fa 8, `12 && 10` fa 1), **| e ||**.\n- **Leggere x *= 2 + 3 come x * 2 + 3**: è `x = x * (2 + 3)`.\n- **Credere che la funzione cambi la tua variabile**: riceve una copia."
+    },
+    {
+      "id": "prg.fun.s21",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Prima riga di una funzione: chi può chiamarla, tipo restituito, nome, argomenti; main obbligatoria, non keyword.\n- Chiamata: il controllo salta, il parametro formale riceve una copia, le locali automatiche nascono; poi si torna dopo la chiamata.\n- `return espressione;` restituisce un solo valore; `void` = nessuno.\n- Aritmetica intera, `%`, `op=`, relazionali e logici (0/1, short-circuit), bitwise, `++`/`--`, `?:`; precedenza dalla Tabella 1.1."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.fun.t1",
+      "nome": "Mettere le parentesi implicite a un'espressione",
+      "quando": "Quando devi calcolare a mano un'espressione con più operatori, o dire come la valuta il C.",
+      "esempio": {
+        "testo": "Calcola `x = 1 + 7 * 3 % 4 - 2` (interi).",
+        "passi": [
+          "Segna il livello di ogni operatore nella tabella: `*` e `%` livello 3, `+` e `-` livello 4, `=` livello 14.",
+          "Parti dal livello più alto. `*` e `%` sono pari: da sinistra, prima `7 * 3` poi `% 4`: `((7 * 3) % 4)`.",
+          "Livello dopo, `+` e `-` da sinistra: `((1 + ((7 * 3) % 4)) - 2)`.",
+          "Per ultimo l'assegnamento: `x = ((1 + ((7 * 3) % 4)) - 2)`.",
+          "Calcola dall'interno: 7 × 3 = 21; 21 % 4 = 1; 1 + 1 = 2; 2 − 2 = 0. `x` vale 0 (verificato compilando). Riga per riga:\n\n| l'espressione | il calcolo | perché |\n| --- | --- | --- |\n| `x = 1 + 7 * 3 % 4 - 2` | – | com'è scritta |\n| `x = 1 + 21 % 4 - 2` | 7 * 3 = 21 | livello 3, da sinistra: prima `*` |\n| `x = 1 + 1 - 2` | 21 % 4 = 1 | livello 3: poi `%` |\n| `x = 2 - 2` | 1 + 1 = 2 | livello 4, da sinistra: prima `+` |\n| `x = 0` | 2 - 2 = 0 | livello 4: poi `-`; infine `=` (livello 14) scrive in x |"
+        ]
+      }
+    },
+    {
+      "id": "prg.fun.t2",
+      "nome": "Tracciare una chiamata di funzione",
+      "quando": "Quando devi prevedere cosa stampa un programma con funzioni, o il valore restituito.",
+      "esempio": {
+        "testo": "Che valore riceve `result` in `result = gcd(150, 35);`?",
+        "passi": [
+          "Copia gli argomenti nei parametri, in ordine: `u` = 150, `v` = 35; crea la locale `temp`.",
+          "Esegui il corpo aggiornando le caselle: (150, 35) → (35, 10) → (10, 5) → (5, 0).",
+          "Al `return u;` la chiamata diventa 5 e le caselle della funzione spariscono.",
+          "Torna in `main` subito dopo la chiamata: `result` = 5."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.fun.e01",
+      "livello": "base",
+      "testo": "Prevedi cosa stampa:\n\n```c\nprintf(\"%d\\n\", 17 / 5);\nprintf(\"%d\\n\", 17 % 5);\nprintf(\"%d\\n\", 17 / 5 * 5 + 17 % 5);\nprintf(\"%d\\n\", 1 + 10 / 4 * 2);\nprintf(\"%f\\n\", 10 / 4.0);\n```",
+      "suggerimento": "Tra due interi la divisione perde i decimali; se uno è reale, no.",
+      "passi": [
+        "17 / 5 = 3; 17 % 5 = 2 (17 = 3 × 5 + 2).",
+        "`a / b * b + a % b` vale `a`: 17.",
+        "10 / 4 = 2, 2 × 2 = 4, poi 1 + 4 = 5.",
+        "4.0 è reale: 10 viene convertito e 10 / 4.0 = 2,5; `%f` stampa sei decimali."
+      ],
+      "soluzione": "```text\n3\n2\n17\n5\n2.500000\n```",
+      "dopo_sezione": "prg.fun.s11",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "17 / 5",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "3.4": "Fra due interi / è la divisione intera: la parte decimale si butta."
+            }
+          },
+          {
+            "etichetta": "17 % 5",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "3": "% è il resto, non il quoziente."
+            }
+          },
+          {
+            "etichetta": "17 / 5 * 5 + 17 % 5",
+            "tipo": "numero",
+            "accettate": [
+              17
+            ],
+            "errori": {
+              "0": "* e / hanno la precedenza su +, e vanno da sinistra: (17/5)*5 = 15, poi + 2."
+            }
+          },
+          {
+            "etichetta": "1 + 10 / 4 * 2",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "6": "10 / 4 fra interi fa 2, non 2,5.",
+              "2": "/ e * hanno la stessa precedenza: si va da sinistra, (10/4)*2."
+            }
+          },
+          {
+            "etichetta": "10 / 4.0",
+            "tipo": "numero",
+            "accettate": [
+              2.5
+            ],
+            "errori": {
+              "2": "4.0 è un double: la divisione è reale, non intera."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.fun.e02",
+      "livello": "base",
+      "testo": "Che cosa stampa? Quante volte si esegue il corpo di `quadrato`?\n\n```c\n#include <stdio.h>\nvoid quadrato(int n)\n{\n    printf(\"%d al quadrato fa %d\\n\",\n           n, n * n);\n}\nint main(void)\n{\n    quadrato(3);\n    quadrato(7);\n    quadrato(-2);\n    return 0;\n}\n```",
+      "suggerimento": "A ogni chiamata n riceve una copia dell'argomento.",
+      "passi": [
+        "Prima chiamata: `n` = 3, stampa 9, torna in `main`.",
+        "Poi `n` = 7 (49) e `n` = −2 (−2 × −2 = 4).",
+        "Il corpo si esegue 3 volte, una per chiamata."
+      ],
+      "soluzione": "```text\n3 al quadrato fa 9\n7 al quadrato fa 49\n-2 al quadrato fa 4\n```",
+      "dopo_sezione": "prg.fun.s5",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "quadrato(3) stampa ... fa",
+            "tipo": "numero",
+            "accettate": [
+              9
+            ]
+          },
+          {
+            "etichetta": "quadrato(7) stampa ... fa",
+            "tipo": "numero",
+            "accettate": [
+              49
+            ]
+          },
+          {
+            "etichetta": "quadrato(-2) stampa ... fa",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "-4": "(−2)·(−2) è positivo."
+            }
+          },
+          {
+            "etichetta": "Quante volte si esegue il corpo di quadrato?",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "1": "Una definizione, ma tre chiamate: ogni chiamata esegue il corpo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.fun.e03",
+      "livello": "base",
+      "testo": "Riscrivi senza `op=` e trova i valori finali: `x = 10; x *= 2 + 3;` poi `y = 7; y %= 4;` poi `z = 9; z -= 2 * 3;`.",
+      "suggerimento": "La destra di op= si calcola per intera, prima.",
+      "passi": [
+        "`x = x * (2 + 3)`: 10 × 5 = 50, non 23.",
+        "`y = y % 4`: resto di 7 diviso 4, cioè 3.",
+        "`z = z - (2 * 3)`: 9 − 6 = 3."
+      ],
+      "soluzione": "50, 3, 3. Verificato stampando `x`, `y`, `z`:\n\n```text\n50 3 3\n```",
+      "dopo_sezione": "prg.fun.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "x",
+            "tipo": "numero",
+            "accettate": [
+              50
+            ],
+            "errori": {
+              "23": "x *= 2 + 3 vuol dire x = x * (2 + 3): tutto il lato destro va tra parentesi."
+            }
+          },
+          {
+            "etichetta": "y",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "1": "% dà il resto (7 = 4·1 + 3), non il quoziente."
+            }
+          },
+          {
+            "etichetta": "z",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "21": "z -= 2 * 3 vuol dire z = z - (2 * 3), non (z - 2) * 3."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.fun.e04",
+      "livello": "medio",
+      "testo": "Fai la traccia di `gcd(1026, 405)` con una tabella u, v, temp. Quanti giri fa il `while`?",
+      "suggerimento": "A ogni giro temp = u % v, poi u = v e v = temp; fermati quando v è 0.",
+      "passi": [
+        "Giro 1: 1026 % 405 = 216 (2 × 405 = 810). u = 405, v = 216.",
+        "Giro 2: 405 % 216 = 189. u = 216, v = 189.",
+        "Giro 3: 216 % 189 = 27. u = 189, v = 27.",
+        "Giro 4: 189 % 27 = 0 (7 × 27 = 189). u = 27, v = 0: il ciclo finisce e restituisce 27."
+      ],
+      "soluzione": "```text\ngiro   u     v   temp\n 1   1026   405   216\n 2    405   216   189\n 3    216   189    27\n 4    189    27     0\n -     27     0  return 27\n```\n4 giri, risultato 27.",
+      "dopo_sezione": "prg.fun.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quanti giri fa il while?",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "5": "Il controllo con v = 0 fa uscire: non è un giro.",
+              "3": "Ricontrolla: l'ultimo giro è quello in cui il resto vale 0."
+            }
+          },
+          {
+            "etichetta": "Che cosa restituisce gcd(1026, 405)?",
+            "tipo": "numero",
+            "accettate": [
+              27
+            ],
+            "errori": {
+              "0": "Quando v arriva a 0 si restituisce u, non v."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.fun.e05",
+      "livello": "medio",
+      "testo": "Prevedi l'uscita, aggiornando le caselle `a` e `b`:\n\n```c\n#include <stdio.h>\nint main(void)\n{\n    int a = 3, b;\n    b = a++ + 2;\n    printf(\"a = %d, b = %d\\n\", a, b);\n    b = ++a * 2;\n    printf(\"a = %d, b = %d\\n\", a, b);\n    b = a-- - 1;\n    printf(\"a = %d, b = %d\\n\", a, b);\n    return 0;\n}\n```",
+      "suggerimento": "Postfisso: prima usa, poi cambia. Prefisso: prima cambia.",
+      "passi": [
+        "Riga 5: `a++` vale 3, poi `a` = 4; b = 3 + 2 = 5.",
+        "Riga 7: `++a` porta `a` a 5 e vale 5; b = 10.",
+        "Riga 9: `a--` vale 5, poi `a` = 4; b = 5 − 1 = 4."
+      ],
+      "soluzione": "```text\na = 4, b = 5\na = 5, b = 10\na = 4, b = 4\n```",
+      "dopo_sezione": "prg.fun.s16",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Riga 1: a",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ]
+          },
+          {
+            "etichetta": "Riga 1: b",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "6": "a++ usa il valore vecchio (3) e solo dopo aumenta a."
+            }
+          },
+          {
+            "etichetta": "Riga 2: a",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ]
+          },
+          {
+            "etichetta": "Riga 2: b",
+            "tipo": "numero",
+            "accettate": [
+              10
+            ],
+            "errori": {
+              "8": "++a aumenta prima: a vale già 5 quando si moltiplica."
+            }
+          },
+          {
+            "etichetta": "Riga 3: a",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "5": "a-- diminuisce a, anche se nel calcolo usa il valore vecchio."
+            }
+          },
+          {
+            "etichetta": "Riga 3: b",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "3": "a-- usa il valore vecchio (5): 5 - 1 = 4."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.fun.e06",
+      "livello": "medio",
+      "testo": "`f` stampa `f(v) ` e restituisce `v`. Prevedi l'uscita:\n\n```c\n#include <stdio.h>\nint f(int v)\n{\n    printf(\"f(%d) \", v);\n    return v;\n}\nint main(void)\n{\n    int r;\n    r = 0 && f(1);\n    printf(\"-> %d\\n\", r);\n    r = 1 && f(2);\n    printf(\"-> %d\\n\", r);\n    r = 1 || f(3);\n    printf(\"-> %d\\n\", r);\n    r = 0 || f(0);\n    printf(\"-> %d\\n\", r);\n    return 0;\n}\n```",
+      "suggerimento": "Ogni volta chiediti: il primo operando decide già?",
+      "passi": [
+        "`0 && f(1)`: AND già falso, `f` non parte. r = 0.",
+        "`1 && f(2)`: serve il secondo: stampa `f(2) `, che vale 2 (≠ 0): r = 1.",
+        "`1 || f(3)`: OR già vero, niente chiamata. r = 1.",
+        "`0 || f(0)`: stampa `f(0) `, che vale 0: r = 0."
+      ],
+      "soluzione": "```text\n-> 0\nf(2) -> 1\n-> 1\nf(0) -> 0\n```",
+      "dopo_sezione": "prg.fun.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Riga 1",
+            "tipo": "testo",
+            "accettate": [
+              "-> 0"
+            ],
+            "formato": "come la stampa il programma",
+            "errori": {
+              "f(1) -> 0": "Con 0 && ... il risultato è già falso: f(1) non viene chiamata (short-circuit)."
+            }
+          },
+          {
+            "etichetta": "Riga 2",
+            "tipo": "testo",
+            "accettate": [
+              "f(2) -> 1"
+            ],
+            "errori": {
+              "f(2) -> 2": "&& restituisce sempre 0 o 1, non il valore di f.",
+              "-> 1": "Con 1 && ... serve guardare anche il secondo operando: f(2) viene chiamata e stampa."
+            }
+          },
+          {
+            "etichetta": "Riga 3",
+            "tipo": "testo",
+            "accettate": [
+              "-> 1"
+            ],
+            "errori": {
+              "f(3) -> 1": "Con 1 || ... il risultato è già vero: f(3) non viene chiamata."
+            }
+          },
+          {
+            "etichetta": "Riga 4",
+            "tipo": "testo",
+            "accettate": [
+              "f(0) -> 0"
+            ],
+            "errori": {
+              "-> 0": "Con 0 || ... serve il secondo operando: f(0) viene chiamata e stampa."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.fun.e07",
+      "livello": "difficile",
+      "testo": "Con `a=2, b=3, c=4, d=20, e=1, f=1, g=0`, quanto vale `r`? Metti prima le parentesi implicite.\n\n```c\nr = a + b * c > d && e != f || !g;\nr = a + b * c > d && (e != f || !g);\n```",
+      "suggerimento": "Usa la tecnica delle parentesi implicite: && sta sopra ||.",
+      "passi": [
+        "Livelli: `!` 2, `*` 3, `+` 4, `>` 6, `!=` 7, `&&` 11, `||` 12, `=` 14.",
+        "Primo: `r = ((((a + (b * c)) > d) && (e != f)) || (!g))`.",
+        "3 × 4 = 12; 2 + 12 = 14; 14 > 20 → 0; `0 && ...` → 0 senza valutare `e != f`; `!g` → 1; `0 || 1` → 1.",
+        "Secondo: `(14 > 20) && (...)` → 0, per short-circuit.",
+        "Sulla prima riga Clang dà il warning «'&&' within '||'»: suggerisce le parentesi."
+      ],
+      "soluzione": "Prima riga r = 1, seconda r = 0:\n\n```text\n1\n0\n```",
+      "dopo_sezione": "prg.fun.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima riga: r",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "0": "&& ha la precedenza su ||: è (… && e != f) || !g, e !g vale 1."
+            }
+          },
+          {
+            "etichetta": "Seconda riga: r",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ],
+            "errori": {
+              "1": "2 + 3·4 = 14, e 14 > 20 è falso: con && il tutto è 0."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.fun.e08",
+      "livello": "difficile",
+      "testo": "Scrivi `int max3(int a, int b, int c)` che restituisce il più grande dei tre usando solo `?:`. Provala con (4, 9, 2), (7, 1, 5), (−3, −8, −1).",
+      "suggerimento": "Trova il massimo tra a e b, poi confrontalo con c.",
+      "passi": [
+        "Tipo restituito e parametri: `int`.",
+        "Locale `m = (a > b) ? a : b;`, poi `return (m > c) ? m : c;`.",
+        "In `main` passa il risultato a `printf`, come il docente con `gcd(83, 240)`."
+      ],
+      "soluzione": "```c\n#include <stdio.h>\nint max3(int a, int b, int c)\n{\n    int m = (a > b) ? a : b;\n    return (m > c) ? m : c;\n}\nint main(void)\n{\n    printf(\"%d\\n\", max3(4, 9, 2));\n    printf(\"%d\\n\", max3(7, 1, 5));\n    printf(\"%d\\n\", max3(-3, -8, -1));\n    return 0;\n}\n```\n\n```text\n9\n7\n-1\n```",
+      "dopo_sezione": "prg.fun.s17",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "max3(4, 9, 2)",
+            "tipo": "numero",
+            "accettate": [
+              9
+            ]
+          },
+          {
+            "etichetta": "max3(7, 1, 5)",
+            "tipo": "numero",
+            "accettate": [
+              7
+            ]
+          },
+          {
+            "etichetta": "max3(−3, −8, −1)",
+            "tipo": "numero",
+            "accettate": [
+              -1
+            ],
+            "errori": {
+              "-8": "−8 è il più piccolo: fra i negativi il più grande è quello più vicino a zero.",
+              "-3": "−1 > −3: è −1 il più grande."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega passo per passo che cosa succede quando main chiama gcd(150, 35): dove va il controllo, cosa ricevono u e v, cosa fa la return.",
+      "Spiega perché in C 25 / 2 * 2 fa 24 e quando otterresti 25.",
+      "Spiega la differenza tra y = x++ e y = ++x disegnando le caselle di x e y."
+    ],
+    "quiz": [
+      {
+        "id": "prg.fun.q1",
+        "domanda": "Secondo la dispensa, che cosa dice la prima riga della definizione di una funzione?",
+        "opzioni": [
+          "Nome, numero di righe, variabili locali",
+          "Chi può chiamarla, tipo restituito, nome, argomenti",
+          "Solo nome e argomenti",
+          "Tipo restituito e variabili locali"
+        ],
+        "corretta": 1,
+        "spiegazione": "Sono le quattro cose del docente. Righe e variabili locali non stanno nella prima riga."
+      },
+      {
+        "id": "prg.fun.q2",
+        "domanda": "Che cosa sono le variabili locali automatiche?",
+        "opzioni": [
+          "Create a ogni chiamata, visibili solo nella loro funzione",
+          "Visibili da tutte le funzioni",
+          "Conservano il valore tra le chiamate"
+        ],
+        "corretta": 0,
+        "spiegazione": "Nascono a ogni chiamata, sono locali e ricevono ogni volta il valore iniziale: non sono globali né persistenti."
+      },
+      {
+        "id": "prg.fun.q3",
+        "domanda": "Che cosa succede con number = calculateTriangularNumber(20); se la funzione è void?",
+        "opzioni": [
+          "number vale 0",
+          "number vale 210",
+          "Errore di compilazione",
+          "Crash in esecuzione"
+        ],
+        "corretta": 2,
+        "spiegazione": "Una funzione void non ha valore: il compilatore rifiuta l'espressione, non si arriva a eseguire."
+      },
+      {
+        "id": "prg.fun.q4",
+        "domanda": "Con int a = 25 e int b = 2, quanto vale a / b * b?",
+        "opzioni": [
+          "25",
+          "12",
+          "26",
+          "24"
+        ],
+        "corretta": 3,
+        "spiegazione": "Aritmetica intera: 25 / 2 = 12, poi 12 × 2 = 24. 25 si avrebbe con i float."
+      },
+      {
+        "id": "prg.fun.q5",
+        "domanda": "A che cosa equivale a /= b + c?",
+        "opzioni": [
+          "a = a / b + c",
+          "a = (a / b) + c",
+          "a = a / (b + c)"
+        ],
+        "corretta": 2,
+        "spiegazione": "Gli assegnamenti hanno precedenza minore di tutto tranne la virgola: b + c si calcola prima."
+      },
+      {
+        "id": "prg.fun.q6",
+        "domanda": "Con x = 5, quanto valgono x e y dopo y = x++;?",
+        "opzioni": [
+          "x = 6, y = 6",
+          "x = 6, y = 5",
+          "x = 5, y = 6",
+          "x = 5, y = 5"
+        ],
+        "corretta": 1,
+        "spiegazione": "Post-incremento: restituisce 5 (che va in y), poi porta x a 6."
+      },
+      {
+        "id": "prg.fun.q7",
+        "domanda": "In if (dataFlag || checkData(myData)), quando viene chiamata checkData?",
+        "opzioni": [
+          "Sempre",
+          "Solo se dataFlag è diverso da zero",
+          "Solo se dataFlag è 0"
+        ],
+        "corretta": 2,
+        "spiegazione": "Short-circuit: se il primo operando di || è vero, il secondo non si valuta."
+      },
+      {
+        "id": "prg.fun.q8",
+        "domanda": "Come valuta il C b | c & d * e?",
+        "opzioni": [
+          "((b | c) & d) * e",
+          "b | (c & (d * e))",
+          "(b | c) & (d * e)",
+          "b | ((c & d) * e)"
+        ],
+        "corretta": 1,
+        "spiegazione": "* sta sopra &, & sta sopra |. Le altre ignorano la precedenza."
+      },
+      {
+        "id": "prg.fun.q9",
+        "domanda": "Quale affermazione su main è corretta?",
+        "opzioni": [
+          "Ogni programma deve averla ed è lì che inizia l'esecuzione",
+          "È una delle 32 parole chiave",
+          "Può mancare se c'è un'altra funzione"
+        ],
+        "corretta": 0,
+        "spiegazione": "main è obbligatoria e l'esecuzione parte da lì, ma non è una keyword: qui la dispensa sbaglia."
+      }
+    ]
+  }
+}

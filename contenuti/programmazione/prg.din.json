@@ -1,0 +1,739 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.din",
+  "titolo": "Memoria dinamica e allocazione in C++",
+  "fonte": "Dispensa prof. M. Bellone, modulo 5, lezioni 1 («Gestione dinamica di memoria e risorse») e 2 («Allocazione della memoria in C++»)",
+  "incerto": [
+    "L1: IBM System/360 «a parole indirizzate per parola»: in realtà indirizzava i byte. Riportato come dice il docente.",
+    "L1: «blocchi» da 8 byte che portano 32 bit a 32 GB: oggi gli indirizzi restano di byte; i blocchi riguardano il trasferimento RAM-cache. Precisato.",
+    "L2, Tabella 1: lo stack è memoria «statica»; lo standard C++ distingue durata statica, automatica e dinamica. Precisato.",
+    "L2: cast di malloc necessario in C++, non in C; return 0 dopo un errore. Precisato.",
+    "L2: gestore di malloc «parte del sistema operativo»: di solito è nella libreria C. L1: la segmentation fault la rileva la MMU. Precisato.",
+    "Il programma di malloc stampa su una riga; allocaArray ha una riga di conferma. Indirizzi degli strumenti inventati."
+  ],
+  "prossimo_passo": "Leggi le sezioni 3-7 (statica e dinamica, segmenti, stack, heap, frammentazione) con i loro strumenti; poi gli esercizi e02 ed e03.",
+  "mappa": "Secondo argomento del **capitolo 5**: dopo i puntatori ([[prg.punt]]) vediamo **dove** stanno i dati di un programma e come si chiede memoria a runtime. Poi la gestione automatica ([[prg.smart]]).\n\n**I pezzi** (lezioni 1 e 2): celle e indirizzi; allocazione statica e dinamica; segmenti (stack, heap, data, BSS, code) e frammentazione; chi gestisce la memoria e segmentation fault; `malloc`, `calloc`, `realloc`, `free` e tabella di allocazione; `new`, `delete`, `new[]`, `delete[]`; oggetti nello stack.\n\n**Parole con più significati.** **Stack**: struttura dati LIFO ([[prg.pila]]) e **zona di memoria** delle chiamate (qui la seconda). **Segmento**: qui una **zona** della memoria del processo; in [[prg.gmem.v2.s8]] anche il modo del sistema operativo di dividere la RAM. **Statica**: per il docente comprende anche lo stack (sezione 3); la parola chiave `static` è un'altra cosa.",
+  "prerequisiti": [
+    {
+      "rif": "prg.punt",
+      "perche": "Puntatori, & e *, nullptr, leak e dangling."
+    },
+    {
+      "rif": "prg.mem.v2.s4",
+      "perche": "Celle e indirizzi."
+    },
+    {
+      "rif": "prg.lib.s9",
+      "perche": "Stack delle chiamate e frame."
+    },
+    {
+      "rif": "prg.gmem.v2.s5",
+      "perche": "Paginazione e memoria virtuale."
+    },
+    {
+      "rif": "prg.costr",
+      "perche": "Costruttori e distruttori, che new e delete chiamano."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.din.g.allocazione",
+      "termine": "allocazione statica / dinamica",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "statica: quantità decisa a tempo di compilazione (per il docente anche lo stack)",
+        "dinamica: memoria richiesta e rilasciata a runtime (heap)"
+      ],
+      "spiegato_in": "prg.din.s3"
+    },
+    {
+      "id": "prg.din.g.segmento",
+      "termine": "segmento",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "zona della memoria di un processo (code, data, BSS, heap, stack)",
+        "unità della segmentazione del sistema operativo"
+      ],
+      "spiegato_in": "prg.din.s4"
+    },
+    {
+      "id": "prg.din.g.stack",
+      "termine": "stack",
+      "inglese": "stack",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "struttura dati LIFO",
+        "zona di memoria con un frame per ogni chiamata, che cresce verso indirizzi decrescenti"
+      ],
+      "spiegato_in": "prg.din.s5"
+    },
+    {
+      "id": "prg.din.g.heap",
+      "termine": "heap",
+      "inglese": "heap",
+      "tipo": "ufficiale",
+      "docente": "Area per l'allocazione dinamica; cresce verso indirizzi crescenti; gestita dal programmatore o dal garbage collector.",
+      "spiegato_in": "prg.din.s6"
+    },
+    {
+      "id": "prg.din.g.frammentazione",
+      "termine": "frammentazione",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "esterna: byte liberi sufficienti ma non contigui",
+        "interna: blocco allocato più grande del necessario"
+      ],
+      "spiegato_in": "prg.din.s7"
+    },
+    {
+      "id": "prg.din.g.bss",
+      "termine": "BSS (Block Started by Symbol)",
+      "tipo": "ufficiale",
+      "docente": "Variabili globali e statiche non inizializzate, azzerate all'avvio; non occupa spazio nell'eseguibile.",
+      "spiegato_in": "prg.din.s8"
+    },
+    {
+      "id": "prg.din.g.tabella",
+      "termine": "tabella di allocazione (heap metadata)",
+      "tipo": "ufficiale",
+      "docente": "Struttura del gestore della memoria che registra chi ha allocato, quanto spazio e dove si trova ogni blocco.",
+      "spiegato_in": "prg.din.s13"
+    },
+    {
+      "id": "prg.din.g.double-free",
+      "termine": "double free",
+      "tipo": "uso_comune",
+      "docente": "Chiamare free due volte sullo stesso puntatore.",
+      "spiegato_in": "prg.din.s15"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.din.s1",
+      "livello": "intuizione",
+      "titolo": "La memoria: celle numerate",
+      "testo": "Nel modello di **von Neumann** ([[prg.arch.v2.s8]]) la memoria è uno **spazio uniforme di archiviazione** con dati **e** istruzioni, organizzato come una sequenza di **celle numerate**, ognuna con un **indirizzo** univoco ([[prg.mem.v2.s4]]).\n\nTradizionalmente l'**unità minima indirizzabile** è il **byte** (8 bit): ogni indirizzo è una cella da un byte. Non sempre: il **PDP-10** usava **parole** da 36 bit, e il docente cita l'**IBM System/360** con parole da 8, 16 o 32 bit; lì si indirizzavano **parole** (*word-addressable memory*), non byte.\n\nNelle architetture moderne l'unità resta il byte, ma l'accesso avviene spesso a **blocchi** o **cluster** di 4, 8, 16 o 64 byte (*word*, *double word*, *cache line*), per efficienza. Molte impongono l'**allineamento**: un dato inizia a un indirizzo **multiplo della sua dimensione** (un `int` da 4 byte a un indirizzo multiplo di 4). È il compromesso tra semplicità logica (un array di byte) e ottimizzazione hardware (accessi paralleli, cache, bus larghi)."
+    },
+    {
+      "id": "prg.din.s2",
+      "livello": "ragionamento",
+      "titolo": "Quanta memoria si indirizza",
+      "testo": "Supponiamo celle da un byte e indirizzi interi. L'indirizzamento è **lineare**: da 0 a un massimo fissato dall'architettura. Con indirizzi a **32 bit** ([[prg.arch.v2.s15]]):\n\n$2^{32} = 4\\,294\\,967\\,296$ byte = **4 GB**\n\nNon tutta è per i programmi: parti sono riservate al sistema operativo o ai dispositivi (memoria mappata per l'I/O).\n\nIl docente aggiunge: se ogni indirizzo indicasse un **blocco** di 8 byte, con 32 bit si arriverebbe a $2^{32} \\cdot 8$ = **32 GB**, senza allungare gli indirizzi; nelle RAM DDR4 e DDR5 l'accesso avviene a blocchi di **64 byte**, la dimensione di una *cache line* ([[prg.mem.v2.s11]]), fino a 256 GB. Il prezzo: un dato piccolo (un bit, un byte) occupa comunque un blocco intero, **spreco** di spazio.\n\n**Precisazione.** Nei PC di oggi gli indirizzi che usa un programma restano **indirizzi di byte**: i blocchi da 64 byte riguardano il **trasferimento** tra RAM e cache, non il modo di numerare. I 64 bit di indirizzo bastano già per tutta la RAM."
+    },
+    {
+      "id": "prg.din.s3",
+      "livello": "definizione",
+      "titolo": "Allocazione statica e dinamica",
+      "testo": "Il docente distingue due modalità di allocazione:\n\n- **statica**: la quantità di memoria è decisa **a tempo di compilazione**. Tipica di variabili globali, costanti, strutture di dimensione nota. **Efficiente** (riservata una volta, niente allocazioni a runtime) e **prevedibile**, ma **poco flessibile**;\n- **dinamica**: la memoria è **richiesta e rilasciata durante l'esecuzione** (runtime). Indispensabile per strutture di dimensione variabile (liste, alberi, grafi) o input imprevedibili. **Flessibile**, ma va allocata e liberata esplicitamente, con il rischio di **memory leak**, **dangling pointer**, accessi non validi ([[prg.punt.s10]]).\n\nUna buona gestione bilancia le due. La Tabella 1 della lezione 2:\n\n| aspetto | memoria statica | memoria dinamica |\n| --- | --- | --- |\n| **esempi** | globali, statiche, **stack** | **heap** (`new`, `malloc`) |\n| **durata** | dall'avvio alla fine | decisa dal programmatore |\n| **gestione** | automatica | manuale |\n| **efficienza** | alta (soprattutto lo stack) | minore, accesso più lento |\n| **flessibilità** | dimensioni note a compile-time | dimensioni decise a runtime |\n| **rischi** | stack overflow | memory leak, dangling pointer, double free |\n\n**Attenzione al test:** il docente mette lo **stack** nella memoria **statica** (gestita in automatico, dimensione dei frame nota alla compilazione). *Precisazione:* lo standard C++ distingue **tre** durate: **statica** (globali e `static`, per tutto il programma), **automatica** (locali, nello stack, finché dura il blocco) e **dinamica** (heap, decisa dal programmatore)."
+    },
+    {
+      "id": "prg.din.s4",
+      "livello": "definizione",
+      "titolo": "I segmenti di un processo",
+      "testo": "Ogni variabile occupa memoria a un **indirizzo**, di solito scritto in esadecimale (0x13468ACF): fisico, o logico in ambienti virtualizzati. La memoria di un processo è divisa in **segmenti**, ognuno con uno scopo e regole di accesso. La Figura 2 del docente:\n```text\n 0xFF ┌────────────────────────┐\n      │ stack   ↓ decresce     │ locali, chiamate\n      ├────────────────────────┤\n      │ ...  spazio libero     │\n      ├────────────────────────┤\n      │ heap    ↑ cresce       │ memoria dinamica\n      ├────────────────────────┤\n      │ data segment (e BSS)   │ globali e statiche\n      ├────────────────────────┤\n      │ code segment           │ istruzioni\n 0x00 └────────────────────────┘\n```\n- **stack**: chiamate di funzione e variabili locali; cresce **verso il basso** (indirizzi decrescenti);\n- **heap**: allocazione dinamica; cresce **in direzione opposta**, verso l'alto;\n- **data segment**: variabili globali e statiche, diviso in **inizializzato** e **BSS**;\n- **code segment** (o *text segment*): le istruzioni eseguibili.\n\nLa divisione permette al sistema operativo di gestire l'esecuzione in modo **sicuro ed efficiente**, isolando le aree. L'avevi vista in breve in [[prg.lib.s8]]; nelle prossime sezioni la vediamo segmento per segmento."
+    },
+    {
+      "id": "prg.din.s5",
+      "livello": "definizione",
+      "titolo": "Lo stack",
+      "testo": "A ogni chiamata di funzione si crea sullo **stack** un **frame** (*activation record* o *stack frame*) con **parametri**, **variabili locali** e **indirizzo di ritorno** (il punto da cui riprendere). Quando la funzione termina il frame viene rimosso ([[prg.lib.s9]]).\n\nLogica **LIFO** (*Last In, First Out*): l'ultima funzione chiamata è la prima a terminare. Il frame viene «spinto» (**push**) e poi «rimosso» (**pop**). Lo stack cresce **verso indirizzi decrescenti**: scelta storica e architetturale, che fa crescere stack e heap **uno verso l'altro**.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.din.x5\",\"titolo\":\"Push e pop dei frame\",\"come_si_usa\":\"Premi **Passo successivo**: a sinistra la riga eseguita, a destra lo stack (indirizzi inventati). Due volte ti chiedo prima che cosa succede.\",\"cosa_osservare\":\"1. Ogni chiamata aggiunge un frame **sotto**: la cima scende verso indirizzi più bassi.\\n2. Si esce in ordine inverso: g, poi f (LIFO).\\n3. Le locali spariscono con il loro frame.\",\"passi\":[{\"nota\":\"Parte main: **push** del suo frame, in cima allo stack.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"int g(int z) {\",\"    int w = z * 2;\",\"    return w;\",\"}\",\"int f(int y) {\",\"    int k = g(y + 1);\",\"    return k;\",\"}\",\"int main(void) {\",\"    int a = f(3);\",\"}\"],\"evidenzia\":[9]},{\"titolo\":\"stack (gli indirizzi scendono)\",\"intestazione\":[\"indirizzo\",\"frame\",\"contenuto\"],\"righe\":[[\"0x0ff0\",\"**main**  ◄ cima\",\"a = ?\"]],\"celle\":[[0,1],[0,2]]}]},{\"nota\":\"`f(3)`: push del frame di f **sotto** main: y = 3, k ancora da calcolare, indirizzo di ritorno in main.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"int g(int z) {\",\"    int w = z * 2;\",\"    return w;\",\"}\",\"int f(int y) {\",\"    int k = g(y + 1);\",\"    return k;\",\"}\",\"int main(void) {\",\"    int a = f(3);\",\"}\"],\"evidenzia\":[4]},{\"titolo\":\"stack (gli indirizzi scendono)\",\"intestazione\":[\"indirizzo\",\"frame\",\"contenuto\"],\"righe\":[[\"0x0ff0\",\"**main**\",\"a = ?\"],[\"0x0fe0\",\"**f**  ◄ cima\",\"y = 3, k = ?, ritorno = main\"]],\"celle\":[[1,1],[1,2]]}]},{\"nota\":\"`g(y + 1)` = `g(4)`: push del frame di g, ancora più in basso. f non è finita: aspetta il risultato.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"int g(int z) {\",\"    int w = z * 2;\",\"    return w;\",\"}\",\"int f(int y) {\",\"    int k = g(y + 1);\",\"    return k;\",\"}\",\"int main(void) {\",\"    int a = f(3);\",\"}\"],\"evidenzia\":[0]},{\"titolo\":\"stack (gli indirizzi scendono)\",\"intestazione\":[\"indirizzo\",\"frame\",\"contenuto\"],\"righe\":[[\"0x0ff0\",\"**main**\",\"a = ?\"],[\"0x0fe0\",\"**f**\",\"y = 3, k = ?, ritorno = main\"],[\"0x0fd0\",\"**g**  ◄ cima\",\"z = 4, w = ?, ritorno = f\"]],\"celle\":[[2,1],[2,2]]}],\"prevedi\":{\"domanda\":\"f chiama `g(4)`. Dove nasce il frame di g?\",\"opzioni\":[{\"testo\":\"Sotto f, a 0x0fd0: diventa la nuova cima\",\"giusta\":true,\"perche\":\"Ogni chiamata spinge un frame nuovo in cima; la cima scende, perché lo stack cresce verso indirizzi decrescenti.\"},{\"testo\":\"Sopra main, a 0x1000\",\"giusta\":false,\"perche\":\"È la cima giusta, ma la direzione no: verso dove cresce lo stack, per il docente?\"},{\"testo\":\"Al posto del frame di f\",\"giusta\":false,\"perche\":\"f non ha finito: deve ancora ricevere il risultato e assegnarlo a k. Il suo frame serve ancora.\"}]}},{\"nota\":\"Dentro g: w = 4 × 2 = 8. Si scrive nel frame in cima, quello di g.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"int g(int z) {\",\"    int w = z * 2;\",\"    return w;\",\"}\",\"int f(int y) {\",\"    int k = g(y + 1);\",\"    return k;\",\"}\",\"int main(void) {\",\"    int a = f(3);\",\"}\"],\"evidenzia\":[1]},{\"titolo\":\"stack (gli indirizzi scendono)\",\"intestazione\":[\"indirizzo\",\"frame\",\"contenuto\"],\"righe\":[[\"0x0ff0\",\"**main**\",\"a = ?\"],[\"0x0fe0\",\"**f**\",\"y = 3, k = ?, ritorno = main\"],[\"0x0fd0\",\"**g**  ◄ cima\",\"z = 4, w = 8, ritorno = f\"]],\"celle\":[[2,2]]}]},{\"nota\":\"`return w`: **pop** di g (ultimo entrato, primo a uscire). Si riprende in f, alla riga della chiamata: k = 8.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"int g(int z) {\",\"    int w = z * 2;\",\"    return w;\",\"}\",\"int f(int y) {\",\"    int k = g(y + 1);\",\"    return k;\",\"}\",\"int main(void) {\",\"    int a = f(3);\",\"}\"],\"evidenzia\":[5]},{\"titolo\":\"stack (gli indirizzi scendono)\",\"intestazione\":[\"indirizzo\",\"frame\",\"contenuto\"],\"righe\":[[\"0x0ff0\",\"**main**\",\"a = ?\"],[\"0x0fe0\",\"**f**  ◄ cima\",\"y = 3, k = 8, ritorno = main\"]],\"celle\":[[1,1],[1,2]]}],\"prevedi\":{\"domanda\":\"g esegue `return w`. Quale frame viene rimosso?\",\"opzioni\":[{\"testo\":\"Quello di g\",\"giusta\":true,\"perche\":\"LIFO: l'ultimo frame entrato, g, è il primo a uscire; il valore 8 passa a f.\"},{\"testo\":\"Quello di main, il primo entrato\",\"giusta\":false,\"perche\":\"Sarebbe una coda (FIFO). main sta aspettando f, che sta aspettando g: chi può finire per prima?\"},{\"testo\":\"Quelli di g e di f insieme\",\"giusta\":false,\"perche\":\"`return` chiude solo la funzione che lo esegue: f riprende e ha ancora una riga da fare.\"}]}},{\"nota\":\"`return k`: pop di f; in main a = 8. Le locali di f e g (y, k, z, w) non esistono più.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"int g(int z) {\",\"    int w = z * 2;\",\"    return w;\",\"}\",\"int f(int y) {\",\"    int k = g(y + 1);\",\"    return k;\",\"}\",\"int main(void) {\",\"    int a = f(3);\",\"}\"],\"evidenzia\":[9]},{\"titolo\":\"stack (gli indirizzi scendono)\",\"intestazione\":[\"indirizzo\",\"frame\",\"contenuto\"],\"righe\":[[\"0x0ff0\",\"**main**  ◄ cima\",\"a = 8\"]],\"celle\":[[0,1],[0,2]]}]}]}\n```\n\nÈ gestito **automaticamente** dal compilatore e dal sistema operativo ed è molto efficiente. **Vantaggi:** rapidità e prevedibilità, con una buona **località** spaziale e temporale per la cache ([[prg.mem.v2.s10]]); nessuna gestione manuale. **Limiti:** dimensione **fissa**, di solito pochi megabyte: inadatto a dati di dimensione variabile o di durata indefinita. Un uso eccessivo (per esempio una **ricorsione** profonda non controllata) causa **stack overflow** e il crash."
+    },
+    {
+      "id": "prg.din.s6",
+      "livello": "definizione",
+      "titolo": "Lo heap",
+      "testo": "Lo **heap** è l'area per l'**allocazione dinamica**: strutture la cui dimensione o durata **non è nota a compilazione**. Non è gestito in automatico: se ne occupa il **programmatore** (C, C++) o il **garbage collector**, un componente che libera da solo la memoria non più usata (Java, linguaggio simile a C#, e Python; lo vedrai in [[prg.smart]]). Cresce **verso indirizzi crescenti**, opposto allo stack.\n\nSi alloca con funzioni come `malloc`, `calloc` o con `new`; si libera **esplicitamente** con `free` o `delete`, salvo *garbage collection*.\n\n**Vantaggi:** strutture complesse e variabili (liste, alberi, grafi, buffer dinamici); la memoria **sopravvive alla funzione** che l'ha chiesta, adatta a oggetti che vivono a lungo.\n\n**Limiti:** gestione più complessa (**memory leak**, **dangling pointer**); accesso in genere **più lento** dello stack, per la **frammentazione** e i **metadati** da gestire; rischio di **heap overflow** quando la memoria disponibile finisce. Per il docente è uno strumento «potente ma delicato»."
+    },
+    {
+      "id": "prg.din.s7",
+      "livello": "ragionamento",
+      "titolo": "La frammentazione dell'heap",
+      "testo": "Il problema più rilevante dello heap è la **frammentazione**: lo spazio libero è diviso in blocchi **non contigui**, e una richiesta grande fallisce anche se la memoria totale basterebbe. Due tipi:\n\n- **esterna**: i byte liberi ci sono ma **non sono contigui** (quattro blocchi liberi da 10 KB separati da blocchi occupati: un blocco da 30 KB non si alloca);\n- **interna**: un blocco allocato è **più grande del necessario** e lo spazio in più resta inutilizzato (blocchi da 40 KB per dati da 30: 10 KB sprecati in ognuno).\n\nCome succede, passo per passo (come la Figura 4 del docente):\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.din.x7\",\"titolo\":\"Lo heap si frammenta\",\"come_si_usa\":\"Premi **Passo successivo**: sopra lo heap (in KB, verde = libero), sotto la tabella del gestore. Prima di alcuni passi scegli che cosa succederà.\",\"cosa_osservare\":\"1. Ogni `malloc` cerca un buco **contiguo** abbastanza grande.\\n2. `free` crea buchi in mezzo.\\n3. Alla fine la memoria libera **basterebbe**, ma è spezzettata: frammentazione esterna.\",\"passi\":[{\"nota\":\"Heap vuoto: 100 KB liberi, tabella vuota. Il gestore di questo esempio cerca il **primo** buco abbastanza grande, partendo dall'inizio.\",\"pannelli\":[{\"titolo\":\"heap (100 KB)\",\"intestazione\":[\"KB\",\"contenuto\",\"dimensione\"],\"righe\":[[\"0–99\",\"libero\",\"100\"]],\"toni\":{\"libero\":\"verde\"}},{\"titolo\":\"tabella di allocazione\",\"intestazione\":[\"blocco\",\"inizio (KB)\",\"dimensione (KB)\"],\"righe\":[[\"(vuota)\",\"–\",\"–\"]]}]},{\"nota\":\"`malloc` di 30 KB per **A**: primo buco abbastanza grande, a 0 KB; registrato in tabella.\",\"pannelli\":[{\"titolo\":\"heap (100 KB)\",\"intestazione\":[\"KB\",\"contenuto\",\"dimensione\"],\"righe\":[[\"0–29\",\"A\",\"30\"],[\"30–99\",\"libero\",\"70\"]],\"toni\":{\"libero\":\"verde\"},\"celle\":[[0,1]]},{\"titolo\":\"tabella di allocazione\",\"intestazione\":[\"blocco\",\"inizio (KB)\",\"dimensione (KB)\"],\"righe\":[[\"A\",\"0\",\"30\"]]}]},{\"nota\":\"`malloc` di 20 KB per **B**: primo buco abbastanza grande, a 30 KB; registrato in tabella.\",\"pannelli\":[{\"titolo\":\"heap (100 KB)\",\"intestazione\":[\"KB\",\"contenuto\",\"dimensione\"],\"righe\":[[\"0–29\",\"A\",\"30\"],[\"30–49\",\"B\",\"20\"],[\"50–99\",\"libero\",\"50\"]],\"toni\":{\"libero\":\"verde\"},\"celle\":[[1,1]]},{\"titolo\":\"tabella di allocazione\",\"intestazione\":[\"blocco\",\"inizio (KB)\",\"dimensione (KB)\"],\"righe\":[[\"A\",\"0\",\"30\"],[\"B\",\"30\",\"20\"]]}]},{\"nota\":\"`malloc` di 30 KB per **C**: primo buco abbastanza grande, a 50 KB; registrato in tabella.\",\"pannelli\":[{\"titolo\":\"heap (100 KB)\",\"intestazione\":[\"KB\",\"contenuto\",\"dimensione\"],\"righe\":[[\"0–29\",\"A\",\"30\"],[\"30–49\",\"B\",\"20\"],[\"50–79\",\"C\",\"30\"],[\"80–99\",\"libero\",\"20\"]],\"toni\":{\"libero\":\"verde\"},\"celle\":[[2,1]]},{\"titolo\":\"tabella di allocazione\",\"intestazione\":[\"blocco\",\"inizio (KB)\",\"dimensione (KB)\"],\"righe\":[[\"A\",\"0\",\"30\"],[\"B\",\"30\",\"20\"],[\"C\",\"50\",\"30\"]]}]},{\"nota\":\"`free(B)`: B esce dalla tabella. Ora ci sono 40 KB liberi, ma in **due buchi** da 20: C sta in mezzo.\",\"pannelli\":[{\"titolo\":\"heap (100 KB)\",\"intestazione\":[\"KB\",\"contenuto\",\"dimensione\"],\"righe\":[[\"0–29\",\"A\",\"30\"],[\"30–49\",\"libero\",\"20\"],[\"50–79\",\"C\",\"30\"],[\"80–99\",\"libero\",\"20\"]],\"toni\":{\"libero\":\"verde\"}},{\"titolo\":\"tabella di allocazione\",\"intestazione\":[\"blocco\",\"inizio (KB)\",\"dimensione (KB)\"],\"righe\":[[\"A\",\"0\",\"30\"],[\"C\",\"50\",\"30\"]]}],\"prevedi\":{\"domanda\":\"`free(B)`. Che cosa resta libero?\",\"opzioni\":[{\"testo\":\"40 KB, in due buchi da 20 separati\",\"giusta\":true,\"perche\":\"Il buco di B (30–49) e quello in fondo (80–99) non si toccano: in mezzo c'è C.\"},{\"testo\":\"Un unico buco da 40 KB\",\"giusta\":false,\"perche\":\"I byte liberi sono 40, ma sono vicini? Guarda che cosa c'è tra 50 e 79.\"},{\"testo\":\"Solo i 20 KB di B\",\"giusta\":false,\"perche\":\"Prima di questo `free` c'era già un altro spazio libero: guarda la fine dello heap.\"}]}},{\"nota\":\"`malloc` di 10 KB per **D**: nel **primo** buco, dove stava B. Restano 10 KB in mezzo e 20 in fondo.\",\"pannelli\":[{\"titolo\":\"heap (100 KB)\",\"intestazione\":[\"KB\",\"contenuto\",\"dimensione\"],\"righe\":[[\"0–29\",\"A\",\"30\"],[\"30–39\",\"D\",\"10\"],[\"40–49\",\"libero\",\"10\"],[\"50–79\",\"C\",\"30\"],[\"80–99\",\"libero\",\"20\"]],\"toni\":{\"libero\":\"verde\"},\"celle\":[[1,1]]},{\"titolo\":\"tabella di allocazione\",\"intestazione\":[\"blocco\",\"inizio (KB)\",\"dimensione (KB)\"],\"righe\":[[\"A\",\"0\",\"30\"],[\"D\",\"30\",\"10\"],[\"C\",\"50\",\"30\"]]}],\"prevedi\":{\"domanda\":\"`malloc` di 10 KB per D. Dove va?\",\"opzioni\":[{\"testo\":\"A 30 KB, nel buco lasciato da B\",\"giusta\":true,\"perche\":\"È il primo buco abbastanza grande partendo dall'inizio. Ne restano 10 KB liberi lì.\"},{\"testo\":\"A 80 KB, in fondo allo heap\",\"giusta\":false,\"perche\":\"Anche lì c'è posto, ma il gestore di questo esempio da dove comincia a cercare?\"},{\"testo\":\"Da nessuna parte: lo spazio libero è spezzato\",\"giusta\":false,\"perche\":\"Spezzato sì, ma basta un buco da almeno 10 KB **contigui**: ce n'è uno?\"}]}},{\"nota\":\"`malloc` di 25 KB per **E**: liberi ci sono **30 KB** in tutto, ma il buco più grande è di 20. **Fallisce** (`malloc` restituisce `NULL`): è la **frammentazione esterna**.\",\"pannelli\":[{\"titolo\":\"heap (100 KB)\",\"intestazione\":[\"KB\",\"contenuto\",\"dimensione\"],\"righe\":[[\"0–29\",\"A\",\"30\"],[\"30–39\",\"D\",\"10\"],[\"40–49\",\"libero\",\"10\"],[\"50–79\",\"C\",\"30\"],[\"80–99\",\"libero\",\"20\"]],\"toni\":{\"libero\":\"verde\"}},{\"titolo\":\"tabella di allocazione\",\"intestazione\":[\"blocco\",\"inizio (KB)\",\"dimensione (KB)\"],\"righe\":[[\"A\",\"0\",\"30\"],[\"D\",\"30\",\"10\"],[\"C\",\"50\",\"30\"]]}],\"prevedi\":{\"domanda\":\"Liberi ci sono 30 KB in tutto. `malloc` di 25 KB per E?\",\"opzioni\":[{\"testo\":\"Fallisce: nessun buco contiguo arriva a 25 KB\",\"giusta\":true,\"perche\":\"`malloc` vuole un blocco **contiguo**: i buchi sono da 10 e da 20 KB.\"},{\"testo\":\"Riesce, unendo i buchi da 10 e da 20\",\"giusta\":false,\"perche\":\"Un blocco di `malloc` è un pezzo unico di memoria, e in C/C++ i blocchi già allocati non si spostano: i due buchi possono diventare uno?\"},{\"testo\":\"Riesce in fondo, da 80 KB\",\"giusta\":false,\"perche\":\"Quanto è grande il buco in fondo?\"}]}}]}\n```\n\n**Cause:** allocazioni e deallocazioni frequenti e di dimensioni diverse, nessuna compattazione in C/C++, uso non ottimale di `malloc`/`free`/`new`/`delete`. **Conseguenze:** allocazioni che falliscono con memoria in teoria sufficiente, comportamento difficile da prevedere nel lungo periodo.\n\n**Rimedi:** **pool di memoria** o **allocatori personalizzati**, allocazioni di **dimensione fissa**, **riuso** dei blocchi, e in C++ `std::vector`, `std::unique_ptr` e altri contenitori. *Nota del docente:* C e C++ non hanno garbage collection automatica: lo heap è responsabilità del programmatore."
+    },
+    {
+      "id": "prg.din.s8",
+      "livello": "definizione",
+      "titolo": "Data segment e BSS",
+      "testo": "Il **data segment** contiene le **variabili globali e statiche**: definito in gran parte **a compilazione**, inizializzato **all'avvio**, per dati **persistenti** che **mantengono il valore** tra le chiamate ([[prg.lib.s17]]). Due sottosezioni:\n\n- **data segment inizializzato**: globali e statiche con un **valore iniziale** nel sorgente, come `int x = 5;`. I valori stanno **nell'eseguibile** e vengono caricati all'avvio;\n- **BSS segment** (*Block Started by Symbol*): globali e statiche **non inizializzate**, messe **a zero** all'avvio, come `static int y;`. **Non occupa spazio nell'eseguibile**: viene riservato al caricamento.\n\nSi risparmia spazio su disco. Il data segment è **lettura/scrittura** ma **non eseguibile**.\n\n```c\n#include <stdio.h>\n\nint x = 5;      // data segment inizializzato\nstatic int y;   // BSS: parte da 0\n\nint contatore(void) {\n    static int n;  // BSS anche lei\n    n++;\n    return n;\n}\n\nint main(void) {\n    contatore();\n    printf(\"%d %d %d\\n\", x, y, contatore());\n    return 0;\n}\n```\n```text\n5 0 2\n```\n`y` e `n` non hanno valore iniziale: stanno nel BSS e partono da 0. `n` sopravvive tra le chiamate: alla seconda vale 2."
+    },
+    {
+      "id": "prg.din.s9",
+      "livello": "definizione",
+      "titolo": "Code segment e disposizione dei segmenti",
+      "testo": "Il **code segment** (*text segment*) contiene le **istruzioni eseguibili**: è caricato all'avvio ed è il «cuore operativo» (funzioni, routine, flusso logico).\n\n- È **sola lettura**: impedisce modifiche accidentali o malevole, come gli attacchi di **code injection** o **buffer overflow** che vogliono sovrascrivere il codice.\n- Per la **separazione tra codice e dati** (**W^X**, *Write XOR Execute*) solo le aree di codice si eseguono e solo quelle di dati si modificano.\n- È di solito **immutabile**; in casi avanzati (compilatori **JIT**, linguaggi dinamici, embedded) si genera codice a runtime, ma in segmenti separati e controllati.\n- Può essere **condiviso** tra processi che eseguono lo stesso programma; ha **dimensione fissa**, decisa al caricamento.\n\n**La disposizione** nella memoria virtuale: **code** all'inizio, subito dopo **data** e **BSS**, poi lo **heap** che sale, e in alto lo **stack** che scende. Così il sistema operativo applica protezioni (codice non scrivibile, stack non eseguibile), rileva stack overflow e accessi fuori dai limiti, e con la paginazione carica solo le parti usate ([[prg.gmem.v2.s10]]).\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.din.x40\",\"titolo\":\"In quale segmento finisce?\",\"come_si_usa\":\"Leggi la dichiarazione e tocca il segmento in cui sta quel dato.\",\"cosa_osservare\":\"1. Globale o `static`: data se ha un valore iniziale, BSS se non ce l'ha. Dove è scritta (dentro o fuori da una funzione) non conta.\\n2. Locale senza `static`, parametri compresi: stack.\\n3. Un puntatore locale sta nello stack anche quando punta allo heap.\\n4. Heap = solo quello che arriva da `malloc`, `calloc`, `realloc`, `new`.\",\"categorie\":[\"stack\",\"heap\",\"data\",\"BSS\",\"code\"],\"elementi\":[{\"testo\":\"`double media = 2.5;` scritta fuori da tutte le funzioni\",\"in\":\"data\",\"perche\":\"Globale con un valore iniziale nel sorgente: il 2.5 sta nell'eseguibile, quindi data segment inizializzato.\"},{\"testo\":\"il parametro `n` di `int quadrato(int n)`\",\"in\":\"stack\",\"perche\":\"I parametri fanno parte del frame della funzione: nascono a ogni chiamata, nello stack.\"},{\"testo\":\"`int voti[100];` scritto fuori da tutte le funzioni\",\"in\":\"BSS\",\"perche\":\"Globale **senza** valore iniziale: BSS, azzerato all'avvio. Che sia un array grande non conta: conta l'inizializzazione.\",\"indizio\":\"Ha un valore iniziale scritto nel sorgente?\"},{\"testo\":\"`static int chiamate;` dentro una funzione\",\"in\":\"BSS\",\"perche\":\"`static` la fa vivere per tutto il programma, quindi non sta nel frame; non ha valore iniziale, quindi BSS. Come `n` nella funzione `contatore` della sezione 8.\",\"indizio\":\"Una variabile `static` sparisce quando la funzione ritorna?\"},{\"testo\":\"`static int livello = 3;` dentro una funzione\",\"in\":\"data\",\"perche\":\"Statica (vive per tutto il programma) e con un valore iniziale: data segment inizializzato.\"},{\"testo\":\"la variabile `i` del ciclo `for (int i = 0; …)` in main\",\"in\":\"stack\",\"perche\":\"Locale senza `static`: vive nel frame di main, nello stack.\"},{\"testo\":\"il puntatore `obj` in `MyClass* obj = new MyClass();`, dentro main\",\"in\":\"stack\",\"perche\":\"obj è una variabile locale come le altre: sta nel frame di main. Nello heap c'è l'oggetto a cui punta, non obj.\",\"indizio\":\"Si chiede di obj, il puntatore, o dell'oggetto creato da `new`?\"},{\"testo\":\"l'oggetto `MyClass` creato da quel `new`\",\"in\":\"heap\",\"perche\":\"`new` alloca nello heap: l'oggetto resta lì finché qualcuno non fa `delete`.\"},{\"testo\":\"le istruzioni della funzione `quadrato`\",\"in\":\"code\",\"perche\":\"Le istruzioni eseguibili stanno nel code segment, in sola lettura.\"},{\"testo\":\"il blocco restituito da `calloc(8, sizeof(int))`\",\"in\":\"heap\",\"perche\":\"`calloc` alloca dinamicamente come `malloc` (in più azzera i byte): heap. Azzerato non vuol dire BSS.\",\"indizio\":\"Chi l'ha messo a zero: il caricamento del programma o una funzione di allocazione a runtime?\"}]}\n```"
+    },
+    {
+      "id": "prg.din.s10",
+      "livello": "definizione",
+      "titolo": "Chi gestisce la memoria; segmentation fault",
+      "testo": "La gestione è una **responsabilità condivisa**:\n\n- il **sistema operativo** riserva al processo uno spazio di **memoria virtuale**, diviso in code, data, heap, stack, con permessi diversi;\n- il **compilatore** genera il codice che gestisce **lo stack**: frame e variabili locali;\n- lo **heap** spetta al **programmatore** (C, C++) o al **garbage collector** (C#, Java, Python, Go).\n\n**Memoria fisica**: la RAM installata, limitata e condivisa tra i processi; ogni cella ha un indirizzo reale. **Memoria virtuale**: un'astrazione del sistema operativo; ogni processo vede uno spazio **suo**, continuo, isolato e più ampio della RAM. I suoi **indirizzi virtuali** diventano fisici con la **paginazione** ([[prg.gmem.v2.s5]]).\n\nIl sistema operativo, **con la MMU**:\n\n1. **mappa** le pagine virtuali su frame fisici;\n2. carica in RAM **solo le pagine usate**, le altre su disco (**swapping**);\n3. **protegge** la memoria con permessi per pagina (lettura, scrittura, esecuzione);\n4. gestisce i **page fault**, quando si tocca una pagina non in RAM ([[prg.gmem.v2.s11]]).\n\nCosì si eseguono programmi più grandi della RAM, e ogni processo lavora come se fosse **l'unico**. La **tabella delle pagine** dice per ogni pagina se è valida, accessibile, scrivibile, eseguibile. Il prezzo è un **overhead**: ogni accesso richiede una traduzione.\n\n### Segmentation fault\n\nSe un processo accede a memoria **non valida** (una pagina non mappata, o permessi insufficienti) scatta un'eccezione: la **segmentation fault**, un meccanismo di **protezione** contro corruzione della memoria ed esecuzione di codice arbitrario. *Precisazione:* il docente dice che la «genera il sistema operativo»; più esattamente la rileva la **MMU** e il sistema operativo ferma il processo (su Linux con il segnale SIGSEGV, su Windows *access violation*).\n\nLe cause più comuni, per il docente:\n\n- **dereferenziare un puntatore nullo o non inizializzato** ([[prg.punt.s6]]);\n- usare memoria già liberata (**dangling pointer**);\n- **scrivere in aree di sola lettura**, come il code segment;\n- superare i limiti di un array (**buffer overflow**): una fonte frequente di vulnerabilità, perché C e C++ **non controllano i limiti** in automatico."
+    },
+    {
+      "id": "prg.din.s11",
+      "livello": "definizione",
+      "titolo": "Array dinamico: malloc e free",
+      "testo": "La lezione 2 entra nel pratico con le funzioni C per allocare, ancora utilizzabili in C++. Un array si crea in due modi.\n\n```c\nint array[10];  // Array statico\n```\n\nSta nello **stack** (o nella sezione **.data** se è globale o `static`); la dimensione deve essere **nota a compile-time**; allocazione e deallocazione sono **automatiche**.\n\n```c\nint* array = (int*) malloc(10 * sizeof(int)); // dinamico\n```\n\nSta nello **heap**; la dimensione si può decidere **a runtime**; va liberato con `free(array)`.\n\nIl confronto del docente: per **flessibilità** vince `malloc`; per **gestione** l'array statico è più **sicuro e semplice**; per **prestazioni** lo statico è in genere più rapido (lo stack costa meno dello heap).\n\n### malloc e free\n\n**`malloc`** (*memory allocation*) riserva un **blocco contiguo** di `size` byte. Il contenuto **non è inizializzato** (indefinito). Restituisce un **puntatore generico** `void*` (o `NULL` se fallisce), da convertire nel tipo voluto: in C++ **serve un cast esplicito** (*precisazione:* in C la conversione da `void*` è automatica, il cast è facoltativo).\n\nSintassi: `void* malloc(size_t size)`. E per liberare: `void free(void* ptr)`. (`size_t` è il tipo senza segno delle dimensioni, [[prg.file.s17]].)\n\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\nint main() {\n    int* array = (int*) malloc(10 * sizeof(int));\n    if (array == NULL) {\n        printf(\"Errore di allocazione\\n\");\n        return 0;\n    }\n    // Inizializzazione manuale\n    for (int i = 0; i < 10; ++i) {\n        array[i] = i * i;\n    }\n    // Stampa dei valori (qui su una riga)\n    for (int i = 0; i < 10; ++i) {\n        printf(\"%d \", array[i]);\n    }\n    printf(\"\\n\");\n    free(array); // Deallocazione\n    return 0;\n}\n```\n```text\n0 1 4 9 16 25 36 49 64 81 \n```\nRiga 5: spazio per 10 `int`. `sizeof(int)` rende il codice **portabile**: un `int` ha 2 byte a 16 bit, di solito 4 a 32 e 64 bit; `malloc(40)` presupporrebbe 4. Poi `array` si usa come un array normale.\n\nLe **buone pratiche** del docente:\n\n1. dimensione **calcolata con `sizeof`**;\n2. **verificare** che il puntatore non sia `NULL`;\n3. **liberare** con `free` quando lo spazio non serve più.\n\n*Precisazione:* dopo l'errore il docente fa `return 0`; di solito si restituisce un valore diverso da 0."
+    },
+    {
+      "id": "prg.din.s12",
+      "livello": "ragionamento",
+      "titolo": "Allocare in una funzione; calloc e realloc",
+      "testo": "Con l'allocazione dinamica la dimensione può arrivare da una variabile: si possono scrivere **funzioni di allocazione**.\n\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\nint* allocaArray(const int size) {\n    return (int*) malloc(size * sizeof(int));\n}\n\nint main() {\n    int N = 10;\n    int* array = allocaArray(N);\n    if (array == NULL) {\n        printf(\"Errore di allocazione\\n\");\n        return 0;\n    }\n    printf(\"allocati %d int\\n\", N);\n    free(array); // Deallocazione\n    return 0;\n}\n```\n```text\nallocati 10 int\n```\n`allocaArray` restituisce l'indirizzo del blocco: il blocco **sopravvive** alla funzione, perché sta nello heap e non nel suo frame. (Il docente non stampa nulla; qui la riga 15 lo conferma.)\n\nAlternative a `malloc`:\n\n- **`void* calloc(size_t n, size_t size)`**: memoria per **n elementi** da `size` byte, con **tutti i byte a zero**. Evita contenuti indefiniti;\n- **`void* realloc(void* ptr, size_t new_size)`**: **ridimensiona** il blocco a `new_size` byte. **Può spostarlo** in un'altra posizione, se dopo il blocco non c'è posto: copia i vecchi valori e libera il vecchio blocco.\n\nPer questo il risultato di `realloc` va messo in un **nuovo** puntatore e controllato: se fallisce restituisce `NULL` e il vecchio blocco resta valido.\n\n**Pro dello stile C** per il docente: controllo fine, compatibilità con il codice C, spesso l'unica scelta in embedded. **Contro:** nessun controllo della durata (leak, dangling, doppie deallocazioni), sintassi più verbosa e meno sicura della STL."
+    },
+    {
+      "id": "prg.din.s13",
+      "livello": "definizione",
+      "titolo": "La tabella di allocazione",
+      "testo": "Come fa `free(ptr)` a sapere **quanto** liberare? Il **gestore della memoria** tiene una struttura interna, la **tabella di allocazione** (*heap metadata*): chi ha allocato, quanto spazio, dove sta ogni blocco. Serve a:\n\n- verificare la **validità** del puntatore passato a `free`;\n- sapere **quanto spazio liberare**;\n- gestire il **ridimensionamento** con `realloc`;\n- rilevare errori come **doppie deallocazioni** o accessi fuori dai limiti.\n\nNon è visibile al programmatore. In alcune implementazioni le informazioni stanno **subito prima** del blocco restituito da `malloc`, in altre in strutture separate: un piccolo **overhead**. *Nota del docente:* scrivere oltre i limiti di un blocco può **corrompere** la tabella: comportamenti imprevedibili o crash.\n\nLa Figura 1 del docente (diagramma di sequenza), come testo:\n```text\n programma      gestore memoria       tabella di allocazione\n malloc(size) ─►  cerca un blocco ───► blocco libero >= size?\n              ◄─  puntatore      ◄───  sì: segnato occupato\n lettura e scrittura direttamente in memoria\n free(ptr)    ─►  libera blocco  ───► blocco segnato libero\n              ◄─  controllo restituito\n```\nLo strumento della sezione 7 mostra la tabella mentre lo heap si riempie.\n\n**Precisazione.** Il docente dice che il gestore è «parte del sistema operativo» (poco prima, più esattamente, «del runtime C/C++»). Di solito `malloc` e `free` sono codice della **libreria C** nel processo, che chiede al sistema operativo grandi pezzi di memoria ogni tanto e li divide. I controlli su validità e doppie deallocazioni non sono garantiti."
+    },
+    {
+      "id": "prg.din.s14",
+      "livello": "definizione",
+      "titolo": "new e delete",
+      "testo": "Il C++ ha un meccanismo più evoluto, basato sugli **operatori `new` e `delete`**: oltre a riservare memoria, si integrano con **costruttori e distruttori** ([[prg.costr]]). `new` alloca sullo heap **e invoca il costruttore**; `delete` **invoca il distruttore** e poi libera. Per gli array: **`new[]`** e **`delete[]`**.\n\n```cpp\n#include <iostream>\n\nclass MyClass {\npublic:\n    MyClass()  { std::cout << \"costruttore\\n\"; }\n    ~MyClass() { std::cout << \"distruttore\\n\"; }\n};\n\nint main() {\n    MyClass* obj = new MyClass();  // allocazione e costruzione\n    delete obj;                    // distruzione e deallocazione\n    int* array = new int[10];      // allocazione di array\n    delete[] array;                // deallocazione corretta\n    return 0;\n}\n```\n```text\ncostruttore\ndistruttore\n```\nAnche con un **costruttore vuoto** `new` alloca e chiama il costruttore, e dà un puntatore **del tipo giusto**.\n\nI **vantaggi** su `malloc`: **costruttori e distruttori** (malloc e free riservano solo memoria «grezza»); **type safety** (niente cast da `void*`); **overload** di `new` e `delete`, per tracciare la memoria o usare allocatori specializzati, pool di oggetti.\n\n*Nota del docente:* **non mescolare** `new` con `free` né `malloc` con `delete`: i due sistemi non sono compatibili, comportamento indefinito. In C le funzioni di allocazione sono l'unico modo; in C++ sono «essenzialmente in disuso»: meglio `new`/`delete` o, ancora meglio, la **STL** (`std::vector`, `std::unique_ptr`)."
+    },
+    {
+      "id": "prg.din.s15",
+      "livello": "ragionamento",
+      "titolo": "Gli errori comuni e la STL",
+      "testo": "Gli **errori comuni** della nota del docente:\n\n- **memory leak**: dimenticare `free` dopo l'uso;\n- **dangling pointer**: accedere a memoria già liberata;\n- **double free**: chiamare `free` due volte sullo stesso puntatore;\n- **accesso fuori dai limiti**: leggere o scrivere oltre il blocco.\n\nIn C++ si possono evitare `new` e `delete` diretti con la **STL** (*Standard Template Library*): contenitori come `std::vector` (array dinamico che si ridimensiona da solo, con `new[]` e `delete[]` al suo interno), `std::string`, `std::map`, e gli smart pointer `std::unique_ptr` (un solo proprietario) e `std::shared_ptr` (proprietà condivisa, memoria liberata con l'ultimo riferimento): vedi [[prg.smart]].\n\nQuando `new` e `delete` servono (classi personalizzate, ottimizzazioni, embedded): per ogni `new` un `delete` e per ogni `new[]` un `delete[]`; costruttori e distruttori **simmetrici**; operazioni **exception-safe** (costruttori che non lasciano risorse allocate, distruttori che non lanciano eccezioni); in casi avanzati, overload di `new` e `delete` **a livello di classe**."
+    },
+    {
+      "id": "prg.din.s16",
+      "livello": "definizione",
+      "titolo": "Oggetti nello stack",
+      "testo": "In C++ `new` non serve sempre. Dichiarando una variabile di tipo classe o struttura **senza `new`**, l'oggetto sta **nello stack**: per esempio la posizione di un giocatore in un videogioco, `Posizione p_giocatore;`. La memoria è riservata all'**ingresso** del blocco e liberata all'**uscita**, in automatico.\n\n```cpp\n#include <iostream>\n\nstruct Posizione { float x, y, z; };\n\nint main() {\n    Posizione p_giocatore;               // stack\n    p_giocatore.x = 1.5f;\n    Posizione* p_nemico = new Posizione; // heap\n    p_nemico->x = 4.0f;\n    std::cout << p_giocatore.x << \" \" << p_nemico->x << \"\\n\";\n    delete p_nemico;   // p_giocatore sparisce da solo\n    return 0;\n}\n```\n```text\n1.5 4\n```\nLo stack è **molto più rapido** dello heap e non ha l'overhead della gestione manuale. Dove la velocità conta (videogiochi, grafica in tempo reale, embedded) il docente consiglia lo stack per oggetti **piccoli e di durata limitata**: meno leak e dangling pointer.\n\nMa lo stack è **limitato**: non va bene per oggetti **grandi** o che devono **vivere oltre** il blocco in cui nascono. Lì `new` è giustificato, con una gestione **simmetrica**: a ogni `new` il suo `delete`."
+    },
+    {
+      "id": "prg.din.s17",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Dimenticare la classificazione del docente**: per lui lo stack è memoria «statica» (automatica), lo heap «dinamica».\n- **Confondere data e BSS**: con valore iniziale → data; senza → BSS, azzerato, non nell'eseguibile.\n- **Credere che memoria libera = memoria allocabile**: con la frammentazione esterna un blocco grande può fallire.\n- **`malloc(40)` invece di `malloc(10 * sizeof(int))`**: non portabile.\n- **Non controllare `NULL`** dopo `malloc`, `calloc`, `realloc`.\n- **Mescolare `new`/`free` o `malloc`/`delete`**, o usare `delete` per un `new[]`.\n- **Restituire l'indirizzo di una variabile locale**: il frame sparisce; per farla sopravvivere serve lo heap."
+    },
+    {
+      "id": "prg.din.s18",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Memoria a celle da un byte, indirizzi lineari: 32 bit → 4 GB. Allineamento e accessi a blocchi.\n- Statica (compile-time: globali, statiche, stack per il docente) e dinamica (runtime: heap).\n- Segmenti: stack ↓ (frame LIFO), heap ↑ (frammentazione esterna e interna), data e BSS, code (sola lettura, W^X).\n- SO + MMU: memoria virtuale, paginazione, protezione; segmentation fault.\n- C: `malloc`, `calloc`, `realloc`, `free`, tabella di allocazione. C++: `new`/`delete` con costruttori e distruttori, `new[]`/`delete[]`; meglio la STL."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.din.t1",
+      "nome": "Dove sta questa variabile?",
+      "quando": "Per dire in quale segmento finisce un dato.",
+      "esempio": {
+        "testo": "`static int c;` in una funzione; `int *p = new int;`",
+        "passi": [
+          "Istruzioni → code. Globale o `static`: con valore → data, senza → BSS.",
+          "Locale senza `static` (anche un puntatore) → stack. Blocco di `malloc`/`new` → heap.",
+          "Qui: c → BSS; p → stack; il suo int → heap."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.din.e01",
+      "livello": "base",
+      "testo": "Un sistema ha indirizzi a **16 bit**. Quanti byte indirizza se ogni indirizzo è una cella da 1 byte? E, con il ragionamento del docente, se ogni indirizzo indica un blocco da 8 byte?",
+      "suggerimento": "Quanti indirizzi diversi ci sono con 16 bit?",
+      "passi": [
+        "Indirizzi: $2^{16}$ = 65 536.",
+        "Celle da 1 byte: 65 536 byte (64 KB).",
+        "Blocchi da 8 byte: 65 536 × 8 = 524 288 byte (512 KB)."
+      ],
+      "soluzione": "65 536 byte; 524 288 byte.",
+      "dopo_sezione": "prg.din.s2",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Celle da 1 byte",
+            "tipo": "numero",
+            "accettate": [
+              65536
+            ],
+            "errori": {
+              "16": "16 sono i bit dell'indirizzo: gli indirizzi sono 2^16.",
+              "65535": "65 535 è l'indirizzo più alto: si parte da 0."
+            }
+          },
+          {
+            "etichetta": "Blocchi da 8 byte",
+            "tipo": "numero",
+            "accettate": [
+              524288
+            ],
+            "errori": {
+              "65536": "Ogni indirizzo vale 8 byte: moltiplica per 8.",
+              "131072": "I blocchi sono da 8 byte, non da 2."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.din.e02",
+      "livello": "base",
+      "testo": "`main` chiama `f`, `f` chiama `g`, `g` chiama `h`. Quanti frame ci sono sullo stack mentre `h` lavora? Quale frame viene rimosso per primo?",
+      "suggerimento": "Conta anche main.",
+      "passi": [
+        "Un frame per ogni chiamata ancora in corso: main, f, g, h.",
+        "LIFO: esce per primo l'ultimo entrato, h."
+      ],
+      "soluzione": "4 frame; il primo a uscire è quello di h.",
+      "dopo_sezione": "prg.din.s5",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Frame sullo stack",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "3": "Anche main ha il suo frame."
+            }
+          },
+          {
+            "etichetta": "Rimosso per primo",
+            "tipo": "scelta",
+            "accettate": [
+              "h"
+            ],
+            "opzioni": [
+              "main",
+              "f",
+              "g",
+              "h"
+            ],
+            "errori": {
+              "main": "Lo stack è LIFO: main è entrato per primo, esce per ultimo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.din.e03",
+      "livello": "medio",
+      "testo": "Uno heap ha **quattro** buchi liberi da 10 KB, separati da blocchi occupati. Quanti KB liberi ci sono? Si può allocare un blocco da 30 KB? Un altro heap ha 3 blocchi da 40 KB, ognuno con 30 KB di dati: quanti KB sono sprecati, e di che frammentazione si tratta?",
+      "suggerimento": "Conta il totale, poi chiediti se c'è un pezzo contiguo abbastanza grande.",
+      "passi": [
+        "Liberi: 4 × 10 = 40 KB.",
+        "Il buco più grande è 10 KB: 30 KB contigui non ci sono (frammentazione **esterna**).",
+        "Secondo heap: 3 × (40 - 30) = 30 KB sprecati **dentro** i blocchi: frammentazione **interna**."
+      ],
+      "soluzione": "40 KB liberi; no; 30 KB sprecati, frammentazione interna.",
+      "dopo_sezione": "prg.din.s7",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "KB liberi",
+            "tipo": "numero",
+            "accettate": [
+              40
+            ],
+            "errori": {
+              "10": "Sono quattro buchi da 10."
+            }
+          },
+          {
+            "etichetta": "Si alloca un blocco da 30 KB?",
+            "tipo": "scelta",
+            "accettate": [
+              "No"
+            ],
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "errori": {
+              "Sì": "Il totale basta, ma serve un pezzo contiguo da 30 KB."
+            }
+          },
+          {
+            "etichetta": "KB sprecati nel secondo heap",
+            "tipo": "numero",
+            "accettate": [
+              30
+            ],
+            "errori": {
+              "10": "Sono 3 blocchi."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.din.e04",
+      "livello": "base",
+      "testo": "In quale segmento finisce ciascuna cosa?\n\n```c\nint g = 5;\nstatic int s;\nint main(void) {\n    int x = 3;\n    int *p = malloc(sizeof(int));\n    ...\n}\n```",
+      "suggerimento": "Globale con valore, statica senza valore, locale, blocco di malloc, istruzioni.",
+      "passi": [
+        "`g`: globale con valore → data inizializzato.",
+        "`s`: statica senza valore → BSS.",
+        "`x` e `p` (la variabile puntatore) sono locali → stack.",
+        "Il blocco restituito da malloc → heap.",
+        "Le istruzioni di main → code."
+      ],
+      "soluzione": "g: data; s: BSS; x: stack; blocco di malloc: heap; istruzioni di main: code.",
+      "dopo_sezione": "prg.din.s9",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "s",
+            "tipo": "scelta",
+            "accettate": [
+              "BSS"
+            ],
+            "opzioni": [
+              "code",
+              "data",
+              "BSS",
+              "heap",
+              "stack"
+            ],
+            "errori": {
+              "data": "Non ha un valore iniziale: va nel BSS, azzerata."
+            }
+          },
+          {
+            "etichetta": "il blocco di malloc",
+            "tipo": "scelta",
+            "accettate": [
+              "heap"
+            ],
+            "opzioni": [
+              "code",
+              "data",
+              "BSS",
+              "heap",
+              "stack"
+            ],
+            "errori": {
+              "stack": "p è nello stack, ma il blocco a cui punta è nello heap."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.din.e05",
+      "livello": "medio",
+      "testo": "Che cosa stampa, su un PC dove `sizeof(int)` è 4?\n\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n = 6;\n    int *v = (int *)malloc(n * sizeof(int));\n    if (v == NULL) return 1;\n    for (int i = 0; i < n; i++) v[i] = i * i;\n    int somma = 0;\n    for (int i = 0; i < n; i++) somma += v[i];\n    printf(\"%d %d %zu\\n\", v[4], somma, n * sizeof(int));\n    free(v);\n    return 0;\n}\n```",
+      "suggerimento": "Il terzo numero sono i byte chiesti a malloc.",
+      "passi": [
+        "v = {0, 1, 4, 9, 16, 25}: v[4] = 16.",
+        "Somma: 0 + 1 + 4 + 9 + 16 + 25 = 55.",
+        "Byte: 6 × 4 = 24."
+      ],
+      "soluzione": "```text\n16 55 24\n```",
+      "dopo_sezione": "prg.din.s11",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "v[4]",
+            "tipo": "numero",
+            "accettate": [
+              16
+            ],
+            "errori": {
+              "9": "Gli indici partono da 0: v[4] è il quinto, 4 × 4."
+            }
+          },
+          {
+            "etichetta": "somma",
+            "tipo": "numero",
+            "accettate": [
+              55
+            ],
+            "errori": {
+              "30": "Somma i quadrati, non gli indici.",
+              "91": "Gli indici vanno da 0 a 5."
+            }
+          },
+          {
+            "etichetta": "byte",
+            "tipo": "numero",
+            "accettate": [
+              24
+            ],
+            "errori": {
+              "6": "malloc riceve byte: 6 int × 4 byte."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.din.e06",
+      "livello": "medio",
+      "testo": "Che cosa stampa? Quante volte vengono chiamati il costruttore e il distruttore?\n\n```cpp\n#include <cstdlib>\n#include <iostream>\n\nstruct Obj {\n    Obj() { std::cout << \"+\"; }\n    ~Obj() { std::cout << \"-\"; }\n};\n\nint main() {\n    Obj* a = new Obj;\n    Obj* b = new Obj[3];\n    Obj* c = (Obj*)std::malloc(sizeof(Obj));\n    delete[] b;\n    delete a;\n    std::free(c);\n    std::cout << std::endl;\n    return 0;\n}\n```",
+      "suggerimento": "malloc riserva solo memoria: non costruisce niente.",
+      "passi": [
+        "`new Obj`: 1 costruttore (+).",
+        "`new Obj[3]`: 3 costruttori (+++).",
+        "`malloc`: nessuno.",
+        "`delete[] b`: 3 distruttori; `delete a`: 1; `free(c)`: nessuno."
+      ],
+      "soluzione": "```text\n++++----\n```",
+      "dopo_sezione": "prg.din.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Costruttori (+)",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "5": "malloc non chiama il costruttore.",
+              "2": "new Obj[3] costruisce 3 oggetti."
+            }
+          },
+          {
+            "etichetta": "Distruttori (-)",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "5": "free non chiama il distruttore.",
+              "2": "delete[] distrugge tutti e 3 gli elementi."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.din.e07",
+      "livello": "difficile",
+      "testo": "Il programma compila, ma ha quattro errori. Abbina ogni riga al suo errore.\n\n```c\n#include <stdlib.h>\n\nint main(void) {\n    int *a = malloc(5 * sizeof(int));  // riga 4\n    a[5] = 1;                          // riga 5\n    int *b = malloc(sizeof(int));      // riga 6\n    free(b);                           // riga 7\n    *b = 2;                            // riga 8\n    free(b);                           // riga 9\n    a = malloc(sizeof(int));           // riga 10\n    free(a);\n    return 0;\n}\n```",
+      "suggerimento": "Per ogni riga chiediti: il blocco è ancora mio? È abbastanza grande? Perdo un indirizzo?",
+      "passi": [
+        "Riga 5: indici da 0 a 4, a[5] è fuori.",
+        "Righe 8 e 9: b è già stato liberato.",
+        "Riga 10: il primo blocco resta senza puntatore."
+      ],
+      "soluzione": "Riga 5: accesso fuori dai limiti; riga 8: dangling pointer; riga 9: double free; riga 10: memory leak.",
+      "dopo_sezione": "prg.din.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Riga 5",
+            "tipo": "scelta",
+            "accettate": [
+              "fuori limiti"
+            ],
+            "opzioni": [
+              "leak",
+              "dangling",
+              "double free",
+              "fuori limiti"
+            ]
+          },
+          {
+            "etichetta": "Riga 8",
+            "tipo": "scelta",
+            "accettate": [
+              "dangling"
+            ],
+            "opzioni": [
+              "leak",
+              "dangling",
+              "double free",
+              "fuori limiti"
+            ]
+          },
+          {
+            "etichetta": "Riga 9",
+            "tipo": "scelta",
+            "accettate": [
+              "double free"
+            ],
+            "opzioni": [
+              "leak",
+              "dangling",
+              "double free",
+              "fuori limiti"
+            ]
+          },
+          {
+            "etichetta": "Riga 10",
+            "tipo": "scelta",
+            "accettate": [
+              "leak"
+            ],
+            "opzioni": [
+              "leak",
+              "dangling",
+              "double free",
+              "fuori limiti"
+            ],
+            "errori": {
+              "dangling": "Il primo blocco resta senza puntatore."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.din.e08",
+      "livello": "difficile",
+      "testo": "Che cosa stampa? Quale oggetto viene distrutto prima di «in main», e perché?\n\n```cpp\n#include <iostream>\n\nstruct Posizione {\n    int id;\n    Posizione(int n) : id(n) { std::cout << \"crea \" << id << \"\\n\"; }\n    ~Posizione() { std::cout << \"distrugge \" << id << \"\\n\"; }\n};\n\nPosizione* crea() {\n    Posizione locale(1);                    // stack\n    Posizione* dinamica = new Posizione(2); // heap\n    return dinamica;\n}\n\nint main() {\n    Posizione* p = crea();\n    std::cout << \"in main\\n\";\n    delete p;\n    return 0;\n}\n```",
+      "suggerimento": "locale è nello stack di crea; dinamica nello heap.",
+      "passi": [
+        "`crea()` costruisce locale (crea 1) e dinamica (crea 2).",
+        "All'uscita da crea il frame sparisce: locale viene distrutto (distrugge 1).",
+        "Il puntatore all'oggetto 2 torna a main: «in main».",
+        "`delete p` distrugge l'oggetto 2. Senza delete non verrebbe mai distrutto (leak)."
+      ],
+      "soluzione": "```text\ncrea 1\ncrea 2\ndistrugge 1\nin main\ndistrugge 2\n```",
+      "dopo_sezione": "prg.din.s16",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Oggetto distrutto prima di «in main» (id)",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "2": "L'oggetto 2 è nello heap: vive finché qualcuno chiama delete."
+            }
+          },
+          {
+            "etichetta": "Righe stampate in tutto",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "4": "Conta anche «distrugge 2», dopo delete."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega che cosa succede sullo stack quando main chiama f e f chiama g, e perché i frame escono in ordine inverso.",
+      "Spiega con un esempio di numeri perché uno heap con 30 KB liberi può non riuscire ad allocare 25 KB.",
+      "Spiega le due differenze principali tra `malloc`/`free` e `new`/`delete`."
+    ],
+    "quiz": [
+      {
+        "id": "prg.din.q1",
+        "domanda": "Per il docente, in quale categoria sta lo stack?",
+        "opzioni": [
+          "Memoria dinamica",
+          "Memoria statica",
+          "Né l'una né l'altra",
+          "Memoria virtuale non paginata"
+        ],
+        "corretta": 1,
+        "spiegazione": "Nella Tabella 1 lo stack è memoria statica, gestita in automatico. La dinamica è lo heap."
+      },
+      {
+        "id": "prg.din.q2",
+        "domanda": "In quale direzione crescono stack e heap, secondo la Figura 2?",
+        "opzioni": [
+          "Lo stack verso indirizzi decrescenti, lo heap verso indirizzi crescenti",
+          "Tutti e due verso l'alto",
+          "Lo stack verso l'alto, lo heap verso il basso",
+          "Non crescono: hanno dimensione fissa"
+        ],
+        "corretta": 0,
+        "spiegazione": "Crescono uno verso l'altro."
+      },
+      {
+        "id": "prg.din.q3",
+        "domanda": "Dove finisce `static int y;` dichiarata fuori da ogni funzione?",
+        "opzioni": [
+          "Nel data segment inizializzato",
+          "Nello stack",
+          "Nel BSS",
+          "Nello heap"
+        ],
+        "corretta": 2,
+        "spiegazione": "Statica senza valore iniziale: BSS, azzerata all'avvio."
+      },
+      {
+        "id": "prg.din.q4",
+        "domanda": "Che cos'è la frammentazione esterna?",
+        "opzioni": [
+          "Un blocco allocato più grande del necessario",
+          "Memoria allocata e mai liberata",
+          "Troppe chiamate di funzione annidate",
+          "Byte liberi sufficienti ma non contigui"
+        ],
+        "corretta": 3,
+        "spiegazione": "Il blocco troppo grande è la frammentazione interna."
+      },
+      {
+        "id": "prg.din.q5",
+        "domanda": "Che cosa restituisce `malloc`?",
+        "opzioni": [
+          "Un puntatore void* al blocco, o NULL se fallisce",
+          "Un int* già inizializzato a zero",
+          "Il numero di byte allocati",
+          "Un riferimento all'oggetto costruito"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il blocco non è inizializzato e nessun costruttore viene chiamato."
+      },
+      {
+        "id": "prg.din.q6",
+        "domanda": "Che differenza c'è tra `calloc` e `malloc`?",
+        "opzioni": [
+          "calloc libera la memoria",
+          "calloc può spostare il blocco",
+          "Nessuna",
+          "calloc riceve numero e dimensione degli elementi e azzera tutti i byte"
+        ],
+        "corretta": 3,
+        "spiegazione": "Spostare il blocco è realloc; liberare è free."
+      },
+      {
+        "id": "prg.din.q7",
+        "domanda": "Quale affermazione su `new` è vera?",
+        "opzioni": [
+          "Restituisce void* da convertire con un cast",
+          "Si libera con free",
+          "Alloca sullo heap e invoca il costruttore",
+          "Funziona solo per gli array"
+        ],
+        "corretta": 2,
+        "spiegazione": "new è type-safe e va con delete; per gli array new[] e delete[]."
+      },
+      {
+        "id": "prg.din.q8",
+        "domanda": "Che cos'è la tabella di allocazione (heap metadata)?",
+        "opzioni": [
+          "La tabella delle pagine della MMU",
+          "La struttura con cui il gestore della memoria registra dove sono e quanto sono grandi i blocchi",
+          "L'elenco delle variabili globali",
+          "Lo stack delle chiamate"
+        ],
+        "corretta": 1,
+        "spiegazione": "Serve a free per sapere quanto liberare e a realloc per ridimensionare."
+      },
+      {
+        "id": "prg.din.q9",
+        "domanda": "Chi gestisce lo stack delle chiamate?",
+        "opzioni": [
+          "Il programmatore con malloc",
+          "Il garbage collector",
+          "Il compilatore, in automatico",
+          "La tabella di allocazione"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il compilatore genera il codice dei frame; lo heap è del programmatore o del GC."
+      }
+    ]
+  }
+}

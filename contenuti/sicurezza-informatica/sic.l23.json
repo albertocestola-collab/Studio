@@ -1,0 +1,648 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l23",
+  "titolo": "Lezione 23: Sicurezza IoT",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 23",
+  "incerto": [
+    "Dispensa: «Lorem L'Internet of Things…»: refuso, ignorato.",
+    "Dispensa: «Insieme al livello di indicazione»: refuso per «autenticazione», corretto.",
+    "Trasmettitore: nella figura del libro è «transceiver» (ricetrasmettitore); la dispensa dice «trasmettitore» ma lo descrive come trasmettere e ricevere.",
+    "Numeri dei livelli (centinaia, migliaia, decine di migliaia, milioni) dalla figura della dispensa; il testo dice invece «milioni di dispositivi» per il fog. Usata la figura.",
+    "Esempio dei 1000 sensori: numeri inventati per mostrare l'edge/fog computing.",
+    "ITU-T 2014: la dispensa non dà il numero della raccomandazione; non aggiunto."
+  ],
+  "prossimo_passo": "Leggi le sezioni 1-5 ed esplora i quattro livelli; poi gli esercizi e01-e04.",
+  "mappa": "\nDopo database e sistemi operativi, un terreno nuovo e ancora poco protetto: gli **oggetti connessi**.\n\n| parte | che cosa contiene |\n| --- | --- |\n| **1. Internet of Things** | fasi, componenti; edge, fog, core, cloud |\n| **2. Principi** | dispositivi vincolati, requisiti ITU-T, gateway |\n| **3. Framework Cisco** | 4 livelli, 4 funzioni, 4 componenti |\n\n**Edge**, **fog** e **cloud** qui sono **posizioni nella rete**: margine (vicino ai sensori), zona intermedia, centro (data center).\n",
+  "prerequisiti": [
+    {
+      "rif": "prg.reti.v2.s8",
+      "perche": "Le trasmissioni senza fili."
+    },
+    {
+      "rif": "prg.reti.v2.s15",
+      "perche": "I dispositivi di interconnessione delle reti."
+    },
+    {
+      "rif": "sic.l07",
+      "perche": "I certificati X.509."
+    },
+    {
+      "rif": "sic.l13",
+      "perche": "L'RBAC, una delle funzioni del framework Cisco."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l23.g.iot",
+      "termine": "Internet of Things",
+      "inglese": "Internet of Things (IoT)",
+      "tipo": "ufficiale",
+      "docente": "Interconnessione di dispositivi intelligenti, dagli elettrodomestici ai semplici sensori.",
+      "spiegato_in": "sic.l23.s1"
+    },
+    {
+      "id": "sic.l23.g.attuatore",
+      "termine": "attuatore",
+      "inglese": "actuator",
+      "tipo": "ufficiale",
+      "docente": "Componente che riceve un segnale da un controllore e produce un effetto sull'ambiente.",
+      "spiegato_in": "sic.l23.s3"
+    },
+    {
+      "id": "sic.l23.g.rfid",
+      "termine": "RFID",
+      "inglese": "Radio-Frequency IDentification",
+      "tipo": "ufficiale",
+      "docente": "Identificazione a radiofrequenza: tag letti (e a volte riscritti) da lettori.",
+      "spiegato_in": "sic.l23.s3"
+    },
+    {
+      "id": "sic.l23.g.gateway",
+      "termine": "gateway",
+      "tipo": "ufficiale",
+      "docente": "Dispositivo che collega i dispositivi IoT alla rete: traduce i protocolli, aggrega i dati e spesso fornisce la sicurezza.",
+      "spiegato_in": "sic.l23.s4"
+    },
+    {
+      "id": "sic.l23.g.fog",
+      "termine": "fog computing",
+      "tipo": "ufficiale",
+      "docente": "Elaborazione e memorizzazione distribuite in dispositivi vicini a quelli edge; il contrario del cloud, che concentra.",
+      "spiegato_in": "sic.l23.s4"
+    },
+    {
+      "id": "sic.l23.g.vincolato",
+      "termine": "dispositivo vincolato",
+      "inglese": "constrained device",
+      "tipo": "ufficiale",
+      "docente": "Dispositivo IoT molto semplice, di solito senza funzioni di sicurezza: si affida al gateway.",
+      "spiegato_in": "sic.l23.s5"
+    },
+    {
+      "id": "sic.l23.g.itu-t",
+      "termine": "ITU-T",
+      "tipo": "ufficiale",
+      "docente": "Ente che nel 2014 ha elencato sei requisiti di sicurezza per l'IoT.",
+      "spiegato_in": "sic.l23.s7"
+    },
+    {
+      "id": "sic.l23.g.cisco",
+      "termine": "framework IoT di Cisco",
+      "tipo": "ufficiale",
+      "docente": "Modello con 4 livelli, 4 funzioni trasversali e 4 componenti di sicurezza.",
+      "spiegato_in": "sic.l23.s9"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l23.s1",
+      "livello": "intuizione",
+      "titolo": "Che cos'è l'Internet of Things",
+      "testo": "**Definizione del docente.** **IoT** (*Internet of Things*) è un termine che indica l'**interconnessione di dispositivi intelligenti**, dagli **elettrodomestici complessi** ai **semplici sensori**. È l'ultimo passo di una lunga evoluzione del calcolo e della comunicazione.\n\nOggi Internet collega **miliardi** di oggetti industriali e personali, di solito tramite un sistema **cloud**. Gli oggetti:\n- forniscono **informazioni** misurate dai sensori;\n- **agiscono** sull'ambiente;\n- in alcuni casi si **modificano** per contribuire alla gestione di un sistema più grande.\n\nL'IoT è guidato da **dispositivi integrati** (*embedded*) con **poche risorse**: poca capacità di rete, di acquisizione e di elaborazione dei dati. Questo limite tornerà quando parleremo di sicurezza: un dispositivo piccolo spesso **non ha la potenza** per cifrare o autenticarsi."
+    },
+    {
+      "id": "sic.l23.s2",
+      "livello": "definizione",
+      "titolo": "Le quattro fasi di Internet",
+      "testo": "Guardando ai **sistemi terminali** collegati, il docente divide la storia di Internet in **quattro fasi**:\n1. **Information Technology (IT)**: PC, server, router, firewall…\n2. **Operational Technology (OT)**: apparecchi medici, **SCADA** (sistemi che controllano impianti industriali), totem multimediali…\n3. **Personal Technology**: smartphone, tablet, lettori eBook…\n4. **Sensor Technology**: dispositivi **specializzati** che usano il **wireless** come parte di sistemi più grandi.\n\nLa **quarta** generazione è quella che si chiama **IoT**."
+    },
+    {
+      "id": "sic.l23.s3",
+      "livello": "definizione",
+      "titolo": "I componenti di un dispositivo IoT",
+      "testo": "I **componenti chiave** (dispensa):\n- **Sensore**: misura un parametro di un'entità **fisica, chimica o biologica** e produce un **segnale elettronico** proporzionale (una tensione analogica o digitale), che di solito va a un microcontrollore.\n- **Attuatore**: riceve un segnale da un controllore e **agisce sull'ambiente**, producendo un effetto su un parametro fisico, chimico o biologico.\n- **Microcontroller**: la parte **intelligente**, un microcontrollore integrato nel dispositivo.\n- **Trasmettitore**: l'elettronica per **trasmettere e ricevere** dati (nella figura del libro è il *transceiver*, cioè ricetrasmettitore); quasi sempre **wireless**.\n- **RFID** (*Radio-Frequency IDentification*): identifica oggetti con **onde radio**. Componenti: **tag** (piccoli dispositivi programmabili, per tracciare oggetti e persone) e **lettori**, che leggono e a volte riscrivono i tag e sono collegati a un computer che registra i dati.\n\nI componenti lavorano in catena: **misurare → decidere → agire**, e il trasmettitore collega il dispositivo alla rete. Su un esempio, un irrigatore intelligente:\n\n| componente | che cosa fa | nell'irrigatore intelligente |\n| --- | --- | --- |\n| **sensore** | misura e produce un segnale elettronico | misura l'umidità del terreno |\n| **microcontroller** | decide | stabilisce che il terreno è troppo secco |\n| **attuatore** | agisce sull'ambiente | apre l'elettrovalvola: l'acqua scorre |\n| **trasmettitore** | trasmette e riceve dati, quasi sempre senza fili | manda le misure all'app sul telefono |"
+    },
+    {
+      "id": "sic.l23.s4",
+      "livello": "definizione",
+      "titolo": "Edge, fog, core e cloud",
+      "testo": "Per capire un sistema IoT il docente guarda una **rete aziendale completa**, con cloud e componenti di terzi.\n\n**Edge.** Un dispositivo IoT con sensori ed eventualmente attuatori. I dispositivi comunicano tra loro, per esempio passando i dati a **sensori di livello più alto** che li **aggregano**. Qui stanno anche i **gateway**, che **traducono** tra i protocolli delle reti e quelli dei dispositivi e **aggregano** i dati.\n\n**Edge computing.** I sensori generano moltissimi dati: invece di salvarli tutti in unità centrali, conviene **elaborarli il più vicino possibile ai sensori**, trasformando i flussi grezzi in **informazione** adatta alla memorizzazione e all'elaborazione di alto livello.\n\n**Fog.** Dispositivi ai **margini** della rete, vicino a edge e sensori. Il **fog computing** è il contrario del **cloud computing**: il cloud **concentra** il calcolo in infrastrutture centrali; il fog lo **distribuisce** in molti dispositivi vicini a quelli edge.\n\n**Core** (o *backbone*): collega geograficamente le reti fog e dà accesso a reti esterne, con router potenti, linee veloci e collegamenti ridondanti. Può essere collegata a server con grandi **database** o servizi **cloud**.\n\n### Dal sensore al cloud, in una tabella\nSalendo, i dispositivi **diminuiscono** e diventano più potenti; l'elaborazione si tiene il più possibile **vicino ai sensori**.\n\n| livello | dispositivi (figura) | che cosa c'è | che cosa fa |\n| --- | --- | --- | --- |\n| **edge** | milioni | sensori, attuatori, **gateway** | misurano e agiscono; i gateway traducono i protocolli e aggregano |\n| **fog** | decine di migliaia | dispositivi ai margini della rete | elaborano e memorizzano **vicino** ai dispositivi edge |\n| **core** | migliaia | router potenti, linee veloci e ridondanti | collega le reti fog e dà accesso alle reti esterne |\n| **cloud** | centinaia | data center, grandi database | calcolo **centralizzato** per clienti distribuiti |\n\n### Prova tu: otto situazioni, quattro livelli\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l23.x40\",\"titolo\":\"Edge, fog, core o cloud?\",\"come_si_usa\":\"Leggi la situazione e tocca il livello della rete in cui avviene.\",\"cosa_osservare\":\"1. **Edge**: i dispositivi IoT (sensori, attuatori) e i **gateway** che traducono i protocolli.\\n2. **Fog**: elaborazione e memorizzazione **distribuite** vicino ai dispositivi edge, anche quando le fanno dei server.\\n3. **Core**: collega le reti fog tra loro e con l'esterno, con linee veloci e **ridondanti**.\\n4. **Cloud**: il calcolo **concentrato** in pochi data center, per clienti distribuiti.\",\"categorie\":[\"edge\",\"fog\",\"core\",\"cloud\"],\"elementi\":[{\"testo\":\"Un sensore di vibrazione, montato su un motore, misura 100 volte al secondo.\",\"in\":\"edge\",\"perche\":\"Sensori e attuatori sono i dispositivi IoT dell'**edge**: i milioni di dispositivi alla periferia.\"},{\"testo\":\"Un dispositivo nell'armadio di rete del reparto riceve le misure delle macchine vicine, calcola le medie e tiene i dati delle ultime ore.\",\"in\":\"fog\",\"perche\":\"Elabora e memorizza **vicino** ai dispositivi edge: è il fog, che distribuisce il calcolo invece di concentrarlo.\"},{\"testo\":\"Router molto veloci collegano le reti di tre stabilimenti in tre città diverse.\",\"in\":\"core\",\"perche\":\"Collegare geograficamente le reti, con router performanti, è il compito della **rete core** (backbone).\"},{\"testo\":\"Un data center conserva lo storico di cinque anni di tutte le fabbriche e lo offre agli analisti dell'azienda.\",\"in\":\"cloud\",\"perche\":\"Grandi database e applicazioni in un'infrastruttura **centrale**: è il cloud.\"},{\"testo\":\"Un gateway traduce il protocollo radio dei sensori in pacchetti IP.\",\"in\":\"edge\",\"perche\":\"Per il docente i **gateway** stanno nell'edge, insieme ai dispositivi: traducono i protocolli e aggregano i dati.\",\"indizio\":\"Dove mette il docente i gateway: insieme ai dispositivi IoT, o nella rete che li collega?\"},{\"testo\":\"Un piccolo server in ogni negozio della catena analizza i dati delle casse e manda al centro solo i totali.\",\"in\":\"fog\",\"perche\":\"Sono server, ma **molti** e **vicini** ai dispositivi: il calcolo è distribuito, quindi fog. Il cloud lo concentra.\",\"indizio\":\"Il calcolo è concentrato in pochi posti, o distribuito vicino ai dispositivi?\"},{\"testo\":\"Tra due città ci sono più linee in parallelo: se una si interrompe, il traffico tra le reti fog passa dall'altra.\",\"in\":\"core\",\"perche\":\"I **collegamenti ridondanti** tra le reti fog sono una caratteristica della rete core.\"},{\"testo\":\"Poche grandi sale server offrono potenza di calcolo a migliaia di clienti sparsi nel mondo.\",\"in\":\"cloud\",\"perche\":\"Calcolo **centralizzato** offerto a clienti distribuiti: è il cloud computing.\"}]}\n```"
+    },
+    {
+      "id": "sic.l23.s5",
+      "livello": "definizione",
+      "titolo": "L'ambiente di sicurezza IoT",
+      "testo": "Per il docente l'IoT è probabilmente l'area in cui la sicurezza è **più indietro**. In una rete IoT tipica (figura della dispensa):\n- **unità centrali** (piattaforme di applicazione, gestione, memorizzazione): raccolgono i dati dei sensori, mandano segnali agli attuatori, gestiscono dispositivi e connessioni;\n- alla periferia i **dispositivi**: **vincolati** (*constrained*, molto semplici) e **non vincolati** (più intelligenti);\n- i **gateway**: convertono i protocolli tra dispositivi e unità centrali.\n\nChi ha funzioni di sicurezza, e che cosa succede senza gateway:\n\n| dispositivo | com'è | funzioni di sicurezza |\n| --- | --- | --- |\n| **vincolato** (*constrained*) | molto semplice | di solito **nessuna**: si affida al gateway |\n| **non vincolato** | più intelligente | **a volte**, non sempre |\n| **gateway** | converte i protocolli tra dispositivi e unità centrali | di solito sì, per esempio **TLS** e **IPsec** |\n\n```text\n con gateway:    vincolato ─ gateway ─ rete ─ unità centrali\n senza gateway:  vincolato ─────────── rete ─ unità centrali\n                 nessuna comunicazione sicura possibile\n```\n\nConseguenza: un dispositivo **non collegato a un gateway** non può impostare **nessuna comunicazione sicura** con le unità centrali."
+    },
+    {
+      "id": "sic.l23.s6",
+      "livello": "ragionamento",
+      "titolo": "Perché la sicurezza IoT è critica",
+      "testo": "Il docente dà tre ragioni concatenate:\n1. i **dispositivi integrati sono pieni di vulnerabilità** e gli utenti **non possono aggiornarli** (patch);\n2. il motivo: i produttori di chip vogliono produrre **in fretta e a basso costo**, puntando sulla **funzionalità**, non sulla sicurezza;\n3. risultato: centinaia di migliaia di dispositivi collegati, quasi tutti **molto vulnerabili**. Un attaccante può **inserire dati falsi** nella rete.\n\nE c'è di peggio: se l'attaccante agisce sugli **attuatori**, il danno è **fisico**, perché influenza direttamente il funzionamento di macchine e dispositivi. Un sensore falsato dà un dato sbagliato; un attuatore controllato apre una valvola."
+    },
+    {
+      "id": "sic.l23.s7",
+      "livello": "definizione",
+      "titolo": "I sei requisiti ITU-T",
+      "testo": "Le **raccomandazioni ITU-T del 2014** elencano i **requisiti** per la sicurezza dell'IoT: un elenco di base per l'**acquisizione, il salvataggio, il trasferimento, l'aggregazione e l'elaborazione** dei dati dei sensori e per i servizi dei dispositivi. Sono **sei**:\n1. **Sicurezza di comunicazione**: comunicazioni **sicure, affidabili** e rispettose della **privacy**.\n2. **Sicurezza di gestione dei dati**: niente **accessi non autorizzati**, **integrità** garantita, contenuti privati protetti durante memorizzazione ed elaborazione.\n3. **Fornitura di servizi sicuri**: niente **servizi fraudolenti**, informazioni private degli utenti protette.\n4. **Integrazione di misure e tecniche**: integrare **regole e tecniche diverse** per un controllo **coerente** su tutti i dispositivi.\n5. **Autenticazione e autorizzazione reciproca**: **prima** che un dispositivo acceda all'IoT, dispositivo e IoT si autenticano e autorizzano a vicenda, secondo regole stabilite.\n6. **Audit di sicurezza**: ogni accesso o tentativo di accesso alle applicazioni deve essere **tracciabile e riproducibile**, per trasmissione, salvataggio, elaborazione e accesso."
+    },
+    {
+      "id": "sic.l23.s8",
+      "livello": "definizione",
+      "titolo": "Le funzioni di sicurezza del gateway",
+      "testo": "Il **gateway** è un punto chiave: deve realizzare **otto funzioni** di sicurezza (dispensa):\n1. **identificazione** di ogni accesso dei dispositivi;\n2. **autenticazione** con i dispositivi;\n3. **mutua autenticazione** con le applicazioni;\n4. sicurezza dei **dati memorizzati** nei dispositivi;\n5. protezione della **privacy** dei dispositivi;\n6. **autodiagnosi, autoriparazione** e assistenza remota;\n7. **aggiornamento** di firmware e software;\n8. **autoconfigurazione**.\n\nNella figura della dispensa la catena è: **dispositivi** ↔ **gateway** ↔ rete ↔ **piattaforme applicative**. Su entrambi i tratti ci sono **autenticazione** e **trasferimento sicuro** dei dati; nel gateway, la sicurezza e la privacy dei **dati a riposo** (memorizzati)."
+    },
+    {
+      "id": "sic.l23.s9",
+      "livello": "definizione",
+      "titolo": "Il framework di Cisco: quattro livelli",
+      "testo": "**Cisco** ha sviluppato un **framework di sicurezza IoT** come guida. Il modello ha **quattro livelli** architetturali:\n1. **Sistemi di dispositivi intelligenti**: sensori, attuatori, sistemi integrati alla periferia. È la parte **più vulnerabile**: i dispositivi possono stare in luoghi **non sicuri fisicamente** e funzionare **per anni**; la **disponibilità** è un problema serio; bisogna garantire **autenticità e integrità** dei dati dei sensori e proteggere gli attuatori da usi non autorizzati.\n2. **Reti edge/fog**: connessioni cablate e wireless tra i dispositivi; anche qui ci si aspetta protezione dei dati. Con tante tecnologie e protocolli, il problema è una **policy di sicurezza uniforme**.\n3. **Reti core**: collegano piattaforme di rete e dispositivi. Problemi delle reti core classiche, più il **sovraccarico** dovuto al gran numero di terminali.\n4. **Cloud dei dati**: piattaforme applicative, memorizzazione, gestione della rete. **Nessun problema in più** rispetto a quelli già esistenti."
+    },
+    {
+      "id": "sic.l23.s10",
+      "livello": "definizione",
+      "titolo": "Le quattro funzioni trasversali",
+      "testo": "Cisco definisce anche **quattro funzionalità di sicurezza** che si estendono **su più livelli**:\n1. **Sicurezza basata su ruoli**: i sistemi **RBAC** ([[sic.l13]]) assegnano i diritti ai **ruoli**, non agli utenti, che a turno assumono ruoli diversi.\n2. **Anti-manipolazione e rilevamento**: molto importante per dispositivi e fog, fino al core, perché questi livelli possono avere componenti **fisicamente fuori** dall'area protetta dell'azienda (chiunque potrebbe aprirli).\n3. **Protezione dei dati e confidenzialità**: su **tutti** i livelli.\n4. **Protezione a livello di protocollo Internet**: protegge i **dati in movimento** dall'intercettazione, su **tutti** i livelli."
+    },
+    {
+      "id": "sic.l23.s11",
+      "livello": "definizione",
+      "titolo": "Le quattro componenti del framework",
+      "testo": "Il modello definisce le **componenti** di una misura di sicurezza che copre tutti i livelli (**quattro**):\n1. **Autenticazione**: identificare i dispositivi IoT. A differenza dei sistemi locali, i dispositivi si autenticano **senza interazione umana**, per esempio con **RFID**, certificati **X.509** ([[sic.l07]]) o **indirizzo MAC** (l'identificativo della scheda di rete).\n2. **Autorizzazione**: controllo degli accessi dei dispositivi. Insieme all'autenticazione stabilisce i parametri per lo **scambio di informazioni** tra dispositivi e piattaforme. (La dispensa scrive «livello di indicazione»: è un refuso per «autenticazione».)\n3. **Criteri applicati alla rete**: gli elementi che permettono di **instradare e trasportare** il traffico in modo sicuro.\n4. **Analisi della sicurezza**: le funzioni per la **gestione centralizzata** dei dispositivi: **visibilità** dei dispositivi, configurazione, **patch**, contromisure alle minacce."
+    },
+    {
+      "id": "sic.l23.s12",
+      "livello": "ragionamento",
+      "titolo": "Tre elenchi da quattro: non confonderli",
+      "testo": "Nel framework di Cisco ci sono **tre elenchi** diversi, tutti da **quattro** voci. Affiancati (le righe non sono collegate tra loro: ogni colonna è un elenco a sé):\n\n| n. | 4 livelli (dove) | 4 funzioni (su più livelli) | 4 componenti (di ogni misura) |\n| --- | --- | --- | --- |\n| 1 | dispositivi intelligenti | sicurezza basata su ruoli (RBAC) | autenticazione |\n| 2 | edge/fog | anti-manipolazione e rilevamento | autorizzazione |\n| 3 | core | protezione dei dati e confidenzialità | criteri applicati alla rete |\n| 4 | cloud dei dati | protezione a livello di protocollo Internet | analisi della sicurezza |\n\nPoi, fuori da Cisco: i **sei** requisiti **ITU-T** e le **otto** funzioni del **gateway**. Un modo per ricordarli: ITU-T dice **che cosa** si richiede; il gateway è **dove** si realizza una parte; Cisco dà la **struttura** (livelli, funzioni, componenti).\n\n### Prova tu: dieci voci, cinque elenchi\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l23.x41\",\"titolo\":\"Di quale elenco fa parte questa voce?\",\"come_si_usa\":\"Leggi la voce e tocca l'elenco da cui viene: i tre di Cisco, i requisiti ITU-T o le funzioni del gateway.\",\"cosa_osservare\":\"1. I **livelli** Cisco sono luoghi: dispositivi, edge/fog, core, cloud. Una voce con «livello» o «rete» nel nome non è per forza un livello.\\n2. Le **funzioni trasversali** valgono su più livelli; le **componenti** sono le parti di ogni misura di sicurezza.\\n3. L'autenticazione compare in tre elenchi, con parole diverse: **reciproca** prima dell'accesso (ITU-T), **mutua con le applicazioni** (gateway), **con RFID, X.509 o MAC** (componente Cisco).\",\"categorie\":[\"livello Cisco\",\"funzione trasversale Cisco\",\"componente Cisco\",\"requisito ITU-T\",\"funzione del gateway\"],\"elementi\":[{\"testo\":\"Reti edge/fog\",\"in\":\"livello Cisco\",\"perche\":\"È uno dei quattro **livelli** (dove): dispositivi intelligenti, edge/fog, core, cloud dei dati.\"},{\"testo\":\"Cloud dei dati\",\"in\":\"livello Cisco\",\"perche\":\"Il quarto **livello**: piattaforme applicative, memorizzazione, gestione della rete.\"},{\"testo\":\"Sicurezza basata su ruoli (RBAC)\",\"in\":\"funzione trasversale Cisco\",\"perche\":\"La prima delle quattro **funzioni trasversali**, che si estendono su più livelli.\"},{\"testo\":\"Protezione a livello di protocollo Internet\",\"in\":\"funzione trasversale Cisco\",\"perche\":\"Nonostante la parola «livello», è una **funzione trasversale**: protegge i dati in movimento su tutti i livelli.\",\"indizio\":\"La parola «livello» basta? I livelli Cisco sono luoghi della rete.\"},{\"testo\":\"Autenticazione con RFID, certificati X.509 o indirizzo MAC\",\"in\":\"componente Cisco\",\"perche\":\"È la prima delle quattro **componenti**: i dispositivi si autenticano senza interazione umana.\"},{\"testo\":\"Criteri applicati alla rete\",\"in\":\"componente Cisco\",\"perche\":\"Sembra un livello («rete»), ma è una **componente**: gli elementi che instradano e trasportano il traffico in modo sicuro.\",\"indizio\":\"È un luogo della rete, o una parte di una misura di sicurezza?\"},{\"testo\":\"Audit di sicurezza: ogni accesso tracciabile e riproducibile\",\"in\":\"requisito ITU-T\",\"perche\":\"L'**audit** è il sesto requisito ITU-T. L'«analisi della sicurezza» di Cisco è un'altra cosa: una componente.\"},{\"testo\":\"Autenticazione e autorizzazione reciproca, prima che il dispositivo acceda\",\"in\":\"requisito ITU-T\",\"perche\":\"È il quinto **requisito ITU-T**: dispositivo e IoT si riconoscono a vicenda prima dell'accesso.\"},{\"testo\":\"Mutua autenticazione con le applicazioni\",\"in\":\"funzione del gateway\",\"perche\":\"È una delle otto funzioni del **gateway**. Il requisito ITU-T parla invece di dispositivo e IoT, prima dell'accesso.\",\"indizio\":\"Chi si autentica con chi: il dispositivo con l'IoT, o il gateway con le applicazioni?\"},{\"testo\":\"Autoconfigurazione\",\"in\":\"funzione del gateway\",\"perche\":\"L'ultima delle otto funzioni del **gateway**, dopo autodiagnosi, autoriparazione e aggiornamento.\"}]}\n```"
+    },
+    {
+      "id": "sic.l23.s13",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **«Fog e cloud sono la stessa cosa.»** Il cloud concentra il calcolo; il fog lo distribuisce vicino ai dispositivi edge.\n- **«Ogni dispositivo IoT si protegge da solo.»** I vincolati di solito non hanno sicurezza e si affidano al gateway; senza gateway, niente comunicazione sicura.\n- **«L'IoT è la prima fase di Internet.»** È la **quarta**: Sensor Technology.\n- **«Il livello più vulnerabile per Cisco è il cloud.»** È quello dei **dispositivi intelligenti**; il cloud non aggiunge problemi nuovi.\n- **«I dispositivi IoT si autenticano con una password scritta da una persona.»** Si autenticano **senza interazione umana**: RFID, X.509, indirizzo MAC.\n- **«Un attuatore compromesso dà solo dati sbagliati.»** Agisce sul mondo fisico: il danno può essere maggiore."
+    },
+    {
+      "id": "sic.l23.s14",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- **IoT**: dispositivi intelligenti interconnessi, con poche risorse; **quarta fase** di Internet (IT, OT, Personal, Sensor). Componenti: sensore, attuatore, microcontroller, trasmettitore, RFID.\n- **Edge** (milioni), **fog** (decine di migliaia), **core** (migliaia), **cloud** (centinaia); elaborare vicino ai sensori.\n- Dispositivi **vincolati** senza sicurezza, protetti dal **gateway** (TLS, IPsec); dispositivi vulnerabili, non aggiornabili; attuatori pericolosi.\n- **6 requisiti ITU-T**; **8 funzioni del gateway**; Cisco: **4 livelli**, **4 funzioni trasversali**, **4 componenti**."
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sic.l23.e01",
+      "livello": "base",
+      "dopo_sezione": "sic.l23.s2",
+      "testo": "A quale fase di Internet appartiene ciascun dispositivo?\n1. Un router di un ufficio.\n2. Un sistema SCADA che controlla una centrale idrica.\n3. Un lettore eBook.\n4. Un sensore wireless di umidità dentro un sistema di irrigazione.",
+      "suggerimento": "IT = computer e rete; OT = apparecchi operativi; Personal = dispositivi personali; Sensor = dispositivi specializzati wireless.",
+      "passi": [
+        "1 IT; 2 OT; 3 Personal; 4 Sensor (è IoT)."
+      ],
+      "soluzione": "1 Information Technology; 2 Operational Technology; 3 Personal Technology; 4 Sensor Technology.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1",
+            "tipo": "scelta",
+            "opzioni": [
+              "Information Technology",
+              "Operational Technology",
+              "Personal Technology",
+              "Sensor Technology"
+            ],
+            "accettate": [
+              "Information Technology"
+            ]
+          },
+          {
+            "etichetta": "2",
+            "tipo": "scelta",
+            "opzioni": [
+              "Information Technology",
+              "Operational Technology",
+              "Personal Technology",
+              "Sensor Technology"
+            ],
+            "accettate": [
+              "Operational Technology"
+            ],
+            "errori": {
+              "Sensor Technology": "SCADA è nell'elenco della Operational Technology."
+            }
+          },
+          {
+            "etichetta": "3",
+            "tipo": "scelta",
+            "opzioni": [
+              "Information Technology",
+              "Operational Technology",
+              "Personal Technology",
+              "Sensor Technology"
+            ],
+            "accettate": [
+              "Personal Technology"
+            ]
+          },
+          {
+            "etichetta": "4",
+            "tipo": "scelta",
+            "opzioni": [
+              "Information Technology",
+              "Operational Technology",
+              "Personal Technology",
+              "Sensor Technology"
+            ],
+            "accettate": [
+              "Sensor Technology"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l23.e02",
+      "livello": "base",
+      "dopo_sezione": "sic.l23.s3",
+      "testo": "In un termostato intelligente, quale componente:\n1. misura la temperatura della stanza;\n2. apre la valvola del termosifone;\n3. decide se la temperatura è troppo bassa;\n4. invia i dati all'app sul telefono?",
+      "suggerimento": "Misurare, agire, decidere, comunicare.",
+      "passi": [
+        "1 sensore (segnale proporzionale alla temperatura); 2 attuatore; 3 microcontroller; 4 trasmettitore."
+      ],
+      "soluzione": "1 sensore; 2 attuatore; 3 microcontroller; 4 trasmettitore.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1",
+            "tipo": "scelta",
+            "opzioni": [
+              "sensore",
+              "attuatore",
+              "microcontroller",
+              "trasmettitore"
+            ],
+            "accettate": [
+              "sensore"
+            ]
+          },
+          {
+            "etichetta": "2",
+            "tipo": "scelta",
+            "opzioni": [
+              "sensore",
+              "attuatore",
+              "microcontroller",
+              "trasmettitore"
+            ],
+            "accettate": [
+              "attuatore"
+            ],
+            "errori": {
+              "sensore": "Il sensore misura; chi agisce sull'ambiente è l'attuatore."
+            }
+          },
+          {
+            "etichetta": "3",
+            "tipo": "scelta",
+            "opzioni": [
+              "sensore",
+              "attuatore",
+              "microcontroller",
+              "trasmettitore"
+            ],
+            "accettate": [
+              "microcontroller"
+            ]
+          },
+          {
+            "etichetta": "4",
+            "tipo": "scelta",
+            "opzioni": [
+              "sensore",
+              "attuatore",
+              "microcontroller",
+              "trasmettitore"
+            ],
+            "accettate": [
+              "trasmettitore"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l23.e03",
+      "livello": "medio",
+      "dopo_sezione": "sic.l23.s4",
+      "testo": "Esempio inventato. **1000** sensori mandano ciascuno **una misura al secondo** da **8 byte**. Un dispositivo fog, vicino ai sensori, invece di inoltrare tutto manda al cloud **una sola media al minuto** per sensore (8 byte).\n1. Quanti byte al minuto arriverebbero al cloud senza il fog?\n2. Quanti con il fog?\n3. Di quante volte si riduce il traffico?",
+      "suggerimento": "Moltiplica sensori × byte × misure al minuto.",
+      "passi": [
+        "Senza fog: 1000 × 8 × 60 = 480000 byte al minuto.",
+        "Con il fog: 1000 × 8 = 8000 byte al minuto.",
+        "480000 / 8000 = 60."
+      ],
+      "soluzione": "1. **480000** byte. 2. **8000** byte. 3. **60** volte. È l'idea dell'edge/fog computing: trasformare il flusso grezzo in informazione vicino ai sensori.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Senza fog (byte/min)",
+            "tipo": "numero",
+            "accettate": [
+              480000
+            ],
+            "errori": {
+              "8000": "Senza fog ogni misura viaggia: 60 al minuto per sensore.",
+              "48000": "Controlla gli zeri: 1000 × 8 × 60."
+            }
+          },
+          {
+            "etichetta": "Con il fog (byte/min)",
+            "tipo": "numero",
+            "accettate": [
+              8000
+            ]
+          },
+          {
+            "etichetta": "Riduzione (volte)",
+            "tipo": "numero",
+            "accettate": [
+              60
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l23.e04",
+      "livello": "medio",
+      "dopo_sezione": "sic.l23.s5",
+      "testo": "Nella rete IoT della dispensa:\n1. Un dispositivo **vincolato** collegato a un **gateway**: da chi riceve la protezione delle comunicazioni?\n2. Un dispositivo **vincolato** collegato **direttamente** alla rete, senza gateway: può comunicare in modo sicuro con le unità centrali?",
+      "suggerimento": "I vincolati di solito non hanno funzioni di sicurezza proprie.",
+      "passi": [
+        "1: dal gateway (per esempio TLS o IPsec).",
+        "2: no: senza gateway nessuna comunicazione sicura."
+      ],
+      "soluzione": "1. dal **gateway**. 2. **No**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. Protezione da",
+            "tipo": "scelta",
+            "opzioni": [
+              "dal dispositivo stesso",
+              "dal gateway",
+              "dal sensore vicino"
+            ],
+            "accettate": [
+              "dal gateway"
+            ],
+            "errori": {
+              "dal dispositivo stesso": "Un dispositivo vincolato di solito non ha funzioni di sicurezza."
+            }
+          },
+          {
+            "etichetta": "2. Comunicazione sicura?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "Sì": "La dispensa: senza gateway non può impostare alcuna comunicazione sicura."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l23.e05",
+      "livello": "medio",
+      "dopo_sezione": "sic.l23.s7",
+      "testo": "Quale requisito ITU-T risponde a ciascuna richiesta?\n1. Ogni tentativo di accesso deve essere registrato in modo tracciabile e riproducibile.\n2. Un nuovo sensore non entra nella rete finché lui e la rete non si sono riconosciuti.\n3. In una fabbrica con dispositivi di tre produttori, le regole di sicurezza devono valere allo stesso modo per tutti.",
+      "suggerimento": "Rileggi le sei voci: tracciare, riconoscersi, coerenza.",
+      "passi": [
+        "1 audit; 2 autenticazione e autorizzazione reciproca; 3 integrazione di misure e tecniche."
+      ],
+      "soluzione": "1 audit di sicurezza; 2 autenticazione e autorizzazione reciproca; 3 integrazione di misure e tecniche.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1",
+            "tipo": "scelta",
+            "opzioni": [
+              "comunicazione",
+              "gestione dei dati",
+              "integrazione di misure e tecniche",
+              "autenticazione e autorizzazione reciproca",
+              "audit di sicurezza"
+            ],
+            "accettate": [
+              "audit di sicurezza"
+            ]
+          },
+          {
+            "etichetta": "2",
+            "tipo": "scelta",
+            "opzioni": [
+              "comunicazione",
+              "gestione dei dati",
+              "integrazione di misure e tecniche",
+              "autenticazione e autorizzazione reciproca",
+              "audit di sicurezza"
+            ],
+            "accettate": [
+              "autenticazione e autorizzazione reciproca"
+            ]
+          },
+          {
+            "etichetta": "3",
+            "tipo": "scelta",
+            "opzioni": [
+              "comunicazione",
+              "gestione dei dati",
+              "integrazione di misure e tecniche",
+              "autenticazione e autorizzazione reciproca",
+              "audit di sicurezza"
+            ],
+            "accettate": [
+              "integrazione di misure e tecniche"
+            ],
+            "errori": {
+              "comunicazione": "Qui non si parla di canali, ma di regole diverse da rendere coerenti."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l23.e06",
+      "livello": "difficile",
+      "dopo_sezione": "sic.l23.s9",
+      "testo": "A quale livello del framework Cisco appartiene ciascun problema?\n1. Un sensore sta in un campo aperto per dieci anni: qualcuno potrebbe manometterlo, e deve restare disponibile.\n2. Wi-Fi, Bluetooth e cavi diversi: serve una sola policy di sicurezza per tutti.\n3. Il numero enorme di terminali sovraccarica la rete di collegamento.\n4. Nessun problema nuovo rispetto a quelli già noti.",
+      "suggerimento": "Ripercorri i quattro livelli dal basso verso l'alto.",
+      "passi": [
+        "1 dispositivi (fisicamente esposti, disponibilità); 2 edge/fog (tante tecnologie); 3 core (sovraccarico); 4 cloud."
+      ],
+      "soluzione": "1 dispositivi intelligenti; 2 edge/fog; 3 core; 4 cloud dei dati.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1",
+            "tipo": "scelta",
+            "opzioni": [
+              "dispositivi intelligenti",
+              "edge/fog",
+              "core",
+              "cloud dei dati"
+            ],
+            "accettate": [
+              "dispositivi intelligenti"
+            ]
+          },
+          {
+            "etichetta": "2",
+            "tipo": "scelta",
+            "opzioni": [
+              "dispositivi intelligenti",
+              "edge/fog",
+              "core",
+              "cloud dei dati"
+            ],
+            "accettate": [
+              "edge/fog"
+            ],
+            "errori": {
+              "core": "Il problema delle tante tecnologie di connessione è delle reti edge/fog."
+            }
+          },
+          {
+            "etichetta": "3",
+            "tipo": "scelta",
+            "opzioni": [
+              "dispositivi intelligenti",
+              "edge/fog",
+              "core",
+              "cloud dei dati"
+            ],
+            "accettate": [
+              "core"
+            ]
+          },
+          {
+            "etichetta": "4",
+            "tipo": "scelta",
+            "opzioni": [
+              "dispositivi intelligenti",
+              "edge/fog",
+              "core",
+              "cloud dei dati"
+            ],
+            "accettate": [
+              "cloud dei dati"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega la differenza tra edge, fog e cloud computing, e perché conviene elaborare i dati vicino ai sensori.",
+      "Spiega perché i dispositivi IoT vincolati dipendono dai gateway e perché la sicurezza IoT è critica.",
+      "Elenca i quattro livelli del framework Cisco e dì qual è il più vulnerabile e perché."
+    ],
+    "quiz": [
+      {
+        "id": "sic.l23.q1",
+        "domanda": "Secondo il docente, quale fase della storia di Internet corrisponde all'IoT?",
+        "opzioni": [
+          "Information Technology",
+          "Operational Technology",
+          "Personal Technology",
+          "Sensor Technology"
+        ],
+        "corretta": 3,
+        "spiegazione": "La **quarta** fase, Sensor Technology: dispositivi specializzati wireless dentro sistemi più grandi."
+      },
+      {
+        "id": "sic.l23.q2",
+        "domanda": "Che cosa fa un attuatore?",
+        "opzioni": [
+          "Misura una grandezza fisica e produce un segnale",
+          "Riceve un segnale da un controllore e produce un effetto sull'ambiente",
+          "Identifica oggetti con onde radio",
+          "Traduce i protocolli tra dispositivi e rete"
+        ],
+        "corretta": 1,
+        "spiegazione": "L'attuatore **agisce**. Misurare è del sensore, le onde radio dell'RFID, tradurre i protocolli del gateway."
+      },
+      {
+        "id": "sic.l23.q3",
+        "domanda": "Il fog computing si differenzia dal cloud computing perché:",
+        "opzioni": [
+          "distribuisce elaborazione e memorizzazione in molti dispositivi vicini a quelli edge",
+          "concentra il calcolo in grandi data center",
+          "funziona solo senza fili",
+          "non elabora mai i dati"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il cloud **concentra**; il fog **distribuisce** vicino ai dispositivi edge."
+      },
+      {
+        "id": "sic.l23.q4",
+        "domanda": "Nella rete IoT della dispensa, i dispositivi vincolati di solito:",
+        "opzioni": [
+          "implementano TLS e IPsec",
+          "sono i più sicuri della rete",
+          "non hanno misure di sicurezza e si affidano al gateway",
+          "gestiscono gli altri dispositivi"
+        ],
+        "corretta": 2,
+        "spiegazione": "Sono i gateway ad avere TLS e IPsec; i vincolati si affidano a loro. I non vincolati a volte hanno qualche funzione."
+      },
+      {
+        "id": "sic.l23.q5",
+        "domanda": "Perché, per il docente, molti dispositivi IoT sono vulnerabili?",
+        "opzioni": [
+          "Perché usano sempre password lunghe",
+          "Perché funzionano solo nel cloud",
+          "Perché usano troppe risorse di calcolo",
+          "Perché i produttori puntano su velocità e basso costo, e gli utenti non possono aggiornarli"
+        ],
+        "corretta": 3,
+        "spiegazione": "Chip fatti in fretta e a basso costo, attenzione alla funzionalità, niente patch dagli utenti. Le risorse anzi sono **poche**."
+      },
+      {
+        "id": "sic.l23.q6",
+        "domanda": "Quale di questi è un requisito ITU-T per la sicurezza IoT?",
+        "opzioni": [
+          "Velocità minima di trasmissione",
+          "Audit di sicurezza",
+          "Uso obbligatorio del cloud",
+          "Cifratura con RSA"
+        ],
+        "corretta": 1,
+        "spiegazione": "I sei requisiti: comunicazione, gestione dati, servizi, integrazione, autenticazione/autorizzazione reciproca, **audit**."
+      },
+      {
+        "id": "sic.l23.q7",
+        "domanda": "Nel framework Cisco, qual è il livello più vulnerabile?",
+        "opzioni": [
+          "Sistemi di dispositivi intelligenti",
+          "Reti edge/fog",
+          "Reti core",
+          "Cloud dei dati"
+        ],
+        "corretta": 0,
+        "spiegazione": "I **dispositivi** alla periferia: luoghi fisicamente insicuri, anni di funzionamento, problemi di disponibilità."
+      },
+      {
+        "id": "sic.l23.q8",
+        "domanda": "Come si autenticano i dispositivi IoT nel framework Cisco?",
+        "opzioni": [
+          "Con una password digitata da un operatore",
+          "Non si autenticano mai",
+          "Con tecniche senza interazione umana, come RFID, X.509 o indirizzo MAC",
+          "Solo con l'impronta digitale"
+        ],
+        "corretta": 2,
+        "spiegazione": "A differenza dei sistemi locali, **nessuna interazione umana**: RFID, certificati X.509, indirizzo MAC."
+      }
+    ]
+  }
+}

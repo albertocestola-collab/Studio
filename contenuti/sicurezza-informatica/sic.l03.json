@@ -1,0 +1,799 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l03",
+  "titolo": "Lezione 3: Crimini informatici",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 3",
+  "incerto": [
+    "Cross-site scripting: la dispensa dice che gli utenti «cliccano il link» ed eseguono lo script. Nella forma descritta (contenuto salvato sul sito) lo script parte quando la pagina viene mostrata, senza clic: precisato nel testo (s10).",
+    "Cyberstalking: dopo il dato del 19% la dispensa elenca due esempi (annunci di servizi erotici legati alla prostituzione, criminali che pubblicano confessioni sui social) che non sono casi di cyberstalking: sembrano esempi di crimini su Internet in generale. Non li abbiamo messi nel testo; da chiarire se escono nel test.",
+    "Spam: la dispensa lo nomina tra i quattro tipi di frode senza spiegarlo; la definizione in una riga è nostra.",
+    "HTML, JavaScript e il disegno dello script: approfondimento, non nella dispensa. Numeri del pump and dump e dell'asta inventati; nella simulazione la vendita del truffatore non abbassa il prezzo (semplificazione)."
+  ],
+  "prossimo_passo": "Leggi le sezioni 1–7 (le frodi) e fai e01–e04; poi furto di identità e cyberstalking con e05–e07. Al test contano soprattutto i nomi delle frodi e i quattro fattori.",
+  "mappa": "**Dove sei:** le lezioni 1 e 2 parlano di attacchi ai sistemi; questa dei **crimini contro le persone**, che sfruttano l'inganno più che i difetti del software.\n\n```text\n lezione 1: proprietà, vulnerabilità,\n            minaccia, attacco\n lezione 2: QUALI attacchi (tecnici)\n lezione 3 (sei qui): i CRIMINI che\n            colpiscono le persone\n ├ frodi informatiche\n ├ furto di identità (phishing, XSS)\n └ cyberstalking\n lezioni 4-7: crittografia\n```",
+  "prerequisiti": [
+    {
+      "rif": "sic.l02.s4",
+      "perche": "Inganno e masquerade: la base di quasi tutte le frodi."
+    },
+    {
+      "rif": "sic.l02.s11",
+      "perche": "La superficie di attacco dell'umano (social engineering)."
+    },
+    {
+      "rif": "sic.l01.s6",
+      "perche": "Autenticità: il furto di identità la colpisce."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l03.g.frode-nigeriana",
+      "termine": "frode nigeriana",
+      "tipo": "uso_comune",
+      "docente": "Email a indirizzi casuali: un finto funzionario nigeriano promette di trasferire una somma ingente sul conto della vittima, poi le chiede di anticipare tasse e spese. I soldi anticipati sono persi.",
+      "spiegato_in": "sic.l03.s3"
+    },
+    {
+      "id": "sic.l03.g.pump-and-dump",
+      "termine": "pump and dump",
+      "tipo": "uso_comune",
+      "docente": "Il truffatore compra azioni a basso prezzo, ne gonfia il valore con notizie false e acquisti altrui, vende al picco.",
+      "spiegato_in": "sic.l03.s5"
+    },
+    {
+      "id": "sic.l03.g.shill-bidding",
+      "termine": "shill bidding",
+      "tipo": "uso_comune",
+      "docente": "Il venditore fa offerte sul proprio oggetto, con identità false, per alzarne il prezzo.",
+      "spiegato_in": "sic.l03.s7"
+    },
+    {
+      "id": "sic.l03.g.bid-shielding",
+      "termine": "bid shielding",
+      "tipo": "uso_comune",
+      "docente": "Un acquirente fa offerte molto alte per scoraggiare gli altri, poi le ritira alla fine e vince con un'offerta bassa.",
+      "spiegato_in": "sic.l03.s7"
+    },
+    {
+      "id": "sic.l03.g.bid-siphoning",
+      "termine": "bid siphoning",
+      "tipo": "uso_comune",
+      "docente": "Si fa credere ai compratori che altri siti vendano gli stessi oggetti a meno, per portarli su siti fraudolenti.",
+      "spiegato_in": "sic.l03.s7"
+    },
+    {
+      "id": "sic.l03.g.furto-di-identita",
+      "termine": "furto di identità",
+      "inglese": "identity theft",
+      "tipo": "uso_comune",
+      "docente": "Usare l'identità di un'altra persona: per acquisti, carte di credito, perfino la patente di guida.",
+      "spiegato_in": "sic.l03.s8"
+    },
+    {
+      "id": "sic.l03.g.phishing",
+      "termine": "phishing",
+      "tipo": "uso_comune",
+      "docente": "Processo che induce la vittima a fornire le proprie informazioni personali direttamente al truffatore (per esempio con un sito clone).",
+      "spiegato_in": "sic.l03.s9"
+    },
+    {
+      "id": "sic.l03.g.xss",
+      "termine": "cross-site scripting (XSS)",
+      "tipo": "uso_comune",
+      "docente": "Il truffatore carica uno script su un sito che condivide contenuti; il browser di chi visita la pagina lo esegue (di solito reindirizza a un sito contraffatto).",
+      "spiegato_in": "sic.l03.s10"
+    },
+    {
+      "id": "sic.l03.g.cyberstalking",
+      "termine": "cyberstalking",
+      "tipo": "uso_comune",
+      "docente": "Insieme di azioni che usano Internet per molestare, minacciare o intimidire un'altra persona.",
+      "spiegato_in": "sic.l03.s11"
+    },
+    {
+      "id": "sic.l03.g.swatting",
+      "termine": "swatting",
+      "tipo": "uso_comune",
+      "docente": "Chiamare il numero di emergenza denunciando un crimine violento in corso all'indirizzo della vittima, perché le forze dell'ordine intervengano in modo aggressivo.",
+      "spiegato_in": "sic.l03.s11"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l03.s1",
+      "livello": "intuizione",
+      "titolo": "Il crimine arriva su Internet",
+      "testo": "Nelle lezioni 1 e 2 hai visto gli attacchi ai **sistemi**. Questa lezione guarda i **crimini** che usano Internet per colpire le **persone**: non serve un difetto del software, basta ingannare qualcuno. Il docente parte da un principio: in ogni contesto di interazione umana, prima o poi, **emerge la criminalità**, e Internet non fa eccezione.\n\nLa lezione ha **tre parti**, una per crimine:\n1. **frodi informatiche** (truffe per denaro);\n2. **furto di identità** (usare l'identità di un altro);\n3. **cyberstalking** (molestie e minacce attraverso Internet).\n\n### Perché la frode è il pericolo principale\nOltre all'hacking e ai virus, il pericolo **più comune** su Internet è la **frode informatica**. Il docente dà **due ragioni**:\n1. commettere una frode **non richiede abilità tecniche** specifiche, a differenza di creare un virus o fare un attacco;\n2. **sempre più persone** usano negozi online per comprare e vendere: cresce la probabilità di restare vittime.\n\nCollegamento con la lezione 2: quasi tutti questi crimini sono **inganno** ([[sic.l02.s4]]) e sfruttano la **superficie di attacco dell'umano** ([[sic.l02.s11]])."
+    },
+    {
+      "id": "sic.l03.s2",
+      "livello": "definizione",
+      "titolo": "Quattro tipi di frode e le offerte di investimento",
+      "testo": "La dispensa elenca **quattro tipologie** di frode informatica:\n1. **offerte di investimento**;\n2. **bacheche di siti Internet** (annunci e consigli su forum e bacheche virtuali);\n3. **schemi pump and dump**;\n4. **spam** (la dispensa lo nomina soltanto: sono messaggi non richiesti inviati in massa, ed è il canale con cui arrivano molte delle altre frodi).\n\n### Le offerte di investimento\nNon sono una novità: esistevano già broker disonesti che telefonavano alle persone per convincerle a mettere i risparmi in una certa azione e si arricchivano così. Internet le ha rese **molto più diffuse**: oggi arrivano regolarmente per email.\n\nLo schema tipico, via email: alla vittima si fa credere di poter **guadagnare una somma enorme** con un **investimento minimo**. L'esempio più famoso è la **frode nigeriana**, che vediamo nella prossima sezione."
+    },
+    {
+      "id": "sic.l03.s3",
+      "livello": "ragionamento",
+      "titolo": "La frode nigeriana passo per passo",
+      "testo": "La **frode nigeriana** segue un protocollo piuttosto regolare. Il mittente si spaccia per un **funzionario governativo nigeriano** o per un parente di una persona importante: serve a far sembrare il messaggio **autentico** e ad aumentare le probabilità di successo.\n\n| passo | il truffatore | la vittima |\n| --- | --- | --- |\n| **1** | manda l'email a un **grande numero di indirizzi scelti a caso** | basta che pochi ci caschino |\n| **2** | dice di avere una **somma ingente** da portare fuori dal suo paese, senza poter usare i canali normali «per ragioni di sicurezza»; propone di **trasferirla temporaneamente** sul conto della vittima | accetta |\n| **3** | manda documenti per «certificare» il trasferimento | ci crede: sembra tutto vero |\n| **4** | la richiesta vera: **anticipare una somma** per tasse e spese dell'operazione | paga (per esempio 2000 €) |\n| **5** | **sparisce**: i milioni non sono mai esistiti | quei soldi sono **persi per sempre** |\n\n### Come la logica la smaschera\nChi deve trasferire una grossa somma non la affiderebbe mai a uno **sconosciuto** in un altro paese; e per trasferire denaro all'estero esistono **metodi sicuri**. Non c'è nessun bisogno reale di uno sconosciuto: quindi è una frode."
+    },
+    {
+      "id": "sic.l03.s4",
+      "livello": "definizione",
+      "titolo": "Annunci a pagamento sulle bacheche",
+      "testo": "Altre frodi sono **più subdole**, e a volte è difficile dire quando sono perseguibili dalla legge.\n\nAlcune aziende **pagano persone** per pubblicizzare online l'acquisto delle proprie azioni, su bacheche e forum. Questa pratica **non è illegale di per sé**: la legge però richiede che sia **scritto chiaramente** che l'autore dell'annuncio è stato pagato.\n\nIl problema: un potenziale investitore riceve consigli da un **annuncio a pagamento**, non da un esperto. È una delle trappole più comuni dei consigli di investimento online.\n\nE a volte questi annunci sono solo un **pezzo** di qualcosa di più grosso: uno schema già pronto chiamato **pump and dump**."
+    },
+    {
+      "id": "sic.l03.s5",
+      "livello": "ragionamento",
+      "titolo": "Pump and dump",
+      "testo": "**Pump and dump** vuol dire «gonfia e scarica». Il truffatore **aumenta artificialmente** il valore di un'azione e poi la vende. Le tecniche per gonfiare sono due:\n1. far girare **notizie false** su bacheche e chat del settore: l'azione salirà molto in poco tempo, per esempio perché l'azienda sta per lanciare un **prodotto innovativo**;\n2. convincere **più persone possibile** a comprare: più un'azione viene acquistata, più il prezzo sale.\n\nCon tutte e due, il prezzo può **raddoppiare o triplicare**. Il truffatore, che aveva comprato molte azioni **a basso prezzo prima** di iniziare, **vende tutto al picco**; in breve le azioni tornano al loro valore reale, e chi ha comprato al picco perde.\n\n### Guardalo succedere\nEsempio inventato, con numeri semplici (semplificazione: qui la vendita del truffatore non abbassa il prezzo da sola).\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l03.x1\",\"titolo\":\"Pump and dump: chi guadagna e chi perde\",\"come_si_usa\":\"Premi **Passo successivo**: prima delle fasi 2, 4 e 5 scegli che cosa succederà, poi guardi. La riga blu è la fase in corso; le caselle bordate di verde sono cambiate.\",\"cosa_osservare\":\"1. Il truffatore compra **prima** di gonfiare il prezzo (pump).\\n2. Il prezzo sale per le notizie false e per gli acquisti **degli altri**.\\n3. Vende al **picco** (dump): quando il prezzo crolla, lui non ha più azioni.\\n4. La perdita resta a chi ha comprato al picco.\",\"passi\":[{\"nota\":\"**Fase 1.** Il truffatore compra in silenzio 10 000 azioni a 2 €.\",\"pannelli\":[{\"titolo\":\"titolo in borsa\",\"intestazione\":[\"fase\",\"che cosa succede\",\"prezzo\",\"azioni del truffatore\",\"cassa del truffatore\"],\"righe\":[[\"1\",\"compra in silenzio\",\"2 €\",\"10.000\",\"-20.000 €\"]],\"toni\":{\"-20.000 €\":\"rosso\",\"+40.000 €\":\"verde\"},\"evidenzia\":[0],\"celle\":[]}]},{\"nota\":\"**Fase 2.** Fa girare notizie false su bacheche e chat: «un prodotto rivoluzionario sta per uscire».\",\"pannelli\":[{\"titolo\":\"titolo in borsa\",\"intestazione\":[\"fase\",\"che cosa succede\",\"prezzo\",\"azioni del truffatore\",\"cassa del truffatore\"],\"righe\":[[\"1\",\"compra in silenzio\",\"2 €\",\"10.000\",\"-20.000 €\"],[\"2\",\"notizie false\",\"4 €\",\"10.000\",\"-20.000 €\"]],\"toni\":{\"-20.000 €\":\"rosso\",\"+40.000 €\":\"verde\"},\"evidenzia\":[1],\"celle\":[[1,2]]}],\"prevedi\":{\"domanda\":\"Fase 2: il truffatore fa girare **notizie false** su un prodotto rivoluzionario. Che cosa succede?\",\"opzioni\":[{\"testo\":\"Il prezzo sale; le azioni del truffatore restano le stesse\",\"giusta\":true,\"perche\":\"Le notizie spingono gli altri a comprare: il prezzo sale senza che il truffatore muova le sue azioni.\"},{\"testo\":\"Il truffatore vende subito, appena il prezzo si muove\",\"giusta\":false,\"perche\":\"Venderebbe a un prezzo ancora basso. A che punto del gonfiaggio conviene a lui vendere?\"},{\"testo\":\"Il prezzo resta uguale: sale solo se compra lui\",\"giusta\":false,\"perche\":\"Il prezzo di un'azione dipende da quanti la comprano. Chi compra, dopo aver letto le notizie?\"}]}},{\"nota\":\"**Fase 3.** Convince più persone possibile a comprare: più acquisti, prezzo più alto.\",\"pannelli\":[{\"titolo\":\"titolo in borsa\",\"intestazione\":[\"fase\",\"che cosa succede\",\"prezzo\",\"azioni del truffatore\",\"cassa del truffatore\"],\"righe\":[[\"1\",\"compra in silenzio\",\"2 €\",\"10.000\",\"-20.000 €\"],[\"2\",\"notizie false\",\"4 €\",\"10.000\",\"-20.000 €\"],[\"3\",\"convince a comprare\",\"6 €\",\"10.000\",\"-20.000 €\"]],\"toni\":{\"-20.000 €\":\"rosso\",\"+40.000 €\":\"verde\"},\"evidenzia\":[2],\"celle\":[[2,2]]}]},{\"nota\":\"**Fase 4.** Al picco vende tutte le sue azioni.\",\"pannelli\":[{\"titolo\":\"titolo in borsa\",\"intestazione\":[\"fase\",\"che cosa succede\",\"prezzo\",\"azioni del truffatore\",\"cassa del truffatore\"],\"righe\":[[\"1\",\"compra in silenzio\",\"2 €\",\"10.000\",\"-20.000 €\"],[\"2\",\"notizie false\",\"4 €\",\"10.000\",\"-20.000 €\"],[\"3\",\"convince a comprare\",\"6 €\",\"10.000\",\"-20.000 €\"],[\"4\",\"vende al picco\",\"6 €\",\"0\",\"+40.000 €\"]],\"toni\":{\"-20.000 €\":\"rosso\",\"+40.000 €\":\"verde\"},\"evidenzia\":[3],\"celle\":[[3,3],[3,4]]}],\"prevedi\":{\"domanda\":\"Il prezzo è **triplicato** (6 €). Che cosa fa ora il truffatore?\",\"opzioni\":[{\"testo\":\"Vende tutte le sue azioni\",\"giusta\":true,\"perche\":\"È il **dump**: scarica tutto al picco, prima che si scopra che le notizie sono false.\"},{\"testo\":\"Compra altre azioni, perché il prezzo salirà ancora\",\"giusta\":false,\"perche\":\"Lui sa che le notizie sono false. Che cosa succederà al prezzo quando lo scopriranno tutti?\"},{\"testo\":\"Aspetta che le notizie si confermino\",\"giusta\":false,\"perche\":\"Le notizie non si confermeranno mai: le ha inventate lui. Chi vuole che resti con le azioni in mano?\"}]}},{\"nota\":\"**Fase 5.** Le notizie si rivelano false: il prezzo torna al valore reale. Il truffatore ha guadagnato 40.000 €: sono soldi pagati da chi ha comprato al picco, che ora ha azioni da 2 €.\",\"pannelli\":[{\"titolo\":\"titolo in borsa\",\"intestazione\":[\"fase\",\"che cosa succede\",\"prezzo\",\"azioni del truffatore\",\"cassa del truffatore\"],\"righe\":[[\"1\",\"compra in silenzio\",\"2 €\",\"10.000\",\"-20.000 €\"],[\"2\",\"notizie false\",\"4 €\",\"10.000\",\"-20.000 €\"],[\"3\",\"convince a comprare\",\"6 €\",\"10.000\",\"-20.000 €\"],[\"4\",\"vende al picco\",\"6 €\",\"0\",\"+40.000 €\"],[\"5\",\"il prezzo crolla\",\"2 €\",\"0\",\"+40.000 €\"]],\"toni\":{\"-20.000 €\":\"rosso\",\"+40.000 €\":\"verde\"},\"evidenzia\":[4],\"celle\":[[4,2]]}],\"prevedi\":{\"domanda\":\"Le notizie si rivelano false e il prezzo torna a 2 €. Che cosa succede alla cassa del truffatore?\",\"opzioni\":[{\"testo\":\"Niente: ha già venduto tutto\",\"giusta\":true,\"perche\":\"Non ha più azioni, quindi il crollo non lo tocca. Perde chi le ha comprate al picco.\"},{\"testo\":\"Scende: perde anche lui una parte del guadagno\",\"giusta\":false,\"perche\":\"Il crollo colpisce chi **possiede** le azioni. Quante ne ha ancora il truffatore?\"},{\"testo\":\"Torna al punto di partenza, a 0 €\",\"giusta\":false,\"perche\":\"Il suo guadagno è già in cassa, in euro. Che cosa potrebbe portarglielo via, se non ha più azioni?\"}]}}]}\n```\n\n### Come la logica lo smaschera\nChi sapesse davvero di un prodotto che farà salire le azioni **non avrebbe alcun interesse a divulgarlo**: comprerebbe in silenzio. Se qualcuno lo grida su una bacheca, vuole che **tu** compri."
+    },
+    {
+      "id": "sic.l03.s6",
+      "livello": "definizione",
+      "titolo": "Le frodi nelle aste online",
+      "testo": "Frodi molto comuni ci sono anche sui siti di **aste online** (come eBay), dove si trova ogni tipo di merce a prezzi vantaggiosi. La dispensa elenca **almeno quattro categorie**:\n\n1. **La merce non viene inviata**: l'acquirente paga e non riceve niente; il venditore si tiene i soldi. Nella versione **organizzata** il venditore mette in vendita molti oggetti insieme, incassa da tutte le aste e **sparisce**, di solito con una **falsa identità**, una casella postale a noleggio e un servizio di email anonimo.\n2. **La merce vale meno di quanto dichiarato**: il venditore dichiara qualcosa di falso (per esempio «autografato da un personaggio famoso», e l'autografo non c'è).\n3. **La merce non arriva in tempo**: a volte è frode, ma è **difficile stabilirlo**, perché può dipendere solo da un servizio di consegna inefficiente.\n4. **Il venditore omette di proposito informazioni rilevanti**: l'oggetto corrisponde alla descrizione, ma è così usato da essere inutilizzabile.\n\nNella prossima sezione le **nuove frontiere**: tre frodi che giocano con le **offerte**."
+    },
+    {
+      "id": "sic.l03.s7",
+      "livello": "definizione",
+      "titolo": "Shill bidding, bid shielding, bid siphoning",
+      "testo": "Tre frodi nuove, con nomi inglesi (*bid* = offerta in un'asta). Nota **chi** imbroglia in ciascuna.\n\n- **Shill bidding** (il **venditore**): fa offerte sul **proprio** oggetto per alzarne il prezzo. Crea alcune **identità false** e continua a rilanciare finché il prezzo raggiunge la cifra voluta. Subdola e molto difficile da scoprire. (Le identità false sono un **masquerade**, [[sic.l02.s4]].)\n- **Bid shielding** (un **acquirente**): piazza offerte **molto alte** per **scoraggiare** gli acquirenti onesti. Verso la fine dell'asta **ritira** l'offerta e ne fa una nuova **molto più bassa**, per aggiudicarsi l'oggetto. *Shield* vuol dire scudo.\n- **Bid siphoning** (un **esterno**): fa credere ai potenziali compratori che **altri siti** vendano gli stessi oggetti a prezzi molto più bassi. L'obiettivo è farli comprare su **siti fraudolenti**, senza alcuna protezione, dove perdono i soldi. *Siphon* vuol dire sifone: «risucchia» i compratori fuori dall'asta.\n\n### Il bid shielding, un'offerta alla volta\nRegola dell'esempio: chi supera un'offerta deve rilanciare di almeno 10 €.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l03.x2\",\"titolo\":\"Bid shielding: a che cosa serve un'offerta che nessuno paga\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo è un momento dell'asta. Prima di due passi scegli che cosa succederà; le caselle bordate di verde sono cambiate.\",\"cosa_osservare\":\"1. L'offerta da 900 € non serve a comprare: serve a **scoraggiare** gli altri.\\n2. Il ritiro avviene **alla fine**, quando gli onesti non hanno più tempo per rilanciare.\\n3. Il danno lo subiscono il venditore (incassa meno) e gli acquirenti onesti (perdono l'oggetto).\",\"passi\":[{\"nota\":\"Asta aperta, base 50 €. Anna (onesta, disposta fino a 300 €) offre 150 €.\",\"pannelli\":[{\"titolo\":\"offerte dell'asta\",\"intestazione\":[\"offerente\",\"offerta valida\",\"in testa?\"],\"righe\":[[\"Anna\",\"150 €\",\"sì\"],[\"Bruno\",\"–\",\"\"],[\"T\",\"–\",\"\"]],\"toni\":{\"sì\":\"verde\",\"ritirata\":\"rosso\"},\"celle\":[]}]},{\"nota\":\"Il truffatore T piazza un'offerta **altissima**: 900 €. È lo «scudo».\",\"pannelli\":[{\"titolo\":\"offerte dell'asta\",\"intestazione\":[\"offerente\",\"offerta valida\",\"in testa?\"],\"righe\":[[\"Anna\",\"150 €\",\"\"],[\"Bruno\",\"–\",\"\"],[\"T\",\"900 €\",\"sì\"]],\"toni\":{\"sì\":\"verde\",\"ritirata\":\"rosso\"},\"celle\":[[0,2],[2,1],[2,2]]}],\"prevedi\":{\"domanda\":\"Il truffatore T offre **900 €**, molto più di quanto l'oggetto valga per lui. Perché?\",\"opzioni\":[{\"testo\":\"Per scoraggiare gli altri: tanto alla fine la ritirerà\",\"giusta\":true,\"perche\":\"È lo **scudo** (*shield*): nessun onesto rilancia contro 900 €, e T non ha intenzione di pagarli.\"},{\"testo\":\"Perché vuole l'oggetto a ogni costo\",\"giusta\":false,\"perche\":\"Se lo volesse a ogni costo, non avrebbe bisogno di trucchi. Guarda che cosa fa negli ultimi secondi.\"},{\"testo\":\"Per alzare il prezzo a favore del venditore\",\"giusta\":false,\"perche\":\"Alzare il prezzo per il venditore è un'altra frode, fatta dal venditore stesso. T è un acquirente: gli conviene un prezzo alto o basso?\"}]}},{\"nota\":\"Bruno (fino a 250 €) vede 900 € e **non offre**. Anna non può superare 900: smette di rilanciare.\",\"pannelli\":[{\"titolo\":\"offerte dell'asta\",\"intestazione\":[\"offerente\",\"offerta valida\",\"in testa?\"],\"righe\":[[\"Anna\",\"150 €\",\"\"],[\"Bruno\",\"–\",\"\"],[\"T\",\"900 €\",\"sì\"]],\"toni\":{\"sì\":\"verde\",\"ritirata\":\"rosso\"},\"celle\":[]}]},{\"nota\":\"Ultimi secondi: T **ritira** l'offerta da 900 €. Torna in testa Anna, a 150 €.\",\"pannelli\":[{\"titolo\":\"offerte dell'asta\",\"intestazione\":[\"offerente\",\"offerta valida\",\"in testa?\"],\"righe\":[[\"Anna\",\"150 €\",\"sì\"],[\"Bruno\",\"–\",\"\"],[\"T\",\"ritirata\",\"\"]],\"toni\":{\"sì\":\"verde\",\"ritirata\":\"rosso\"},\"celle\":[[0,2],[2,1],[2,2]]}],\"prevedi\":{\"domanda\":\"Ultimi secondi: T **ritira** l'offerta da 900 €. Chi è in testa adesso, e a quanto?\",\"opzioni\":[{\"testo\":\"Anna, a 150 €\",\"giusta\":true,\"perche\":\"Ritirata l'offerta più alta, torna valida la più alta tra quelle rimaste: quella di Anna, ferma a 150 € perché davanti allo scudo ha smesso di rilanciare.\"},{\"testo\":\"Nessuno: l'asta riparte dalla base di 50 €\",\"giusta\":false,\"perche\":\"Le altre offerte non sono state cancellate. Quale offerta valida c'era sotto i 900 €?\"},{\"testo\":\"Bruno, a 250 €\",\"giusta\":false,\"perche\":\"Bruno ha visto lo scudo e non ha mai offerto. Si può essere in testa senza un'offerta?\"},{\"testo\":\"Anna, a 300 €\",\"giusta\":false,\"perche\":\"300 € è quanto Anna **sarebbe disposta** a pagare, non quanto ha offerto. Fin dove è arrivata davvero?\"}]}},{\"nota\":\"T offre subito 160 €: Anna non fa in tempo a rispondere.\",\"pannelli\":[{\"titolo\":\"offerte dell'asta\",\"intestazione\":[\"offerente\",\"offerta valida\",\"in testa?\"],\"righe\":[[\"Anna\",\"150 €\",\"\"],[\"Bruno\",\"–\",\"\"],[\"T\",\"160 €\",\"sì\"]],\"toni\":{\"sì\":\"verde\",\"ritirata\":\"rosso\"},\"celle\":[[0,2],[2,1],[2,2]]}]},{\"nota\":\"Fine dell'asta. T vince a **160 €**. In un'asta onesta Anna e Bruno avrebbero rilanciato (a 10 € alla volta) e Anna avrebbe vinto a 260 €.\",\"pannelli\":[{\"titolo\":\"offerte dell'asta\",\"intestazione\":[\"offerente\",\"offerta valida\",\"in testa?\"],\"righe\":[[\"Anna\",\"150 €\",\"\"],[\"Bruno\",\"–\",\"\"],[\"T\",\"160 €\",\"sì\"]],\"toni\":{\"sì\":\"verde\",\"ritirata\":\"rosso\"},\"celle\":[]}]}]}\n```\n\n### Tutte le frodi nelle aste, con chi imbroglia\n\n| frode | chi imbroglia | come |\n| --- | --- | --- |\n| **merce non inviata** | il venditore | incassa e non spedisce; versione organizzata: tante aste insieme, poi sparisce |\n| **valore minore del dichiarato** | il venditore | dichiara una caratteristica falsa («autografato») |\n| **merce non arriva in tempo** | il venditore, forse | difficile dire se è frode o un corriere inefficiente |\n| **informazioni omesse** | il venditore | tace di proposito qualcosa di rilevante (è inutilizzabile) |\n| **shill bidding** | il **venditore** | identità false che rilanciano sul **proprio** oggetto |\n| **bid shielding** | un **acquirente** | offerta altissima come scudo, ritirata alla fine |\n| **bid siphoning** | un **esterno** | porta i compratori su **altri siti**, fraudolenti |"
+    },
+    {
+      "id": "sic.l03.s8",
+      "livello": "definizione",
+      "titolo": "Il furto di identità",
+      "testo": "Il **furto di identità** è un problema in crescita, con dinamiche complesse e conseguenze serie per le vittime. Il nodo è **usare l'identità di un'altra persona**. Gli scopi, in ordine di gravità crescente:\n- fare **acquisti** a nome della vittima;\n- ottenere **carte di credito** a suo nome: il truffatore compra di tutto, e la vittima si ritrova a pagare **debiti** che non conosce e non ha mai autorizzato;\n- ottenere perfino la **patente di guida** a suo nome: il truffatore si protegge dalle conseguenze della sua guida irregolare, perché le **multe** arrivano alla vittima.\n\nCon Internet queste pratiche sono **più facili**: le informazioni sull'identità delle persone sono sempre più **digitalizzate**, quindi si possono rubare a distanza.\n\nNei termini della lezione 1: il furto di identità parte da una perdita di **riservatezza** (i dati personali escono) e diventa un problema di **autenticità** ([[sic.l01.s6]]): il sistema crede che il truffatore sia la vittima. Come un sistema verifica davvero «chi sei» lo vedrai con l'autenticazione ([[sic.l08]])."
+    },
+    {
+      "id": "sic.l03.s9",
+      "livello": "ragionamento",
+      "titolo": "Il phishing",
+      "testo": "Uno dei modi più comuni per rubare un'identità è il **phishing**: il processo che **induce la vittima a fornire le proprie informazioni personali direttamente al truffatore**. Il nome viene dall'inglese *fishing*, «pescare»: si lancia l'esca e si aspetta.\n\nL'esempio della dispensa, passo per passo:\n\n| passo | che cosa succede | chi ha utente e password |\n| --- | --- | --- |\n| **1** | il truffatore manda un'email **fingendosi un funzionario della banca**: «ci sono problemi con il tuo conto» | la vittima |\n| **2** | l'email contiene un **link** a quello che sembra il sito della banca, per «verificare» il conto | la vittima |\n| **3** | il sito **non è autentico**, anche se **esteticamente** è uguale | la vittima |\n| **4** | la vittima inserisce i dati e li **consegna** all'attaccante | il **truffatore** |\n| **5** | l'attaccante li usa sul **vero** sito della banca | il truffatore, che entra come se fosse la vittima |\n\nMolte persone conoscono questa tecnica, ma basta che **qualcuno** ci caschi: per questo è ancora usata. Nei termini della lezione 2 è un inganno con **masquerade** (il truffatore si finge la banca, [[sic.l02.s4]])."
+    },
+    {
+      "id": "sic.l03.s10",
+      "livello": "definizione",
+      "titolo": "Il cross-site scripting",
+      "testo": "La dispensa presenta un metodo «più innovativo» di phishing: il **cross-site scripting** (XSS). Prima due parole che servono (approfondimento, non nella dispensa):\n- una pagina web è scritta in **HTML**, un linguaggio che descrive il contenuto della pagina (testi, link, immagini) con dei **marcatori** tra parentesi angolari, come `<p>` per un paragrafo;\n- dentro una pagina può esserci un **programma** in **JavaScript** (un linguaggio di programmazione che i browser eseguono), racchiuso tra `<script>` e `</script>`. Il browser lo **esegue** quando mostra la pagina.\n\n### Il meccanismo\nAlcuni siti permettono agli utenti di **condividere contenuti** con gli altri (commenti, post). Il truffatore carica un contenuto che, invece di essere testo, è uno **script**. Se il sito non lo filtra, lo salva e lo mostra a tutti come se fosse suo:\n\n| | commento normale | commento con script |\n| --- | --- | --- |\n| **chi scrive** | un utente: `Bel post!` | il truffatore: `<script>...</script>` |\n| **il sito** | lo salva e lo mostra a tutti | lo salva e lo mostra a tutti, **senza filtrarlo** |\n| **il browser di chi legge** | **mostra** il testo | **esegue** lo script: per esempio porta su un sito contraffatto |\n\nQuando gli altri utenti visitano la pagina, il loro browser esegue lo script dell'attaccante. Le conseguenze possono essere tante; la più comune, dice il docente, è il **reindirizzamento** verso un **sito contraffatto**: se è abbastanza simile a quello vero, la vittima ci inserisce i suoi dati.\n\n**Precisazione:** la dispensa dice che gli utenti «cliccano il link» ed eseguono lo script. In realtà, nella forma descritta, lo script parte **da solo** quando la pagina viene mostrata: non serve nessun clic. Il nome *cross-site* viene dal fatto che lo script di un sito estraneo gira **dentro** il sito fidato. Ne riparlerai con la sicurezza del software ([[sic.l20]])."
+    },
+    {
+      "id": "sic.l03.s11",
+      "livello": "definizione",
+      "titolo": "Il cyberstalking",
+      "testo": "Lo **stalking** ha avuto molta attenzione negli ultimi anni perché spesso è stato il **preludio di atti violenti**. Con Internet si è esteso nel **cyberstalking**: l'insieme di azioni che usano **Internet per molestare, minacciare o intimidire** un'altra persona. L'esempio più classico: l'invio di **email di minacce**.\n\n- Usare Internet per molestare è **equiparato** alle molestie di persona: si può arrivare a crimini commessi fisicamente.\n- Il concetto si estende al **posto di lavoro**: se un impiegato riceve email non desiderate e il datore di lavoro **non interviene**, contribuisce a rendere l'ambiente teso, e si parla anche qui di cyberstalking.\n- Non tutto è molestia: una **singola ingiuria** in chat o su un social probabilmente no; un'**email di minacce con dettagli specifici** probabilmente sì.\n\nStudi specifici indicano che il **19%** dei casi di cyberstalking porta a **conseguenze nel mondo reale**, anche a crimini violenti.\n\n### Lo swatting\nUn fenomeno recente: qualcuno chiama il **numero di emergenza** dicendo che è in corso un **crimine violento**, e dà l'**indirizzo della vittima**. L'obiettivo è che le forze dell'ordine intervengano **in modo aggressivo** contro di lei. È pericolosissimo: in alcuni casi la vittima è morta."
+    },
+    {
+      "id": "sic.l03.s12",
+      "livello": "definizione",
+      "titolo": "I quattro fattori per valutare una minaccia",
+      "testo": "Non è sempre chiaro se una comunicazione sia cyberstalking. Si valutano i fatti con **quattro fattori**:\n\n1. **Credibilità**: perché una minaccia sia credibile, ci dev'essere una **forte probabilità** che venga **portata a termine**. Un'email dall'altra parte del mondo senza informazioni personali difficilmente è cyberstalking; la stessa email con **nome, sesso, età** o altre caratteristiche della vittima ha tutt'altro significato.\n2. **Frequenza**: una minaccia **singola** è più difficile da etichettare come cyberstalking (può essere una reazione emotiva, senza premeditazione). Se le minacce si **susseguono secondo uno schema** in un certo periodo, la situazione diventa molto più pericolosa.\n3. **Specificità**: riguarda la **natura** della minaccia, la **vittima** e i **modi** per compierla. Un messaggio **estremamente specifico** va considerato reale e molto pericoloso.\n4. **Intensità**: il **tono** delle comunicazioni, la natura del **linguaggio**, il **livello** della minaccia. Contenuti violenti o **macabri** richiedono particolare attenzione.\n\nInfine: ogni caso va valutato **singolarmente**, perché ciascuno ha elementi diversi.\n\n### Prova tu: otto situazioni, quattro fattori\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l03.x40\",\"titolo\":\"Quale fattore pesa di più?\",\"come_si_usa\":\"Leggi la situazione e tocca il fattore che la rende pericolosa (o che manca).\",\"cosa_osservare\":\"1. **Credibilità** = quanto è probabile che la minaccia venga portata a termine (chi scrive sa chi sei, ti è vicino).\\n2. **Specificità** = quanti dettagli sul **come**: natura della minaccia, modi, circostanze.\\n3. **Frequenza** = quante volte e con che schema; **intensità** = tono, linguaggio, livello della minaccia.\",\"categorie\":[\"Credibilità\",\"Frequenza\",\"Specificità\",\"Intensità\"],\"elementi\":[{\"testo\":\"Ogni lunedì mattina, da tre mesi, arriva un messaggio ostile da un account anonimo.\",\"in\":\"Frequenza\",\"perche\":\"Le minacce si susseguono **secondo uno schema** nel tempo: è la frequenza a renderle pericolose.\"},{\"testo\":\"Il messaggio dice: «sabato alle 22, all'uscita della palestra, con un coltello».\",\"in\":\"Specificità\",\"perche\":\"Dice **come, dove e quando**: una minaccia estremamente specifica, da considerare reale.\"},{\"testo\":\"Chi scrive abita nello stesso palazzo della vittima e la incrocia ogni giorno.\",\"in\":\"Credibilità\",\"perche\":\"Nessun dettaglio sul piano, ma la minaccia **può essere portata a termine** facilmente: è la credibilità.\"},{\"testo\":\"Un solo messaggio, pieno di insulti violentissimi e di immagini macabre.\",\"in\":\"Intensità\",\"perche\":\"Un messaggio solo non pesa per la frequenza: qui contano il **tono**, il linguaggio violento e i contenuti macabri.\",\"indizio\":\"Che cosa colpisce di più: quante volte è arrivato, o com'è scritto?\"},{\"testo\":\"Un'email anonima, da un server all'estero, riporta il nome, l'età e la targa dell'auto della vittima.\",\"in\":\"Credibilità\",\"perche\":\"È l'esempio del docente: i dati personali dicono che chi scrive **sa chi è la vittima**, quindi la minaccia diventa probabile. Non descrivono come colpirà.\",\"indizio\":\"Questi dettagli descrivono il piano, o rendono probabile che chi scrive possa colpire?\"},{\"testo\":\"Una mail descrive quale attrezzo userà per danneggiare l'auto della vittima e in quale punto del parcheggio.\",\"in\":\"Specificità\",\"perche\":\"Dettagli sulla **natura** della minaccia e sui **modi**: specificità.\"},{\"testo\":\"Dopo una lite in chat arriva un solo insulto, e poi più niente.\",\"in\":\"Frequenza\",\"perche\":\"Il docente lo dice proprio per la frequenza: una minaccia **singola** può essere una reazione emotiva, ed è difficile chiamarla cyberstalking.\",\"indizio\":\"Quante volte è successo? Che cosa dice il docente di una minaccia singola?\"},{\"testo\":\"In poche settimane i messaggi passano da battute ironiche a minacce di morte.\",\"in\":\"Intensità\",\"perche\":\"Cresce il **livello** della minaccia e cambia il tono: è l'intensità. Il numero di messaggi non è il punto.\",\"indizio\":\"Che cosa è cambiato, nei messaggi: quanti sono, o che cosa dicono e come?\"}]}\n```"
+    },
+    {
+      "id": "sic.l03.s13",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Shill bidding e bid shielding scambiati.** Shill: il **venditore** alza il prezzo con identità false. Shielding: un **acquirente** si fa scudo con un'offerta alta, poi la ritira.\n- **Bid siphoning come frode del venditore.** Lo fa un esterno, che porta i compratori su **altri siti**, fraudolenti.\n- **Annuncio a pagamento = illegale.** È legale se è dichiarato chiaramente che l'autore è stato pagato.\n- **Pump and dump: comprare dopo.** Il truffatore compra **prima** di gonfiare il prezzo e vende al picco.\n- **Phishing = virus.** Il phishing non installa niente: è la vittima stessa a consegnare i dati.\n- **XSS = un link da cliccare.** Lo script sta nella pagina del sito fidato e il browser lo esegue mostrandola.\n- **Una sola minaccia basta sempre.** Per il docente contano frequenza, credibilità, specificità e intensità."
+    },
+    {
+      "id": "sic.l03.s14",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Frode = pericolo principale (niente abilità tecniche, più acquisti online). Tipi: offerte di investimento (frode nigeriana), bacheche (annunci a pagamento), pump and dump, spam.\n- Aste: merce non inviata, valore minore, ritardo, informazioni omesse; nuove: shill bidding (venditore), bid shielding (acquirente), bid siphoning (siti fraudolenti).\n- Furto di identità: acquisti, carte di credito, patente; phishing (sito clone) e cross-site scripting (script caricato su un sito fidato).\n- Cyberstalking: Internet per molestare, minacciare, intimidire; 19% con conseguenze reali; swatting; fattori: credibilità, frequenza, specificità, intensità."
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sic.l03.e01",
+      "livello": "base",
+      "dopo_sezione": "sic.l03.s5",
+      "testo": "Di quale tipo di frode si tratta?\n\n(a) Un'email: «sono il nipote di un ministro, devo trasferire 8 milioni: anticipa 1500 € di tasse e avrai il 10%».\n\n(b) Su un forum un utente consiglia con entusiasmo le azioni di un'azienda, che però lo paga, e non lo dice.\n\n(c) Un gruppo compra azioni di una piccola società, diffonde la notizia falsa di un brevetto e vende quando il prezzo è triplicato.",
+      "suggerimento": "Guadagno enorme con poco? Consiglio pagato? Prezzo gonfiato e poi scaricato?",
+      "passi": [
+        "(a) Guadagno enorme con un piccolo anticipo, via email: offerta di investimento (lo schema della frode nigeriana).",
+        "(b) Annuncio a pagamento non dichiarato su una bacheca.",
+        "(c) Comprano prima, gonfiano con notizie false, vendono al picco: pump and dump."
+      ],
+      "soluzione": "(a) offerta di investimento (frode nigeriana); (b) annuncio a pagamento su bacheca; (c) pump and dump.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Offerta di investimento",
+              "Annuncio a pagamento su bacheca",
+              "Pump and dump",
+              "Spam"
+            ],
+            "accettate": [
+              "Offerta di investimento"
+            ],
+            "errori": {
+              "Spam": "L'email è arrivata come spam, ma la dispensa classifica questo schema tra le offerte di investimento."
+            }
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Offerta di investimento",
+              "Annuncio a pagamento su bacheca",
+              "Pump and dump",
+              "Spam"
+            ],
+            "accettate": [
+              "Annuncio a pagamento su bacheca"
+            ],
+            "errori": {
+              "Pump and dump": "Può farne parte, ma qui c'è solo il consiglio pagato e non dichiarato: nessuno ha gonfiato e scaricato."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Offerta di investimento",
+              "Annuncio a pagamento su bacheca",
+              "Pump and dump",
+              "Spam"
+            ],
+            "accettate": [
+              "Pump and dump"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l03.e02",
+      "livello": "medio",
+      "dopo_sezione": "sic.l03.s5",
+      "testo": "Un truffatore compra 10000 azioni a 2 €. Con notizie false il prezzo **triplica** e lui vende tutto al picco. Poi il prezzo torna a 2 €.\n\n(1) Quanto guadagna il truffatore?\n\n(2) Una persona aveva comprato 500 azioni al picco e le tiene: quanto ha perso?",
+      "suggerimento": "Guadagno = numero di azioni × (prezzo di vendita − prezzo di acquisto).",
+      "passi": [
+        "Il picco è 3 × 2 = 6 €.",
+        "(1) Guadagno: 10000 × (6 − 2) = 40000 €.",
+        "(2) Perdita: 500 × (6 − 2) = 2000 €."
+      ],
+      "soluzione": "(1) 40000 €; (2) 2000 €.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) Guadagno (€)",
+            "tipo": "numero",
+            "accettate": [
+              40000
+            ],
+            "errori": {
+              "60000": "Questo è l'incasso della vendita: togli quanto aveva speso per comprarle.",
+              "20000": "Il prezzo triplica, non raddoppia."
+            }
+          },
+          {
+            "etichetta": "(2) Perdita (€)",
+            "tipo": "numero",
+            "accettate": [
+              2000
+            ],
+            "errori": {
+              "3000": "Le azioni valgono ancora 2 € l'una: la perdita è la differenza di prezzo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l03.e03",
+      "livello": "base",
+      "dopo_sezione": "sic.l03.s7",
+      "testo": "Che frode è?\n\n(a) Il venditore usa due account falsi per rilanciare sul proprio quadro.\n\n(b) Un partecipante offre 2000 € per scoraggiare gli altri, poi all'ultimo ritira l'offerta e vince con 200 €.\n\n(c) Ricevi un messaggio: «lo stesso telefono, su questo sito, costa la metà»; il sito è falso.\n\n(d) Il quadro era descritto come «firmato dall'autore»: la firma non c'è.",
+      "suggerimento": "Chi imbroglia? Il venditore, un acquirente, un esterno?",
+      "passi": [
+        "(a) Venditore con identità false che alza il prezzo: shill bidding.",
+        "(b) Offerta scudo ritirata alla fine: bid shielding.",
+        "(c) Compratori portati su un sito fraudolento: bid siphoning.",
+        "(d) Una caratteristica dichiarata che non c'è: valore minore del dichiarato."
+      ],
+      "soluzione": "(a) shill bidding; (b) bid shielding; (c) bid siphoning; (d) valore minore del dichiarato.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Merce non inviata",
+              "Valore minore del dichiarato",
+              "Informazioni omesse",
+              "Shill bidding",
+              "Bid shielding",
+              "Bid siphoning"
+            ],
+            "accettate": [
+              "Shill bidding"
+            ],
+            "errori": {
+              "Bid shielding": "Nel bid shielding imbroglia un acquirente. Qui è il venditore che rilancia sul suo oggetto."
+            }
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Merce non inviata",
+              "Valore minore del dichiarato",
+              "Informazioni omesse",
+              "Shill bidding",
+              "Bid shielding",
+              "Bid siphoning"
+            ],
+            "accettate": [
+              "Bid shielding"
+            ],
+            "errori": {
+              "Shill bidding": "Lo shill bidding alza il prezzo per il venditore. Qui un acquirente lo vuole tenere basso."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Merce non inviata",
+              "Valore minore del dichiarato",
+              "Informazioni omesse",
+              "Shill bidding",
+              "Bid shielding",
+              "Bid siphoning"
+            ],
+            "accettate": [
+              "Bid siphoning"
+            ]
+          },
+          {
+            "etichetta": "(d)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Merce non inviata",
+              "Valore minore del dichiarato",
+              "Informazioni omesse",
+              "Shill bidding",
+              "Bid shielding",
+              "Bid siphoning"
+            ],
+            "accettate": [
+              "Valore minore del dichiarato"
+            ],
+            "errori": {
+              "Informazioni omesse": "Il venditore non ha taciuto qualcosa: ha dichiarato una cosa falsa."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l03.e04",
+      "livello": "medio",
+      "dopo_sezione": "sic.l03.s7",
+      "testo": "Rifai l'asta dello strumento della sezione 7. Anna è disposta a pagare fino a 300 €, Bruno fino a 250 €, si rilancia di 10 € alla volta.\n\n(1) Quanto paga il truffatore T con il bid shielding?\n\n(2) Senza T, Anna e Bruno rilanciano finché uno dei due si ferma: a che prezzo vince Anna?\n\n(3) Quanti euro perde il venditore per colpa del bid shielding?",
+      "suggerimento": "Senza T, Bruno si ferma al suo massimo: ad Anna basta un rilancio in più.",
+      "passi": [
+        "(1) T ritira i 900 € e offre 160 €, appena sopra i 150 di Anna: paga 160 €.",
+        "(2) Bruno arriva a 250 €; Anna lo supera di un rilancio: 260 €.",
+        "(3) 260 − 160 = 100 €."
+      ],
+      "soluzione": "(1) 160 €; (2) 260 €; (3) 100 €.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) Prezzo pagato da T (€)",
+            "tipo": "numero",
+            "accettate": [
+              160
+            ],
+            "errori": {
+              "900": "L'offerta da 900 € è stata ritirata."
+            }
+          },
+          {
+            "etichetta": "(2) Prezzo onesto (€)",
+            "tipo": "numero",
+            "accettate": [
+              260
+            ],
+            "errori": {
+              "300": "Anna non deve arrivare al suo massimo: le basta superare Bruno.",
+              "250": "A 250 € Bruno pareggia: ad Anna serve un rilancio in più."
+            }
+          },
+          {
+            "etichetta": "(3) Perdita del venditore (€)",
+            "tipo": "numero",
+            "accettate": [
+              100
+            ],
+            "errori": {
+              "140": "Il venditore non avrebbe incassato 300 €: Anna avrebbe vinto al prezzo onesto."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l03.e05",
+      "livello": "base",
+      "dopo_sezione": "sic.l03.s10",
+      "testo": "Rispondi sul furto di identità.\n\n(a) Un'email «della banca» porta a un sito identico all'originale, dove inserisci utente e password. Che tecnica è?\n\n(b) In un forum, il commento di un utente contiene uno script: chi apre la pagina finisce su un sito falso. Che tecnica è?\n\n(c) Perché, secondo il docente, un truffatore vuole una patente con il nome della vittima?",
+      "suggerimento": "Rileggi le sezioni 8, 9 e 10.",
+      "passi": [
+        "(a) La vittima consegna i dati a un sito clone: phishing.",
+        "(b) Uno script caricato su un sito che condivide contenuti: cross-site scripting.",
+        "(c) Perché le multe della sua guida irregolare arrivino alla vittima."
+      ],
+      "soluzione": "(a) phishing; (b) cross-site scripting; (c) per far arrivare le multe alla vittima.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Phishing",
+              "Cross-site scripting",
+              "Bid siphoning"
+            ],
+            "accettate": [
+              "Phishing"
+            ],
+            "errori": {
+              "Bid siphoning": "Il bid siphoning riguarda le aste. Qui si rubano credenziali con un sito che imita la banca."
+            }
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Phishing",
+              "Cross-site scripting",
+              "Bid siphoning"
+            ],
+            "accettate": [
+              "Cross-site scripting"
+            ],
+            "errori": {
+              "Phishing": "Il fine è lo stesso, ma il mezzo è uno script caricato sul sito fidato: ha un nome preciso."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Per comprare online",
+              "Per far arrivare le multe alla vittima",
+              "Per aprire un conto"
+            ],
+            "accettate": [
+              "Per far arrivare le multe alla vittima"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l03.e06",
+      "livello": "medio",
+      "dopo_sezione": "sic.l03.s12",
+      "testo": "Quale dei **quattro fattori** pesa di più in ciascun caso?\n\n(a) Venti messaggi in due settimane, ogni sera alla stessa ora.\n\n(b) Un'email da un paese lontanissimo, che però riporta nome, età e indirizzo della vittima.\n\n(c) Un messaggio descrive esattamente dove, quando e come colpirà.\n\n(d) Messaggi con linguaggio violentissimo e immagini macabre.",
+      "suggerimento": "Quante volte? Probabilità che accada? Quanti dettagli? Che tono?",
+      "passi": [
+        "(a) Ripetute secondo uno schema: frequenza.",
+        "(b) È l'esempio della dispensa: i dati personali rendono la minaccia probabile. Credibilità.",
+        "(c) Dettagli su modi e circostanze: specificità.",
+        "(d) Tono e linguaggio: intensità."
+      ],
+      "soluzione": "(a) frequenza; (b) credibilità; (c) specificità; (d) intensità.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Credibilità",
+              "Frequenza",
+              "Specificità",
+              "Intensità"
+            ],
+            "accettate": [
+              "Frequenza"
+            ]
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Credibilità",
+              "Frequenza",
+              "Specificità",
+              "Intensità"
+            ],
+            "accettate": [
+              "Credibilità"
+            ],
+            "errori": {
+              "Specificità": "Ci sono dettagli, ma la dispensa usa proprio questo esempio (paese lontano + dati personali) per un altro fattore."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Credibilità",
+              "Frequenza",
+              "Specificità",
+              "Intensità"
+            ],
+            "accettate": [
+              "Specificità"
+            ],
+            "errori": {
+              "Credibilità": "La credibilità riguarda la probabilità; qui conta quanto è dettagliata la minaccia su modi e circostanze."
+            }
+          },
+          {
+            "etichetta": "(d)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Credibilità",
+              "Frequenza",
+              "Specificità",
+              "Intensità"
+            ],
+            "accettate": [
+              "Intensità"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l03.e07",
+      "livello": "base",
+      "dopo_sezione": "sic.l03.s12",
+      "testo": "I numeri del docente, da sapere per il test.\n\n(1) Quanti tipi di frode informatica elenca la dispensa?\n\n(2) Quante categorie di frode nelle aste online (escluse le nuove)?\n\n(3) Quante sono le frodi delle «nuove frontiere» nelle aste?\n\n(4) Secondo gli studi citati, su 200 casi di cyberstalking quanti portano a conseguenze nel mondo reale?",
+      "suggerimento": "Rileggi gli elenchi; per l'ultima: 19% di 200.",
+      "passi": [
+        "(1) Offerte di investimento, bacheche, pump and dump, spam: 4.",
+        "(2) Non inviata, valore minore, in ritardo, informazioni omesse: 4.",
+        "(3) Shill bidding, bid shielding, bid siphoning: 3.",
+        "(4) 19% di 200 = 0,19 × 200 = 38."
+      ],
+      "soluzione": "(1) 4; (2) 4; (3) 3; (4) 38.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) Tipi di frode",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ]
+          },
+          {
+            "etichetta": "(2) Categorie nelle aste",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "7": "Senza le nuove frontiere."
+            }
+          },
+          {
+            "etichetta": "(3) Nuove frontiere",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ]
+          },
+          {
+            "etichetta": "(4) Casi su 200",
+            "tipo": "numero",
+            "accettate": [
+              38
+            ],
+            "errori": {
+              "19": "19 è la percentuale: calcolala su 200."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l03.f01",
+      "livello": "difficile",
+      "titolo": "Il pacco in giacenza",
+      "testo": "Giulia riceve un SMS: «Il suo pacco è in giacenza. Paghi 1,99 € di spese qui:» e un link. Il sito che si apre è identico a quello del corriere, ma non è suo. Giulia inserisce nome, indirizzo e dati della carta. Una settimana dopo, una finanziaria le scrive: a suo nome è stata aperta una carta di credito, con 3000 € di debiti.\n\nUn collega analizza il caso così:\n\n1. È **phishing**: è Giulia stessa a consegnare i suoi dati al truffatore.\n2. Il truffatore si finge il corriere: nei termini dell'RFC 4949 è un **masquerade**, quindi la conseguenza è un **inganno**.\n3. Il link porta da un messaggio a un sito diverso da quello vero, che lo imita: è il **cross-site scripting**, la forma «più innovativa» di phishing.\n4. La carta aperta a nome di Giulia è un **furto di identità**: lei deve pagare debiti che non ha mai autorizzato.\n5. Quando la finanziaria accetta il truffatore come se fosse Giulia, la proprietà violata (lezione 1) è l'**autenticità**.\n\nQuale passo è sbagliato? E che cosa servirebbe, secondo la dispensa, perché fosse davvero cross-site scripting?",
+      "suggerimento": "Confronta ogni passo con la definizione del docente, non con il nome della tecnica: **chi** fa che cosa, e **dove** si trova il contenuto del truffatore.",
+      "passi": [
+        "Passo 1: il phishing è il processo che induce la vittima a fornire le proprie informazioni **direttamente** al truffatore ([[sic.l03.s9]]). Giulia scrive i dati nel sito falso: giusto.",
+        "Passo 2: fingersi un'entità autorizzata per compiere un'azione malevola è il **masquerade**, che l'RFC 4949 mette sotto l'**inganno** ([[sic.l02.s4]]). Giusto.",
+        "Passo 3: è l'errore. Nel cross-site scripting il truffatore **carica uno script** come contenuto condiviso (un commento, un post) su un sito **legittimo** che permette di condividere contenuti; chi visita quel sito esegue lo script, che di solito lo porta su un sito contraffatto ([[sic.l03.s10]]). Qui non c'è nessuno script dentro un sito vero: c'è un link in un SMS verso un sito clone, cioè il phishing classico.",
+        "Passo 4: ottenere una carta di credito con il nome della vittima è proprio l'esempio del docente di **furto di identità**: la vittima paga debiti di cui non sa nulla ([[sic.l03.s8]]). Giusto.",
+        "Passo 5: la finanziaria crede che il truffatore sia Giulia: l'origine della richiesta non è quella che sembra. È l'**autenticità** ([[sic.l01.s6]]). Giusto."
+      ],
+      "soluzione": "Sbagliato il **passo 3**: per il cross-site scripting serve uno **script caricato come contenuto condiviso su un sito legittimo** e mostrato ai suoi visitatori; qui c'è solo phishing con un sito clone.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "Passo 1",
+              "Passo 2",
+              "Passo 3",
+              "Passo 4",
+              "Passo 5"
+            ],
+            "accettate": [
+              "Passo 3"
+            ],
+            "errori": {
+              "Passo 2": "Il truffatore si presenta come il corriere per far compiere a Giulia un'azione: rileggi la definizione di masquerade e la sua conseguenza.",
+              "Passo 5": "La finanziaria ha creduto che la richiesta venisse da Giulia: quale dei cinque principi risponde a «viene davvero da chi dice di essere?»",
+              "Passo 4": "Ottenere una carta di credito con il nome di un altro è uno degli scopi del furto di identità elencati dal docente.",
+              "Passo 1": "Chi ha scritto i dati della carta nel sito falso? È la definizione di phishing."
+            }
+          },
+          {
+            "etichetta": "Per avere un XSS servirebbe",
+            "tipo": "scelta",
+            "opzioni": [
+              "Uno script caricato, come commento o post, su un sito legittimo che lo mostra a chi lo visita",
+              "Un link verso un sito clone con un indirizzo diverso da quello vero, aperto in un'altra pagina",
+              "Un sito clone che contiene uno script JavaScript, eseguito dal browser di chi lo apre",
+              "Un sito clone ospitato su un server all'estero, in un paese diverso da quello del corriere"
+            ],
+            "accettate": [
+              "Uno script caricato, come commento o post, su un sito legittimo che lo mostra a chi lo visita"
+            ],
+            "errori": {
+              "Un link verso un sito clone con un indirizzo diverso da quello vero, aperto in un'altra pagina": "È quello che succede in ogni phishing con un sito clone. Nell'XSS lo script dove sta?",
+              "Un sito clone che contiene uno script JavaScript, eseguito dal browser di chi lo apre": "JavaScript c'è in quasi tutti i siti. Conta chi carica lo script e su quale sito: quello falso o uno legittimo?",
+              "Un sito clone ospitato su un server all'estero, in un paese diverso da quello del corriere": "Il paese del server non c'entra con la definizione: conta dove viene caricato lo script."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega lo schema pump and dump con un esempio numerico, e perché la logica permette di smascherarlo.",
+      "Spiega la differenza tra shill bidding, bid shielding e bid siphoning, dicendo chi imbroglia in ciascuno.",
+      "Spiega come un commento in un forum può portare qualcuno su un sito contraffatto (cross-site scripting)."
+    ],
+    "quiz": [
+      {
+        "id": "sic.l03.q1",
+        "domanda": "Perché, secondo il docente, la frode è il principale pericolo di Internet?",
+        "opzioni": [
+          "Perché richiede competenze tecniche molto avanzate",
+          "Perché non richiede abilità tecniche e sempre più persone comprano online",
+          "Perché i virus non esistono più",
+          "Perché è l'unico crimine informatico punito dalla legge"
+        ],
+        "corretta": 1,
+        "spiegazione": "Le due ragioni della dispensa: niente abilità tecniche specifiche e diffusione degli acquisti online."
+      },
+      {
+        "id": "sic.l03.q2",
+        "domanda": "Nella frode nigeriana, che cosa si chiede alla vittima?",
+        "opzioni": [
+          "Di anticipare una somma per tasse e spese del trasferimento",
+          "Di comprare azioni di una società",
+          "Di inserire la password su un sito clone",
+          "Di fare offerte in un'asta"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il trasferimento milionario non esiste: l'unico denaro che si muove è l'anticipo della vittima. Il sito clone è phishing."
+      },
+      {
+        "id": "sic.l03.q3",
+        "domanda": "Che cosa fa il truffatore in uno schema pump and dump?",
+        "opzioni": [
+          "Vende azioni allo scoperto e aspetta che il prezzo scenda",
+          "Paga un esperto per consigliare un'azione",
+          "Compra a basso prezzo, gonfia il valore con notizie false e acquisti altrui, vende al picco",
+          "Ruba le credenziali di un broker"
+        ],
+        "corretta": 2,
+        "spiegazione": "Prima compra, poi gonfia (pump), poi scarica (dump). Il consiglio pagato è un'altra frode (se non dichiarato)."
+      },
+      {
+        "id": "sic.l03.q4",
+        "domanda": "Gli annunci a pagamento per pubblicizzare azioni su una bacheca sono:",
+        "opzioni": [
+          "sempre illegali",
+          "legali solo se scritti da un esperto",
+          "legali se è dichiarato chiaramente che l'autore è stato pagato",
+          "legali in ogni caso"
+        ],
+        "corretta": 2,
+        "spiegazione": "La pratica non è illegale di per sé, ma la legge richiede che il pagamento sia dichiarato."
+      },
+      {
+        "id": "sic.l03.q5",
+        "domanda": "Lo shill bidding avviene quando:",
+        "opzioni": [
+          "un acquirente fa un'offerta altissima e poi la ritira",
+          "il venditore rilancia sul proprio oggetto con identità false",
+          "un truffatore porta i compratori su siti fraudolenti",
+          "la merce non viene inviata"
+        ],
+        "corretta": 1,
+        "spiegazione": "La prima è bid shielding, la terza bid siphoning, l'ultima una categoria classica."
+      },
+      {
+        "id": "sic.l03.q6",
+        "domanda": "Il bid siphoning consiste nel:",
+        "opzioni": [
+          "far credere che altri siti vendano gli stessi oggetti a meno, per portare i compratori su siti fraudolenti",
+          "piazzare offerte alte per scoraggiare gli altri",
+          "dichiarare caratteristiche false della merce",
+          "omettere informazioni sull'oggetto"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il sifone «risucchia» i compratori fuori dall'asta, verso siti senza protezioni."
+      },
+      {
+        "id": "sic.l03.q7",
+        "domanda": "Il phishing è:",
+        "opzioni": [
+          "un virus che ruba le password dal disco",
+          "un attacco che sovraccarica il sito della banca",
+          "una tecnica per alzare il prezzo nelle aste",
+          "un processo che induce la vittima a fornire le proprie informazioni personali direttamente al truffatore"
+        ],
+        "corretta": 3,
+        "spiegazione": "Nessun programma installato e nessun sovraccarico: è la vittima, ingannata, a consegnare i dati."
+      },
+      {
+        "id": "sic.l03.q8",
+        "domanda": "Nel cross-site scripting descritto dalla dispensa, il truffatore:",
+        "opzioni": [
+          "invia un'email con un allegato infetto",
+          "carica su un sito che condivide contenuti uno script, eseguito dai browser di chi visita la pagina",
+          "intercetta il traffico Wi-Fi",
+          "telefona fingendosi un tecnico"
+        ],
+        "corretta": 1,
+        "spiegazione": "Lo script viaggia dentro un sito fidato; la conseguenza più comune è il reindirizzamento a un sito contraffatto."
+      },
+      {
+        "id": "sic.l03.q9",
+        "domanda": "Quale NON è uno dei quattro fattori per valutare un caso di cyberstalking?",
+        "opzioni": [
+          "Credibilità",
+          "Intensità",
+          "Anonimato",
+          "Frequenza"
+        ],
+        "corretta": 2,
+        "spiegazione": "I fattori sono credibilità, frequenza, specificità, intensità. L'anonimato non è tra questi."
+      },
+      {
+        "id": "sic.l03.q10",
+        "domanda": "Che cos'è lo swatting?",
+        "opzioni": [
+          "Inviare molte email di minacce in poco tempo",
+          "Rubare l'identità per ottenere una patente",
+          "Pubblicare i dati personali di qualcuno su un social",
+          "Chiamare il numero di emergenza denunciando un falso crimine violento all'indirizzo della vittima"
+        ],
+        "corretta": 3,
+        "spiegazione": "L'obiettivo è un intervento aggressivo delle forze dell'ordine contro la vittima: in alcuni casi è finito con la sua morte."
+      }
+    ]
+  }
+}

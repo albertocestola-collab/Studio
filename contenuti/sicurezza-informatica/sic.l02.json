@@ -1,0 +1,999 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l02",
+  "titolo": "Lezione 2: Minacce alla sicurezza",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 2",
+  "incerto": [
+    "Alberi di attacco: la dispensa dice che se un nodo è impossibile lo sono anche tutti i suoi sotto-nodi. Non è vero (B impossibile per colpa di B2, B1 resta possibile): si eliminano i percorsi che passano da quel nodo. Corretto nel testo (s14).",
+    "Reti: la dispensa indica la «codifica» dei messaggi come prevenzione più comune subito dopo l'analisi del traffico. La cifratura protegge dall'intercettazione del contenuto, non dall'analisi del traffico: precisato nel testo (s10).",
+    "Titolo di RFC 4949 (glossario della sicurezza di Internet) e termini inglesi delle quattro conseguenze (unauthorized disclosure, deception, disruption, usurpation): da RFC 4949, non verificati sul testo dello standard.",
+    "Costo di un nodo AND = somma, di un nodo OR = minimo: regola standard degli alberi di attacco, la dispensa parla solo di «percorso a costo minore».",
+    "Definizioni di replay e modifica di messaggi: la dispensa li nomina soltanto. Esempi numerici (stipendi, albero di Bob, porte) inventati."
+  ],
+  "prossimo_passo": "Leggi le sezioni 1–7 (le quattro conseguenze) e fai e01, e02 ed e03: sono le domande più probabili al test. Poi l'albero di attacco (sezioni 13–14) con e06.",
+  "mappa": "**Dove sei:** la lezione 1 ha dato le parole (minaccia, attacco); questa dice **quali** minacce esistono e come analizzarle.\n\n```text\n lezione 1: proprietà (R, I, D...),\n vulnerabilità, minaccia, attacco\n          │\n          ▼\n lezione 2 (sei qui): QUALI minacce\n ├ 4 conseguenze e 12 attacchi\n ├ minacce per tipo di risorsa\n └ superficie e albero di attacco\n          │\n          ▼\n lezione 3: chi attacca (crimini)\n lezioni 4-7: le difese crittografiche\n```",
+  "prerequisiti": [
+    {
+      "rif": "sic.l01.s12",
+      "perche": "Vulnerabilità, minaccia e attacco: qui li classifichiamo."
+    },
+    {
+      "rif": "sic.l01.s13",
+      "perche": "Attacchi attivi e passivi tornano per le reti."
+    },
+    {
+      "rif": "sic.l01.s10",
+      "perche": "Le quattro risorse (hardware, software, dati, reti)."
+    },
+    {
+      "rif": "prg.bool.v2.s6",
+      "perche": "AND e OR servono per gli alberi di attacco."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l02.g.divulgazione",
+      "termine": "divulgazione non autorizzata",
+      "inglese": "unauthorized disclosure",
+      "tipo": "ufficiale",
+      "docente": "Conseguenza che minaccia la riservatezza. Attacchi: esposizione, intercettazione, inferenza, intrusione.",
+      "spiegato_in": "sic.l02.s2"
+    },
+    {
+      "id": "sic.l02.g.inferenza",
+      "termine": "inferenza",
+      "inglese": "inference",
+      "tipo": "ufficiale",
+      "docente": "Accesso indiretto a dati sensibili, ragionando sugli schemi di comunicazione o combinando i risultati di molte query.",
+      "spiegato_in": "sic.l02.s3"
+    },
+    {
+      "id": "sic.l02.g.inganno",
+      "termine": "inganno",
+      "inglese": "deception",
+      "tipo": "ufficiale",
+      "docente": "Conseguenza che minaccia l'integrità: un'entità autorizzata riceve dati falsi e li crede veri. Attacchi: masquerade, falsificazione, ripudio.",
+      "spiegato_in": "sic.l02.s4"
+    },
+    {
+      "id": "sic.l02.g.masquerade",
+      "termine": "masquerade",
+      "tipo": "ufficiale",
+      "docente": "Un'entità non autorizzata accede a un sistema o compie un'azione fingendosi un'entità autorizzata.",
+      "nota": "La dispensa usa il termine inglese; in italiano «mascheramento».",
+      "spiegato_in": "sic.l02.s4"
+    },
+    {
+      "id": "sic.l02.g.ripudio",
+      "termine": "ripudio",
+      "inglese": "repudiation",
+      "tipo": "ufficiale",
+      "docente": "Un'entità ne inganna un'altra negando la responsabilità di un'azione commessa.",
+      "spiegato_in": "sic.l02.s4"
+    },
+    {
+      "id": "sic.l02.g.interruzione",
+      "termine": "interruzione",
+      "inglese": "disruption",
+      "tipo": "ufficiale",
+      "docente": "Conseguenza che minaccia disponibilità o integrità di sistema. Attacchi: interdizione, corruzione, ostruzione.",
+      "spiegato_in": "sic.l02.s5"
+    },
+    {
+      "id": "sic.l02.g.usurpazione",
+      "termine": "usurpazione",
+      "inglese": "usurpation",
+      "tipo": "ufficiale",
+      "docente": "Conseguenza che minaccia l'integrità di sistema. Attacchi: appropriazione indebita, uso improprio.",
+      "spiegato_in": "sic.l02.s6"
+    },
+    {
+      "id": "sic.l02.g.analisi-del-traffico",
+      "termine": "analisi del traffico",
+      "inglese": "traffic analysis",
+      "tipo": "ufficiale",
+      "docente": "Attacco passivo: dallo schema del traffico si ricavano posizione e identità di chi comunica, frequenza e lunghezza dei messaggi.",
+      "spiegato_in": "sic.l02.s10"
+    },
+    {
+      "id": "sic.l02.g.replay",
+      "termine": "replay",
+      "tipo": "uso_comune",
+      "docente": "Attacco attivo: un messaggio valido viene catturato e ritrasmesso più tardi.",
+      "nota": "La dispensa lo nomina soltanto; la definizione è nostra.",
+      "spiegato_in": "sic.l02.s10"
+    },
+    {
+      "id": "sic.l02.g.superficie-di-attacco",
+      "termine": "superficie di attacco",
+      "inglese": "attack surface",
+      "tipo": "ufficiale",
+      "docente": "Insieme delle vulnerabilità raggiungibili e sfruttabili in un sistema. Categorie: della rete, del software, dell'umano.",
+      "spiegato_in": "sic.l02.s11"
+    },
+    {
+      "id": "sic.l02.g.albero-di-attacco",
+      "termine": "albero di attacco",
+      "inglese": "attack tree",
+      "tipo": "ufficiale",
+      "docente": "Struttura gerarchica di tecniche per sfruttare le vulnerabilità: radice = obiettivo, foglie = modi di iniziare, nodi AND e OR.",
+      "spiegato_in": "sic.l02.s13"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l02.s1",
+      "livello": "intuizione",
+      "titolo": "Conoscere gli attacchi per progettare le difese",
+      "testo": "Nella lezione 1 hai visto **che cosa** proteggere e le parole minaccia e attacco ([[sic.l01.s12]]). Ora la domanda è: **quali** minacce esistono? Per progettare le difese migliori bisogna conoscere **in dettaglio tutte** le tipologie di attacco.\n\nLa lezione ha **tre parti**:\n1. **minacce e attacchi**: le quattro categorie dello standard RFC 4949, con i loro dodici attacchi;\n2. **minacce e risorse**: che cosa può succedere a hardware, software, dati e reti;\n3. **superfici e alberi di attacco**: due strumenti per analizzare dove e come si può attaccare un sistema.\n\n### Che cos'è RFC 4949\nGli **RFC** (*Request for Comments*) sono i documenti che definiscono gli standard di Internet. **RFC 4949** è il glossario della sicurezza di Internet. Introduce **quattro categorie di conseguenze** delle minacce, e per ciascuna elenca gli attacchi che portano a quella conseguenza.\n\nUna precisazione sulle parole: lo standard parla di **conseguenze** di una minaccia (che cosa succede se si realizza); la dispensa le chiama anche semplicemente «minacce» («la prima minaccia si definisce divulgazione…»). Sono la stessa cosa vista da due lati: la minaccia di una divulgazione, la conseguenza «divulgazione»."
+    },
+    {
+      "id": "sic.l02.s2",
+      "livello": "definizione",
+      "titolo": "Divulgazione non autorizzata: esposizione e intercettazione",
+      "testo": "La prima conseguenza è la **divulgazione non autorizzata** (*unauthorized disclosure*): una minaccia alla **riservatezza**. Ha **quattro attacchi**: esposizione, intercettazione, inferenza, intrusione. Qui i primi due.\n\n**Esposizione**: dati sensibili **rilasciati direttamente** a un'entità non autorizzata. Può essere:\n- **intenzionale**: un'entità **dentro** il sistema rilascia di proposito informazioni sensibili (per esempio numeri di carta di credito) a un'entità esterna;\n- il risultato di un **errore** umano, hardware o software, per cui qualcuno viene a conoscenza di dati sensibili senza autorizzazione.\n\n**Intercettazione**: un'entità non autorizzata accede **direttamente** a dati sensibili **mentre vengono trasmessi** tra fonti autorizzate. È comune nelle reti locali, **wireless** o **Ethernet in broadcast**: ogni dispositivo collegato può ricevere una copia dei pacchetti destinati a un altro (ricordi la topologia a bus, [[prg.reti.v2.s12]]: il mezzo è condiviso). Anche su Internet un attaccante può accedere al traffico email e ad altri trasferimenti.\n\nLa differenza: nell'esposizione i dati **vengono dati** al non autorizzato; nell'intercettazione è lui a **prenderli** dal canale."
+    },
+    {
+      "id": "sic.l02.s3",
+      "livello": "definizione",
+      "titolo": "Inferenza e intrusione",
+      "testo": "**Inferenza**: un'entità non autorizzata accede **indirettamente** a dati sensibili. I dati non sono per forza nel canale: si **deducono ragionando** sulle caratteristiche della comunicazione o dei risultati. Due esempi della dispensa:\n- **analisi del traffico**: osservando lo **schema** del traffico (per esempio **quanto** traffico passa tra due utenti) si ottengono informazioni senza leggere i messaggi;\n- **query a un database**: si eseguono **molte query** e si **combinano i risultati** per ottenere dettagli su un singolo utente.\n\n### Il secondo esempio, con i numeri\nUn database statistico dà solo **medie**, mai lo stipendio di una persona. Ma con due query:\n```text\n query 1: media stipendi dei 5 tecnici\n          → 2000  → somma = 5 × 2000 = 10000\n query 2: media dei tecnici assunti\n          prima del 2020 (tutti tranne Anna)\n          → 1875  → somma = 4 × 1875 = 7500\n\n Anna = 10000 - 7500 = 2500\n (nessuna query ha mai restituito\n  lo stipendio di Anna)\n```\nOgni query, da sola, è innocua. Combinate, rivelano un dato che il sistema non avrebbe mai mostrato. Per questo l'inferenza è subdola: nessuna regola di accesso è stata violata.\n\n**Intrusione**: un'entità non autorizzata ottiene accesso a dati sensibili **superando le protezioni di controllo degli accessi** del sistema (i permessi, [[prg.gmem.v2.s20]]). Qui invece una regola viene aggirata."
+    },
+    {
+      "id": "sic.l02.s4",
+      "livello": "definizione",
+      "titolo": "Inganno: masquerade, falsificazione, ripudio",
+      "testo": "La seconda conseguenza è l'**inganno** (*deception*): una minaccia all'**integrità** del sistema o dell'informazione. Avviene quando un'entità **autorizzata** riceve un'informazione **falsa** e **crede che sia vera**. Tre attacchi.\n\n- **Masquerade** (mascheramento): un'entità non autorizzata accede a un sistema o compie un'azione malevola **fingendosi un'entità autorizzata**. Esempi: usare **ID e password** di un altro utente; un **trojan**, un programma che sembra utile ma serve a ottenere accessi non autorizzati o a indurre l'utente a operazioni dannose (i trojan li vedrai in [[sic.l17]]).\n- **Falsificazione**: **dati falsi** ingannano un'entità autorizzata. Per esempio dati validi in un database **alterati o sostituiti**: uno studente che modifica i propri voti nel database della scuola.\n- **Ripudio**: un'entità inganna un'altra **negando la responsabilità** di un'azione commessa: un utente nega di aver inviato, ricevuto o posseduto certi dati.\n\nIl ripudio è il contrario della **non ripudiabilità** vista in [[sic.l01.s5]], e colpisce la **responsabilità** ([[sic.l01.s6]]). Chi viene ingannato, nel ripudio, è chi ha ricevuto l'ordine: crede (falsamente) che l'altro non l'abbia mai mandato."
+    },
+    {
+      "id": "sic.l02.s5",
+      "livello": "definizione",
+      "titolo": "Interruzione: interdizione, corruzione, ostruzione",
+      "testo": "La terza conseguenza è l'**interruzione** (*disruption*): una minaccia alla **disponibilità** o all'**integrità di sistema**. Avviene quando una circostanza **interrompe o impedisce** il corretto funzionamento di un servizio o di una funzione del sistema. Tre attacchi.\n\n- **Interdizione**: si impedisce o interrompe un'operazione **disabilitando una componente** del sistema. Minaccia alla **disponibilità**. Può venire dalla distruzione fisica o dal danneggiamento dell'hardware; più spesso da software dannoso (cavalli di Troia, virus, worm) che disabilita il sistema o alcuni servizi.\n- **Corruzione**: si **altera** un'operazione del sistema **modificando in modo negativo** una funzione o dei dati. Attacco all'**integrità di sistema**: il sistema funziona, ma in un modo non previsto. Esempio: un utente installa una **backdoor** («porta sul retro»: un accesso nascosto che salta i controlli normali) per rientrare quando vuole.\n- **Ostruzione**: un servizio è interrotto **impedendo** qualche operazione. Due modi: **interferire con le comunicazioni** (disabilitare i collegamenti, alterare le informazioni di controllo della comunicazione) oppure **sovraccaricare** il sistema (troppo traffico o troppo carico di elaborazione).\n\nInterdizione e ostruzione colpiscono la **disponibilità**; la corruzione l'**integrità di sistema**: per questo l'interruzione minaccia l'una **o** l'altra."
+    },
+    {
+      "id": "sic.l02.s6",
+      "livello": "definizione",
+      "titolo": "Usurpazione: appropriazione indebita, uso improprio",
+      "testo": "La quarta conseguenza è l'**usurpazione** (*usurpation*): una minaccia all'**integrità di sistema**. Qualcuno prende il **controllo** di ciò che non gli spetta. Due attacchi.\n\n- **Appropriazione indebita**: un'entità assume il **controllo logico o fisico** di una risorsa del sistema. Include il **furto di servizio**. Esempio della dispensa: un **DDoS** (*Distributed Denial of Service*, negazione del servizio distribuita): un software maligno viene installato su **molti host**, che diventano piattaforme per inviare pacchetti a un host **obiettivo**. Il furto riguarda gli host infettati: il malware usa **senza autorizzazione** il loro processore e le risorse del sistema operativo.\n- **Uso improprio**: una componente del sistema esegue una funzione o un servizio **dannoso per la sicurezza** del sistema.\n\nAttenzione all'esempio del DDoS: per l'**obiettivo** è un'interruzione (ostruzione per sovraccarico); per le **macchine infettate** è un'usurpazione (appropriazione indebita). Lo stesso evento può avere conseguenze diverse su risorse diverse. I DoS li vedrai in [[sic.l24]]."
+    },
+    {
+      "id": "sic.l02.s7",
+      "livello": "riepilogo",
+      "titolo": "Il quadro completo delle quattro conseguenze",
+      "testo": "Ecco tutto in una tabella: è da sapere bene per il test (**quattro** conseguenze, **dodici** attacchi).\n\n| conseguenza | minaccia a | attacchi |\n| --- | --- | --- |\n| **divulgazione non autorizzata** | riservatezza | esposizione, intercettazione, inferenza, intrusione |\n| **inganno** | integrità (di sistema o dei dati) | masquerade, falsificazione, ripudio |\n| **interruzione** | disponibilità o integrità di sistema | interdizione, corruzione, ostruzione |\n| **usurpazione** | integrità di sistema | appropriazione indebita, uso improprio |\n\nUn trucco per ricordarle: la **proprietà minacciata** segue da che cosa fa l'attacco.\n- Qualcuno **vede** ciò che non dovrebbe → riservatezza (divulgazione).\n- Qualcuno **crede al falso** → integrità (inganno).\n- Qualcosa **smette di funzionare** → disponibilità (interruzione).\n- Qualcuno **prende il controllo** → integrità di sistema (usurpazione).\n\n### Prova tu: otto situazioni, quattro conseguenze\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l02.x40\",\"titolo\":\"Quale conseguenza? Divulgazione, inganno, interruzione o usurpazione\",\"come_si_usa\":\"Leggi la situazione e tocca la conseguenza (RFC 4949) a cui porta.\",\"cosa_osservare\":\"1. Una domanda per ogni conseguenza: qualcuno **vede**? qualcuno **crede al falso**? qualcosa **smette di funzionare come deve**? qualcuno **prende il controllo**?\\n2. Conta **il risultato** dell'attacco, non il mezzo: rubare credenziali o intercettare può servire a ingannare.\\n3. La corruzione (la backdoor) sta sotto l'**interruzione**, non sotto l'inganno né l'usurpazione.\",\"categorie\":[\"Divulgazione non autorizzata\",\"Inganno\",\"Interruzione\",\"Usurpazione\"],\"elementi\":[{\"testo\":\"Un impiegato racconta a un giornalista il contenuto di un contratto riservato.\",\"in\":\"Divulgazione non autorizzata\",\"perche\":\"Dati sensibili rilasciati direttamente a chi non è autorizzato: esposizione intenzionale, quindi divulgazione.\"},{\"testo\":\"Qualcuno taglia il cavo in fibra che collega la sede a Internet.\",\"in\":\"Interruzione\",\"perche\":\"Disabilitare un collegamento impedisce le comunicazioni: ostruzione, quindi interruzione.\"},{\"testo\":\"Sulla rete Wi-Fi di un hotel un attaccante legge le email non cifrate degli ospiti.\",\"in\":\"Divulgazione non autorizzata\",\"perche\":\"Accesso diretto ai dati mentre viaggiano: intercettazione, una divulgazione non autorizzata.\"},{\"testo\":\"Un attaccante entra nel registro elettronico con le credenziali rubate di un docente e inserisce voti falsi.\",\"in\":\"Inganno\",\"perche\":\"Fingersi il docente (masquerade) e inserire dati falsi (falsificazione): la scuola crede veri quei voti. Il furto delle credenziali è solo il mezzo.\",\"indizio\":\"Alla fine, che cosa subisce la scuola: qualcuno legge i suoi dati, o crede vero qualcosa di falso?\"},{\"testo\":\"Un attaccante intercetta le richieste di bonifico di un'azienda e cambia l'IBAN prima che arrivino alla banca.\",\"in\":\"Inganno\",\"perche\":\"«Intercetta» fa pensare alla divulgazione, ma il dato viene **cambiato**: la banca, entità autorizzata, esegue un dato falso credendolo vero. È inganno (falsificazione).\",\"indizio\":\"Il danno è che qualcuno ha visto il bonifico, o che la banca esegue un dato falso?\"},{\"testo\":\"Un tecnico installa di nascosto una backdoor nel server, per poter rientrare quando vuole.\",\"in\":\"Interruzione\",\"perche\":\"È la **corruzione**: una funzione del sistema modificata in modo negativo. L'RFC 4949 la mette sotto l'interruzione, che minaccia disponibilità **o integrità di sistema**: il sistema funziona, ma non come previsto.\",\"indizio\":\"Con la backdoor il sistema funziona ancora come previsto? Quale conseguenza raccoglie gli attacchi che ne alterano il funzionamento?\"},{\"testo\":\"Un amministratore usa di notte i server dell'università per minare criptovalute per sé.\",\"in\":\"Usurpazione\",\"perche\":\"Prende il controllo logico di una risorsa che non gli spetta per quell'uso: appropriazione indebita (furto di servizio), quindi usurpazione. Nessuno legge dati riservati e il servizio continua.\",\"indizio\":\"Nessun dato esce e niente si ferma: che cosa sta prendendo, allora?\"},{\"testo\":\"Un malware trasforma il server di posta di un'azienda in un ripetitore di spam, senza che l'azienda se ne accorga.\",\"in\":\"Usurpazione\",\"perche\":\"Il malware usa senza autorizzazione le risorse del server: appropriazione indebita, cioè usurpazione.\"}]}\n```"
+    },
+    {
+      "id": "sic.l02.s8",
+      "livello": "definizione",
+      "titolo": "Minacce all'hardware e al software",
+      "testo": "La seconda parte della dispensa guarda le minacce **dal lato delle risorse**: hardware, software, dati, reti di comunicazione ([[sic.l01.s10]]). Ognuna può subire attacchi a integrità, riservatezza e disponibilità.\n\n**Hardware.** La minaccia **più importante** riguarda la **disponibilità**.\n- L'hardware è **estremamente vulnerabile** e il **meno adatto a controlli automatici**: un programma può controllare chi legge un file, ma non può impedire che qualcuno si porti via un disco.\n- Minacce: danni **accidentali o intenzionali** alle componenti, **furto**. La diffusione di PC e workstation ha aumentato il rischio.\n- Il **furto di dispositivi di memorizzazione esterni** (chiavette, dischi) colpisce anche la **riservatezza**, se contengono dati non protetti con la crittografia.\n\n**Software.** Anche qui una minaccia molto importante è alla **disponibilità**: il software è **facilissimo da eliminare**, e può essere manipolato o danneggiato fino a renderlo inutilizzabile. La difesa: gestione attenta e **backup periodici** delle versioni più recenti.\n- Problema più complesso: **integrità e autenticità** (pensa ai **virus**, che modificano i programmi).\n- Ultimo problema: la **pirateria**, la copia non autorizzata; esistono contromisure più o meno efficaci, ma è lontana dall'essere risolta."
+    },
+    {
+      "id": "sic.l02.s9",
+      "livello": "definizione",
+      "titolo": "Minacce ai dati",
+      "testo": "**Dati**: file e ogni altra forma di informazione controllata da qualcuno. Il docente dice che è un problema molto diffuso e importante, con criticità per **ogni** proprietà.\n\n- **Disponibilità**: la **distruzione** dei dati, accidentale o intenzionale.\n- **Riservatezza**: l'**accesso non autorizzato in lettura** a file o database, a cui si è cercata a lungo una soluzione. E poi l'**analisi dei dati** sui **database statistici**, che forniscono solo **informazioni aggregate** (medie, totali, conteggi).\n- **Integrità**: secondo il docente uno dei problemi **maggiori** nella maggior parte dei casi: le modifiche ai file di dati possono avere conseguenze anche **catastrofiche**.\n\n### Perché un database statistico è un rischio\nL'esistenza di dati aggregati, di per sé, non minaccia la privacy. Ma con un'**analisi attenta** dei dati aggregati si possono **identificare** caratteristiche dei singoli individui. È esattamente l'**inferenza** della sezione 3: due medie, una sottrazione, e lo stipendio di Anna è noto.\n\nEcco il quadro per risorse (la riga delle reti la vediamo nella prossima sezione):\n\n| risorsa | disponibilità | riservatezza | integrità |\n| --- | --- | --- | --- |\n| **hardware** | danni, furto (**la principale**) | furto di una chiavetta non cifrata | – |\n| **software** | cancellazione, danneggiamento → **backup** | pirateria | virus e simili (anche autenticità) |\n| **dati** | distruzione | lettura non autorizzata, **database statistici** | modifiche ai file (anche **catastrofiche**) |\n| **reti** | DoS (attivo) | intercettazione, **analisi del traffico** | modifica di messaggi, replay |"
+    },
+    {
+      "id": "sic.l02.s10",
+      "livello": "definizione",
+      "titolo": "Minacce alle reti: attacchi passivi e attivi",
+      "testo": "Per le **reti di comunicazione** il docente usa la classificazione della lezione 1 ([[sic.l01.s13]]): attacchi **passivi** e **attivi**.\n\n| attacchi alle reti | che cosa fanno | quali sono |\n| --- | --- | --- |\n| **passivi** | estraggono o usano informazioni, **senza influire** sulle risorse | intercettazione o monitoraggio; analisi del traffico |\n| **attivi** | **modificano** il flusso di dati o **creano** flussi contraffatti | replay, masquerade, modifica di messaggi, denial of service |\n\n**Passivi**: estrarre o usare informazioni **senza** influire sulle risorse. Sono fondamentalmente **intercettazione o monitoraggio** di ciò che viene trasmesso (telefonate, email, file). Poi c'è una categoria **più subdola**: l'**analisi del traffico**. L'attaccante studia lo **schema** del traffico: può determinare **posizione** e **identità** di chi comunica, e osservare **frequenza e lunghezza** dei messaggi.\n\n**Attivi**: **modificano** il flusso di dati o **creano flussi contraffatti**. Quattro tipi:\n1. **replay**: catturare un messaggio valido e **ritrasmetterlo** più tardi per ottenere un effetto non autorizzato (per esempio ripetere l'ordine «paga 100 €»);\n2. **masquerade**: fingersi un'altra entità (lo stesso della sezione 4);\n3. **modifica di messaggi**: alterare una parte di un messaggio legittimo, o ritardarlo o riordinarlo;\n4. **denial of service** (DoS, negazione del servizio): impedire o ostacolare l'uso normale del sistema.\n\n### La cifratura basta?\nLa dispensa dice che la prevenzione più comune è la **codifica** (cioè la **cifratura**) dei messaggi. È vero per l'**intercettazione**: senza chiave il contenuto è illeggibile. **Non** basta però contro l'analisi del traffico: chi parla con chi, quando e quanto resta visibile.\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"sic.l02.x4\",\"domanda\":\"Alice e Bob cifrano tutti i loro messaggi. Un attaccante osserva la rete. Che cosa **può ancora** scoprire?\",\"opzioni\":[{\"testo\":\"Niente: con la cifratura un attacco passivo non ottiene nulla.\",\"giusta\":false,\"perche\":\"La cifratura nasconde il **contenuto**, ma i messaggi viaggiano comunque, con mittente, destinatario, momento e lunghezza visibili.\"},{\"testo\":\"Chi comunica con chi, quanto spesso e con messaggi di che lunghezza.\",\"giusta\":true,\"perche\":\"Sì: è l'**analisi del traffico**, l'attacco passivo più «subdolo» della dispensa. Lo schema del traffico resta visibile anche se il contenuto è cifrato.\"},{\"testo\":\"Il contenuto dei messaggi, perché li intercetta.\",\"giusta\":false,\"perche\":\"Intercettare dati cifrati dà solo bit incomprensibili senza la chiave (lo vedrai in [[sic.l04]]).\"},{\"testo\":\"Può modificare i messaggi senza farsi notare.\",\"giusta\":false,\"perche\":\"Modificare è un attacco **attivo**, non un'osservazione. E per accorgersi delle modifiche servono altri strumenti ([[sic.l05]]).\"}]}\n```"
+    },
+    {
+      "id": "sic.l02.s11",
+      "livello": "definizione",
+      "titolo": "La superficie di attacco",
+      "testo": "Terza parte della lezione. La **superficie di attacco** (*attack surface*) è l'**insieme delle vulnerabilità raggiungibili e sfruttabili** in un sistema. Esempi della dispensa:\n1. **porte aperte** verso il web e altri server, e il codice in ascolto su quelle porte;\n2. **servizi** disponibili **all'interno di un firewall**;\n3. **codice che elabora dati in ingresso**: email, XML, documenti Office, formati di scambio dati;\n4. **interfacce**, SQL, moduli web (*web form*);\n5. un **utente** con accesso a informazioni sensibili ma **vulnerabile al social engineering** (convincere le persone a fare o dire qualcosa con l'inganno).\n\nUna **porta** è un numero che, insieme all'indirizzo IP, indica il programma a cui sono destinati i dati in arrivo: un server web «ascolta» sulla porta 80 o 443. Ogni porta aperta è un punto di ingresso. Il **firewall** (filtro del traffico tra reti) lo vedrai in [[sic.l26]].\n\n### Le tre categorie\n- **Della rete**: vulnerabilità di reti specifiche (IoT, data center, WAN, Internet), compresi i **protocolli** di rete: quelle usate per DoS, interruzione dei collegamenti, intrusioni.\n- **Del software**: vulnerabilità di applicazioni, utilità, codice del sistema operativo. Particolarmente importante il software dei **web server**.\n- **Dell'umano**: vulnerabilità create dal personale **interno o esterno**: social engineering, **errore umano**, *trusted insider* (persone fidate dall'interno che tradiscono)."
+    },
+    {
+      "id": "sic.l02.s12",
+      "livello": "ragionamento",
+      "titolo": "A che cosa serve analizzare la superficie",
+      "testo": "L'**analisi della superficie di attacco** è utile per valutare **portata e criticità** delle minacce potenziali. Tre vantaggi, nell'ordine della dispensa:\n\n1. un'analisi **sistematica** dei punti vulnerabili rende sviluppatori e analisti consapevoli di **dove** servono meccanismi di sicurezza;\n2. definita la superficie, chi progetta le difese può trovare modi per **ridurla**: meno punti di ingresso, compito più difficile per l'attaccante;\n3. dà una guida sulle **priorità** per il **testing**: quali parti verificare per prime, rafforzando le difese o modificando i servizi.\n\n### Ridurre, sullo stesso esempio\nUn server con tre servizi in ascolto:\n\n| porta | servizio | prima | dopo |\n| --- | --- | --- | --- |\n| **80** | sito web, non cifrato | aperta | chiusa |\n| **443** | sito (HTTPS) | aperta | aperta |\n| **21** | FTP, non usato | aperta | chiusa |\n| **punti di ingresso** | | **3** | **1** |\n\nChiudere il servizio FTP inutilizzato e il sito non cifrato **riduce la superficie**: le vulnerabilità di quei programmi non sono più raggiungibili, quindi non sono più sfruttabili. La sicurezza aumenta **senza aggiungere difese**, togliendo bersagli."
+    },
+    {
+      "id": "sic.l02.s13",
+      "livello": "definizione",
+      "titolo": "L'albero di attacco",
+      "testo": "Un **albero di attacco** (*attack tree*) è una **struttura gerarchica** che rappresenta un insieme di **tecniche potenziali** per sfruttare le vulnerabilità. È la stessa struttura ad albero che conosci dalle directory ([[prg.gmem.v2.s16]]).\n\n- La **radice** è l'**obiettivo principale** dell'attacco.\n- I modi per raggiungerlo sono rappresentati in modo **iterativo e incrementale** come **rami e nodi**: ogni nodo è un **sotto-task**, che può avere i suoi sotto-task.\n- Le **foglie** (i nodi finali dei percorsi che partono dalla radice) sono i diversi **modi per iniziare** un attacco.\n- Ogni nodo che non è una foglia è un nodo **AND** o un nodo **OR**:\n- **AND**: il task si completa solo se **tutti** i suoi sotto-task sono completati;\n- **OR**: basta che **almeno uno** dei sotto-task sia completato.\n\nÈ la stessa logica degli operatori booleani ([[prg.bool.v2.s6]]).\n\n### Un esempio\nObiettivo: leggere le email di Bob. Tre strade:\n```text\nG leggere le email di Bob OR\n├─A ottenere la password  OR\n│ ├─A1 indovinarla\n│ └─A2 phishing\n├─B intercettare la rete  AND\n│ ├─B1 entrare nella LAN\n│ └─B2 decifrare traffico\n└─C usare il PC di Bob    AND\n  ├─C1 entrare in ufficio\n  └─C2 PC sbloccato\n```\nPer seguire la strada C servono **due** cose insieme (entrare in ufficio **e** trovare il PC sbloccato): C è AND. Per la strada A basta una delle due: A è OR.\n\nGli alberi reali possono essere **enormi**: anche centinaia o migliaia di percorsi verso l'obiettivo. Restano comunque utili per capire **quali minacce esistono** e come affrontarle."
+    },
+    {
+      "id": "sic.l02.s14",
+      "livello": "ragionamento",
+      "titolo": "Etichettare l'albero: possibile, impossibile, costo",
+      "testo": "Completato l'albero, si assegnano **valori** ai nodi.\n\n**Fattibilità.** Etichetta **I** se il task è **impossibile**, **P** se è **possibile**. Poi si ragiona su nodi e percorsi per **eliminare** i percorsi che non portano all'obiettivo. Le regole si ricavano da AND e OR:\n- un nodo **OR** è possibile se **almeno un** figlio è possibile;\n- un nodo **AND** è possibile solo se **tutti** i figli sono possibili.\n\n**Costo.** A ogni foglia si assegna la **spesa stimata** del task; poi si cerca il **percorso a costo minore**, cioè l'attacco più economico. Per un nodo **OR** si prende il **minimo** dei figli possibili; per un nodo **AND** la **somma**.\n\nIn generale le etichette possono essere **booleane** (P/I) o **continue** (costi, tempi), e valori diversi si possono **combinare** per capire meglio le vulnerabilità.\n\n**Una precisazione.** La dispensa dice che, se un nodo è impossibile, sono impossibili anche tutti i suoi sotto-nodi. Non è così: B qui sotto è impossibile per colpa di B2, ma B1 (entrare nella LAN) resta possibilissimo. È vero un'altra cosa: tutti i percorsi che **passano da quel nodo** si possono **eliminare**, perché non portano all'obiettivo.\n\n### Guardalo succedere\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l02.x3\",\"titolo\":\"Valutare un albero di attacco dal basso\",\"come_si_usa\":\"Premi **Passo successivo**: prima dei nodi B, C e G scegli che cosa succederà, poi guardi. In blu i figli che si stanno guardando; le caselle bordate di verde sono il valore appena calcolato.\",\"cosa_osservare\":\"1. Nodo **OR**: possibile se **almeno un** figlio lo è; costo = il **minimo** tra i figli possibili.\\n2. Nodo **AND**: possibile solo se **tutti** i figli lo sono; costo = la **somma**.\\n3. Una sola foglia impossibile «spegne» un nodo AND (B), ma non un nodo OR.\\n4. Il ramo più economico (C) non contiene la foglia più economica in assoluto (B1, 30): conta il percorso intero.\",\"passi\":[{\"nota\":\"Le **foglie** hanno già il loro valore: possibile con il costo stimato, oppure impossibile (B2: il traffico è cifrato bene). Si risale verso la radice, un nodo alla volta. Prima dei passi chiave ti chiedo che cosa succederà.\",\"pannelli\":[{\"titolo\":\"albero di attacco\",\"intestazione\":[\"nodo\",\"che cosa\",\"tipo\",\"esito\",\"costo\"],\"righe\":[[\"**G**\",\"leggere le email di Bob\",\"OR\",\"?\",\"?\"],[\"· **A**\",\"ottenere la password\",\"OR\",\"?\",\"?\"],[\"· · **A1**\",\"indovinarla\",\"foglia\",\"possibile\",\"60\"],[\"· · **A2**\",\"phishing\",\"foglia\",\"possibile\",\"55\"],[\"· **B**\",\"intercettare la rete\",\"AND\",\"?\",\"?\"],[\"· · **B1**\",\"entrare nella LAN\",\"foglia\",\"possibile\",\"30\"],[\"· · **B2**\",\"decifrare traffico\",\"foglia\",\"impossibile\",\"–\"],[\"· **C**\",\"usare il PC di Bob\",\"AND\",\"?\",\"?\"],[\"· · **C1**\",\"entrare in ufficio\",\"foglia\",\"possibile\",\"20\"],[\"· · **C2**\",\"PC sbloccato\",\"foglia\",\"possibile\",\"15\"]],\"toni\":{\"possibile\":\"verde\",\"impossibile\":\"rosso\",\"OR\":\"blu\",\"AND\":\"giallo\"}}]},{\"nota\":\"**A è un nodo OR**: basta un figlio possibile. Tutti e due lo sono: il costo è il **minimo**, min(60, 55) = 55.\",\"pannelli\":[{\"titolo\":\"albero di attacco\",\"intestazione\":[\"nodo\",\"che cosa\",\"tipo\",\"esito\",\"costo\"],\"righe\":[[\"**G**\",\"leggere le email di Bob\",\"OR\",\"?\",\"?\"],[\"· **A**\",\"ottenere la password\",\"OR\",\"possibile\",\"55\"],[\"· · **A1**\",\"indovinarla\",\"foglia\",\"possibile\",\"60\"],[\"· · **A2**\",\"phishing\",\"foglia\",\"possibile\",\"55\"],[\"· **B**\",\"intercettare la rete\",\"AND\",\"?\",\"?\"],[\"· · **B1**\",\"entrare nella LAN\",\"foglia\",\"possibile\",\"30\"],[\"· · **B2**\",\"decifrare traffico\",\"foglia\",\"impossibile\",\"–\"],[\"· **C**\",\"usare il PC di Bob\",\"AND\",\"?\",\"?\"],[\"· · **C1**\",\"entrare in ufficio\",\"foglia\",\"possibile\",\"20\"],[\"· · **C2**\",\"PC sbloccato\",\"foglia\",\"possibile\",\"15\"]],\"toni\":{\"possibile\":\"verde\",\"impossibile\":\"rosso\",\"OR\":\"blu\",\"AND\":\"giallo\"},\"evidenzia\":[2,3],\"celle\":[[1,3],[1,4]]}]},{\"nota\":\"**B è un nodo AND**: servono **tutti** i figli. B2 è impossibile, quindi B è **impossibile**, anche se B1 da solo costerebbe poco.\",\"pannelli\":[{\"titolo\":\"albero di attacco\",\"intestazione\":[\"nodo\",\"che cosa\",\"tipo\",\"esito\",\"costo\"],\"righe\":[[\"**G**\",\"leggere le email di Bob\",\"OR\",\"?\",\"?\"],[\"· **A**\",\"ottenere la password\",\"OR\",\"possibile\",\"55\"],[\"· · **A1**\",\"indovinarla\",\"foglia\",\"possibile\",\"60\"],[\"· · **A2**\",\"phishing\",\"foglia\",\"possibile\",\"55\"],[\"· **B**\",\"intercettare la rete\",\"AND\",\"impossibile\",\"–\"],[\"· · **B1**\",\"entrare nella LAN\",\"foglia\",\"possibile\",\"30\"],[\"· · **B2**\",\"decifrare traffico\",\"foglia\",\"impossibile\",\"–\"],[\"· **C**\",\"usare il PC di Bob\",\"AND\",\"?\",\"?\"],[\"· · **C1**\",\"entrare in ufficio\",\"foglia\",\"possibile\",\"20\"],[\"· · **C2**\",\"PC sbloccato\",\"foglia\",\"possibile\",\"15\"]],\"toni\":{\"possibile\":\"verde\",\"impossibile\":\"rosso\",\"OR\":\"blu\",\"AND\":\"giallo\"},\"evidenzia\":[5,6],\"celle\":[[4,3],[4,4]]}],\"prevedi\":{\"domanda\":\"Tocca a **B** (nodo AND): B1 è possibile e costa 30, B2 è impossibile. Che cosa diventa B?\",\"opzioni\":[{\"testo\":\"Impossibile\",\"giusta\":true,\"perche\":\"In un nodo AND servono **tutti** i sotto-task: ne manca uno, e B non si può completare.\"},{\"testo\":\"Possibile, costo 30\",\"giusta\":false,\"perche\":\"Così tratti B come un nodo OR, dove basta un figlio. Qui che cosa chiede un nodo AND?\"},{\"testo\":\"Possibile, ma con un costo più alto, per compensare B2\",\"giusta\":false,\"perche\":\"Un costo si somma solo tra figli **possibili**. Se un figlio non si può fare, che cosa vuol dire per il nodo AND?\"}]}},{\"nota\":\"**C è un nodo AND**: servono C1 **e** C2, tutti e due possibili. Il costo è la **somma**: 20 + 15 = 35.\",\"pannelli\":[{\"titolo\":\"albero di attacco\",\"intestazione\":[\"nodo\",\"che cosa\",\"tipo\",\"esito\",\"costo\"],\"righe\":[[\"**G**\",\"leggere le email di Bob\",\"OR\",\"?\",\"?\"],[\"· **A**\",\"ottenere la password\",\"OR\",\"possibile\",\"55\"],[\"· · **A1**\",\"indovinarla\",\"foglia\",\"possibile\",\"60\"],[\"· · **A2**\",\"phishing\",\"foglia\",\"possibile\",\"55\"],[\"· **B**\",\"intercettare la rete\",\"AND\",\"impossibile\",\"–\"],[\"· · **B1**\",\"entrare nella LAN\",\"foglia\",\"possibile\",\"30\"],[\"· · **B2**\",\"decifrare traffico\",\"foglia\",\"impossibile\",\"–\"],[\"· **C**\",\"usare il PC di Bob\",\"AND\",\"possibile\",\"35\"],[\"· · **C1**\",\"entrare in ufficio\",\"foglia\",\"possibile\",\"20\"],[\"· · **C2**\",\"PC sbloccato\",\"foglia\",\"possibile\",\"15\"]],\"toni\":{\"possibile\":\"verde\",\"impossibile\":\"rosso\",\"OR\":\"blu\",\"AND\":\"giallo\"},\"evidenzia\":[8,9],\"celle\":[[7,3],[7,4]]}],\"prevedi\":{\"domanda\":\"Tocca a **C** (nodo AND): C1 costa 20, C2 costa 15, tutti e due possibili. Quanto costa C?\",\"opzioni\":[{\"testo\":\"35\",\"giusta\":true,\"perche\":\"Nodo AND: l'attaccante deve fare **tutte e due** le cose, quindi paga tutte e due: 20 + 15.\"},{\"testo\":\"15\",\"giusta\":false,\"perche\":\"Il minimo vale per un nodo OR, dove si sceglie una strada sola. Qui l'attaccante può saltare C1?\"},{\"testo\":\"20\",\"giusta\":false,\"perche\":\"Il massimo non è una regola degli alberi di attacco. Quante delle due foglie deve fare davvero l'attaccante?\"}]}},{\"nota\":\"**La radice G è un nodo OR**: si sceglie il figlio possibile più economico. A costa 55, B è impossibile, C costa 35: l'attacco più economico è **entrare in ufficio e trovare il PC sbloccato**, costo 35.\",\"pannelli\":[{\"titolo\":\"albero di attacco\",\"intestazione\":[\"nodo\",\"che cosa\",\"tipo\",\"esito\",\"costo\"],\"righe\":[[\"**G**\",\"leggere le email di Bob\",\"OR\",\"possibile\",\"35\"],[\"· **A**\",\"ottenere la password\",\"OR\",\"possibile\",\"55\"],[\"· · **A1**\",\"indovinarla\",\"foglia\",\"possibile\",\"60\"],[\"· · **A2**\",\"phishing\",\"foglia\",\"possibile\",\"55\"],[\"· **B**\",\"intercettare la rete\",\"AND\",\"impossibile\",\"–\"],[\"· · **B1**\",\"entrare nella LAN\",\"foglia\",\"possibile\",\"30\"],[\"· · **B2**\",\"decifrare traffico\",\"foglia\",\"impossibile\",\"–\"],[\"· **C**\",\"usare il PC di Bob\",\"AND\",\"possibile\",\"35\"],[\"· · **C1**\",\"entrare in ufficio\",\"foglia\",\"possibile\",\"20\"],[\"· · **C2**\",\"PC sbloccato\",\"foglia\",\"possibile\",\"15\"]],\"toni\":{\"possibile\":\"verde\",\"impossibile\":\"rosso\",\"OR\":\"blu\",\"AND\":\"giallo\"},\"evidenzia\":[7,8,9],\"celle\":[[0,3],[0,4]]}],\"prevedi\":{\"domanda\":\"Ultimo: la radice **G** (nodo OR). A = 55, B impossibile, C = 35. Quanto costa l'attacco più economico?\",\"opzioni\":[{\"testo\":\"35, la strada C\",\"giusta\":true,\"perche\":\"Nodo OR: basta una strada; si prende il minimo tra i figli **possibili**, cioè tra 55 e 35.\"},{\"testo\":\"30, perché B1 è la foglia più economica\",\"giusta\":false,\"perche\":\"B1 da sola non porta da nessuna parte: B è impossibile. Conta il costo del **percorso** intero fino alla radice, non della singola foglia.\"},{\"testo\":\"Impossibile, perché B è impossibile\",\"giusta\":false,\"perche\":\"Così tratti G come un nodo AND. G chiede tutte le strade o una sola?\"},{\"testo\":\"90, cioè 55 + 35\",\"giusta\":false,\"perche\":\"La somma vale quando servono tutti i figli. Per leggere le email di Bob servono tutte e tre le strade?\"}]}}]}\n```"
+    },
+    {
+      "id": "sic.l02.s15",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Conseguenza sbagliata per il DDoS.** Per l'host bersaglio è interruzione (ostruzione); per gli host infettati è usurpazione (appropriazione indebita).\n- **Inferenza = intercettazione.** L'intercettazione legge i dati nel canale; l'inferenza li **deduce** da schemi o da risultati aggregati.\n- **Esposizione = intrusione.** Nell'esposizione i dati vengono rilasciati; nell'intrusione si superano i controlli di accesso.\n- **Masquerade nella categoria sbagliata.** È inganno (RFC 4949), e tra gli attacchi di rete è **attivo**.\n- **Cifratura come difesa totale.** Non nasconde lo schema del traffico.\n- **AND con il minimo.** Per un nodo AND il costo è la **somma** dei figli, non il più economico.\n- **Nodo impossibile = figli impossibili.** Si eliminano i **percorsi** che passano da lì, non le capacità dei figli."
+    },
+    {
+      "id": "sic.l02.s16",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- RFC 4949: **divulgazione** (R: esposizione, intercettazione, inferenza, intrusione), **inganno** (I: masquerade, falsificazione, ripudio), **interruzione** (D o I di sistema: interdizione, corruzione, ostruzione), **usurpazione** (I di sistema: appropriazione indebita, uso improprio).\n- Risorse: hardware (soprattutto disponibilità, furto), software (cancellazione, virus, pirateria), dati (distruzione, lettura, db statistici, modifiche), reti (passivi: intercettazione, analisi del traffico; attivi: replay, masquerade, modifica, DoS).\n- Superficie di attacco: vulnerabilità raggiungibili e sfruttabili; della rete, del software, dell'umano; si analizza per ridurla e dare priorità ai test.\n- Albero di attacco: radice = obiettivo, foglie = modi di iniziare; AND (tutti) e OR (almeno uno); etichette P/I e costi, percorso più economico."
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sic.l02.e01",
+      "livello": "medio",
+      "dopo_sezione": "sic.l02.s3",
+      "testo": "Un database statistico risponde solo con medie. La media degli stipendi dei 5 tecnici è 2000 €. La media dei tecnici assunti prima del 2020 è 1875 €, e sai che l'unica assunta dopo il 2020 è Anna. Quanto guadagna Anna? Che attacco hai appena fatto?",
+      "suggerimento": "Dalla media ricava la somma: somma = media × numero di persone.",
+      "passi": [
+        "Somma di tutti: 5 × 2000 = 10000.",
+        "Somma senza Anna: 4 × 1875 = 7500.",
+        "Anna = 10000 − 7500 = 2500 €.",
+        "Hai dedotto un dato mai mostrato combinando i risultati di più query: inferenza (divulgazione non autorizzata)."
+      ],
+      "soluzione": "2500 €, con un attacco di inferenza.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Stipendio di Anna (€)",
+            "tipo": "numero",
+            "accettate": [
+              2500
+            ],
+            "errori": {
+              "125": "125 è la differenza tra le due medie, non uno stipendio. Passa dalle somme.",
+              "1875": "Questa è la media degli altri quattro.",
+              "2000": "Questa è la media di tutti e cinque."
+            }
+          },
+          {
+            "etichetta": "Attacco",
+            "tipo": "scelta",
+            "opzioni": [
+              "Intercettazione",
+              "Inferenza",
+              "Intrusione",
+              "Esposizione"
+            ],
+            "accettate": [
+              "Inferenza"
+            ],
+            "errori": {
+              "Intrusione": "Non hai superato nessun controllo: il database ti ha risposto regolarmente."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l02.e02",
+      "livello": "base",
+      "dopo_sezione": "sic.l02.s4",
+      "testo": "Quale attacco è?\n\n(a) Un impiegato manda per errore a un fornitore il file con i numeri di carta dei clienti.\n\n(b) Su una rete Wi-Fi qualcuno cattura i pacchetti destinati agli altri computer.\n\n(c) Un attaccante entra nella cartella riservata sfruttando un difetto nel controllo dei permessi.\n\n(d) Un cliente nega di aver mai inviato l'ordine che ha inviato.",
+      "suggerimento": "Dati consegnati, presi dal canale, controlli superati o responsabilità negata?",
+      "passi": [
+        "(a) I dati vengono rilasciati a un non autorizzato, per errore: esposizione.",
+        "(b) Accesso diretto ai dati in transito: intercettazione.",
+        "(c) Superate le protezioni di controllo degli accessi: intrusione.",
+        "(d) Negare la responsabilità di un'azione: ripudio."
+      ],
+      "soluzione": "(a) esposizione; (b) intercettazione; (c) intrusione; (d) ripudio.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Esposizione",
+              "Intercettazione",
+              "Inferenza",
+              "Intrusione",
+              "Masquerade",
+              "Ripudio"
+            ],
+            "accettate": [
+              "Esposizione"
+            ],
+            "errori": {
+              "Intrusione": "Nessuno ha superato controlli: i dati sono stati mandati fuori dall'interno."
+            }
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Esposizione",
+              "Intercettazione",
+              "Inferenza",
+              "Intrusione",
+              "Masquerade",
+              "Ripudio"
+            ],
+            "accettate": [
+              "Intercettazione"
+            ],
+            "errori": {
+              "Inferenza": "Qui i dati vengono letti direttamente nel canale, non dedotti."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Esposizione",
+              "Intercettazione",
+              "Inferenza",
+              "Intrusione",
+              "Masquerade",
+              "Ripudio"
+            ],
+            "accettate": [
+              "Intrusione"
+            ],
+            "errori": {
+              "Esposizione": "Nessuno ha rilasciato i dati: l'attaccante ha aggirato una protezione."
+            }
+          },
+          {
+            "etichetta": "(d)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Esposizione",
+              "Intercettazione",
+              "Inferenza",
+              "Intrusione",
+              "Masquerade",
+              "Ripudio"
+            ],
+            "accettate": [
+              "Ripudio"
+            ],
+            "errori": {
+              "Masquerade": "Nessuno finge di essere un altro: il cliente nega una cosa che ha fatto lui."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l02.e03",
+      "livello": "base",
+      "dopo_sezione": "sic.l02.s7",
+      "testo": "A quale delle quattro **conseguenze** porta ciascun attacco?\n\n(a) Uno studente cambia i propri voti nel database della scuola.\n\n(b) Il server viene sommerso di richieste e smette di rispondere.\n\n(c) Un malware usa la CPU di migliaia di PC per mandare pacchetti a un sito.\n\n(d) Qualcuno osserva per settimane quanto traffico passa tra due aziende e capisce che stanno per fondersi.\n\nE quanti sono in tutto gli attacchi elencati dalla dispensa per le quattro conseguenze?",
+      "suggerimento": "Vede? crede al falso? smette di funzionare? prende il controllo?",
+      "passi": [
+        "(a) Falsificazione: inganno.",
+        "(b) Ostruzione per sovraccarico: interruzione.",
+        "(c) Furto di servizio sui PC infettati: appropriazione indebita, usurpazione.",
+        "(d) Inferenza dall'analisi del traffico: divulgazione non autorizzata.",
+        "Totale: 4 + 3 + 3 + 2 = 12."
+      ],
+      "soluzione": "(a) inganno; (b) interruzione; (c) usurpazione; (d) divulgazione non autorizzata. Gli attacchi sono 12.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) voti cambiati",
+            "tipo": "scelta",
+            "opzioni": [
+              "Divulgazione non autorizzata",
+              "Inganno",
+              "Interruzione",
+              "Usurpazione"
+            ],
+            "accettate": [
+              "Inganno"
+            ],
+            "errori": {
+              "Usurpazione": "Lo studente non prende il controllo di una risorsa: inserisce dati falsi che qualcuno crederà veri."
+            }
+          },
+          {
+            "etichetta": "(b) server sommerso",
+            "tipo": "scelta",
+            "opzioni": [
+              "Divulgazione non autorizzata",
+              "Inganno",
+              "Interruzione",
+              "Usurpazione"
+            ],
+            "accettate": [
+              "Interruzione"
+            ]
+          },
+          {
+            "etichetta": "(c) CPU di migliaia di PC",
+            "tipo": "scelta",
+            "opzioni": [
+              "Divulgazione non autorizzata",
+              "Inganno",
+              "Interruzione",
+              "Usurpazione"
+            ],
+            "accettate": [
+              "Usurpazione"
+            ],
+            "errori": {
+              "Interruzione": "Per il sito bersaglio sì, ma la domanda riguarda l'uso delle CPU dei PC infettati."
+            }
+          },
+          {
+            "etichetta": "(d) traffico osservato",
+            "tipo": "scelta",
+            "opzioni": [
+              "Divulgazione non autorizzata",
+              "Inganno",
+              "Interruzione",
+              "Usurpazione"
+            ],
+            "accettate": [
+              "Divulgazione non autorizzata"
+            ]
+          },
+          {
+            "etichetta": "Attacchi in tutto",
+            "tipo": "numero",
+            "accettate": [
+              12
+            ],
+            "errori": {
+              "4": "4 sono le conseguenze. Conta gli attacchi di ciascuna.",
+              "11": "Ricontrolla: 4 + 3 + 3 + 2."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l02.e04",
+      "livello": "medio",
+      "dopo_sezione": "sic.l02.s10",
+      "testo": "Rispondi sulle minacce alle risorse e alle reti.\n\n(a) Per l'hardware, quale proprietà riguarda la minaccia più importante?\n\n(b) Viene rubata una chiavetta con dati non cifrati: quale proprietà è colpita, oltre alla disponibilità?\n\n(c) Il replay è un attacco attivo o passivo?\n\n(d) Quale attacco alle reti resta efficace anche se tutti i messaggi sono cifrati?",
+      "suggerimento": "Rileggi la tabella delle risorse e quella degli attacchi passivi e attivi.",
+      "passi": [
+        "(a) Disponibilità: danni e furti, poco controllabili in automatico.",
+        "(b) Riservatezza: chi ha la chiavetta legge i dati.",
+        "(c) Attivo: ritrasmette un messaggio, crea un flusso contraffatto.",
+        "(d) L'analisi del traffico: lo schema resta visibile."
+      ],
+      "soluzione": "(a) disponibilità; (b) riservatezza; (c) attivo; (d) analisi del traffico.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) hardware",
+            "tipo": "scelta",
+            "opzioni": [
+              "Riservatezza",
+              "Integrità",
+              "Disponibilità"
+            ],
+            "accettate": [
+              "Disponibilità"
+            ]
+          },
+          {
+            "etichetta": "(b) chiavetta",
+            "tipo": "scelta",
+            "opzioni": [
+              "Riservatezza",
+              "Integrità",
+              "Disponibilità"
+            ],
+            "accettate": [
+              "Riservatezza"
+            ]
+          },
+          {
+            "etichetta": "(c) replay",
+            "tipo": "scelta",
+            "opzioni": [
+              "Attivo",
+              "Passivo"
+            ],
+            "accettate": [
+              "Attivo"
+            ],
+            "errori": {
+              "Passivo": "Il replay non si limita a osservare: rimanda il messaggio e crea un flusso contraffatto."
+            }
+          },
+          {
+            "etichetta": "(d) con la cifratura",
+            "tipo": "scelta",
+            "opzioni": [
+              "Intercettazione",
+              "Analisi del traffico",
+              "Modifica di messaggi"
+            ],
+            "accettate": [
+              "Analisi del traffico"
+            ],
+            "errori": {
+              "Intercettazione": "Intercettare dati cifrati dà solo bit illeggibili. Che cosa resta visibile?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l02.e05",
+      "livello": "base",
+      "dopo_sezione": "sic.l02.s12",
+      "testo": "A quale categoria di **superficie di attacco** appartiene ciascuna vulnerabilità?\n\n(a) Un difetto nel software del web server.\n\n(b) Un protocollo di rete che permette di bloccare i collegamenti con pacchetti speciali.\n\n(c) Un impiegato che, al telefono, dà la sua password a un finto tecnico.\n\nInfine: un server ha le porte 80, 443 e 21 aperte, ma la 21 non serve. Dopo averla chiusa, quanti punti di ingresso restano?",
+      "suggerimento": "Rete, software o umano? Poi conta le porte.",
+      "passi": [
+        "(a) Codice di un'applicazione: software.",
+        "(b) Protocollo di rete: rete.",
+        "(c) Social engineering: umano.",
+        "Restano 80 e 443: 2 punti di ingresso."
+      ],
+      "soluzione": "(a) software; (b) rete; (c) umano; 2 porte.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) web server",
+            "tipo": "scelta",
+            "opzioni": [
+              "Rete",
+              "Software",
+              "Umano"
+            ],
+            "accettate": [
+              "Software"
+            ]
+          },
+          {
+            "etichetta": "(b) protocollo",
+            "tipo": "scelta",
+            "opzioni": [
+              "Rete",
+              "Software",
+              "Umano"
+            ],
+            "accettate": [
+              "Rete"
+            ]
+          },
+          {
+            "etichetta": "(c) telefonata",
+            "tipo": "scelta",
+            "opzioni": [
+              "Rete",
+              "Software",
+              "Umano"
+            ],
+            "accettate": [
+              "Umano"
+            ]
+          },
+          {
+            "etichetta": "Porte aperte rimaste",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "3": "La porta 21 è stata chiusa.",
+              "1": "Chiudi solo quella che non serve."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l02.e06",
+      "livello": "medio",
+      "dopo_sezione": "sic.l02.s14",
+      "testo": "Usa l'albero di attacco delle sezioni 13 e 14 (foglie: A1 = 60, A2 = 55, B1 = 30, B2 impossibile, C1 = 20, C2 = 15).\n\n(1) Il nodo B è possibile?\n\n(2) Qual è il costo dell'attacco più economico?\n\n(3) Quanti attacchi diversi sono possibili, contando come attacco un insieme di foglie che porta all'obiettivo?",
+      "suggerimento": "OR: minimo, basta un figlio. AND: somma, servono tutti.",
+      "passi": [
+        "(1) B è AND e B2 è impossibile: B è impossibile.",
+        "(2) A = min(60, 55) = 55; C = 20 + 15 = 35; G = min(55, 35) = 35.",
+        "(3) Gli attacchi sono {A1}, {A2}, {C1, C2}: 3. B non conta, perché è impossibile."
+      ],
+      "soluzione": "(1) No; (2) 35; (3) 3.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) B possibile?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "Sì": "B1 è possibile, ma B è un nodo AND: serve anche B2."
+            }
+          },
+          {
+            "etichetta": "(2) Costo minimo",
+            "tipo": "numero",
+            "accettate": [
+              35
+            ],
+            "errori": {
+              "15": "C2 da sola non basta: C è AND, servono C1 e C2.",
+              "30": "30 è B1, ma B è impossibile.",
+              "55": "Hai controllato il ramo C? 20 + 15."
+            }
+          },
+          {
+            "etichetta": "(3) Attacchi possibili",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "4": "Hai contato anche B? È impossibile.",
+              "5": "Hai contato le foglie possibili. C1 e C2 insieme fanno un solo attacco."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l02.e07",
+      "livello": "difficile",
+      "dopo_sezione": "sic.l02.s14",
+      "testo": "Nello stesso albero l'azienda introduce una contromisura: il PC si blocca da solo dopo un minuto, quindi **C2 diventa impossibile**.\n\n(1) Qual è ora il costo dell'attacco più economico?\n\n(2) Quanti attacchi restano possibili?\n\n(3) Per riportare il costo minimo a un valore più alto, quale foglia conviene rendere più difficile adesso?",
+      "suggerimento": "Rifai la valutazione dal basso con C2 = I.",
+      "passi": [
+        "C è AND e C2 è impossibile: C diventa impossibile.",
+        "Restano solo i figli di A: min(60, 55) = 55.",
+        "Attacchi possibili: {A1}, {A2} = 2.",
+        "Il nuovo percorso più economico è A2 (phishing, 55): è la prossima foglia da difendere."
+      ],
+      "soluzione": "(1) 55; (2) 2; (3) A2, il phishing.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) Costo minimo",
+            "tipo": "numero",
+            "accettate": [
+              55
+            ],
+            "errori": {
+              "35": "C2 ora è impossibile: il ramo C non si può più percorrere.",
+              "60": "A è OR: si prende il figlio più economico."
+            }
+          },
+          {
+            "etichetta": "(2) Attacchi possibili",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "3": "{C1, C2} non è più possibile."
+            }
+          },
+          {
+            "etichetta": "(3) Foglia da difendere",
+            "tipo": "scelta",
+            "opzioni": [
+              "A1",
+              "A2",
+              "B1",
+              "C1"
+            ],
+            "accettate": [
+              "A2"
+            ],
+            "errori": {
+              "B1": "B è già impossibile per colpa di B2: difendere B1 non cambia il costo minimo.",
+              "C1": "C è già impossibile: difendere C1 non cambia niente.",
+              "A1": "A1 costa 60: l'attaccante sceglie il più economico."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l02.f01",
+      "livello": "difficile",
+      "titolo": "Lo stipendio di Carla",
+      "testo": "Il database del personale di un'azienda risponde solo con **numero di persone e media degli stipendi** di un gruppo. Per proteggere i singoli, **rifiuta ogni query che riguarda meno di 3 persone**.\n\nUn dipendente curioso sa che **Carla** è l'unica persona **part-time** dell'ufficio acquisti. La query «media degli stipendi dei part-time dell'ufficio acquisti» viene rifiutata (1 persona). Allora prova queste tre:\n\n| query | persone | media |\n| --- | ---: | ---: |\n| Q1: tutto l'ufficio acquisti | 6 | 2100 € |\n| Q2: tutti i dipendenti a tempo pieno dell'azienda | 24 | 2362,50 € |\n| Q3: i dipendenti a tempo pieno **fuori** dall'ufficio acquisti | 19 | 2400 € |\n\nQuante persone a tempo pieno lavorano negli acquisti? Quanto guadagna Carla? E quale attacco dell'RFC 4949 ha fatto il dipendente?",
+      "suggerimento": "Da una media e dal numero di persone ricavi la **somma** degli stipendi del gruppo. Quale differenza tra gruppi lascia fuori tutti tranne Carla?",
+      "passi": [
+        "Media × persone = somma. Q1: 6 × 2100 = 12600 €. Q2: 24 × 2362,50 = 56700 €. Q3: 19 × 2400 = 45600 €.",
+        "Q2 − Q3 = i tempo pieno **dentro** l'ufficio acquisti: 24 − 19 = **5** persone, con somma 56700 − 45600 = 11100 €.",
+        "Q1 contiene questi 5 più una sola persona (6 − 5 = 1), cioè Carla: 12600 − 11100 = **1500 €**.",
+        "Nessuna query riguardava meno di 3 persone e nessuna protezione è stata aggirata: il dato è stato **dedotto** combinando risultati aggregati. È l'**inferenza** ([[sic.l02.s3]]), una divulgazione non autorizzata. Non è un'intrusione, perché non si superano controlli di accesso.",
+        "Nota: la regola «almeno 3 persone» ferma la domanda diretta, ma non le differenze tra gruppi grandi. È proprio il rischio dei database statistici descritto in [[sic.l02.s9]]."
+      ],
+      "soluzione": "Tempo pieno negli acquisti: **5**. Carla guadagna **1500 €**. È un attacco di **inferenza** (divulgazione non autorizzata).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Tempo pieno negli acquisti",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "6": "Sono tutte le persone dell'ufficio acquisti, Carla compresa. Quali due query separano i tempo pieno dentro e fuori dagli acquisti?",
+              "19": "È il numero di Q3, cioè i tempo pieno **fuori** dagli acquisti."
+            }
+          },
+          {
+            "etichetta": "Stipendio di Carla (€)",
+            "tipo": "numero",
+            "accettate": [
+              1500
+            ],
+            "errori": {
+              "11100": "È la somma degli stipendi dei 5 tempo pieno degli acquisti. Che cosa resta se la togli dalla somma di tutto l'ufficio?",
+              "2220": "È la media dei 5 tempo pieno degli acquisti, non lo stipendio di Carla.",
+              "2100": "È la media di Q1: con le medie non si può sottrarre una persona, servono le somme."
+            }
+          },
+          {
+            "etichetta": "Attacco (RFC 4949)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Esposizione",
+              "Intercettazione",
+              "Inferenza",
+              "Intrusione"
+            ],
+            "accettate": [
+              "Inferenza"
+            ],
+            "errori": {
+              "Intrusione": "L'intrusione supera le protezioni di controllo degli accessi. Qui ogni query era permessa: che cosa ha fatto, allora, il dipendente con le risposte?",
+              "Esposizione": "Nell'esposizione qualcuno rilascia direttamente il dato. Qui nessuno ha mai mostrato lo stipendio di Carla.",
+              "Intercettazione": "Non c'è nessun dato preso mentre viaggia tra due fonti: il dipendente usa le risposte che il sistema gli dà."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l02.f02",
+      "livello": "difficile",
+      "titolo": "Il furgone davanti all'agenzia",
+      "testo": "Un'agenzia di stampa lavora su una rete Wi-Fi in cui **tutto il traffico è cifrato**. Un attaccante, da un furgone parcheggiato davanti alla sede, fa due cose.\n\n- Per tre settimane registra i pacchetti della Wi-Fi. Non riesce a leggerne il contenuto, ma nota che, nell'ora prima di ogni notizia importante, il PC del caporedattore scambia molto traffico con il server di un ministero. Così sa in anticipo quando sta per uscire una notizia.\n- Poi, il giorno di una notizia, **altera le informazioni di controllo** della comunicazione Wi-Fi: i PC della redazione perdono di continuo il collegamento per tutta la mattina. I PC e il dispositivo che crea la rete restano integri e accesi.\n\nUn collega classifica così:\n\n1. Ricavare quando sta per uscire una notizia dalla quantità di traffico è **inferenza**: il dato non si legge, si deduce dallo schema del traffico.\n2. La conseguenza è una **divulgazione non autorizzata**, anche se il traffico era tutto cifrato.\n3. Le tre settimane di registrazione sono un attacco **passivo**.\n4. Far perdere il collegamento ai PC è **interdizione**: si disabilita la rete Wi-Fi.\n5. Il secondo attacco è **attivo** e la sua conseguenza è un'**interruzione**.\n\nQuale passo è sbagliato? E quale attacco è, secondo la dispensa, il secondo?",
+      "suggerimento": "Due attacchi dell'interruzione si somigliano: uno disabilita **una componente** del sistema, l'altro **impedisce un'operazione**. Rileggi in quale dei due la dispensa mette le comunicazioni disturbate.",
+      "passi": [
+        "Passo 1: nella dispensa l'analisi del traffico è l'esempio classico di **inferenza**: accesso indiretto, ragionando sullo schema della comunicazione ([[sic.l02.s3]]). Giusto.",
+        "Passo 2: l'inferenza è uno dei quattro attacchi della **divulgazione non autorizzata**. La cifratura nasconde il contenuto, non chi parla con chi, quando e quanto ([[sic.l02.s10]]). Giusto.",
+        "Passo 3: registrare e osservare non influisce sulle risorse: **passivo**. Giusto.",
+        "Passo 4: è l'errore. L'**interdizione** disabilita **una componente** del sistema (hardware distrutto o danneggiato, software dannoso che spegne un servizio). Qui nessuna componente è disabilitata: si **interferisce con le comunicazioni alterando le informazioni di controllo**, che la dispensa mette sotto l'**ostruzione** ([[sic.l02.s5]]).",
+        "Passo 5: l'attacco altera il funzionamento della rete, quindi è **attivo**; ostruzione e interdizione stanno tutte e due sotto l'**interruzione**. Giusto: per questo l'errore del passo 4 non cambia la conseguenza, ma il nome dell'attacco."
+      ],
+      "soluzione": "Sbagliato il **passo 4**: alterare le informazioni di controllo della comunicazione è **ostruzione**, non interdizione (conseguenza: interruzione).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "Passo 1",
+              "Passo 2",
+              "Passo 3",
+              "Passo 4",
+              "Passo 5"
+            ],
+            "accettate": [
+              "Passo 4"
+            ],
+            "errori": {
+              "Passo 2": "Anche con il traffico cifrato l'attaccante ha saputo una cosa riservata: di quale conseguenza è un attacco l'inferenza?",
+              "Passo 1": "L'attaccante non legge i messaggi: ne ricava il senso dallo schema del traffico. Qual è l'attacco che fa proprio questo?",
+              "Passo 3": "Registrare i pacchetti altera qualcosa della rete o delle sue risorse?",
+              "Passo 5": "Ostruzione e interdizione appartengono alla stessa conseguenza: il passo 5 dipende da quale delle due è?"
+            }
+          },
+          {
+            "etichetta": "Il secondo attacco è",
+            "tipo": "scelta",
+            "opzioni": [
+              "Interdizione",
+              "Ostruzione",
+              "Corruzione",
+              "Masquerade"
+            ],
+            "accettate": [
+              "Ostruzione"
+            ],
+            "errori": {
+              "Interdizione": "È la conclusione del collega. Una componente del sistema è stata disabilitata o danneggiata?",
+              "Corruzione": "La corruzione modifica in modo negativo una funzione del sistema, che poi lavora in modo non previsto. Qui le comunicazioni sono impedite.",
+              "Masquerade": "L'attaccante non si finge nessuno per ottenere un accesso: impedisce alle comunicazioni di funzionare."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l02.f03",
+      "livello": "difficile",
+      "titolo": "Tre strade per il conto di Marta",
+      "testo": "Obiettivo dell'attaccante: entrare nel conto online di Marta. Per entrare servono la password **e** un **codice monouso** (un numero valido una sola volta, che la banca manda per SMS). Ecco l'albero di attacco, con il costo stimato di ogni foglia:\n\n```text\nG entrare nel conto di Marta          OR\n├─A password e codice insieme         AND\n│ ├─A1 ottenere la password           OR\n│ │ ├─A1a phishing                    40\n│ │ └─A1b keylogger sul suo PC        70\n│ └─A2 ottenere il codice monouso     OR\n│   ├─A2a duplicato della SIM        120\n│   └─A2b farselo dettare al telefono 50\n├─B corrompere un impiegato          300\n└─C usare il recupero della password  AND\n  ├─C1 sapere la risposta segreta     30\n  └─C2 entrare nella sua email        90\n```\n\nIl **phishing** è un messaggio falso (email o SMS) che porta la vittima a scrivere la password su un sito imitato. Un **keylogger** è un programma nascosto che registra i tasti premuti. Il **duplicato della SIM** si ottiene convincendo l'operatore telefonico a dare all'attaccante una scheda con il numero di Marta: gli SMS arrivano a lui.\n\n1. Qual è il costo dell'attacco più economico?\n2. Marta impara a non dettare mai i codici: **A2b diventa impossibile**. Qual è ora il costo minimo?\n3. Tornando all'albero di partenza: qual è il **numero minimo di foglie** da rendere impossibili perché l'obiettivo G diventi impossibile?",
+      "suggerimento": "Calcola dal basso: OR prende il minimo tra i figli possibili, AND somma. Per la domanda 3 rovescia le regole: che cosa serve per rendere impossibile un nodo OR, e che cosa basta per un nodo AND?",
+      "passi": [
+        "A1 (OR) = min(40, 70) = 40. A2 (OR) = min(120, 50) = 50. A (AND) = 40 + 50 = **90**: per la strada A servono tutte e due le cose, quindi si pagano tutte e due ([[sic.l02.s14]]).",
+        "B = 300. C (AND) = 30 + 90 = 120. G (OR) = min(90, 300, 120) = **90**. La foglia più economica (C1, 30) non decide niente da sola: conta il percorso intero.",
+        "Con A2b impossibile: A2 (OR) resta possibile con A2a = 120, quindi A = 40 + 120 = 160. G = min(160, 300, 120) = **120**: ora conviene la strada C.",
+        "Domanda 3: un nodo **OR** è impossibile solo se **tutti** i figli lo sono; a un nodo **AND** basta **un** figlio impossibile. G è OR: vanno resi impossibili A, B e C.",
+        "B è una foglia: 1. C è AND: basta una delle sue foglie: 1. A è AND: basta rendere impossibile A1 **oppure** A2, ma ognuno dei due è OR e chiede entrambe le sue foglie: 2. Totale 2 + 1 + 1 = **4** (per esempio A2a, A2b, B, C1)."
+      ],
+      "soluzione": "1) **90** (phishing + codice dettato). 2) **120** (strada C). 3) **4** foglie.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Costo minimo",
+            "tipo": "numero",
+            "accettate": [
+              90
+            ],
+            "errori": {
+              "40": "È il costo della sola password. La strada A è un nodo AND: che cos'altro serve?",
+              "30": "C1 è la foglia più economica, ma C è un nodo AND: da sola non porta all'obiettivo.",
+              "120": "È il costo della strada C. Hai calcolato A? Per i nodi OR dentro A si prende il minimo.",
+              "50": "È il costo del solo codice. A è un nodo AND: serve anche la password."
+            }
+          },
+          {
+            "etichetta": "Costo minimo dopo la contromisura",
+            "tipo": "numero",
+            "accettate": [
+              120
+            ],
+            "errori": {
+              "160": "È il nuovo costo della strada A, ma G è un nodo OR: c'è una strada più economica?",
+              "90": "A2b ora è impossibile: il codice si ottiene solo in un altro modo, più caro.",
+              "110": "Hai tolto 50 senza sostituire il codice: per la strada A il codice serve comunque."
+            }
+          },
+          {
+            "etichetta": "Foglie da rendere impossibili",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "3": "Una foglia per ogni strada basta per B e C, ma non per A: i figli di A sono nodi OR.",
+              "7": "Non serve bloccare tutte le foglie: a un nodo AND basta un figlio impossibile.",
+              "5": "Ricontrolla C: è un nodo AND, quante foglie servono per bloccarlo?",
+              "1": "G è un nodo OR: finché resta una strada possibile, l'obiettivo è raggiungibile."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega con un esempio numerico perché un database che dà solo medie può rivelare il dato di una persona.",
+      "Spiega perché un DDoS è un'interruzione per il bersaglio e un'usurpazione per i computer infettati.",
+      "Spiega come si calcola l'attacco più economico in un albero con nodi AND e OR."
+    ],
+    "quiz": [
+      {
+        "id": "sic.l02.q1",
+        "domanda": "Quante categorie di conseguenze delle minacce introduce lo standard RFC 4949, secondo la dispensa?",
+        "opzioni": [
+          "Tre, una per ogni proprietà",
+          "Quattro",
+          "Cinque, una per ogni principio",
+          "Dodici"
+        ],
+        "corretta": 1,
+        "spiegazione": "Divulgazione non autorizzata, inganno, interruzione, usurpazione. Dodici sono gli attacchi; tre le proprietà di base."
+      },
+      {
+        "id": "sic.l02.q2",
+        "domanda": "L'inferenza è:",
+        "opzioni": [
+          "un accesso diretto ai dati mentre vengono trasmessi",
+          "un accesso indiretto ai dati, dedotti da schemi di traffico o combinando risultati di query",
+          "il rilascio di dati sensibili a un'entità esterna",
+          "il superamento dei controlli di accesso"
+        ],
+        "corretta": 1,
+        "spiegazione": "La prima è l'intercettazione, la terza l'esposizione, l'ultima l'intrusione."
+      },
+      {
+        "id": "sic.l02.q3",
+        "domanda": "A quale conseguenza appartiene il masquerade nello standard RFC 4949?",
+        "opzioni": [
+          "Divulgazione non autorizzata",
+          "Usurpazione",
+          "Inganno",
+          "Interruzione"
+        ],
+        "corretta": 2,
+        "spiegazione": "Fingersi un'entità autorizzata induce gli altri a credere vero qualcosa di falso: è inganno, con falsificazione e ripudio."
+      },
+      {
+        "id": "sic.l02.q4",
+        "domanda": "L'usurpazione è una minaccia a:",
+        "opzioni": [
+          "integrità di sistema",
+          "riservatezza",
+          "disponibilità",
+          "autenticità"
+        ],
+        "corretta": 0,
+        "spiegazione": "Usurpazione = prendere il controllo di risorse: colpisce l'integrità di sistema. La disponibilità è minacciata dall'interruzione."
+      },
+      {
+        "id": "sic.l02.q5",
+        "domanda": "L'interruzione, secondo la dispensa, minaccia:",
+        "opzioni": [
+          "solo la riservatezza",
+          "la disponibilità o l'integrità di sistema",
+          "solo l'integrità dei dati",
+          "l'autenticità"
+        ],
+        "corretta": 1,
+        "spiegazione": "Interdizione e ostruzione colpiscono la disponibilità; la corruzione l'integrità di sistema."
+      },
+      {
+        "id": "sic.l02.q6",
+        "domanda": "Per l'hardware, la minaccia più importante riguarda:",
+        "opzioni": [
+          "l'integrità",
+          "la riservatezza",
+          "l'autenticità",
+          "la disponibilità"
+        ],
+        "corretta": 3,
+        "spiegazione": "Danni e furti rendono l'hardware indisponibile. La riservatezza entra in gioco con il furto di supporti non cifrati, ma non è la principale."
+      },
+      {
+        "id": "sic.l02.q7",
+        "domanda": "Quale di questi è un attacco passivo alle reti?",
+        "opzioni": [
+          "Replay",
+          "Analisi del traffico",
+          "Modifica di messaggi",
+          "Denial of service"
+        ],
+        "corretta": 1,
+        "spiegazione": "Replay, modifica e DoS alterano il flusso o le operazioni: sono attivi. L'analisi del traffico osserva soltanto."
+      },
+      {
+        "id": "sic.l02.q8",
+        "domanda": "Che cos'è la superficie di attacco?",
+        "opzioni": [
+          "L'insieme delle vulnerabilità raggiungibili e sfruttabili in un sistema",
+          "L'elenco degli attacchi subiti da un sistema",
+          "Il perimetro fisico di un data center",
+          "La parte di rete protetta dal firewall"
+        ],
+        "corretta": 0,
+        "spiegazione": "La superficie riguarda le vulnerabilità che un attaccante può raggiungere, non gli attacchi già avvenuti né un perimetro fisico."
+      },
+      {
+        "id": "sic.l02.q9",
+        "domanda": "Quali sono le tre categorie di superficie di attacco nella dispensa?",
+        "opzioni": [
+          "Hardware, software, dati",
+          "Interna, esterna, mista",
+          "Rete, software, umano",
+          "Attiva, passiva, mista"
+        ],
+        "corretta": 2,
+        "spiegazione": "Hardware, software e dati sono tipi di risorse; interno/esterno e attivo/passivo classificano gli attacchi."
+      },
+      {
+        "id": "sic.l02.q10",
+        "domanda": "In un albero di attacco, un nodo AND è completato quando:",
+        "opzioni": [
+          "almeno uno dei suoi sotto-task è completato",
+          "il sotto-task più economico è completato",
+          "la radice è raggiungibile",
+          "tutti i suoi sotto-task sono completati"
+        ],
+        "corretta": 3,
+        "spiegazione": "Le prime due descrivono il nodo OR (e il suo costo, il minimo). Per un AND servono tutti, e i costi si sommano."
+      }
+    ]
+  }
+}

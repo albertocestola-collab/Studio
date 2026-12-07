@@ -1,0 +1,851 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.lista",
+  "titolo": "Liste concatenate",
+  "fonte": "Dispensa prof. M. Bellone, modulo 3, lezione 4 («Liste concatenate: implementazione semplice»); definizione e usi dalla lezione 1",
+  "incerto": [
+    "Il testo della dispensa chiama i campi del nodo «data» e «next», il Codice 1 «dato» e «prossimo», il Codice 3 «data» e «prossimo» (e una volta «struct Node*»). Qui si usa ovunque «dato» e «prossimo», come nelle funzioni.",
+    "Codice 6 (inserisciInCoda): c'è una parentesi graffa di troppo alla riga 14, che impedisce la compilazione. Tolta.",
+    "Le funzioni cerca, stampaLista e liberaLista sono solo nel diagramma UML (il codice è «su GitHub»): quelle nel testo sono una nostra versione con le stesse firme, compilata e provata, come il main.",
+    "Dimensioni (nodo 16 byte, puntatore 8) e indirizzi: i primi sono di questo PC (Windows 64 bit), i secondi inventati per i disegni.",
+    "malloc, free, -> e Nodo** sono spiegati al minimo indispensabile; per intero sono nei capitoli sui puntatori (prg.punt) e sulla memoria dinamica (prg.din).",
+    "Che la list di Python sia un array dinamico è un approfondimento, non nella dispensa: serve a evitare una confusione di nomi."
+  ],
+  "prossimo_passo": "Leggi le sezioni 1–3 (che cos'è una lista e come sta in memoria) e prova e01; poi dalla 5 alla 11 per il codice, con lo strumento di inserisciInTesta, e prova e03.",
+  "mappa": "Terzo argomento del capitolo 3: dopo array ([[prg.sd]]) e pila e coda con array ([[prg.pila]]), la prima **struttura dinamica**.\n```text\n strutture lineari\n ├─ statiche (array): dimensione fissa\n │   ├─ array\n │   └─ pila e coda con array\n └─ DINAMICHE: crescono durante l'esecuzione\n     └─ LISTA CONCATENATA ... questo argomento\n         ├─ il nodo: dato + puntatore (struct)\n         ├─ memoria: malloc e free (heap)\n         ├─ operazioni: crea, inserisci in testa,\n         │  in coda, elimina, cerca, stampa, libera\n         ├─ rischi: memory leak, dangling pointer\n         └─ estensioni: doppia, circolare, ...\n dopo: alberi e grafi = nodi con più puntatori\n```\nPuntatori e memoria dinamica qui servono «al minimo indispensabile»: per intero li studierai in [[prg.punt]] e [[prg.din]].",
+  "prerequisiti": [
+    {
+      "rif": "prg.pila.s7",
+      "perche": "Passare l'indirizzo a una funzione (Stack *s, ->): qui si fa lo stesso, un livello più in su."
+    },
+    {
+      "rif": "prg.pila.s15",
+      "perche": "I limiti delle strutture con array statico: sono il motivo delle liste."
+    },
+    {
+      "rif": "prg.sd.s9",
+      "perche": "Perché l'array ha accesso diretto: la lista no."
+    },
+    {
+      "rif": "prg.tipi.s22",
+      "perche": "Che cos'è un puntatore e che cosa fanno & e *."
+    },
+    {
+      "rif": "prg.file.s4",
+      "perche": "NULL: «nessun indirizzo»."
+    },
+    {
+      "rif": "prg.lib.s14",
+      "perche": "Passaggio per valore: spiega perché serve Nodo**."
+    },
+    {
+      "rif": "prg.lib.s8",
+      "perche": "Le zone della memoria di un processo: stack e heap."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.lista.g.lista",
+      "termine": "lista concatenata (lista collegata)",
+      "inglese": "linked list",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "lista concatenata e lista collegata: sinonimi per il docente",
+        "la list di Python: un'altra cosa (array dinamico)"
+      ],
+      "docente": "Struttura dati dinamica composta da nodi, ognuno con un dato e un puntatore al nodo successivo (o anche al precedente, nelle versioni doppiamente collegate).",
+      "spiegato_in": "prg.lista.s2"
+    },
+    {
+      "id": "prg.lista.g.nodo",
+      "termine": "nodo",
+      "inglese": "node",
+      "tipo": "ufficiale",
+      "docente": "Elemento della lista: contiene il valore (dato) e il puntatore al nodo successivo.",
+      "spiegato_in": "prg.lista.s2"
+    },
+    {
+      "id": "prg.lista.g.singly",
+      "termine": "lista semplicemente collegata",
+      "inglese": "singly linked list",
+      "tipo": "ufficiale",
+      "docente": "Lista in cui ogni nodo punta solo al successivo; l'ultimo punta a NULL.",
+      "spiegato_in": "prg.lista.s2"
+    },
+    {
+      "id": "prg.lista.g.autoreferenzialita",
+      "termine": "autoreferenzialità strutturale",
+      "inglese": "self-referential structure",
+      "tipo": "ufficiale",
+      "docente": "Possibilità di dichiarare una struttura che contiene un puntatore a sé stessa; una ricorsione strutturale controllata, non computazionale.",
+      "spiegato_in": "prg.lista.s5"
+    },
+    {
+      "id": "prg.lista.g.testa",
+      "termine": "testa della lista",
+      "inglese": "head",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "testa = primo nodo",
+        "in coda / coda = dopo l'ultimo nodo"
+      ],
+      "docente": "Il puntatore al primo nodo; NULL se la lista è vuota.",
+      "spiegato_in": "prg.lista.s10"
+    },
+    {
+      "id": "prg.lista.g.malloc",
+      "termine": "malloc / free",
+      "tipo": "ufficiale",
+      "docente": "malloc alloca dinamicamente memoria nello heap e ne restituisce l'indirizzo (o NULL); free la restituisce.",
+      "spiegato_in": "prg.lista.s8"
+    },
+    {
+      "id": "prg.lista.g.accesso-sequenziale",
+      "termine": "accesso sequenziale",
+      "inglese": "sequential access",
+      "tipo": "ufficiale",
+      "docente": "Per accedere a un elemento bisogna attraversare la lista partendo dal primo nodo.",
+      "spiegato_in": "prg.lista.s3"
+    },
+    {
+      "id": "prg.lista.g.memory-leak",
+      "termine": "memory leak",
+      "inglese": "memory leak",
+      "tipo": "ufficiale",
+      "docente": "Memoria allocata dinamicamente che non viene più liberata, pur non essendo più accessibile dal programma.",
+      "spiegato_in": "prg.lista.s16"
+    },
+    {
+      "id": "prg.lista.g.dangling",
+      "termine": "dangling pointer (puntatore pendente)",
+      "inglese": "dangling pointer",
+      "tipo": "ufficiale",
+      "docente": "Puntatore che fa riferimento a una zona di memoria già deallocata.",
+      "spiegato_in": "prg.lista.s16"
+    },
+    {
+      "id": "prg.lista.g.doppia",
+      "termine": "lista doppiamente collegata",
+      "inglese": "doubly linked list",
+      "tipo": "ufficiale",
+      "docente": "Lista in cui ogni nodo ha due puntatori: al successivo e al precedente; navigazione bidirezionale.",
+      "spiegato_in": "prg.lista.s17"
+    },
+    {
+      "id": "prg.lista.g.circolare",
+      "termine": "lista circolare",
+      "inglese": "circular linked list",
+      "tipo": "ufficiale",
+      "docente": "Lista in cui l'ultimo nodo non punta a NULL ma al primo.",
+      "spiegato_in": "prg.lista.s17"
+    },
+    {
+      "id": "prg.lista.g.sentinella",
+      "termine": "nodo sentinella",
+      "inglese": "sentinel node",
+      "tipo": "ufficiale",
+      "docente": "Nodo fittizio all'inizio della lista che evita i casi speciali per la testa in inserimento e rimozione.",
+      "spiegato_in": "prg.lista.s17"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.lista.s1",
+      "livello": "intuizione",
+      "titolo": "Perché servono strutture dinamiche",
+      "testo": "Pila e coda con array ([[prg.pila]]) hanno tre limiti, ricordati all'inizio della lezione:\n\n1. la **dimensione** dell'array va decisa **a priori** e non cambia durante l'esecuzione;\n2. quando la struttura è piena c'è **overflow**, anche se in memoria ci sarebbe ancora spazio;\n3. nella coda gli spazi liberati in testa non si riutilizzano (senza code circolari).\n\nIl rimedio sono le **strutture dinamiche**, che **allocano memoria durante l'esecuzione**, in base alle necessità reali. La più semplice è la **lista concatenata**, «evoluzione naturale» delle strutture statiche: la lezione mostra che cos'è, perché è utile e come si implementa in C, con **inserimento, stampa e rimozione**.\n\n### Parole da tenere separate\n- **Lista concatenata** e **lista collegata** sono **sinonimi** (nota del docente): il primo nome sottolinea la sequenza, il secondo il collegamento.\n- La `list` di **Python** non è una lista collegata, nonostante il nome (vedi lo strumento qui sotto).\n- **Coda** qui vuol dire anche **fondo** della lista: «inserisci in coda» = aggiungi dopo l'ultimo nodo. Non è la queue di [[prg.pila]].\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"prg.lista.x1\",\"domanda\":\"In Python scrivi `v = [10, 20, 30]` e poi leggi `v[2]` in un attimo, anche con un milione di elementi. La `list` di Python è una lista collegata nel senso del docente?\",\"opzioni\":[{\"testo\":\"Sì: si chiama lista e può crescere, quindi è una lista collegata.\",\"giusta\":false,\"perche\":\"Il nome inganna. Se fosse una lista collegata, per leggere `v[2]` bisognerebbe passare dai nodi 0 e 1: **accesso sequenziale**, O(n).\"},{\"testo\":\"No: l'accesso con l'indice in tempo costante è la proprietà di un **array**, non di una lista collegata.\",\"giusta\":true,\"perche\":\"Sì. La `list` di Python è realizzata con un array che si ingrandisce da solo (ricopiandosi quando serve). La lista collegata del docente ha **accesso sequenziale**: per arrivare a un nodo si seguono i puntatori.\"},{\"testo\":\"Dipende da quanti elementi contiene.\",\"giusta\":false,\"perche\":\"La struttura non cambia con il numero di elementi: o i dati sono contigui con un indice (array), o sono nodi collegati da puntatori (lista).\"}]}\n```"
+    },
+    {
+      "id": "prg.lista.s2",
+      "livello": "definizione",
+      "titolo": "La definizione del docente: nodi con dato e puntatore",
+      "testo": "**Definizione del docente.** Una **lista collegata** è una struttura dati **dinamica** composta da **nodi**, ognuno dei quali contiene:\n\n1. un **dato** $v_i \\in V$, dove $V$ è il dominio dei valori (numeri, stringhe, strutture complesse);\n2. un **puntatore** $p_i$ al **nodo successivo** (o anche al **precedente**, nelle versioni **doppiamente collegate**).\n\nUn **puntatore** è una variabile che contiene un **indirizzo** ([[prg.tipi.s22]]): qui l'indirizzo del nodo dopo. L'ultimo nodo ha il puntatore a **`NULL`** («nessun indirizzo», [[prg.file.s4]]), che segna la **fine** della lista. La Figura 2 della lezione 1, ridisegnata:\n```text\n testa\n   │\n   ▼\n [ v0 | p1 ] ──► [ v1 | p2 ] ──► ... ──► [ vn | NULL ]\n   valore puntatore                        fine lista\n\n circolare: l'ultimo punta di nuovo al primo\n [ v0 | ● ] ──► [ v1 | ● ] ──► [ v2 | ● ] ─┐\n   ▲                                       │\n   └───────────────────────────────────────┘\n```\nLa lista più semplice è la **lista semplicemente collegata** (*singly linked list*): ogni nodo punta **solo al successivo**. Esistono anche **liste circolari**, in cui l'ultimo nodo punta al primo ([[prg.lista.s17|sezione 17]])."
+    },
+    {
+      "id": "prg.lista.s3",
+      "livello": "ragionamento",
+      "titolo": "In memoria: nodi sparsi, collegati da indirizzi",
+      "testo": "**A differenza degli array, i nodi non stanno in posizioni contigue**: ognuno può trovarsi ovunque, e il **collegamento logico** è tenuto dai puntatori. Gli stessi tre valori, nei due modi (indirizzi d'esempio):\n```text\n ARRAY: int v[3] = {10, 20, 30};   contigui\n  1000   1004   1008\n [ 10 ] [ 20 ] [ 30 ]     v[2] = 1000 + 2 × 4\n\n LISTA: gli stessi valori in nodi sparsi\n testa = 5000\n ind. 5000            ind. 3200            ind. 7400\n [ 10 | 3200 ] ─────► [ 20 | 7400 ] ─────► [ 30 | NULL ]\n   dato prossimo        dato prossimo        dato prossimo\n\n per arrivare al 30: testa → 5000 → 3200 → 7400\n```\nDa qui le tre **caratteristiche** del docente:\n\n- **memoria dinamica**: la lista **cresce o si riduce in tempo reale**, un nodo alla volta, **senza riallocare** tutto (ogni nodo memorizza contenuto e indirizzo del successivo);\n- **accesso sequenziale**: per raggiungere un elemento si **attraversa la lista dal primo nodo**. Niente formula come per l'array ([[prg.sd.s9]]): l'indirizzo del terzo nodo è scritto **solo** dentro il secondo;\n- **flessibilità**: inserire e cancellare è **molto efficiente**, soprattutto **in testa** o in posizioni note, **senza spostare gli altri elementi**: si cambiano solo un paio di puntatori.\n\nLa dimensione è **limitata solo dalla memoria disponibile** durante l'esecuzione."
+    },
+    {
+      "id": "prg.lista.s4",
+      "livello": "intuizione",
+      "titolo": "Dove si usano le liste",
+      "testo": "Gli esempi del docente (lezione 1):\n\n- **code di stampa**: ogni documento si aggiunge in fondo e si toglie quando è stampato;\n- **playlist**: ogni brano è un nodo; aggiungere, togliere o riordinare non richiede di ricreare tutto;\n- **task scheduler**: una sequenza di compiti che cambia con priorità ed eventi;\n- **pile e code**: le liste servono a **implementarle** quando la dimensione **non è nota a priori** (lo stesso ADT di [[prg.pila.s2]], un'altra implementazione);\n- **editor di testo**: ogni riga o parola è un nodo; inserire o cancellare righe senza riscrivere tutto; **annulla/ripeti** (undo/redo), con ogni modifica come nodo;\n- **backtracking**: le scelte fatte sono nodi; davanti a un vicolo cieco si toglie l'ultimo e si riprende;\n- **percorsi dinamici** in giochi e simulazioni, modificati in tempo reale."
+    },
+    {
+      "id": "prg.lista.s5",
+      "livello": "definizione",
+      "titolo": "Il nodo in C: una struct che punta a sé stessa",
+      "testo": "Per implementare una lista in C servono i **puntatori** e la **memoria dinamica** di `stdlib.h` (più `stdio.h`). Ogni nodo è una `struct` ([[prg.file.s17]]) con due campi: il valore e il puntatore al successivo. Codice 1 della dispensa:\n\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\n// Definizione della struttura del nodo\nstruct Nodo {\n    int dato;\n    struct Nodo* prossimo;\n};\n```\n\n(Il testo della dispensa chiama i campi `data` e `next`, il codice `dato` e `prossimo`: usiamo quelli del codice.)\n\n`prossimo` è un **puntatore a una struttura dello stesso tipo**, `struct Nodo*`: contiene l'**indirizzo di memoria** del nodo successivo, o `NULL` se il nodo è l'ultimo. Una struttura che contiene un puntatore a sé stessa: il docente la chiama **autoreferenzialità strutturale**. È la base di liste, alberi binari e grafi.\n\n**Perché si può.** I puntatori hanno una **dimensione fissa**, **qualunque sia il tipo a cui puntano**: tipicamente **4 byte** su sistemi a 32 bit, **8 byte** a 64 bit. Il compilatore conosce quindi la dimensione di `struct Nodo` già in compilazione: su questo PC 4 (`int`) + 4 di riempimento + 8 (puntatore) = **16 byte**."
+    },
+    {
+      "id": "prg.lista.s6",
+      "livello": "ragionamento",
+      "titolo": "Perché serve l'asterisco",
+      "testo": "Codice 2 della dispensa: lo stesso nodo, ma con `prossimo` **senza** `*`.\n\n```c\nstruct Nodo {\n    int dato;\n    struct Nodo prossimo; // Errore! manca *\n};\n\nint main(void) {\n    return 0;\n}\n```\nIl compilatore si rifiuta:\n\n```text\nerror: field has incomplete type 'struct Nodo'\n```\n\n**Perché.** Senza `*`, ogni nodo **conterrebbe un intero nodo**, che conterrebbe un altro nodo, e così **all'infinito**: la dimensione sarebbe $4 + 4 + 4 + \\dots$, senza fine. Il compilatore non può calcolarla: è una **definizione ricorsiva non valida** («incomplete type»: mentre legge la `struct`, il tipo non è ancora completo).\n```text\n con *:  [ dato | indirizzo ]          16 byte, finito\n senza:  [ dato | [ dato | [ dato | ...  all'infinito\n```\nCon il puntatore il nodo contiene solo un **indirizzo** (8 byte) di un altro nodo. Per il docente l'autoreferenzialità **non è ricorsione computazionale** (come una funzione che chiama sé stessa), ma una **ricorsione strutturale controllata**, resa possibile dai puntatori."
+    },
+    {
+      "id": "prg.lista.s7",
+      "livello": "definizione",
+      "titolo": "typedef: il tipo Nodo",
+      "testo": "Codice 3 della dispensa: la stessa struttura con **`typedef`**, che dà un **nome alternativo a un tipo esistente** (nota della dispensa: più leggibile e più portabile).\n\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\n// Definizione del nodo\ntypedef struct Nodo {\n    int dato;              // valore del nodo\n    struct Nodo* prossimo; // puntatore al successivo\n} Nodo;\n```\nOra si scrive `Nodo` invece di `struct Nodo`: per il docente `Nodo` diventa **un nuovo tipo**. Due dettagli:\n\n- **dentro** la `struct` (riga 7) bisogna ancora scrivere `struct Nodo*`: il nome `Nodo` del `typedef` esiste solo **dopo** la riga 8. Per questo il `typedef` ripete `struct Nodo` all'inizio: dà un nome alla struttura, così può puntare a sé stessa;\n- la riga 8 (`} Nodo;`) fa riferimento alla struttura e al nome del `typedef`, ma **non è di per sé autoreferenziale**: serve solo a rendere comodo il tipo.\n\n(Nel Codice 3 il primo campo si chiama `data`, ma le funzioni usano `dato`; la dispensa scrive anche `struct Node*` invece di `struct Nodo*`. Qui usiamo `dato` ovunque.)\n\n**Nota bene del docente:** in nessun punto è stato fissato lo spazio occupato dalla lista: può crescere **in maniera indefinita**. Gestire la risorsa fisica è **compito dello sviluppatore**."
+    },
+    {
+      "id": "prg.lista.s8",
+      "livello": "definizione",
+      "titolo": "malloc e free: memoria presa durante l'esecuzione",
+      "testo": "Un nodo deve **sopravvivere** alla funzione che lo crea. Le variabili locali stanno nello **stack** e spariscono al ritorno ([[prg.lib.s9]]); i nodi vanno quindi nell'**heap**, la zona della memoria dinamica nominata in [[prg.lib.s8]]. Il minimo che serve (per intero in [[prg.din]]):\n\n- **`malloc(n)`** (*memory allocation*, da `<stdlib.h>`) chiede **n byte** all'heap e restituisce l'**indirizzo** del blocco, o **`NULL`** se non c'è memoria. Il blocco **resta tuo** finché non lo restituisci;\n- **`free(p)`** **restituisce** il blocco all'indirizzo `p`;\n- `malloc(sizeof(Nodo))` chiede proprio i byte di un nodo; `malloc` restituisce un `void*`, un indirizzo **generico** ([[prg.tipi.s22]]); `(Nodo*)` davanti è un **cast** ([[prg.lib.s6]]) che dice «è l'indirizzo di un `Nodo`». In C la conversione avverrebbe anche da sola, ma il cast la rende esplicita;\n- con un puntatore a struttura, i campi si usano con **`->`**: `p->dato` = «il campo `dato` del nodo all'indirizzo in `p`».\n```text\n STACK (variabili locali)       HEAP (memoria dinamica)\n ┌──────────────────────┐       ┌─────────────────────┐\n │ p = 5000             │──────►│ ind. 5000:          │\n │ (Nodo*, 8 byte)      │       │ dato 42             │\n └──────────────────────┘       │ prossimo NULL       │\n  sparisce quando la            │ (16 byte)           │\n  funzione finisce              └─────────────────────┘\n                                 resta finché non fai free\n```\nChi chiama `malloc` deve prima o poi chiamare `free`: la gestione è **manuale** ([[prg.lista.s16|sezione 16]])."
+    },
+    {
+      "id": "prg.lista.s9",
+      "livello": "ragionamento",
+      "titolo": "creaNodo riga per riga",
+      "testo": "Codice 4: **crea dinamicamente** un nodo e lo **inizializza** con un valore. (I numeri di riga sono quelli della dispensa: la riga 1 è il commento.)\n\n```c\n// Funzione per creare un nuovo nodo\nNodo* creaNodo(int valore) {\n    Nodo* nuovo = (Nodo*)malloc(sizeof(Nodo));\n    if (nuovo == NULL) {\n        printf(\"Errore di allocazione memoria.\\n\");\n        exit(1);\n    }\n    nuovo->dato = valore;\n    nuovo->prossimo = NULL;\n    return nuovo;\n}\n```\n- **riga 3**: `malloc` alloca memoria per un `Nodo`; l'indirizzo va nel puntatore `nuovo`;\n- **righe 4-6**: se `nuovo` è `NULL` l'allocazione è fallita: messaggio d'errore e fine del programma con **`exit(1)`** (da `<stdlib.h>`; 1 = «finito con un errore»);\n- **riga 8**: il campo `dato` riceve il valore passato;\n- **riga 9**: `prossimo = NULL`, perché il nodo **non è ancora collegato** a nessuno;\n- **riga 10**: restituisce il **puntatore al nuovo nodo** (`Nodo*`), pronto per essere collegato a una lista.\n\n**Complessità** $O(1)$, ma l'esecuzione dipende dalla **disponibilità di memoria dinamica** (heap). L'esempio d'uso della dispensa, con due righe di prova:\n\n```c\nNodo* p = creaNodo(42);\n// p ora punta a un nodo con dato = 42\n// e prossimo = NULL\nprintf(\"%zu %zu\\n\", sizeof(Nodo), sizeof(Nodo*));\nprintf(\"%d %d\\n\", p->dato, p->prossimo == NULL);\nfree(p);\n```\n```text\n16 8\n42 1\n```\n16 byte il nodo, 8 il puntatore; `dato` 42 e `prossimo == NULL` vero (1)."
+    },
+    {
+      "id": "prg.lista.s10",
+      "livello": "definizione",
+      "titolo": "La testa della lista e il doppio puntatore Nodo**",
+      "testo": "In `main` la lista è **un solo puntatore**, al primo nodo: la **testa**.\n\n```c\nNodo* testa = NULL; // lista vuota\n```\n\nInserire **in testa** cambia il primo nodo, quindi deve **cambiare la variabile `testa` di `main`**. Ma una funzione riceve **copie** ([[prg.lib.s14]]): se ricevesse `Nodo* testa` cambierebbe la copia (lo provi in e08). La soluzione è la stessa di [[prg.pila.s7]]: passare l'**indirizzo** della variabile, `&testa`. L'indirizzo di un `Nodo*` è un **`Nodo**`**, «puntatore al puntatore del primo nodo».\n```text\n main:     testa (ind. 1000) = 5000 ──► [ 10 | ... ]\n              ▲\n              │ l'indirizzo di testa\n funzione: testa (Nodo**) = 1000\n\n testa      = 1000  l'indirizzo della variabile di main\n *testa     = 5000  il suo contenuto: il primo nodo\n *testa = x         cambia la variabile testa di main\n```\n- `testa` (nella funzione) è l'**indirizzo della testa** della lista: 1000;\n- `*testa` è il **contenuto** di quella variabile: l'indirizzo del primo nodo, 5000 (o `NULL`);\n- `*testa = nuovo;` scrive **nella variabile di main**: la lista ha un nuovo primo nodo.\n\nPer il docente il doppio puntatore (`struct Nodo**`) serve alle funzioni che **modificano la lista**, per poter aggiornare la testa. `stampaLista` e `cerca` la leggono soltanto e ricevono un semplice `Nodo*`."
+    },
+    {
+      "id": "prg.lista.s11",
+      "livello": "ragionamento",
+      "titolo": "inserisciInTesta passo per passo",
+      "testo": "Codice 5: inserisce un nuovo nodo **all'inizio** della lista.\n\n```c\n// Inserimento in testa\nvoid inserisciInTesta(Nodo** testa, int valore) {\n    Nodo* nuovo = creaNodo(valore);\n    nuovo->prossimo = *testa;\n    *testa = nuovo;\n}\n```\n- **riga 3**: `creaNodo(valore)`: nuovo nodo con il valore e `prossimo` a `NULL`;\n- **riga 4**: il `prossimo` del nuovo nodo punta al **nodo che era in testa**, `*testa`;\n- **riga 5**: `*testa` viene aggiornato al nuovo nodo, che diventa il **primo**.\n\n**Effetto finale:** il nuovo nodo è il primo e tutti gli altri seguono **inalterati**. **Complessità** $O(1)$: non si scorre la lista. Funziona anche con la lista vuota: alla riga 4 `*testa` è `NULL`, e il nuovo nodo diventa anche l'ultimo.\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.lista.x11\",\"titolo\":\"inserisciInTesta: la variabile di main, lo heap e le frecce\",\"come_si_usa\":\"Premi **Passo successivo**. Nel codice è blu la riga eseguita; nelle tabelle il bordo verde è il valore appena cambiato. Prima delle righe 4 e 5 scegli che cosa succederà.\",\"cosa_osservare\":\"1. La funzione riceve **1000**, l'indirizzo della variabile `testa` di main: `*testa` è il **contenuto** di quella variabile (il primo nodo).\\n2. `*testa = nuovo` scrive nella variabile di main: è per questo che serve `Nodo**`.\\n3. L'ordine conta: prima si collega il nuovo nodo (riga 4), poi si sposta la testa (riga 5).\",\"passi\":[{\"nota\":\"`Nodo* testa = NULL;` La lista è **vuota**: testa non punta a niente. Lo heap è vuoto.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Inserimento in testa\",\"void inserisciInTesta(Nodo** testa, int valore) {\",\"    Nodo* nuovo = creaNodo(valore);\",\"    nuovo->prossimo = *testa;\",\"    *testa = nuovo;\",\"}\"]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"testa di main (ind. 1000)\",\"NULL\"]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"(vuoto)\",\"\",\"\"]]},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"NULL\"]}]},{\"nota\":\"`inserisciInTesta(&testa, 20)`, riga 3: `creaNodo(20)` prende un nodo dallo heap all'indirizzo 5000: dato 20, prossimo NULL.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Inserimento in testa\",\"void inserisciInTesta(Nodo** testa, int valore) {\",\"    Nodo* nuovo = creaNodo(valore);\",\"    nuovo->prossimo = *testa;\",\"    *testa = nuovo;\",\"}\"],\"evidenzia\":[2]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"testa di main (ind. 1000)\",\"NULL\"],[\"testa nella funzione\",\"1000\"],[\"*testa\",\"NULL\"],[\"valore\",\"20\"],[\"nuovo\",\"5000\"]],\"celle\":[[4,1]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"5000\",\"20\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"},\"celle\":[[0,1],[0,2]]},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"NULL\"]}]},{\"nota\":\"Riga 4: `nuovo->prossimo = *testa;` il nuovo nodo punta a quello che era il primo: NULL. La lista era vuota, quindi è NULL.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Inserimento in testa\",\"void inserisciInTesta(Nodo** testa, int valore) {\",\"    Nodo* nuovo = creaNodo(valore);\",\"    nuovo->prossimo = *testa;\",\"    *testa = nuovo;\",\"}\"],\"evidenzia\":[3]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"testa di main (ind. 1000)\",\"NULL\"],[\"testa nella funzione\",\"1000\"],[\"*testa\",\"NULL\"],[\"valore\",\"20\"],[\"nuovo\",\"5000\"]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"5000\",\"20\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"},\"celle\":[[0,2]]},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"NULL\"]}],\"prevedi\":{\"domanda\":\"La lista è vuota. Riga 4, `nuovo->prossimo = *testa;`: che cosa va nel `prossimo` del nodo 5000?\",\"opzioni\":[{\"testo\":\"NULL\",\"giusta\":true,\"perche\":\"`testa` vale 1000; `*testa` è il contenuto della variabile di main all'indirizzo 1000: NULL. Il nuovo nodo è anche l'ultimo.\"},{\"testo\":\"1000\",\"giusta\":false,\"perche\":\"1000 è il valore di `testa` nella funzione, cioè l'indirizzo della **variabile** di main. Che cosa aggiunge l'asterisco?\"},{\"testo\":\"Niente: il programma si ferma perché `*testa` è NULL\",\"giusta\":false,\"perche\":\"Leggere `*testa` è lecito: testa vale 1000, un indirizzo valido. È il **valore letto** a essere NULL, e copiarlo è permesso. Sarebbe un errore leggere `(*testa)->dato`.\"}]}},{\"nota\":\"Riga 5: `*testa = nuovo;` scrive 5000 nella variabile **testa di main** (all'indirizzo 1000): il nuovo nodo è il primo.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Inserimento in testa\",\"void inserisciInTesta(Nodo** testa, int valore) {\",\"    Nodo* nuovo = creaNodo(valore);\",\"    nuovo->prossimo = *testa;\",\"    *testa = nuovo;\",\"}\"],\"evidenzia\":[4]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"testa di main (ind. 1000)\",\"5000\"],[\"testa nella funzione\",\"1000\"],[\"*testa\",\"5000\"],[\"valore\",\"20\"],[\"nuovo\",\"5000\"]],\"celle\":[[0,1],[2,1]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"5000\",\"20\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"}},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"20 -> NULL\"]}]},{\"nota\":\"`inserisciInTesta(&testa, 10)`, riga 3: `creaNodo(10)` prende un nodo dallo heap all'indirizzo 3200: dato 10, prossimo NULL.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Inserimento in testa\",\"void inserisciInTesta(Nodo** testa, int valore) {\",\"    Nodo* nuovo = creaNodo(valore);\",\"    nuovo->prossimo = *testa;\",\"    *testa = nuovo;\",\"}\"],\"evidenzia\":[2]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"testa di main (ind. 1000)\",\"5000\"],[\"testa nella funzione\",\"1000\"],[\"*testa\",\"5000\"],[\"valore\",\"10\"],[\"nuovo\",\"3200\"]],\"celle\":[[4,1]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"NULL\"],[\"5000\",\"20\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"},\"celle\":[[0,1],[0,2]]},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"20 -> NULL\"]}]},{\"nota\":\"Riga 4: `nuovo->prossimo = *testa;` il nuovo nodo punta a quello che era il primo: 5000.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Inserimento in testa\",\"void inserisciInTesta(Nodo** testa, int valore) {\",\"    Nodo* nuovo = creaNodo(valore);\",\"    nuovo->prossimo = *testa;\",\"    *testa = nuovo;\",\"}\"],\"evidenzia\":[3]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"testa di main (ind. 1000)\",\"5000\"],[\"testa nella funzione\",\"1000\"],[\"*testa\",\"5000\"],[\"valore\",\"10\"],[\"nuovo\",\"3200\"]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"5000\"],[\"5000\",\"20\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"},\"celle\":[[0,2]]},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"20 -> NULL\"]}],\"prevedi\":{\"domanda\":\"Secondo inserimento. Riga 4, `nuovo->prossimo = *testa;` (nella funzione `testa` vale 1000). Che cosa va nel `prossimo` del nodo 3200?\",\"opzioni\":[{\"testo\":\"5000\",\"giusta\":true,\"perche\":\"`*testa` è il contenuto della variabile di main: l'indirizzo del vecchio primo nodo, 5000. Il nuovo nodo punta al vecchio primo.\"},{\"testo\":\"1000\",\"giusta\":false,\"perche\":\"1000 è l'indirizzo della variabile `testa` di main, non di un nodo. Quale dei due valori ti dà l'asterisco?\"},{\"testo\":\"NULL\",\"giusta\":false,\"perche\":\"`creaNodo` aveva messo NULL, ma questa riga lo sovrascrive. Quanto vale `*testa` adesso?\"}]}},{\"nota\":\"Riga 5: `*testa = nuovo;` scrive 3200 nella variabile **testa di main** (all'indirizzo 1000): il nuovo nodo è il primo.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Inserimento in testa\",\"void inserisciInTesta(Nodo** testa, int valore) {\",\"    Nodo* nuovo = creaNodo(valore);\",\"    nuovo->prossimo = *testa;\",\"    *testa = nuovo;\",\"}\"],\"evidenzia\":[4]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"testa di main (ind. 1000)\",\"3200\"],[\"testa nella funzione\",\"1000\"],[\"*testa\",\"3200\"],[\"valore\",\"10\"],[\"nuovo\",\"3200\"]],\"celle\":[[0,1],[2,1]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"5000\"],[\"5000\",\"20\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"}},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"10 -> 20 -> NULL\"]}],\"prevedi\":{\"domanda\":\"Riga 5, `*testa = nuovo;` con `nuovo` = 3200. Che cosa cambia?\",\"opzioni\":[{\"testo\":\"La variabile `testa` di main, all'indirizzo 1000, diventa 3200\",\"giusta\":true,\"perche\":\"`*testa` vuol dire «la variabile che sta all'indirizzo contenuto in testa», cioè quella di main. È per questo che la funzione riceve `Nodo**`.\"},{\"testo\":\"Diventa 3200 solo il parametro `testa` della funzione; quella di main resta 5000\",\"giusta\":false,\"perche\":\"Senza asterisco (`testa = nuovo;`) sarebbe così, ed è l'errore dell'esercizio con `Nodo*`. Con l'asterisco, dove si scrive?\"},{\"testo\":\"Il `prossimo` del nodo 5000 diventa 3200\",\"giusta\":false,\"perche\":\"Nessuna riga tocca il nodo 5000: resta com'è, e ora è il secondo della lista.\"}]}},{\"nota\":\"Fine: la funzione è finita, il suo frame è sparito, i nodi restano nello heap. Due inserimenti, **tre righe ciascuno**, senza scorrere niente: $O(1)$. Nota l'ordine: inserendo 20 e poi 10, il 10 è il primo.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Inserimento in testa\",\"void inserisciInTesta(Nodo** testa, int valore) {\",\"    Nodo* nuovo = creaNodo(valore);\",\"    nuovo->prossimo = *testa;\",\"    *testa = nuovo;\",\"}\"]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"testa di main (ind. 1000)\",\"3200\"]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"5000\"],[\"5000\",\"20\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"}},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"10 -> 20 -> NULL\"]}]}]}\n```"
+    },
+    {
+      "id": "prg.lista.s12",
+      "livello": "ragionamento",
+      "titolo": "inserisciInCoda: fino all'ultimo nodo",
+      "testo": "Codice 6: aggiunge un nodo **alla fine** della lista. (Nella dispensa c'è una `}` di troppo alla riga 14, che impedirebbe la compilazione: qui è tolta.)\n\n```c\n// Inserimento in coda\nvoid inserisciInCoda(Nodo** testa, int valore) {\n    Nodo* nuovo = creaNodo(valore);\n    if (*testa == NULL) {\n        *testa = nuovo;\n        return;\n    }\n    Nodo* temp = *testa;\n    while (temp->prossimo != NULL) {\n        temp = temp->prossimo;\n    }\n    temp->prossimo = nuovo;\n}\n```\n- **riga 3**: nuovo nodo, con `prossimo = NULL` perché **sarà l'ultimo**;\n- **riga 4**: la lista è vuota (`*testa == NULL`)?\n- **righe 5-6**: se sì, il nuovo nodo **diventa la testa** ed è l'unico; `return`. È per questo caso che serve `Nodo**`;\n- **righe 8-11**: altrimenti un **puntatore temporaneo** `temp` parte da `*testa` e **attraversa** la lista fino all'**ultimo nodo**, quello con `prossimo == NULL`;\n- **riga 12**: il `prossimo` dell'ultimo punta al nuovo nodo, che ora è «ufficialmente» l'ultimo.\n\n**Complessità** $O(n)$ nel caso peggiore: bisogna attraversare tutta la lista. **Con un puntatore alla coda** (all'ultimo nodo) l'inserimento diventerebbe $O(1)$.\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.lista.x12\",\"titolo\":\"inserisciInCoda: temp cammina fino all'ultimo nodo\",\"come_si_usa\":\"Premi **Passo successivo**. Nel codice è blu la riga eseguita; nello heap la riga blu è il nodo su cui sta `temp`, il bordo verde un valore appena cambiato.\",\"cosa_osservare\":\"1. Per trovare l'ultimo nodo `temp` deve **passare da tutti**: con n nodi, n − 1 giri. Per questo il costo è $O(n)$.\\n2. Il ciclo si ferma quando `temp->prossimo` è NULL, non quando `temp` è NULL: serve restare **sull'ultimo** nodo per collegarlo.\\n3. La testa non cambia: si modifica solo il `prossimo` dell'ultimo nodo.\",\"passi\":[{\"nota\":\"Partiamo dalla lista `10 -> 20` (quella creata prima). Chiamata: `inserisciInCoda(&testa, 30)`.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Inserimento in coda\",\"void inserisciInCoda(Nodo** testa, int valore) {\",\"    Nodo* nuovo = creaNodo(valore);\",\"    if (*testa == NULL) {\",\"        *testa = nuovo;\",\"        return;\",\"    }\",\"    Nodo* temp = *testa;\",\"    while (temp->prossimo != NULL) {\",\"        temp = temp->prossimo;\",\"    }\",\"    temp->prossimo = nuovo;\",\"}\"]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"*testa\",\"3200\"],[\"valore\",\"30\"],[\"nuovo\",\"–\"],[\"temp\",\"–\"]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"5000\"],[\"5000\",\"20\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"}},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"10 -> 20 -> NULL\"]}]},{\"nota\":\"Riga 3: `creaNodo(30)` crea il nodo 7400 con prossimo NULL: sarà l'ultimo.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Inserimento in coda\",\"void inserisciInCoda(Nodo** testa, int valore) {\",\"    Nodo* nuovo = creaNodo(valore);\",\"    if (*testa == NULL) {\",\"        *testa = nuovo;\",\"        return;\",\"    }\",\"    Nodo* temp = *testa;\",\"    while (temp->prossimo != NULL) {\",\"        temp = temp->prossimo;\",\"    }\",\"    temp->prossimo = nuovo;\",\"}\"],\"evidenzia\":[2]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"*testa\",\"3200\"],[\"valore\",\"30\"],[\"nuovo\",\"7400\"],[\"temp\",\"–\"]],\"celle\":[[2,1]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"5000\"],[\"5000\",\"20\",\"NULL\"],[\"7400\",\"30\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"},\"celle\":[[2,1],[2,2]]},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"10 -> 20 -> NULL\"]}]},{\"nota\":\"Riga 4: `*testa == NULL`? No, la lista non è vuota: si va avanti.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Inserimento in coda\",\"void inserisciInCoda(Nodo** testa, int valore) {\",\"    Nodo* nuovo = creaNodo(valore);\",\"    if (*testa == NULL) {\",\"        *testa = nuovo;\",\"        return;\",\"    }\",\"    Nodo* temp = *testa;\",\"    while (temp->prossimo != NULL) {\",\"        temp = temp->prossimo;\",\"    }\",\"    temp->prossimo = nuovo;\",\"}\"],\"evidenzia\":[3]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"*testa\",\"3200\"],[\"valore\",\"30\"],[\"nuovo\",\"7400\"],[\"temp\",\"–\"]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"5000\"],[\"5000\",\"20\",\"NULL\"],[\"7400\",\"30\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"}},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"10 -> 20 -> NULL\"]}]},{\"nota\":\"Riga 8: `temp = *testa;` temp parte dal primo nodo, 3200.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Inserimento in coda\",\"void inserisciInCoda(Nodo** testa, int valore) {\",\"    Nodo* nuovo = creaNodo(valore);\",\"    if (*testa == NULL) {\",\"        *testa = nuovo;\",\"        return;\",\"    }\",\"    Nodo* temp = *testa;\",\"    while (temp->prossimo != NULL) {\",\"        temp = temp->prossimo;\",\"    }\",\"    temp->prossimo = nuovo;\",\"}\"],\"evidenzia\":[7]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"*testa\",\"3200\"],[\"valore\",\"30\"],[\"nuovo\",\"7400\"],[\"temp\",\"3200\"]],\"celle\":[[3,1]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"5000\"],[\"5000\",\"20\",\"NULL\"],[\"7400\",\"30\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"},\"evidenzia\":[0]},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"10 -> 20 -> NULL\"]}]},{\"nota\":\"Riga 9: `temp->prossimo` vale 5000, non NULL: il nodo 3200 non è l'ultimo.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Inserimento in coda\",\"void inserisciInCoda(Nodo** testa, int valore) {\",\"    Nodo* nuovo = creaNodo(valore);\",\"    if (*testa == NULL) {\",\"        *testa = nuovo;\",\"        return;\",\"    }\",\"    Nodo* temp = *testa;\",\"    while (temp->prossimo != NULL) {\",\"        temp = temp->prossimo;\",\"    }\",\"    temp->prossimo = nuovo;\",\"}\"],\"evidenzia\":[8]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"*testa\",\"3200\"],[\"valore\",\"30\"],[\"nuovo\",\"7400\"],[\"temp\",\"3200\"]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"5000\"],[\"5000\",\"20\",\"NULL\"],[\"7400\",\"30\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"},\"evidenzia\":[0]},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"10 -> 20 -> NULL\"]}]},{\"nota\":\"Riga 10: `temp = temp->prossimo;` temp avanza a 5000.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Inserimento in coda\",\"void inserisciInCoda(Nodo** testa, int valore) {\",\"    Nodo* nuovo = creaNodo(valore);\",\"    if (*testa == NULL) {\",\"        *testa = nuovo;\",\"        return;\",\"    }\",\"    Nodo* temp = *testa;\",\"    while (temp->prossimo != NULL) {\",\"        temp = temp->prossimo;\",\"    }\",\"    temp->prossimo = nuovo;\",\"}\"],\"evidenzia\":[9]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"*testa\",\"3200\"],[\"valore\",\"30\"],[\"nuovo\",\"7400\"],[\"temp\",\"5000\"]],\"celle\":[[3,1]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"5000\"],[\"5000\",\"20\",\"NULL\"],[\"7400\",\"30\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"},\"evidenzia\":[1]},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"10 -> 20 -> NULL\"]}]},{\"nota\":\"Riga 9: `temp->prossimo` è NULL: 5000 è l'**ultimo** nodo, il ciclo finisce.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Inserimento in coda\",\"void inserisciInCoda(Nodo** testa, int valore) {\",\"    Nodo* nuovo = creaNodo(valore);\",\"    if (*testa == NULL) {\",\"        *testa = nuovo;\",\"        return;\",\"    }\",\"    Nodo* temp = *testa;\",\"    while (temp->prossimo != NULL) {\",\"        temp = temp->prossimo;\",\"    }\",\"    temp->prossimo = nuovo;\",\"}\"],\"evidenzia\":[8]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"*testa\",\"3200\"],[\"valore\",\"30\"],[\"nuovo\",\"7400\"],[\"temp\",\"5000\"]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"5000\"],[\"5000\",\"20\",\"NULL\"],[\"7400\",\"30\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"},\"evidenzia\":[1]},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"10 -> 20 -> NULL\"]}],\"prevedi\":{\"domanda\":\"`temp` è sul nodo 5000, che ha `prossimo` = NULL. Riga 9: il ciclo fa un altro giro?\",\"opzioni\":[{\"testo\":\"No: `temp->prossimo` è NULL, il ciclo finisce e temp resta sul 5000\",\"giusta\":true,\"perche\":\"La condizione guarda `temp->prossimo`, non `temp`: il ciclo si ferma **sull'ultimo** nodo, quello che va collegato.\"},{\"testo\":\"Sì: avanza ancora e si ferma quando `temp` diventa NULL\",\"giusta\":false,\"perche\":\"Rileggi la condizione del `while`: che cosa controlla, `temp` o `temp->prossimo`? E se temp fosse NULL, alla riga 12 a quale nodo si attaccherebbe il nuovo?\"}]}},{\"nota\":\"Riga 12: `temp->prossimo = nuovo;` l'ultimo nodo ora punta a 7400. Con 2 nodi il ciclo ha fatto **1** giro: con n nodi ne fa n − 1, per questo il costo è $O(n)$.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Inserimento in coda\",\"void inserisciInCoda(Nodo** testa, int valore) {\",\"    Nodo* nuovo = creaNodo(valore);\",\"    if (*testa == NULL) {\",\"        *testa = nuovo;\",\"        return;\",\"    }\",\"    Nodo* temp = *testa;\",\"    while (temp->prossimo != NULL) {\",\"        temp = temp->prossimo;\",\"    }\",\"    temp->prossimo = nuovo;\",\"}\"],\"evidenzia\":[11]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"*testa\",\"3200\"],[\"valore\",\"30\"],[\"nuovo\",\"7400\"],[\"temp\",\"5000\"]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"5000\"],[\"5000\",\"20\",\"7400\"],[\"7400\",\"30\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"},\"evidenzia\":[1],\"celle\":[[1,2]]},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"10 -> 20 -> 30 -> NULL\"]}],\"prevedi\":{\"domanda\":\"Riga 12, `temp->prossimo = nuovo;` con temp = 5000 e nuovo = 7400. Quale casella cambia?\",\"opzioni\":[{\"testo\":\"Il `prossimo` del nodo 5000, che diventa 7400\",\"giusta\":true,\"perche\":\"`temp->prossimo` è il campo del nodo su cui sta temp, l'ultimo: ora punta al nuovo nodo, che ha già NULL.\"},{\"testo\":\"La testa, che diventa 7400\",\"giusta\":false,\"perche\":\"La testa cambia solo se la lista era vuota (righe 4-6). Qui la riga scrive dentro un nodo: quale?\"},{\"testo\":\"Il `prossimo` del nodo 7400, che diventa 5000\",\"giusta\":false,\"perche\":\"Il nuovo nodo deve restare l'**ultimo**: chi deve puntare a chi?\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.lista.s13",
+      "livello": "ragionamento",
+      "titolo": "elimina: cercare, ricollegare, liberare",
+      "testo": "Codice 7: rimuove il **primo nodo che contiene un valore** dato e **libera** la sua memoria.\n\n```c\n// Eliminazione di un nodo\nvoid elimina(Nodo** testa, int valore) {\n    Nodo* temp = *testa;\n    Nodo* precedente = NULL;\n\n    while (temp != NULL && temp->dato != valore) {\n        precedente = temp;\n        temp = temp->prossimo;\n    }\n\n    if (temp == NULL) {\n        printf(\"Valore %d non trovato.\\n\", valore);\n        return;\n    }\n\n    if (precedente == NULL) {\n        *testa = temp->prossimo;\n    } else {\n        precedente->prossimo = temp->prossimo;\n    }\n\n    free(temp);\n    printf(\"Valore %d eliminato.\\n\", valore);\n}\n```\n- **righe 3-4**: `temp` parte da `*testa` per attraversare la lista; `precedente` parte da `NULL` e terrà il nodo **prima** di quello da eliminare;\n- **righe 6-9**: il `while` cerca il primo nodo con `dato == valore`: a ogni giro `precedente` diventa `temp` e `temp` avanza. Si ferma a fine lista (`temp == NULL`) o quando trova il valore. (La condizione `temp != NULL` viene **prima**: grazie allo short-circuit, [[prg.fun.s14]], `temp->dato` non si legge mai su `NULL`.)\n- **righe 11-14**: `temp == NULL`: il valore non c'è, messaggio e `return`;\n- **righe 16-20**: se il nodo è **il primo** (`precedente == NULL`) la testa passa al successivo: `*testa = temp->prossimo`; altrimenti il precedente **salta** il nodo: `precedente->prossimo = temp->prossimo`;\n- **righe 22-23**: `free(temp)` libera la memoria, poi il messaggio.\n\n**Effetto finale:** il nodo è tolto e la memoria **deallocata**; se il valore non c'è la lista resta invariata. **Complessità** $O(n)$: nel caso peggiore si attraversa tutta la lista.\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.lista.x13\",\"titolo\":\"elimina: cerca, ricollega, libera\",\"come_si_usa\":\"Premi **Passo successivo**. Segui `temp` (il nodo che si sta guardando, riga blu nello heap) e `precedente` (quello prima). Prima del ricollegamento e del `free` scegli che cosa succederà.\",\"cosa_osservare\":\"1. Serve `precedente`: in una lista semplice da un nodo **non si torna indietro**, e per ricollegare bisogna cambiare il nodo **prima** di quello da eliminare.\\n2. Si ricollega **prima** e si libera **dopo**: al contrario, `temp->prossimo` sarebbe già perso.\\n3. `free` non azzera il puntatore: `temp` resta pendente.\",\"passi\":[{\"nota\":\"Lista `10 -> 20 -> 30`. Chiamata: `elimina(&testa, 20)`.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Eliminazione di un nodo\",\"void elimina(Nodo** testa, int valore) {\",\"    Nodo* temp = *testa;\",\"    Nodo* precedente = NULL;\",\"\",\"    while (temp != NULL && temp->dato != valore) {\",\"        precedente = temp;\",\"        temp = temp->prossimo;\",\"    }\",\"\",\"    if (temp == NULL) {\",\"        printf(\\\"Valore %d non trovato.\\\\n\\\", valore);\",\"        return;\",\"    }\",\"\",\"    if (precedente == NULL) {\",\"        *testa = temp->prossimo;\",\"    } else {\",\"        precedente->prossimo = temp->prossimo;\",\"    }\",\"\",\"    free(temp);\",\"    printf(\\\"Valore %d eliminato.\\\\n\\\", valore);\",\"}\"]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"*testa\",\"3200\"],[\"valore\",\"20\"],[\"temp\",\"–\"],[\"precedente\",\"–\"]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"5000\"],[\"5000\",\"20\",\"7400\"],[\"7400\",\"30\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"}},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"10 -> 20 -> 30 -> NULL\"]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"Righe 3-4: `temp = *testa` = 3200; `precedente = NULL` (prima del primo nodo non c'è niente).\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Eliminazione di un nodo\",\"void elimina(Nodo** testa, int valore) {\",\"    Nodo* temp = *testa;\",\"    Nodo* precedente = NULL;\",\"\",\"    while (temp != NULL && temp->dato != valore) {\",\"        precedente = temp;\",\"        temp = temp->prossimo;\",\"    }\",\"\",\"    if (temp == NULL) {\",\"        printf(\\\"Valore %d non trovato.\\\\n\\\", valore);\",\"        return;\",\"    }\",\"\",\"    if (precedente == NULL) {\",\"        *testa = temp->prossimo;\",\"    } else {\",\"        precedente->prossimo = temp->prossimo;\",\"    }\",\"\",\"    free(temp);\",\"    printf(\\\"Valore %d eliminato.\\\\n\\\", valore);\",\"}\"],\"evidenzia\":[2,3]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"*testa\",\"3200\"],[\"valore\",\"20\"],[\"temp\",\"3200\"],[\"precedente\",\"NULL\"]],\"celle\":[[2,1],[3,1]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"5000\"],[\"5000\",\"20\",\"7400\"],[\"7400\",\"30\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"},\"evidenzia\":[0]},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"10 -> 20 -> 30 -> NULL\"]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"Riga 6: `temp->dato` vale 10, diverso da 20: si continua.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Eliminazione di un nodo\",\"void elimina(Nodo** testa, int valore) {\",\"    Nodo* temp = *testa;\",\"    Nodo* precedente = NULL;\",\"\",\"    while (temp != NULL && temp->dato != valore) {\",\"        precedente = temp;\",\"        temp = temp->prossimo;\",\"    }\",\"\",\"    if (temp == NULL) {\",\"        printf(\\\"Valore %d non trovato.\\\\n\\\", valore);\",\"        return;\",\"    }\",\"\",\"    if (precedente == NULL) {\",\"        *testa = temp->prossimo;\",\"    } else {\",\"        precedente->prossimo = temp->prossimo;\",\"    }\",\"\",\"    free(temp);\",\"    printf(\\\"Valore %d eliminato.\\\\n\\\", valore);\",\"}\"],\"evidenzia\":[5]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"*testa\",\"3200\"],[\"valore\",\"20\"],[\"temp\",\"3200\"],[\"precedente\",\"NULL\"]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"5000\"],[\"5000\",\"20\",\"7400\"],[\"7400\",\"30\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"},\"evidenzia\":[0]},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"10 -> 20 -> 30 -> NULL\"]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"Righe 7-8: `precedente = temp` (3200), poi `temp = temp->prossimo` (5000). precedente resta **un passo indietro**.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Eliminazione di un nodo\",\"void elimina(Nodo** testa, int valore) {\",\"    Nodo* temp = *testa;\",\"    Nodo* precedente = NULL;\",\"\",\"    while (temp != NULL && temp->dato != valore) {\",\"        precedente = temp;\",\"        temp = temp->prossimo;\",\"    }\",\"\",\"    if (temp == NULL) {\",\"        printf(\\\"Valore %d non trovato.\\\\n\\\", valore);\",\"        return;\",\"    }\",\"\",\"    if (precedente == NULL) {\",\"        *testa = temp->prossimo;\",\"    } else {\",\"        precedente->prossimo = temp->prossimo;\",\"    }\",\"\",\"    free(temp);\",\"    printf(\\\"Valore %d eliminato.\\\\n\\\", valore);\",\"}\"],\"evidenzia\":[6,7]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"*testa\",\"3200\"],[\"valore\",\"20\"],[\"temp\",\"5000\"],[\"precedente\",\"3200\"]],\"celle\":[[2,1],[3,1]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"5000\"],[\"5000\",\"20\",\"7400\"],[\"7400\",\"30\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"},\"evidenzia\":[1]},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"10 -> 20 -> 30 -> NULL\"]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"Riga 6: `temp->dato` vale 20: trovato, il ciclo finisce. Riga 11: temp non è NULL, quindi il valore c'è.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Eliminazione di un nodo\",\"void elimina(Nodo** testa, int valore) {\",\"    Nodo* temp = *testa;\",\"    Nodo* precedente = NULL;\",\"\",\"    while (temp != NULL && temp->dato != valore) {\",\"        precedente = temp;\",\"        temp = temp->prossimo;\",\"    }\",\"\",\"    if (temp == NULL) {\",\"        printf(\\\"Valore %d non trovato.\\\\n\\\", valore);\",\"        return;\",\"    }\",\"\",\"    if (precedente == NULL) {\",\"        *testa = temp->prossimo;\",\"    } else {\",\"        precedente->prossimo = temp->prossimo;\",\"    }\",\"\",\"    free(temp);\",\"    printf(\\\"Valore %d eliminato.\\\\n\\\", valore);\",\"}\"],\"evidenzia\":[5,10]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"*testa\",\"3200\"],[\"valore\",\"20\"],[\"temp\",\"5000\"],[\"precedente\",\"3200\"]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"5000\"],[\"5000\",\"20\",\"7400\"],[\"7400\",\"30\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"},\"evidenzia\":[1]},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"10 -> 20 -> 30 -> NULL\"]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"Riga 16: precedente non è NULL (non è il primo nodo), quindi riga 19: `precedente->prossimo = temp->prossimo;` il nodo 3200 ora salta il 5000 e punta a 7400.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Eliminazione di un nodo\",\"void elimina(Nodo** testa, int valore) {\",\"    Nodo* temp = *testa;\",\"    Nodo* precedente = NULL;\",\"\",\"    while (temp != NULL && temp->dato != valore) {\",\"        precedente = temp;\",\"        temp = temp->prossimo;\",\"    }\",\"\",\"    if (temp == NULL) {\",\"        printf(\\\"Valore %d non trovato.\\\\n\\\", valore);\",\"        return;\",\"    }\",\"\",\"    if (precedente == NULL) {\",\"        *testa = temp->prossimo;\",\"    } else {\",\"        precedente->prossimo = temp->prossimo;\",\"    }\",\"\",\"    free(temp);\",\"    printf(\\\"Valore %d eliminato.\\\\n\\\", valore);\",\"}\"],\"evidenzia\":[15,18]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"*testa\",\"3200\"],[\"valore\",\"20\"],[\"temp\",\"5000\"],[\"precedente\",\"3200\"]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"7400\"],[\"5000\",\"20\",\"7400\"],[\"7400\",\"30\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"},\"celle\":[[0,2]]},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"10 -> 30 -> NULL\"]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}],\"prevedi\":{\"domanda\":\"Il 20 è nel nodo 5000; `precedente` = 3200. Righe 16-19: quale puntatore cambia?\",\"opzioni\":[{\"testo\":\"Il `prossimo` del nodo 3200, che diventa 7400\",\"giusta\":true,\"perche\":\"precedente non è NULL, quindi si esegue la riga 19: il nodo prima **salta** il 5000 e punta al 7400.\"},{\"testo\":\"`*testa`, che diventa 7400\",\"giusta\":false,\"perche\":\"La testa cambia solo se il nodo da togliere è il **primo**, cioè se `precedente == NULL`. Lo è?\"},{\"testo\":\"Il `prossimo` del nodo 5000, che diventa NULL\",\"giusta\":false,\"perche\":\"Toccare il 5000 non serve: chi punta ancora al 5000, e va quindi ricollegato?\"}]}},{\"nota\":\"Righe 22-23: `free(temp)` restituisce allo heap la memoria del nodo 5000; poi il messaggio. `temp` contiene ancora 5000: ora è un **puntatore pendente** ([[prg.lista.s16|sezione 16]]), innocuo solo perché la funzione finisce subito.\",\"pannelli\":[{\"titolo\":\"il codice\",\"righe\":[\"// Eliminazione di un nodo\",\"void elimina(Nodo** testa, int valore) {\",\"    Nodo* temp = *testa;\",\"    Nodo* precedente = NULL;\",\"\",\"    while (temp != NULL && temp->dato != valore) {\",\"        precedente = temp;\",\"        temp = temp->prossimo;\",\"    }\",\"\",\"    if (temp == NULL) {\",\"        printf(\\\"Valore %d non trovato.\\\\n\\\", valore);\",\"        return;\",\"    }\",\"\",\"    if (precedente == NULL) {\",\"        *testa = temp->prossimo;\",\"    } else {\",\"        precedente->prossimo = temp->prossimo;\",\"    }\",\"\",\"    free(temp);\",\"    printf(\\\"Valore %d eliminato.\\\\n\\\", valore);\",\"}\"],\"evidenzia\":[21,22]},{\"titolo\":\"variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"*testa\",\"3200\"],[\"valore\",\"20\"],[\"temp\",\"5000\"],[\"precedente\",\"3200\"]]},{\"titolo\":\"heap (indirizzi d'esempio)\",\"intestazione\":[\"indirizzo\",\"dato\",\"prossimo\"],\"righe\":[[\"3200\",\"10\",\"7400\"],[\"5000\",\"liberato\",\"liberato\"],[\"7400\",\"30\",\"NULL\"]],\"toni\":{\"liberato\":\"grigio\"}},{\"titolo\":\"la lista, partendo da testa\",\"righe\":[\"10 -> 30 -> NULL\"]},{\"titolo\":\"schermo\",\"righe\":[\"Valore 20 eliminato.\"]}],\"prevedi\":{\"domanda\":\"Riga 22, `free(temp);` con temp = 5000. Quanto vale `temp` subito dopo?\",\"opzioni\":[{\"testo\":\"Ancora 5000: è diventato un puntatore pendente\",\"giusta\":true,\"perche\":\"`free` restituisce allo heap il blocco a quell'indirizzo, ma non tocca la variabile `temp`: dentro c'è ancora 5000. Qui è innocuo solo perché la funzione non lo usa più.\"},{\"testo\":\"NULL: `free` azzera il puntatore\",\"giusta\":false,\"perche\":\"`free` riceve una **copia** dell'indirizzo: può liberare il blocco, non cambiare la variabile. Per questo la buona pratica è scrivere tu `p = NULL` dopo.\"},{\"testo\":\"7400, il nodo dopo\",\"giusta\":false,\"perche\":\"Nessuna riga assegna un valore nuovo a `temp` dopo il ciclo.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.lista.s14",
+      "livello": "ragionamento",
+      "titolo": "L'esempio completo: cerca, stampa, libera",
+      "testo": "Il diagramma UML della dispensa (prossima sezione) elenca altre tre funzioni, `cerca`, `stampaLista` e `liberaLista`, con il codice «disponibile su GitHub». Ecco una **nostra versione** con le firme del diagramma:\n\n```c\nNodo* cerca(Nodo* testa, int valore) {\n    Nodo* temp = testa;\n    while (temp != NULL) {\n        if (temp->dato == valore) {\n            return temp; // trovato\n        }\n        temp = temp->prossimo;\n    }\n    return NULL; // non c'è\n}\n\nvoid stampaLista(Nodo* testa) {\n    Nodo* temp = testa;\n    while (temp != NULL) {\n        printf(\"%d -> \", temp->dato);\n        temp = temp->prossimo;\n    }\n    printf(\"NULL\\n\");\n}\n\nvoid liberaLista(Nodo* testa) {\n    Nodo* temp;\n    while (testa != NULL) {\n        temp = testa;            // il nodo da liberare\n        testa = testa->prossimo; // prima si avanza\n        free(temp);              // poi si libera\n    }\n}\n```\n- `cerca` scorre come `elimina`, ma restituisce il **puntatore al nodo** trovato, o `NULL`: $O(n)$;\n- `stampaLista` stampa in un formato fisso, con le frecce;\n- `liberaLista` libera **tutti** i nodi. L'ordine conta: **prima** si salva il nodo e si avanza, **poi** si libera; dopo `free(testa)` leggere `testa->prossimo` sarebbe un errore.\n\nUn `main` che usa tutto. Il programma completo è l'unione dei pezzi: `typedef` ([[prg.lista.s7|sezione 7]]), `creaNodo` (9), gli inserimenti (11 e 12), `elimina` (13), queste tre funzioni e il `main`.\n\n```c\nint main(void) {\n    Nodo* testa = NULL; // lista vuota\n\n    inserisciInTesta(&testa, 20);\n    inserisciInTesta(&testa, 10);\n    inserisciInCoda(&testa, 30);\n    stampaLista(testa);\n\n    Nodo* trovato = cerca(testa, 20);\n    printf(\"cerca(20): %s\\n\",\n           trovato != NULL ? \"trovato\" : \"assente\");\n\n    elimina(&testa, 20);\n    elimina(&testa, 99);\n    stampaLista(testa);\n\n    liberaLista(testa);\n    testa = NULL; // niente puntatori pendenti\n    return 0;\n}\n```\n```text\n10 -> 20 -> 30 -> NULL\ncerca(20): trovato\nValore 20 eliminato.\nValore 99 non trovato.\n10 -> 30 -> NULL\n```\nDopo `liberaLista(testa)` la variabile `testa` di `main` contiene **ancora** l'indirizzo del vecchio primo nodo, ormai liberato: per questo la riga dopo la mette a `NULL` ([[prg.lista.s16|sezione 16]])."
+    },
+    {
+      "id": "prg.lista.s15",
+      "livello": "definizione",
+      "titolo": "Il diagramma UML dell'esempio",
+      "testo": "Per il docente nella progettazione è fondamentale **affiancare al codice una rappresentazione concettuale** delle strutture dati e delle operazioni: è ciò che distingue l'**ingegneria del software** dalla semplice programmazione. La dispensa scrive il diagramma in **PlantUML** ([[prg.uml.s11]]); ecco che cosa disegna:\n```text\n      ┌─────────────────┐\n      │ «entry point»   │\n      │ main()          │\n      └────────┬────────┘\n               │ chiama\n               ▼\n ┌──────────────────────────────────────────┐\n │ (C) Funzioni_Lista_Collegata             │\n ├──────────────────────────────────────────┤\n │ + Nodo* creaNodo(int valore)             │\n │ + void inserisciInTesta(Nodo**, int)     │\n │ + void inserisciInCoda(Nodo**, int)      │\n │ + Nodo* cerca(Nodo*, int)                │\n │ + void elimina(Nodo**, int)              │\n │ + void stampaLista(Nodo*)                │\n │ + void liberaLista(Nodo*)                │\n └────────────────────┬─────────────────────┘\n                      │ usa\n                      ▼\n               ┌────────────────┐\n               │ (S) Nodo       │◄──┐\n               ├────────────────┤   │ prossimo\n               │ int dato       │   │\n               │ Nodo* prossimo ├───┘\n               └────────────────┘\n```\n- **`main()`** è il **punto di ingresso** (*entry point*) e **coordina** le operazioni;\n- **`Funzioni_Lista_Collegata`** è una **classe concettuale** che **incapsula** le operazioni sulla lista. Il C non ha classi (non è un linguaggio a oggetti): la classe è solo un modo di disegnare, senza implementazione;\n- **`Nodo`** è un singolo elemento; la freccia su sé stesso è l'**autoreferenzialità** (`prossimo`).\n\nOgni funzione è un'**astrazione** di un'operazione: `creaNodo()` **nasconde i dettagli di `malloc`**, così il resto del codice pensa solo alla logica della lista. La **separazione** dei compiti dà **manutenibilità, leggibilità e riusabilità**."
+    },
+    {
+      "id": "prg.lista.s16",
+      "livello": "errori_comuni",
+      "titolo": "Memory leak e dangling pointer",
+      "testo": "La gestione **esplicita** della memoria (allocare e liberare) chiede attenzione: due errori tipici.\n\n**Memory leak** (perdita di memoria): memoria allocata dinamicamente **non più liberata** e **non più accessibile** dal programma. In una lista succede quando si **perde il riferimento** a un nodo **senza aver chiamato `free()`**. I leak **degradano le prestazioni** e, in programmi che girano a lungo, possono **esaurire la memoria**.\n\n**Dangling pointer** (puntatore pendente): un puntatore che fa riferimento a **memoria già deallocata**, per esempio se si accede a un nodo **dopo** averlo liberato con `free()`. Usarlo porta a **comportamenti imprevedibili, crash o dati corrotti**.\n```text\n MEMORY LEAK                       DANGLING POINTER\n testa = NULL;  (senza free)       free(p);  (senza p = NULL)\n\n testa = NULL     [ 1 | ● ]──►...  p = 5000 ──► ind. 5000:\n                  nodi ancora                   memoria già\n                  occupati, nessuno             restituita:\n                  li raggiunge più              p punta al nulla\n```\nLe buone pratiche:\n\n- **ogni nodo creato deve prima o poi essere deallocato**: alla fine `liberaLista`;\n- **azzera i puntatori dopo la deallocazione** (`ptr = NULL`): un puntatore `NULL` almeno si riconosce, uno pendente no;\n- nel liberare, **prima** salva il successivo, **poi** fai `free`.\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.lista.x40\",\"titolo\":\"Memory leak, dangling pointer o tutto a posto?\",\"come_si_usa\":\"Leggi il pezzo di codice e tocca che cosa succede alla memoria.\",\"cosa_osservare\":\"1. **Memory leak**: un blocco ancora occupato che **nessun puntatore** raggiunge più.\\n2. **Dangling pointer**: un puntatore a memoria già liberata; il danno arriva quando lo si **usa**.\\n3. `free` non cambia il puntatore: gli altri puntatori allo stesso blocco restano pendenti.\",\"categorie\":[\"Memory leak\",\"Dangling pointer usato\",\"Corretto\"],\"elementi\":[{\"testo\":\"`Nodo* p = creaNodo(1);` … poi, quando non serve più: `free(p); p = NULL;`\",\"in\":\"Corretto\",\"perche\":\"Il nodo è restituito allo heap e il puntatore azzerato: niente memoria persa, e un NULL almeno si riconosce.\"},{\"testo\":\"`p = creaNodo(1);` e subito dopo `p = creaNodo(2);`, senza `free` in mezzo.\",\"in\":\"Memory leak\",\"perche\":\"Il primo nodo è ancora occupato, ma l'unico puntatore che lo conosceva ora contiene un altro indirizzo: nessuno può più liberarlo.\"},{\"testo\":\"Nel ciclo che libera una lista: `free(temp); temp = temp->prossimo;`\",\"in\":\"Dangling pointer usato\",\"perche\":\"Dopo `free(temp)` si legge `temp->prossimo`, dentro la memoria appena restituita.\"},{\"testo\":\"`liberaLista(testa);` e poi `stampaLista(testa);`\",\"in\":\"Dangling pointer usato\",\"perche\":\"`liberaLista` non cambia la variabile `testa` di chi la chiama: contiene ancora l'indirizzo del vecchio primo nodo, già liberato, e `stampaLista` lo legge.\"},{\"testo\":\"Per togliere il primo nodo si scrive solo `testa = testa->prossimo;`.\",\"in\":\"Memory leak\",\"perche\":\"La lista che resta è giusta, ma il vecchio primo nodo non è stato liberato e nessun puntatore lo raggiunge più.\",\"indizio\":\"Il vecchio primo nodo è stato restituito allo heap?\"},{\"testo\":\"`Nodo* q = p; free(p); p = NULL;` e poi `printf(\\\"%d\\\", q->dato);`\",\"in\":\"Dangling pointer usato\",\"perche\":\"`p` è stato azzerato, ma `q` contiene ancora lo stesso indirizzo: leggere `q->dato` usa memoria liberata.\",\"indizio\":\"Quanti puntatori contenevano quell'indirizzo? Sono stati azzerati tutti?\"},{\"testo\":\"Nel ciclo che libera una lista: `temp = testa; testa = testa->prossimo; free(temp);`\",\"in\":\"Corretto\",\"perche\":\"È l'ordine giusto di `liberaLista`: prima si salva il nodo e si avanza, poi si libera; dopo `free` nessuno legge `temp`.\"},{\"testo\":\"Alla fine di `elimina`: `free(temp);`, poi il messaggio con `valore`, poi la funzione ritorna.\",\"in\":\"Corretto\",\"perche\":\"`temp` resta pendente per un attimo, ma non viene più **usato** e sparisce con la funzione: nessun errore.\",\"indizio\":\"Un puntatore pendente fa danni quando viene usato: qui `temp` viene usato dopo il `free`?\"},{\"testo\":\"Una funzione mette `creaNodo(5)` in una sua variabile locale e ritorna senza restituire il puntatore né liberare il nodo.\",\"in\":\"Memory leak\",\"perche\":\"Il nodo è nello heap e resta occupato, ma la variabile locale sparisce con lo stack frame: nessuno ne conosce più l'indirizzo.\"}]}\n```"
+    },
+    {
+      "id": "prg.lista.s17",
+      "livello": "definizione",
+      "titolo": "Estensioni: doppia, circolare, coda, sentinella, generica",
+      "testo": "Le estensioni elencate dal docente, che mantengono i principi della lista semplice:\n\n- **lista doppiamente collegata**: ogni nodo ha **due puntatori**, al successivo e al **precedente**. Si naviga **in entrambe le direzioni** (editor di testo, undo/redo), ma la gestione è più complessa;\n- **lista circolare**: l'ultimo nodo non punta a `NULL` ma **al primo**. Utile in applicazioni **cicliche**: buffer circolari, algoritmi **round-robin** ([[prg.proc.v2.s17]]). Può essere semplice o doppia;\n- **puntatore esplicito all'ultimo nodo**: l'inserimento in coda passa da $O(n)$ a $O(1)$, utile con molti inserimenti in fondo;\n- **nodo sentinella** (o **nodo fittizio**) all'inizio: un nodo senza dato utile che c'è sempre. La lista non è mai «vuota» davvero, quindi **niente casi speciali per la testa** in inserimento e rimozione;\n- **lista generica**: il dato è un **`void*`** ([[prg.tipi.s22]]), un indirizzo di qualsiasi tipo: la stessa struttura contiene interi, stringhe o strutture, ma servono **cast** e gestione della memoria accurati.\n```text\n lista doppiamente collegata\n NULL ◄── [ ● | 10 | ● ] ◄──► [ ● | 20 | ● ] ──► NULL\n          prec dato succ       prec dato succ\n```"
+    },
+    {
+      "id": "prg.lista.s18",
+      "livello": "ragionamento",
+      "titolo": "Array, pila con array e lista: il confronto",
+      "testo": "I costi delle operazioni, con lo stesso schema per le tre strutture:\n\n| operazione | array (con l'indice) | pila e coda (con array) | lista semplice |\n| --- | --- | --- | --- |\n| **leggere il k-esimo** | $O(1)$ | – | $O(n)$ |\n| **inserire in testa** | $O(n)$: bisogna spostare tutti gli elementi di un posto | – | $O(1)$ |\n| **inserire in fondo** | $O(1)$, se c'è ancora spazio | $O(1)$ | $O(n)$; $O(1)$ con un puntatore alla coda |\n| **eliminare un valore** | $O(n)$ | – | $O(n)$ |\n| **dimensione** | fissa | fissa | variabile |\n| **memoria in più** | nessuna | gli indici | un puntatore per nodo |\n\n**Vantaggi** della lista: cresce e si riduce dinamicamente, ideale quando **la dimensione non è nota a priori** o cambia nel tempo; inserire e togliere non sposta gli altri elementi.\n\n**Limiti**: l'**accesso sequenziale** rende **lineare** la ricerca e l'accesso «diretto» (meno adatta quando serve indicizzare in fretta); ogni nodo spende memoria per il puntatore; la gestione manuale della memoria espone a **memory leak** e **dangling pointer**.\n\nCapire bene la lista semplice è il passo per affrontare strutture più complesse: alberi e grafi ([[prg.graf]]) sono nodi con **più** puntatori."
+    },
+    {
+      "id": "prg.lista.s19",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **Scrivere il campo senza `*`** (`struct Nodo prossimo;`): tipo incompleto, non compila.\n- **Passare `Nodo*` a una funzione che deve cambiare la testa**: cambia una copia; serve `Nodo**` e `&testa`.\n- **Invertire le righe 4 e 5 di `inserisciInTesta`**: con `*testa = nuovo` prima, `nuovo->prossimo = *testa` farebbe puntare il nodo a sé stesso e il resto della lista andrebbe perso.\n- **Fermare il ciclo di `inserisciInCoda` su `temp != NULL`**: si esce **dopo** l'ultimo nodo, con `temp` a `NULL`, e non c'è più niente da collegare.\n- **Liberare un nodo e poi leggerlo** (`free(temp); temp = temp->prossimo;`): dangling pointer.\n- **Perdere la testa senza `free`**: memory leak.\n- **Pensare che una lista abbia accesso diretto**: per il k-esimo nodo servono k − 1 passi."
+    },
+    {
+      "id": "prg.lista.s20",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Lista concatenata (= collegata): nodi con **dato** e **puntatore** al successivo; l'ultimo punta a `NULL`; memoria dinamica, accesso sequenziale, flessibilità.\n- In C: `struct` autoreferenziale (`struct Nodo* prossimo`, con `*`), `typedef`, nodi nello heap con `malloc`, liberati con `free`.\n- `Nodo**` per le funzioni che cambiano la testa. Inserimento in testa $O(1)$; in coda $O(n)$ ($O(1)$ con puntatore alla coda); elimina e cerca $O(n)$.\n- Rischi: memory leak, dangling pointer (`ptr = NULL` dopo `free`).\n- Estensioni: doppia, circolare, puntatore alla coda, sentinella, generica con `void*`."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.lista.t1",
+      "nome": "Tracciare una lista con indirizzi e frecce",
+      "quando": "Quando devi prevedere che cosa stampa una sequenza di inserimenti ed eliminazioni.",
+      "esempio": {
+        "testo": "`testa = NULL`; inserisciInTesta 5; inserisciInCoda 9; inserisciInTesta 1.",
+        "passi": [
+          "Disegna ogni nodo come `[dato | prossimo]` e `testa` come una freccia verso il primo.",
+          "In testa: il nuovo nodo punta al vecchio primo, poi testa punta al nuovo. `[5]`, poi alla fine `[1] → [5] → [9]`.",
+          "In coda: segui le frecce fino al nodo con `NULL` e attacca lì il nuovo: `[5] → [9]`.",
+          "Leggi la lista partendo da testa: **1 → 5 → 9 → NULL**."
+        ]
+      }
+    },
+    {
+      "id": "prg.lista.t2",
+      "nome": "Riconoscere il costo di un'operazione su lista",
+      "quando": "Quando una domanda chiede la complessità di un'operazione.",
+      "esempio": {
+        "testo": "Inserire in testa; inserire in coda; leggere il quinto elemento.",
+        "passi": [
+          "Chiediti: l'operazione deve **attraversare** la lista?",
+          "No (lavora solo sulla testa): $O(1)$. È il caso dell'inserimento in testa.",
+          "Sì, fino in fondo o fino a un valore: $O(n)$. Inserimento in coda senza puntatore alla coda, ricerca, eliminazione, accesso al k-esimo."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.lista.e01",
+      "livello": "base",
+      "dopo_sezione": "prg.lista.s3",
+      "testo": "Una lista ha 6 nodi. Partendo da `testa`, quanti passi `temp = temp->prossimo` servono per arrivare al **quinto** nodo? E in un array di 6 elementi, qual è l'**indice** del quinto?",
+      "suggerimento": "Il primo nodo lo hai già: è quello indicato da testa.",
+      "passi": [
+        "temp parte sul primo nodo (nessun passo).",
+        "1 passo → secondo, 2 → terzo, 3 → quarto, 4 → quinto.",
+        "Nell'array il quinto ha indice 4, e ci si arriva con un calcolo, senza passi."
+      ],
+      "soluzione": "4 passi; indice 4.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "passi nella lista",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "5": "Il primo nodo non richiede passi: temp parte già lì.",
+              "1": "Una lista non ha accesso diretto: devi passare da tutti i nodi prima."
+            }
+          },
+          {
+            "etichetta": "indice nell'array",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "5": "Gli indici partono da 0: il quinto elemento è v[4]."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.lista.e02",
+      "livello": "base",
+      "dopo_sezione": "prg.lista.s6",
+      "testo": "(a) Quale dichiarazione del campo compila? (b) Su un sistema a 64 bit, quanti byte occupa un puntatore, secondo la dispensa?",
+      "suggerimento": "Un nodo non può contenere un intero nodo.",
+      "passi": [
+        "Senza `*` il nodo conterrebbe sé stesso all'infinito: tipo incompleto.",
+        "Con `*` contiene solo un indirizzo, di dimensione fissa.",
+        "I puntatori occupano 4 byte a 32 bit e 8 byte a 64 bit."
+      ],
+      "soluzione": "(a) `struct Nodo* prossimo;`; (b) 8.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) campo che compila",
+            "tipo": "scelta",
+            "opzioni": [
+              "struct Nodo prossimo;",
+              "struct Nodo* prossimo;",
+              "Nodo prossimo; (prima del typedef)"
+            ],
+            "accettate": [
+              "struct Nodo* prossimo;"
+            ],
+            "errori": {
+              "struct Nodo prossimo;": "Un nodo che contiene un nodo intero non ha dimensione finita: «field has incomplete type»."
+            }
+          },
+          {
+            "etichetta": "(b) byte di un puntatore a 64 bit",
+            "tipo": "numero",
+            "accettate": [
+              8
+            ],
+            "errori": {
+              "4": "4 byte è il caso dei sistemi a 32 bit.",
+              "16": "16 è la dimensione dell'intero nodo su questo PC, non del puntatore."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.lista.e03",
+      "livello": "base",
+      "dopo_sezione": "prg.lista.s11",
+      "testo": "Partendo da `Nodo* testa = NULL;` esegui `inserisciInTesta(&testa, 1)`, poi con 2, poi con 3. (a) Che cosa stampa `stampaLista(testa)`? (b) Quanto vale `testa->dato`?",
+      "suggerimento": "Ogni inserimento in testa mette il nuovo nodo **davanti** a tutti.",
+      "passi": [
+        "Dopo 1: [1]. Dopo 2: [2] → [1]. Dopo 3: [3] → [2] → [1].",
+        "La testa punta all'ultimo inserito, il 3."
+      ],
+      "soluzione": "(a) `3 -> 2 -> 1 -> NULL`; (b) 3.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) uscita",
+            "tipo": "testo",
+            "accettate": [
+              "3 -> 2 -> 1 -> NULL",
+              "3->2->1->NULL",
+              "3 2 1"
+            ],
+            "errori": {
+              "1 -> 2 -> 3 -> NULL": "Così sarebbe con l'inserimento in coda: in testa ogni nuovo nodo va davanti."
+            }
+          },
+          {
+            "etichetta": "(b) testa->dato",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "1": "Il primo inserito finisce in fondo: la testa è l'ultimo inserito."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.lista.e04",
+      "livello": "medio",
+      "dopo_sezione": "prg.lista.s12",
+      "testo": "Che cosa stampa? Quante volte il corpo del `while` di `inserisciInCoda` (`temp = temp->prossimo`) viene eseguito durante l'inserimento del 4?\n\n```c\nint main(void) {\n    Nodo* testa = NULL;\n    inserisciInTesta(&testa, 1);\n    inserisciInTesta(&testa, 2);\n    inserisciInTesta(&testa, 3);\n    inserisciInCoda(&testa, 4);\n    stampaLista(testa);\n    liberaLista(testa);\n    return 0;\n}\n```",
+      "suggerimento": "Prima costruisci la lista con i tre inserimenti in testa, poi cammina fino all'ultimo nodo.",
+      "passi": [
+        "Tre inserimenti in testa: 3 → 2 → 1.",
+        "inserisciInCoda(4): temp parte da 3; avanza a 2 (1 volta), avanza a 1 (2 volte); 1 ha prossimo NULL: stop.",
+        "Il 4 si attacca dopo l'1."
+      ],
+      "soluzione": "```text\n3 -> 2 -> 1 -> 4 -> NULL\n```\n\nIl corpo del `while` gira **2** volte.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "uscita",
+            "tipo": "testo",
+            "accettate": [
+              "3 -> 2 -> 1 -> 4 -> NULL",
+              "3->2->1->4->NULL",
+              "3 2 1 4"
+            ],
+            "errori": {
+              "4 -> 3 -> 2 -> 1 -> NULL": "Il 4 è inserito in coda, cioè in fondo, non in testa.",
+              "1 -> 2 -> 3 -> 4 -> NULL": "I tre inserimenti in testa invertono l'ordine: la lista parte da 3."
+            }
+          },
+          {
+            "etichetta": "giri del while",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "3": "Il ciclo si ferma quando temp->prossimo è NULL: temp si ferma sull'ultimo nodo, senza un passo in più.",
+              "4": "Con 3 nodi temp si muove al massimo 2 volte."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.lista.e05",
+      "livello": "medio",
+      "dopo_sezione": "prg.lista.s13",
+      "testo": "La lista è `5 -> 8 -> 3 -> NULL` (costruita con tre inserimenti in coda). Poi: `elimina(&testa, 8); elimina(&testa, 7); elimina(&testa, 5); stampaLista(testa);` (a) Quanti messaggi «eliminato» compaiono? (b) Che cosa stampa `stampaLista`? (c) In quale delle tre chiamate si esegue `*testa = temp->prossimo`?",
+      "suggerimento": "Il ramo `*testa = ...` si usa solo quando il nodo da eliminare è il primo.",
+      "passi": [
+        "elimina 8: precedente è il nodo 5, quindi `precedente->prossimo = temp->prossimo`: 5 → 3. «Valore 8 eliminato.»",
+        "elimina 7: non c'è, «Valore 7 non trovato.»",
+        "elimina 5: è il primo (precedente == NULL): `*testa = temp->prossimo`, la testa passa al 3. «Valore 5 eliminato.»",
+        "Resta `3 -> NULL`."
+      ],
+      "soluzione": "```text\nValore 8 eliminato.\nValore 7 non trovato.\nValore 5 eliminato.\n3 -> NULL\n```",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) messaggi «eliminato»",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "3": "Il 7 non è nella lista: quel messaggio è «non trovato»."
+            }
+          },
+          {
+            "etichetta": "(b) stampaLista",
+            "tipo": "testo",
+            "accettate": [
+              "3 -> NULL",
+              "3->NULL",
+              "3"
+            ]
+          },
+          {
+            "etichetta": "(c) quale chiamata",
+            "tipo": "scelta",
+            "opzioni": [
+              "elimina 8",
+              "elimina 7",
+              "elimina 5"
+            ],
+            "accettate": [
+              "elimina 5"
+            ],
+            "errori": {
+              "elimina 8": "L'8 non è il primo: lì precedente è il nodo 5 e si cambia precedente->prossimo.",
+              "elimina 7": "Il 7 non c'è: la funzione esce prima, alla riga 13."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.lista.e06",
+      "livello": "medio",
+      "dopo_sezione": "prg.lista.s18",
+      "testo": "Scrivi la complessità (notazione O) di: (a) inserimento in testa in una lista semplice; (b) inserimento in coda **senza** puntatore all'ultimo nodo; (c) lettura del k-esimo elemento di una lista; (d) lettura dell'elemento di indice k di un array.",
+      "suggerimento": "Chiediti se l'operazione deve attraversare la struttura.",
+      "passi": [
+        "(a) Si cambiano due puntatori: O(1).",
+        "(b) Bisogna arrivare all'ultimo nodo: O(n).",
+        "(c) Accesso sequenziale: O(n).",
+        "(d) L'indirizzo si calcola: O(1)."
+      ],
+      "soluzione": "(a) O(1); (b) O(n); (c) O(n); (d) O(1).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) inserimento in testa",
+            "tipo": "testo",
+            "accettate": [
+              "O(1)",
+              "o(1)",
+              "costante"
+            ],
+            "errori": {
+              "o(n)": "In testa non si scorre niente: tre righe, sempre le stesse."
+            }
+          },
+          {
+            "etichetta": "(b) inserimento in coda",
+            "tipo": "testo",
+            "accettate": [
+              "O(n)",
+              "o(n)",
+              "lineare"
+            ],
+            "errori": {
+              "o(1)": "Senza un puntatore all'ultimo nodo bisogna raggiungerlo attraversando la lista."
+            }
+          },
+          {
+            "etichetta": "(c) k-esimo della lista",
+            "tipo": "testo",
+            "accettate": [
+              "O(n)",
+              "o(n)",
+              "lineare"
+            ],
+            "errori": {
+              "o(1)": "La lista non ha accesso diretto: l'indirizzo di un nodo è scritto solo nel nodo prima."
+            }
+          },
+          {
+            "etichetta": "(d) indice k dell'array",
+            "tipo": "testo",
+            "accettate": [
+              "O(1)",
+              "o(1)",
+              "costante"
+            ],
+            "errori": {
+              "o(n)": "Nell'array l'indirizzo si calcola: iniziale + k × dimensione."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.lista.e07",
+      "livello": "difficile",
+      "dopo_sezione": "prg.lista.s16",
+      "testo": "Una lista ha 3 nodi (16 byte ciascuno su questo PC), creati con `creaNodo`. Il programma esegue `testa = NULL;` senza liberare niente. (a) Quanti nodi sono persi? (b) Quanti byte di heap restano occupati senza che nessuno li possa più raggiungere? (c) Che errore è?",
+      "suggerimento": "I nodi sono raggiungibili solo partendo da testa.",
+      "passi": [
+        "Con testa a NULL nessun puntatore porta più al primo nodo, e quindi agli altri.",
+        "3 nodi × 16 byte = 48 byte.",
+        "Memoria allocata, non liberata e non più accessibile: memory leak."
+      ],
+      "soluzione": "(a) 3; (b) 48; (c) memory leak.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) nodi persi",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "1": "Si perde il primo, ma il secondo e il terzo erano raggiungibili solo attraverso di lui."
+            }
+          },
+          {
+            "etichetta": "(b) byte persi",
+            "tipo": "numero",
+            "accettate": [
+              48
+            ],
+            "errori": {
+              "16": "Sono persi tutti e tre i nodi, non solo il primo."
+            }
+          },
+          {
+            "etichetta": "(c) tipo di errore",
+            "tipo": "scelta",
+            "opzioni": [
+              "memory leak",
+              "dangling pointer",
+              "overflow"
+            ],
+            "accettate": [
+              "memory leak"
+            ],
+            "errori": {
+              "dangling pointer": "Un dangling pointer punta a memoria già liberata; qui la memoria non è stata liberata affatto."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.lista.e08",
+      "livello": "difficile",
+      "dopo_sezione": "prg.lista.s10",
+      "testo": "Che cosa stampa questo `main`, con la versione sbagliata dell'inserimento in testa (`Nodo*` invece di `Nodo**`)? Quanti nodi restano nello heap senza che nessuno li raggiunga?\n\n```c\nvoid inserisciSbagliato(Nodo* testa, int valore) {\n    Nodo* nuovo = creaNodo(valore);\n    nuovo->prossimo = testa;\n    testa = nuovo; // cambia solo la copia\n}\n\nint main(void) {\n    Nodo* testa = NULL;\n    inserisciSbagliato(testa, 1);\n    inserisciSbagliato(testa, 2);\n    stampaLista(testa);\n    return 0;\n}\n```",
+      "suggerimento": "Il parametro `testa` è una copia del puntatore di main.",
+      "passi": [
+        "Ogni chiamata crea un nodo e cambia solo la **copia** `testa` del parametro.",
+        "La `testa` di main resta NULL: stampaLista stampa solo NULL.",
+        "I due nodi creati non sono raggiungibili da main: 2 nodi persi (memory leak)."
+      ],
+      "soluzione": "```text\nNULL\n```\n\nNodi persi: 2.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "uscita",
+            "tipo": "testo",
+            "accettate": [
+              "NULL"
+            ],
+            "errori": {
+              "2 -> 1 -> NULL": "Sarebbe giusto con Nodo** e &testa. Qui la funzione cambia solo la sua copia del puntatore."
+            }
+          },
+          {
+            "etichetta": "nodi persi",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "0": "creaNodo ha preso memoria dallo heap due volte, ma nessun puntatore di main porta a quei nodi."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.lista.e09",
+      "livello": "medio",
+      "dopo_sezione": "prg.lista.s14",
+      "testo": "Nella lista `10 -> 20 -> 30 -> NULL`: (a) quanti nodi visita `cerca(testa, 30)` prima di restituire il risultato? (b) Che cosa restituisce `cerca(testa, 99)`? (c) Dopo `liberaLista(testa);`, senza `testa = NULL;`, `testa` vale NULL?",
+      "suggerimento": "liberaLista riceve una copia del puntatore.",
+      "passi": [
+        "cerca confronta 10, 20, 30: trova al terzo nodo.",
+        "99 non c'è: arriva a temp == NULL e restituisce NULL.",
+        "liberaLista mette a NULL la **sua** copia; la testa di main contiene ancora l'indirizzo del vecchio primo nodo: un dangling pointer."
+      ],
+      "soluzione": "(a) 3; (b) NULL; (c) no.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) nodi visitati",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "2": "Il nodo con 30 va controllato anch'esso: è il terzo."
+            }
+          },
+          {
+            "etichetta": "(b) risultato per 99",
+            "tipo": "testo",
+            "accettate": [
+              "NULL"
+            ]
+          },
+          {
+            "etichetta": "(c) testa vale NULL?",
+            "tipo": "scelta",
+            "opzioni": [
+              "sì",
+              "no"
+            ],
+            "accettate": [
+              "no"
+            ],
+            "errori": {
+              "sì": "liberaLista riceve Nodo*, una copia: azzera la sua variabile, non quella di main."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega perché nella struct del nodo il campo prossimo deve essere un puntatore e non un nodo intero.",
+      "Spiega perché inserisciInTesta riceve un Nodo** e che cosa succederebbe con un Nodo*.",
+      "Spiega la differenza fra memory leak e dangling pointer, con un esempio sulla lista."
+    ],
+    "quiz": [
+      {
+        "id": "prg.lista.q1",
+        "domanda": "Secondo il docente, ogni nodo di una lista collegata contiene…",
+        "opzioni": [
+          "un dato e un puntatore al nodo successivo",
+          "solo un dato",
+          "un indice e un dato",
+          "un array di puntatori"
+        ],
+        "corretta": 0,
+        "spiegazione": "È la definizione: un dato vi e un puntatore pi al successivo (anche al precedente nelle liste doppie)."
+      },
+      {
+        "id": "prg.lista.q2",
+        "domanda": "Che cosa contiene il campo prossimo dell'ultimo nodo?",
+        "opzioni": [
+          "l'indirizzo del primo nodo",
+          "0 come dato",
+          "NULL",
+          "il suo stesso indirizzo"
+        ],
+        "corretta": 2,
+        "spiegazione": "NULL indica la fine della lista. L'indirizzo del primo nodo c'è solo nelle liste circolari."
+      },
+      {
+        "id": "prg.lista.q3",
+        "domanda": "Qual è la complessità dell'inserimento in testa in una lista semplice?",
+        "opzioni": [
+          "O(n)",
+          "O(1)",
+          "O(n²)",
+          "dipende dal valore inserito"
+        ],
+        "corretta": 1,
+        "spiegazione": "Si cambiano solo due puntatori, senza scorrere: O(1)."
+      },
+      {
+        "id": "prg.lista.q4",
+        "domanda": "Perché `inserisciInCoda` costa O(n)?",
+        "opzioni": [
+          "perché deve copiare tutti i nodi",
+          "perché malloc è lenta",
+          "perché deve attraversare la lista fino all'ultimo nodo",
+          "perché deve ordinare la lista"
+        ],
+        "corretta": 2,
+        "spiegazione": "Senza un puntatore all'ultimo nodo bisogna raggiungerlo seguendo i puntatori; con quel puntatore diventa O(1)."
+      },
+      {
+        "id": "prg.lista.q5",
+        "domanda": "Che cosa fa `malloc(sizeof(Nodo))`?",
+        "opzioni": [
+          "dichiara una variabile Nodo nello stack",
+          "alloca nello heap lo spazio per un nodo e ne restituisce l'indirizzo (o NULL)",
+          "libera un nodo",
+          "crea un nodo già collegato alla lista"
+        ],
+        "corretta": 1,
+        "spiegazione": "malloc prende memoria dinamica; il collegamento alla lista lo fanno le funzioni di inserimento. Per liberare c'è free."
+      },
+      {
+        "id": "prg.lista.q6",
+        "domanda": "Perché le funzioni che modificano la lista ricevono `Nodo**`?",
+        "opzioni": [
+          "per poter aggiornare la testa della lista nel chiamante",
+          "perché un nodo ha due puntatori",
+          "per rendere la lista doppiamente collegata",
+          "perché il C non ammette Nodo*"
+        ],
+        "corretta": 0,
+        "spiegazione": "In C gli argomenti passano per valore: per cambiare la variabile testa di main serve il suo indirizzo."
+      },
+      {
+        "id": "prg.lista.q7",
+        "domanda": "Che cos'è un dangling pointer?",
+        "opzioni": [
+          "un puntatore a NULL",
+          "un puntatore che fa riferimento a memoria già deallocata",
+          "un nodo non più raggiungibile",
+          "un puntatore alla coda"
+        ],
+        "corretta": 1,
+        "spiegazione": "Un nodo non più raggiungibile e mai liberato è un memory leak; un puntatore a NULL è riconoscibile e sicuro."
+      },
+      {
+        "id": "prg.lista.q8",
+        "domanda": "In una lista circolare…",
+        "opzioni": [
+          "ogni nodo ha due puntatori",
+          "l'ultimo nodo punta al primo invece che a NULL",
+          "i nodi sono contigui in memoria",
+          "c'è sempre un nodo sentinella"
+        ],
+        "corretta": 1,
+        "spiegazione": "È la definizione del docente; può essere semplice o doppia. Due puntatori = lista doppiamente collegata."
+      },
+      {
+        "id": "prg.lista.q9",
+        "domanda": "Rispetto all'array, il principale svantaggio della lista è…",
+        "opzioni": [
+          "la dimensione fissa",
+          "l'accesso sequenziale: raggiungere un elemento costa O(n)",
+          "non si possono inserire elementi",
+          "gli elementi devono essere tutti dello stesso tipo"
+        ],
+        "corretta": 1,
+        "spiegazione": "La dimensione fissa è un limite dell'array, che la lista supera; il prezzo è l'accesso sequenziale."
+      },
+      {
+        "id": "prg.lista.q10",
+        "domanda": "Che cosa fa il compilatore con `struct Nodo { int dato; struct Nodo prossimo; };`?",
+        "opzioni": [
+          "la accetta e alloca 16 byte",
+          "la accetta come lista circolare",
+          "la rifiuta: il tipo sarebbe infinito (incomplete type)",
+          "la trasforma in un puntatore"
+        ],
+        "corretta": 2,
+        "spiegazione": "Un nodo che contiene un nodo intero non ha dimensione finita: errore «field has incomplete type»."
+      }
+    ]
+  }
+}

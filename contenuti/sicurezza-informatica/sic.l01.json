@@ -1,0 +1,1083 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sic",
+  "id": "sic.l01",
+  "titolo": "Lezione 1: Introduzione alla sicurezza informatica",
+  "fonte": "Dispensa prof. V. Ntouskos, lezione 1",
+  "incerto": [
+    "Impatto alto: la dispensa scrive «effetto significativo», come per il moderato. Gli esempi della dispensa stessa (perdita totale delle funzioni, perdita della vita) indicano un effetto grave o catastrofico: corretto nel testo (s7). Nello standard FIPS 199 i tre aggettivi dovrebbero essere limited, serious, severe or catastrophic: non verificato sul testo originale.",
+    "Le definizioni di vulnerabilità e di non ripudiabilità in una riga sono nostre: la dispensa usa i termini senza definirli.",
+    "«Triade CIA» e il pseudocodice del massimo non sono nella dispensa. Gli esempi e i valori di impatto delle SC sono inventati."
+  ],
+  "prossimo_passo": "Leggi le sezioni da 1 a 4 e fai l'esercizio e01: è la base di tutto il corso. Poi prosegui fino alla sezione 9 e prova l'esercizio e04 sulla categoria di sicurezza.",
+  "mappa": "**Dove sei:** la prima lezione del corso di Sicurezza informatica. Dà il **vocabolario** che userai in tutte le altre: le proprietà da proteggere, quanto è grave perderle, e le parole vulnerabilità, minaccia, attacco, contromisura.\n\n```text\n Sicurezza informatica (30 lezioni)\n ┌─────────────────────────────────┐\n │ 1-3   basi: proprietà, minacce, │◄ sei qui\n │       crimini informatici       │\n │ 4-7   crittografia              │\n │ 8-10  autenticazione            │\n │ 11-13 controllo degli accessi   │\n │ 14-18 malware                   │\n │ 19-20 sicurezza del software    │\n │ 21-30 database, SO, IoT, reti   │\n └─────────────────────────────────┘\n```\n\n**Che cosa viene dopo:** la lezione 2 ([[sic.l02]]) classifica le minacce e gli attacchi; dalla 4 in poi vedi gli strumenti (la crittografia) che realizzano le proprietà di questa lezione.",
+  "prerequisiti": [
+    {
+      "rif": "prg.reti.v2.s1",
+      "perche": "L'informazione da proteggere viaggia anche in rete: ti serve sapere che cos'è una rete."
+    },
+    {
+      "rif": "prg.mem.v2.s18",
+      "perche": "Il firmware sta in ROM o memoria flash."
+    },
+    {
+      "rif": "prg.gmem.v2.s20",
+      "perche": "«Autorizzato» vuol dire avere un permesso: account e permessi li hai visti qui."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sic.l01.g.sicurezza-informatica",
+      "termine": "sicurezza informatica",
+      "inglese": "computer security",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "security: protezione da attacchi intenzionali (quella del corso)",
+        "safety: protezione da guasti e incidenti"
+      ],
+      "docente": "Insieme di misure e controlli che garantiscono riservatezza, integrità e disponibilità dei sistemi di informazione (hardware, software, firmware, informazione elaborata, memorizzata e trasmessa). Definizione del NIST.",
+      "spiegato_in": "sic.l01.s1"
+    },
+    {
+      "id": "sic.l01.g.riservatezza",
+      "termine": "riservatezza",
+      "inglese": "confidentiality",
+      "tipo": "ufficiale",
+      "docente": "Garanzia che informazioni private o confidenziali non siano rese disponibili a individui non autorizzati; comprende la privacy.",
+      "spiegato_in": "sic.l01.s2"
+    },
+    {
+      "id": "sic.l01.g.integrita",
+      "termine": "integrità",
+      "inglese": "integrity",
+      "tipo": "ufficiale",
+      "docente": "Informazioni e programmi modificati solo in modo autorizzato (integrità dei dati); il sistema svolge le sue funzioni senza manipolazioni non autorizzate (integrità di sistema).",
+      "spiegato_in": "sic.l01.s3"
+    },
+    {
+      "id": "sic.l01.g.disponibilita",
+      "termine": "disponibilità",
+      "inglese": "availability",
+      "tipo": "ufficiale",
+      "docente": "Il sistema funziona con prontezza e nessun servizio è impedito agli utenti autorizzati.",
+      "spiegato_in": "sic.l01.s4"
+    },
+    {
+      "id": "sic.l01.g.non-ripudiabilita",
+      "termine": "non ripudiabilità",
+      "inglese": "non-repudiation",
+      "tipo": "ufficiale",
+      "docente": "Compresa dal FIPS 199 nell'integrità. Garanzia che chi ha compiuto un'azione non possa negarla.",
+      "nota": "La frase di definizione è nostra: la dispensa nomina il termine senza definirlo.",
+      "spiegato_in": "sic.l01.s5"
+    },
+    {
+      "id": "sic.l01.g.autenticita",
+      "termine": "autenticità",
+      "inglese": "authenticity",
+      "tipo": "ufficiale",
+      "docente": "Proprietà di essere autentici e poter essere verificati: trasmissione, messaggio e origine del messaggio sono validi.",
+      "spiegato_in": "sic.l01.s6"
+    },
+    {
+      "id": "sic.l01.g.responsabilita",
+      "termine": "responsabilità",
+      "inglese": "accountability",
+      "tipo": "ufficiale",
+      "docente": "Capacità di un sistema di identificare un singolo utente e determinarne azioni e comportamento.",
+      "spiegato_in": "sic.l01.s6"
+    },
+    {
+      "id": "sic.l01.g.categoria-di-sicurezza",
+      "termine": "categoria di sicurezza (SC)",
+      "inglese": "security category",
+      "tipo": "ufficiale",
+      "docente": "{(riservatezza, impatto), (integrità, impatto), (disponibilità, impatto)}, con impatto basso, moderato, alto o non applicabile. Per un sistema: il valore più alto tra i tipi di informazione.",
+      "spiegato_in": "sic.l01.s8"
+    },
+    {
+      "id": "sic.l01.g.minaccia",
+      "termine": "minaccia",
+      "inglese": "threat",
+      "tipo": "ufficiale",
+      "docente": "Un potenziale danno di sicurezza a una risorsa, capace di sfruttare una vulnerabilità.",
+      "spiegato_in": "sic.l01.s12"
+    },
+    {
+      "id": "sic.l01.g.attacco",
+      "termine": "attacco",
+      "inglese": "attack",
+      "tipo": "ufficiale",
+      "docente": "Una minaccia portata a termine; se ha successo viola la sicurezza. Attivo o passivo; dall'interno o dall'esterno.",
+      "spiegato_in": "sic.l01.s12"
+    },
+    {
+      "id": "sic.l01.g.contromisura",
+      "termine": "contromisura",
+      "inglese": "countermeasure",
+      "tipo": "ufficiale",
+      "docente": "Qualsiasi mezzo usato per combattere un attacco: prevenire, altrimenti rilevare e ripristinare. Resta un rischio residuo.",
+      "spiegato_in": "sic.l01.s14"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sic.l01.s1",
+      "livello": "intuizione",
+      "titolo": "Che cosa protegge la sicurezza informatica",
+      "testo": "Prima una precisazione sulla parola. In italiano **«sicurezza»** ha due accezioni:\n- *safety*: protezione da guasti e incidenti (un disco che si rompe, un incendio);\n- *security*: protezione da chi **vuole** fare danni (un attaccante).\n\nIn questo corso ci muoviamo nella seconda, la *security*, anche se alcune misure (per esempio le copie di riserva) servono a tutte e due.\n\n### La definizione del docente (dal NIST)\nIl **NIST** (*National Institute of Standards and Technology*, l'ente statunitense degli standard) definisce la **sicurezza informatica** come l'insieme di **misure e controlli** che garantiscono **riservatezza, integrità e disponibilità** dei sistemi di informazione, inclusi **hardware, software, firmware** e l'informazione **elaborata, memorizzata e trasmessa**.\n\nIl **firmware** è il software scritto in una memoria non volatile del dispositivo (ROM o flash, viste in [[prg.mem.v2.s18]]) che lo comanda a basso livello: per esempio il programma dentro un router o il BIOS/UEFI del PC.\n\n### Che cosa vuol dire «elaborata, memorizzata e trasmessa»\nL'informazione va protetta in **tutti e tre gli stati** in cui si trova:\n- **elaborata**: mentre la CPU ci lavora, in RAM;\n- **memorizzata**: ferma su un disco o in un database;\n- **trasmessa**: mentre viaggia in rete ([[prg.reti.v2.s1]]).\n\nLe tre parole chiave della definizione (riservatezza, integrità, disponibilità) sono il cuore della lezione: le vediamo una per sezione."
+    },
+    {
+      "id": "sic.l01.s2",
+      "livello": "definizione",
+      "titolo": "Riservatezza: dei dati e privacy",
+      "testo": "La **riservatezza** (*confidentiality*) risponde alla domanda: **chi può leggere** l'informazione? Il docente la divide in due parti.\n\n1. **Riservatezza dei dati**: garanzia che informazioni private o confidenziali **non siano rese disponibili** a individui **non autorizzati**.\n2. **Privacy**: garanzia che gli **individui controllino** quali dati che li riguardano possono essere **raccolti e memorizzati**, e **con chi** possono essere scambiati.\n\n### La differenza, sullo stesso esempio\nUn file `stipendi.xlsx` sul server di un'azienda.\n- Riservatezza dei dati: un impiegato **non autorizzato** riesce ad aprirlo. Il problema è **chi accede**.\n- Privacy: l'azienda manda gli stipendi a una società di marketing **senza che i dipendenti possano deciderlo**. Qui nessuno ha «rubato» niente: il problema è che **la persona a cui i dati si riferiscono** non ha il controllo.\n\nIl vocabolo «autorizzato» tornerà spesso: vuol dire che qualcuno (il proprietario, l'amministratore) ha **deciso** che quell'utente può fare quell'azione. Gli account e i permessi li hai visti in [[prg.gmem.v2.s20]]."
+    },
+    {
+      "id": "sic.l01.s3",
+      "livello": "definizione",
+      "titolo": "Integrità: dei dati e di sistema",
+      "testo": "L'**integrità** (*integrity*) risponde alla domanda: **chi può modificare**, e il sistema fa ancora quello che deve? Anche qui due parti.\n\n1. **Integrità dei dati**: garantisce che informazioni e **programmi** siano **modificati esclusivamente in modo autorizzato**.\n2. **Integrità di sistema**: assicura che un sistema **svolga le funzioni per cui è predisposto**, senza **manipolazioni non autorizzate**.\n\n### La differenza, sullo stesso esempio\nIl programma della segreteria che calcola la media dei voti, con questo codice (semplificato):\n\n```python\nvoti = [24, 28, 30]\nmedia = sum(voti) / len(voti)   # 27.33\n```\n\n- Integrità dei **dati**: qualcuno cambia il dato `24` in `30` nel database. Il programma è giusto, ma lavora su un dato falso.\n- Integrità di **sistema**: qualcuno modifica il programma perché aggiunga di nascosto 2 punti alla media. I dati sono giusti, ma il **sistema** non fa più la funzione per cui è predisposto.\n\nNota: la definizione del docente include anche i **programmi** tra le cose da non modificare senza autorizzazione. Le due parti si toccano: un programma modificato è un dato alterato **e** un sistema manipolato."
+    },
+    {
+      "id": "sic.l01.s4",
+      "livello": "definizione",
+      "titolo": "Disponibilità",
+      "testo": "La **disponibilità** (*availability*) risponde alla domanda: **funziona quando serve?**\n\nDocente: garantisce che un sistema **funzioni con prontezza** e che **nessun servizio venga impedito** agli utenti **autorizzati**.\n\nDue parole contano:\n- **prontezza**: un servizio lentissimo è, in pratica, non disponibile. Il portale delle prenotazioni che risponde dopo 10 minuti è inutile quanto uno spento;\n- **utenti autorizzati**: la disponibilità è per chi ne ha diritto. Negare il servizio a un attaccante non è una perdita di disponibilità, è il comportamento corretto.\n\n### Le tre proprietà insieme\n```text\n           SICUREZZA (NIST)\n     ┌────────────┼─────────────┐\n     ▼            ▼             ▼\n riservatezza  integrità   disponibilità\n ├ dei dati    ├ dei dati\n └ privacy     └ di sistema\n     +  autenticità  +  responsabilità\n     = i cinque principi\n```\nLe tre proprietà di base (riservatezza, integrità, disponibilità) sono spesso chiamate, nell'uso comune, **«triade CIA»**, dalle iniziali inglesi *Confidentiality, Integrity, Availability* (il nome non è nella dispensa, ma lo troverai ovunque). Autenticità e responsabilità le vediamo fra due sezioni."
+    },
+    {
+      "id": "sic.l01.s5",
+      "livello": "definizione",
+      "titolo": "FIPS 199: requisiti e perdita di sicurezza",
+      "testo": "Lo standard **FIPS 199** (pubblicato dal NIST) definisce le tre proprietà in due modi: come **requisiti** (che cosa preservare) e come **perdita di sicurezza** (che cosa vuol dire perderle).\n\n- **Riservatezza**: preservare le **restrizioni autorizzate** sull'accesso all'informazione e alla sua **divulgazione**, compresi i mezzi per proteggere la privacy personale e l'informazione **proprietaria** (cioè di proprietà dell'organizzazione, come un progetto riservato).\n- **Integrità**: proteggere contro l'**impropria modifica o eliminazione** dell'informazione, compreso assicurare la sua **non ripudiabilità** e **autenticità**.\n- **Disponibilità**: assicurare **accessi affidabili e in tempi rapidi** all'informazione e al suo uso.\n\nLa **non ripudiabilità** (*non-repudiation*) è la garanzia che chi ha compiuto un'azione (per esempio ha inviato un messaggio) **non possa negare** di averla compiuta. Come si ottiene lo vedrai con la firma digitale ([[sic.l07]]).\n\n### Che cosa vuol dire perderle\n\n| proprietà | si perde quando l'informazione... | il verbo da ricordare |\n| --- | --- | --- |\n| riservatezza | è divulgata senza autorizzazione | **divulgare** |\n| integrità | è modificata o eliminata senza autorizzazione | **modificare / eliminare** |\n| disponibilità | non si può più usare: accesso o uso cessati | **cessare** |\n\nQuesta tabella è utile al test: a ogni proprietà corrisponde **un verbo** di perdita: divulgare, modificare/eliminare, cessare."
+    },
+    {
+      "id": "sic.l01.s6",
+      "livello": "definizione",
+      "titolo": "Autenticità e responsabilità: i cinque principi",
+      "testo": "Il docente aggiunge **due concetti** necessari da integrare ai tre precedenti.\n\n- **Autenticità** (*authenticity*): la proprietà di essere **autentici** e di **poter essere verificati**. Avere la certezza che la trasmissione, il messaggio e l'**origine** del messaggio siano **validi**. Domanda: *viene davvero da chi dice di essere?*\n- **Responsabilità** (*accountability*): capacità di un sistema di **identificare un singolo utente** e di **determinarne le azioni** e il comportamento all'interno del sistema. Domanda: *chi ha fatto questa operazione?*\n\nPer la responsabilità servono due cose: che ogni utente abbia **la sua identità** (niente account condivisi) e che il sistema **registri** le azioni (i *log*, i registri delle operazioni).\n\nSullo stesso esempio della segreteria:\n- autenticità: l'email «cambia il mio voto» viene davvero dal docente?\n- responsabilità: se un voto è stato cambiato, il sistema sa **quale utente** l'ha fatto?\n\nLa sicurezza delle informazioni e dei servizi si fonda quindi su **cinque principi**: riservatezza, integrità, disponibilità, autenticità, responsabilità.\n\n### I cinque principi, uno per riga\n| principio | in inglese | la domanda a cui risponde |\n| --- | --- | --- |\n| riservatezza | *confidentiality* | chi può **leggere**? |\n| integrità | *integrity* | chi può **modificare**? Il sistema fa ancora il suo lavoro? |\n| disponibilità | *availability* | **funziona** quando serve, con prontezza? |\n| autenticità | *authenticity* | **viene davvero** da chi dice di essere? |\n| responsabilità | *accountability* | **chi** ha fatto questa operazione? |"
+    },
+    {
+      "id": "sic.l01.s7",
+      "livello": "definizione",
+      "titolo": "I tre livelli di impatto potenziale",
+      "testo": "Non tutte le perdite sono uguali. Il FIPS 199 definisce **tre livelli di impatto potenziale** su organizzazioni o individui, quando si perde riservatezza, integrità o disponibilità: **basso, moderato, alto**.\n\nGli esempi della dispensa per ogni livello, in parallelo (anche danno alle risorse e perdita finanziaria seguono la stessa scala: contenuti, significativi, maggiori):\n\n| livello | effetto | funzioni primarie | danno agli individui |\n| --- | --- | --- | --- |\n| **basso** | limitato | restano | limitato |\n| **moderato** | significativo | restano, ma ridotte | significativo, **senza** rischio per la vita |\n| **alto** | grave o catastrofico | ridotte in modo critico o perse | critico o catastrofico, **anche la vita** |\n\n**Attenzione a una svista della dispensa:** per il livello alto scrive «effetto significativo», la stessa parola del moderato. Gli esempi che seguono (perdita totale delle funzioni, perdita della vita) mostrano che si tratta di un effetto **grave o catastrofico**. Per distinguere i livelli guarda due domande: **le funzioni primarie restano?** **C'è rischio per la vita?**"
+    },
+    {
+      "id": "sic.l01.s8",
+      "livello": "ragionamento",
+      "titolo": "La categoria di sicurezza di un tipo di informazione",
+      "testo": "Il docente distingue due cose da valutare: la sicurezza **dell'informazione** e la sicurezza **dei sistemi**.\n\nL'informazione può essere degli utenti o dei sistemi, **elettronica o non elettronica** (anche un registro cartaceo ha una categoria). Per dare a un **tipo di informazione** la sua **categoria di sicurezza** (*security category*, SC) si decide l'**impatto potenziale** per **ciascun obiettivo**: riservatezza, integrità, disponibilità.\n\nIl formato generale è:\n\n```text\nSC tipo di informazione =\n  {(riservatezza, impatto),\n   (integrità, impatto),\n   (disponibilità, impatto)}\n```\n\nPer ogni impatto i valori ammessi sono **quattro**: **basso, moderato, alto, non applicabile**. «Non applicabile» si usa quando l'obiettivo non ha senso per quel dato: la riservatezza di una pagina **pubblica** non va protetta, perché chiunque può già leggerla.\n\n### Un esempio: i voti degli studenti\n```text\n SC voti = {(riservatezza, moderato),\n            (integrità,    moderato),\n            (disponibilità, basso)}\n\n valori possibili per ogni impatto:\n basso | moderato | alto | non applicabile\n```\n- **Riservatezza moderato**: se i voti diventano pubblici c'è un danno significativo alle persone, ma nessuno rischia la vita.\n- **Integrità moderato**: un voto falsificato ha conseguenze significative.\n- **Disponibilità basso**: se per un'ora non si possono consultare, l'università continua a funzionare.\n\nAttenzione: i livelli di impatto sono **tre**; «non applicabile» è un **valore in più** che si può scrivere nella SC, non un quarto livello di impatto."
+    },
+    {
+      "id": "sic.l01.s9",
+      "livello": "ragionamento",
+      "titolo": "La categoria di sicurezza di un sistema",
+      "testo": "Un **sistema informativo** contiene di solito **più tipi** di informazione. La sua categoria si calcola guardando **tutti** i tipi che risiedono sul sistema: per ogni obiettivo (R, I, D) il sistema prende il **valore più alto** tra quelli dei suoi tipi di informazione.\n\nIl formato è lo stesso della sezione prima: `SC sistema informativo = {(riservatezza, impatto), (integrità, impatto), (disponibilità, impatto)}`, con gli stessi quattro valori ammessi.\n\n### Perché il più alto\nIl sistema protegge **tutti** i suoi dati con le stesse difese. Se un solo tipo di informazione ha bisogno di protezione alta, il sistema deve garantirla: altrimenti quel dato sarebbe protetto meno del necessario.\n\nIn pseudocodice, l'ordine è `non applicabile < basso < moderato < alto`:\n\n```python\nfor obiettivo in (R, I, D):\n    sistema[obiettivo] = max(tipo[obiettivo]\n                             for tipo in tipi)\n```\n\n**Ogni obiettivo è indipendente**: la riservatezza del sistema può venire da un tipo e l'integrità da un altro. Non si fa una media, e non si prende «il tipo peggiore» per intero.\n\n### Guardalo succedere\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sic.l01.x2\",\"titolo\":\"Dalla categoria dei dati a quella del sistema\",\"come_si_usa\":\"Premi **Passo successivo**: prima di ogni passo scegli che cosa succederà, poi guardi. La riga blu è il tipo esaminato; nella riga del sistema, le caselle bordate di verde sono i valori appena saliti.\",\"cosa_osservare\":\"1. Ogni obiettivo (ogni colonna) si tratta **da solo**: non si fa una media e non si copia il tipo peggiore.\\n2. Un valore sale solo se arriva un tipo con impatto **più alto**; non scende mai.\\n3. «Non applicabile» non fa mai salire niente.\\n4. Alla fine ogni colonna ha il valore del tipo di informazione **più esigente** per quell'obiettivo.\",\"passi\":[{\"nota\":\"Tre tipi di informazione, ognuno con la sua categoria. L'ultima riga è il **sistema**, ancora vuoto. Prima di ogni passo ti chiedo che cosa succederà.\",\"pannelli\":[{\"intestazione\":[\"tipo di informazione\",\"riservatezza\",\"integrità\",\"disponibilità\"],\"righe\":[[\"voti\",\"moderato\",\"moderato\",\"basso\"],[\"pagine pubbliche\",\"non applicabile\",\"moderato\",\"basso\"],[\"registro accessi\",\"basso\",\"alto\",\"basso\"],[\"**sistema**\",\"–\",\"–\",\"–\"]],\"toni\":{\"basso\":\"verde\",\"moderato\":\"giallo\",\"alto\":\"rosso\",\"non applicabile\":\"grigio\"}}]},{\"nota\":\"**voti**: riservatezza: moderato è più alto di niente, **sale**; integrità: moderato è più alto di niente, **sale**; disponibilità: basso è più alto di niente, **sale**.\",\"pannelli\":[{\"intestazione\":[\"tipo di informazione\",\"riservatezza\",\"integrità\",\"disponibilità\"],\"righe\":[[\"voti\",\"moderato\",\"moderato\",\"basso\"],[\"pagine pubbliche\",\"non applicabile\",\"moderato\",\"basso\"],[\"registro accessi\",\"basso\",\"alto\",\"basso\"],[\"**sistema**\",\"moderato\",\"moderato\",\"basso\"]],\"toni\":{\"basso\":\"verde\",\"moderato\":\"giallo\",\"alto\":\"rosso\",\"non applicabile\":\"grigio\"},\"evidenzia\":[0],\"celle\":[[3,1],[3,2],[3,3]]}],\"prevedi\":{\"domanda\":\"Si esamina il primo tipo, **voti** (R moderato, I moderato, D basso). Il sistema non ha ancora valori: che cosa diventa la sua riga?\",\"opzioni\":[{\"testo\":\"Uguale ai voti: moderato, moderato, basso\",\"giusta\":true,\"perche\":\"Il sistema non ha ancora niente, quindi ogni valore è «più alto di niente»: prende quelli dei voti.\"},{\"testo\":\"Moderato su tutti e tre, il valore più alto dei voti\",\"giusta\":false,\"perche\":\"Il massimo non si cerca dentro la riga dei voti: ogni obiettivo (ogni colonna) si tratta **da solo**. Guarda la colonna della disponibilità.\"},{\"testo\":\"Resta vuota finché non ho visto tutti i tipi\",\"giusta\":false,\"perche\":\"Il massimo si può aggiornare un tipo alla volta, come il `max` del pseudocodice: dopo ogni tipo la riga del sistema contiene il più alto **visto finora**.\"}]}},{\"nota\":\"**pagine pubbliche**: riservatezza: non applicabile non supera moderato, resta; integrità: moderato non supera moderato, resta; disponibilità: basso non supera basso, resta.\",\"pannelli\":[{\"intestazione\":[\"tipo di informazione\",\"riservatezza\",\"integrità\",\"disponibilità\"],\"righe\":[[\"voti\",\"moderato\",\"moderato\",\"basso\"],[\"pagine pubbliche\",\"non applicabile\",\"moderato\",\"basso\"],[\"registro accessi\",\"basso\",\"alto\",\"basso\"],[\"**sistema**\",\"moderato\",\"moderato\",\"basso\"]],\"toni\":{\"basso\":\"verde\",\"moderato\":\"giallo\",\"alto\":\"rosso\",\"non applicabile\":\"grigio\"},\"evidenzia\":[1]}],\"prevedi\":{\"domanda\":\"Arrivano le **pagine pubbliche** (R non applicabile, I moderato, D basso). Quali valori del sistema cambiano?\",\"opzioni\":[{\"testo\":\"Nessuno\",\"giusta\":true,\"perche\":\"Non applicabile è il valore più basso e non supera moderato; moderato non supera moderato; basso non supera basso. Un valore uguale o più basso non cambia niente.\"},{\"testo\":\"La riservatezza scende a non applicabile\",\"giusta\":false,\"perche\":\"Il sistema prende il valore **più alto**: un tipo con un valore più basso non lo fa mai scendere. Le pagine pubbliche non hanno bisogno di riservatezza, i voti sì.\"},{\"testo\":\"L'integrità sale ad alto, perché ora due tipi sono moderato\",\"giusta\":false,\"perche\":\"Non si contano i tipi: due moderato restano moderato. Conta solo il valore più alto.\"}]}},{\"nota\":\"**registro accessi**: riservatezza: basso non supera moderato, resta; integrità: alto è più alto di moderato, **sale**; disponibilità: basso non supera basso, resta.\",\"pannelli\":[{\"intestazione\":[\"tipo di informazione\",\"riservatezza\",\"integrità\",\"disponibilità\"],\"righe\":[[\"voti\",\"moderato\",\"moderato\",\"basso\"],[\"pagine pubbliche\",\"non applicabile\",\"moderato\",\"basso\"],[\"registro accessi\",\"basso\",\"alto\",\"basso\"],[\"**sistema**\",\"moderato\",\"alto\",\"basso\"]],\"toni\":{\"basso\":\"verde\",\"moderato\":\"giallo\",\"alto\":\"rosso\",\"non applicabile\":\"grigio\"},\"evidenzia\":[2],\"celle\":[[3,2]]}],\"prevedi\":{\"domanda\":\"Ultimo tipo: **registro accessi** (R basso, I alto, D basso). Quali valori del sistema cambiano?\",\"opzioni\":[{\"testo\":\"Solo l'integrità, che sale ad alto\",\"giusta\":true,\"perche\":\"Alto supera moderato, quindi l'integrità sale. Basso non supera né il moderato della riservatezza né il basso della disponibilità.\"},{\"testo\":\"Tutti e tre salgono ad alto: il registro ha un valore alto\",\"giusta\":false,\"perche\":\"È l'errore «il tipo peggiore per intero». L'alto del registro riguarda **solo** l'integrità: riservatezza e disponibilità si confrontano con i loro valori, che sono basso.\"},{\"testo\":\"La riservatezza scende a basso\",\"giusta\":false,\"perche\":\"Il sistema non scende mai: basso è più basso del moderato che c'è già.\"},{\"testo\":\"Nessuno\",\"giusta\":false,\"perche\":\"Guarda la colonna dell'integrità: alto è più alto di moderato.\"}]}},{\"nota\":\"Fine: SC del sistema = {(R, moderato), (I, alto), (D, basso)}. La riservatezza viene dai **voti**, l'integrità dal **registro accessi**: ogni colonna può avere il suo «responsabile» diverso.\",\"pannelli\":[{\"intestazione\":[\"tipo di informazione\",\"riservatezza\",\"integrità\",\"disponibilità\"],\"righe\":[[\"voti\",\"moderato\",\"moderato\",\"basso\"],[\"pagine pubbliche\",\"non applicabile\",\"moderato\",\"basso\"],[\"registro accessi\",\"basso\",\"alto\",\"basso\"],[\"**sistema**\",\"moderato\",\"alto\",\"basso\"]],\"toni\":{\"basso\":\"verde\",\"moderato\":\"giallo\",\"alto\":\"rosso\",\"non applicabile\":\"grigio\"}}]}]}\n```"
+    },
+    {
+      "id": "sic.l01.s10",
+      "livello": "definizione",
+      "titolo": "Le risorse di un sistema",
+      "testo": "Che cosa c'è da proteggere, in concreto? Il docente elenca **quattro tipi di risorse** di un sistema:\n\n1. **Hardware**: computer, unità di elaborazione dei dati, unità di memorizzazione, dispositivi di comunicazione.\n2. **Software**: sistema operativo, utilità di sistema, applicazioni.\n3. **Dati**: file e database, compresi i **dati relativi alla sicurezza**, come le password.\n4. **Reti e risorse di comunicazione**: reti locali, metropolitane e geografiche (LAN, MAN, WAN, viste in [[prg.reti.v2.s4]]), router e così via.\n\nL'idea di fondo: **ognuna** di queste risorse è esposta a **vulnerabilità**, quindi ognuna va protetta in modo appropriato. Proteggere solo i dati e dimenticare il router, per esempio, lascia una porta aperta.\n\nNota che anche le **password** sono dati, e dati particolari: proteggono tutto il resto. Per questo hanno lezioni dedicate ([[sic.l09]])."
+    },
+    {
+      "id": "sic.l01.s11",
+      "livello": "definizione",
+      "titolo": "Tre categorie di vulnerabilità",
+      "testo": "Una **vulnerabilità** è una **debolezza** di una risorsa che qualcuno può sfruttare per violare la sicurezza (la parola la usa il docente; la definizione in una riga è nostra, coerente con il testo).\n\nIl docente elenca **tre categorie** di vulnerabilità di un sistema informativo o di una rete:\n\n| il sistema è... | che cosa succede | proprietà colpita |\n| --- | --- | --- |\n| **corrotto** | fa operazioni o dà risposte sbagliate | integrità |\n| **leaky** («che perde») | qualcuno vede ciò che non dovrebbe | riservatezza |\n| **non disponibile** | non risponde, o è molto rallentato | disponibilità |\n\nEsempio di sistema corrotto della dispensa: valori memorizzati diversi da quelli attesi perché **modificati impropriamente**. *Leaky* viene dall'inglese *to leak*, «lasciar uscire»: l'informazione esce verso chi non dovrebbe vederla.\n\nNon è un caso: le tre categorie corrispondono **proprio** a integrità, riservatezza e disponibilità. Occhio all'**ordine**: la dispensa elenca prima *corrotto* (integrità), poi *leaky* (riservatezza). Non abbinarle per posizione con «R, I, D»."
+    },
+    {
+      "id": "sic.l01.s12",
+      "livello": "definizione",
+      "titolo": "Vulnerabilità, minaccia, attacco",
+      "testo": "Tre parole che nel linguaggio comune si confondono. Il docente le distingue così.\n\n- A ogni tipo di **vulnerabilità** corrisponde una **minaccia** capace di sfruttarla.\n- **Minaccia** (*threat*): un **potenziale danno** di sicurezza a una risorsa. È una possibilità, non un fatto.\n- **Attacco** (*attack*): una minaccia **portata a termine**. Se ha successo, comporta una **violazione** non desiderata della sicurezza o una conseguenza significativa.\n\nLa catena completa, anello per anello, sullo **stesso server**:\n\n| anello | che cos'è | sullo stesso server |\n| --- | --- | --- |\n| **risorsa** | ciò che va protetto: dati, hardware, software, rete | il server con i dati degli studenti |\n| **vulnerabilità** | una debolezza della risorsa, che può essere sfruttata | l'account `admin` ha ancora la password di fabbrica |\n| **minaccia** | un danno **potenziale** che sfrutta la vulnerabilità | qualcuno **potrebbe** entrare con quella password |\n| **attacco** | la minaccia **portata a termine** | ieri sera qualcuno **è entrato** con quella password |\n| **contromisura** | combatte l'attacco: previene, rileva, ripristina | cambiare la password e controllare gli accessi |\n\nLeggila dall'alto in basso: ogni anello esiste **per via** di quello sopra. La contromisura la vediamo fra due sezioni."
+    },
+    {
+      "id": "sic.l01.s13",
+      "livello": "definizione",
+      "titolo": "Attacchi attivi e passivi, interni ed esterni",
+      "testo": "Gli attacchi si classificano in **due modi indipendenti**: per **che cosa fanno** e per **da dove vengono**.\n\n\n| classificazione | la domanda da farsi | se sì | se no |\n| --- | --- | --- | --- |\n| **che cosa fa** | altera le risorse o le operazioni del sistema? | **attivo** | **passivo**: impara o usa le informazioni, non altera le risorse |\n| **da dove viene** | il sistema lo riconosce come autorizzato (dentro il perimetro)? | **dall'interno**: usa le risorse in modo non approvato | **dall'esterno**: amatori, crimine organizzato, terroristi, governi ostili |\n\nEsempi: modificare un file o bloccare un servizio è **attivo**; leggere il traffico di rete è **passivo**. Un dipendente che usa il suo account per copiare l'archivio clienti attacca **dall'interno**.\n\nIl **perimetro di sicurezza** è il confine tra chi il sistema riconosce come autorizzato e tutti gli altri. Le due classificazioni si combinano: un attacco può essere attivo e interno, passivo ed esterno, e così via.\n\n**Attenzione:** «attivo» non vuol dire «l'attaccante fa qualcosa» (anche registrare il traffico è fare qualcosa). Il criterio è se **altera** risorse o operazioni. E «interno» non vuol dire «dentro l'edificio» o «dentro la rete Wi-Fi»: vuol dire **autorizzato**.\n\n### Prova tu: otto attacchi, due domande\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sic.l01.x4\",\"titolo\":\"Attivo o passivo? Dall'interno o dall'esterno?\",\"come_si_usa\":\"Leggi l'attacco e tocca la casella giusta: la **riga** dice che cosa fa, la **colonna** da dove viene.\",\"cosa_osservare\":\"1. «Attivo» dipende da una sola domanda: **altera** risorse o operazioni? Leggere, copiare, osservare non alterano.\\n2. «Interno» dipende da una sola domanda: il sistema lo riconosce come **autorizzato**? Non contano l'edificio, la rete Wi-Fi o la parola «esterno» nel contratto.\\n3. Le due domande sono indipendenti: esistono tutte e quattro le combinazioni.\",\"griglia\":{\"righe\":[\"Attivo\",\"Passivo\"],\"colonne\":[\"Dall'interno\",\"Dall'esterno\"]},\"elementi\":[{\"testo\":\"Da Internet, uno sconosciuto cancella le pagine del sito dell'università.\",\"in\":[\"Attivo\",\"Dall'esterno\"],\"perche\":\"Cancellare altera le risorse (attivo); chi lo fa non ha nessuna autorizzazione (esterno).\"},{\"testo\":\"Un impiegato, con il suo account, legge per curiosità la cartella clinica di un vicino di casa.\",\"in\":[\"Passivo\",\"Dall'interno\"],\"perche\":\"Leggere non altera niente (passivo). L'account è suo e valido: è un'entità autorizzata che usa le risorse in modo non approvato (interno).\",\"indizio\":\"Che cosa fa ai dati? E l'account che usa è valido?\"},{\"testo\":\"Qualcuno registra il traffico Wi-Fi di un bar per leggere le password che passano in chiaro.\",\"in\":[\"Passivo\",\"Dall'esterno\"],\"perche\":\"Registrare e leggere il traffico non lo modifica: passivo, anche se è un'azione. Chi registra non è un utente autorizzato: esterno.\",\"indizio\":\"Registrare è «fare qualcosa», ma altera il traffico?\"},{\"testo\":\"Un amministratore di sistema, prima di licenziarsi, modifica gli stipendi nel database.\",\"in\":[\"Attivo\",\"Dall'interno\"],\"perche\":\"Modifica i dati (attivo) con i permessi che il sistema gli ha dato (interno).\"},{\"testo\":\"Uno sconosciuto intercetta i messaggi tra due uffici e cambia l'IBAN prima di farli arrivare.\",\"in\":[\"Attivo\",\"Dall'esterno\"],\"perche\":\"«Intercetta» fa pensare a un attacco passivo, ma qui il messaggio viene **cambiato**: altera, quindi attivo. Non è autorizzato: esterno.\",\"indizio\":\"Si limita a leggere, o il messaggio che arriva è diverso?\"},{\"testo\":\"Un ex dipendente, con l'account già disattivato, entra in ufficio con un badge rubato e copia dei file da un PC acceso.\",\"in\":[\"Passivo\",\"Dall'esterno\"],\"perche\":\"Copiare non altera i file (passivo). È dentro l'edificio, ma il sistema non lo riconosce più come autorizzato: è fuori dal perimetro di sicurezza (esterno).\",\"indizio\":\"«Interno» vuol dire dentro l'edificio o autorizzato?\"},{\"testo\":\"Un consulente di un'altra azienda, con un account valido avuto per il progetto, installa un programma che rallenta i server.\",\"in\":[\"Attivo\",\"Dall'interno\"],\"perche\":\"Rallentare i server altera le operazioni (attivo). «Di un'altra azienda» è un trabocchetto: ha un account valido, quindi è autorizzato, dentro il perimetro (interno).\",\"indizio\":\"Conta il contratto o l'autorizzazione che il sistema gli ha dato?\"},{\"testo\":\"Uno studente, con le sue credenziali del portale, sfrutta un errore per scaricare l'elenco degli iscritti.\",\"in\":[\"Passivo\",\"Dall'interno\"],\"perche\":\"Scaricare l'elenco non altera niente (passivo); le credenziali sono sue e valide (interno), anche se le usa per un'azione non approvata.\"}]}\n```"
+    },
+    {
+      "id": "sic.l01.s14",
+      "livello": "ragionamento",
+      "titolo": "Contromisure e rischio residuo",
+      "testo": "Una **contromisura** (*countermeasure*) è **qualsiasi mezzo** usato per combattere un attacco alla sicurezza. Il docente indica tre obiettivi, in ordine:\n```text\n attacco ──► 1. PREVENIRE  (ideale)\n               │ non si può o fallisce\n               ▼\n             2. RILEVARE   (accorgersene)\n               ▼\n             3. RIPRISTINARE (togliere\n                gli effetti dell'attacco)\n\n dopo le contromisure restano:\n vulnerabilità residue = rischio residuo\n (e la contromisura stessa può aggiungere\n  vulnerabilità nuove)\n```\n1. **Prevenire**: idealmente la contromisura è progettata per impedire un particolare tipo di attacco.\n2. **Rilevare**: se la prevenzione non è possibile o fallisce, bisogna almeno **accorgersi** dell'attacco.\n3. **Ripristinare**: poi si riporta il sistema allo stato corretto, **eliminando gli effetti** dell'attacco.\n\nDue limiti, importanti per il test:\n- una contromisura può **introdurre essa stessa nuove vulnerabilità** (per esempio un programma di protezione con un difetto);\n- dopo le contromisure possono restare **vulnerabilità residue**, sfruttabili dagli attaccanti: rappresentano il **rischio residuo**.\n\nI proprietari dei sistemi cercano di **minimizzare** il rischio residuo tenendo conto degli altri vincoli (costi, praticità). Il rischio zero non esiste: si sceglie quanto rischio accettare.\n\n### Ripassa i termini\n```strumento\n{\"tipo\":\"collega\",\"id\":\"sic.l01.x3\",\"titolo\":\"Dalla debolezza al rimedio\",\"istruzioni\":\"Tocca un termine a sinistra, poi l'esempio giusto a destra. Gli esempi parlano tutti dello stesso server.\",\"coppie\":[{\"a\":\"vulnerabilità\",\"b\":\"l'account admin ha ancora la password di fabbrica\"},{\"a\":\"minaccia\",\"b\":\"qualcuno potrebbe entrare con la password di fabbrica\"},{\"a\":\"attacco\",\"b\":\"ieri qualcuno è entrato con la password di fabbrica\"},{\"a\":\"contromisura\",\"b\":\"obbligo di cambiare la password al primo accesso\"},{\"a\":\"rischio residuo\",\"b\":\"un utente può ancora scegliere una password facile\"}]}\n```"
+    },
+    {
+      "id": "sic.l01.s15",
+      "livello": "errori_comuni",
+      "titolo": "Errori comuni",
+      "testo": "- **«Non applicabile» come quarto livello di impatto.** I livelli sono tre (basso, moderato, alto); «non applicabile» è un valore ammesso nella SC.\n- **Media invece del massimo.** La SC di un sistema prende, per **ogni** obiettivo, il valore **più alto** tra i tipi di informazione.\n- **Abbinare per posizione.** Corrotto → integrità, **leaky → riservatezza**, non disponibile → disponibilità.\n- **Privacy = riservatezza dei dati.** La privacy riguarda il **controllo** della persona sui dati che la riguardano; la riservatezza dei dati riguarda **chi accede**.\n- **Minaccia = attacco.** La minaccia è potenziale, l'attacco è portato a termine.\n- **Attivo = «fa qualcosa».** Il criterio è se **altera** risorse o operazioni.\n- **Interno = «dentro la rete».** Il criterio è se l'entità è **autorizzata** (dentro il perimetro di sicurezza).\n- **Disponibilità solo come «acceso o spento».** Anche un sistema troppo lento non è disponibile."
+    },
+    {
+      "id": "sic.l01.s16",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- NIST: misure e controlli per **riservatezza, integrità, disponibilità** di HW, SW, firmware e informazione (elaborata, memorizzata, trasmessa); più **autenticità** e **responsabilità** = cinque principi.\n- Perdite: divulgazione (R), modifica o eliminazione (I), cessazione dell'accesso (D).\n- FIPS 199: impatto **basso, moderato, alto**; SC = {(R, impatto), (I, impatto), (D, impatto)}, anche «non applicabile»; il sistema prende il **più alto** per obiettivo.\n- Risorse: hardware, software, dati, reti. Vulnerabilità: corrotto (I), leaky (R), non disponibile (D).\n- Minaccia = danno potenziale; attacco = minaccia attuata (attivo/passivo, interno/esterno); contromisura: previene, rileva, ripristina; resta il rischio residuo."
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sic.l01.e01",
+      "livello": "base",
+      "dopo_sezione": "sic.l01.s4",
+      "testo": "Per ogni situazione, quale aspetto della sicurezza è stato violato?\n\n(a) Un collega apre `stipendi.xlsx`, a cui non ha accesso.\n\n(b) Un'app vende a terzi la posizione dei suoi utenti senza che loro possano deciderlo.\n\n(c) Qualcuno cambia un voto da 18 a 28 nel database della segreteria.\n\n(d) Un programma di fatturazione, modificato di nascosto, calcola totali sbagliati su dati giusti.",
+      "suggerimento": "Il problema è chi legge, chi decide sui propri dati, chi modifica i dati, o se il sistema fa il suo lavoro?",
+      "passi": [
+        "(a) Un non autorizzato legge un dato confidenziale: riservatezza dei dati.",
+        "(b) Nessuno «ruba» il dato: manca il controllo della persona sui suoi dati. Privacy.",
+        "(c) Un dato modificato senza autorizzazione: integrità dei dati.",
+        "(d) I dati sono giusti, il sistema non svolge più la sua funzione: integrità di sistema."
+      ],
+      "soluzione": "(a) riservatezza dei dati; (b) privacy; (c) integrità dei dati; (d) integrità di sistema.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) stipendi.xlsx",
+            "tipo": "scelta",
+            "opzioni": [
+              "Riservatezza dei dati",
+              "Privacy",
+              "Integrità dei dati",
+              "Integrità di sistema"
+            ],
+            "accettate": [
+              "Riservatezza dei dati"
+            ],
+            "errori": {
+              "Privacy": "La privacy riguarda il controllo della persona sui propri dati. Qui il problema è che un non autorizzato li legge."
+            }
+          },
+          {
+            "etichetta": "(b) posizione venduta",
+            "tipo": "scelta",
+            "opzioni": [
+              "Riservatezza dei dati",
+              "Privacy",
+              "Integrità dei dati",
+              "Integrità di sistema"
+            ],
+            "accettate": [
+              "Privacy"
+            ],
+            "errori": {
+              "Riservatezza dei dati": "Nessun estraneo è entrato: è l'app stessa a usare i dati. Che cosa manca alla persona?"
+            }
+          },
+          {
+            "etichetta": "(c) voto cambiato",
+            "tipo": "scelta",
+            "opzioni": [
+              "Riservatezza dei dati",
+              "Privacy",
+              "Integrità dei dati",
+              "Integrità di sistema"
+            ],
+            "accettate": [
+              "Integrità dei dati"
+            ],
+            "errori": {
+              "Integrità di sistema": "Il programma funziona bene: è il dato a essere stato modificato."
+            }
+          },
+          {
+            "etichetta": "(d) totali sbagliati",
+            "tipo": "scelta",
+            "opzioni": [
+              "Riservatezza dei dati",
+              "Privacy",
+              "Integrità dei dati",
+              "Integrità di sistema"
+            ],
+            "accettate": [
+              "Integrità di sistema"
+            ],
+            "errori": {
+              "Integrità dei dati": "Il testo dice che i dati sono giusti: che cosa è stato manipolato allora?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l01.e02",
+      "livello": "base",
+      "dopo_sezione": "sic.l01.s6",
+      "testo": "Quale dei **cinque principi** è in gioco?\n\n(a) Uno studente manda un'email fingendosi il docente.\n\n(b) Un file importante è stato cancellato, ma tutti usano lo stesso account `ufficio` e non si sa chi sia stato.",
+      "suggerimento": "Due domande: da chi viene? chi è stato?",
+      "passi": [
+        "(a) Il problema è l'origine del messaggio: autenticità.",
+        "(b) Il sistema non sa identificare il singolo utente: responsabilità. L'account condiviso la rende impossibile."
+      ],
+      "soluzione": "(a) autenticità; (b) responsabilità.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) email finta",
+            "tipo": "scelta",
+            "opzioni": [
+              "Riservatezza",
+              "Integrità",
+              "Disponibilità",
+              "Autenticità",
+              "Responsabilità"
+            ],
+            "accettate": [
+              "Autenticità"
+            ],
+            "errori": {
+              "Integrità": "Il messaggio non è stato modificato: è stato scritto da qualcuno che finge di essere un altro. Che cosa non è valido?"
+            }
+          },
+          {
+            "etichetta": "(b) account condiviso",
+            "tipo": "scelta",
+            "opzioni": [
+              "Riservatezza",
+              "Integrità",
+              "Disponibilità",
+              "Autenticità",
+              "Responsabilità"
+            ],
+            "accettate": [
+              "Responsabilità"
+            ],
+            "errori": {
+              "Integrità": "La cancellazione è un problema di integrità, ma la domanda è perché non si sa chi è stato."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l01.e03",
+      "livello": "medio",
+      "dopo_sezione": "sic.l01.s7",
+      "testo": "Che livello di impatto potenziale ha ciascuna perdita?\n\n(a) Il sito di un piccolo negozio resta fermo un'ora: il negozio continua a vendere in sede e perde poche decine di euro.\n\n(b) In un ospedale qualcuno altera i dosaggi nelle terapie: i pazienti rischiano la vita.\n\n(c) Per due giorni i clienti di una banca non vedono il conto online: perdita economica significativa, ma gli sportelli funzionano.",
+      "suggerimento": "Due domande: le funzioni primarie restano? c'è rischio per la vita?",
+      "passi": [
+        "(a) Effetto limitato, funzioni primarie intatte, perdita contenuta: basso.",
+        "(b) Rischio per la vita: alto, qualunque sia il resto.",
+        "(c) Danno significativo, ma le funzioni primarie restano: moderato."
+      ],
+      "soluzione": "(a) basso; (b) alto; (c) moderato.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) negozio",
+            "tipo": "scelta",
+            "opzioni": [
+              "basso",
+              "moderato",
+              "alto"
+            ],
+            "accettate": [
+              "basso"
+            ]
+          },
+          {
+            "etichetta": "(b) ospedale",
+            "tipo": "scelta",
+            "opzioni": [
+              "basso",
+              "moderato",
+              "alto"
+            ],
+            "accettate": [
+              "alto"
+            ],
+            "errori": {
+              "moderato": "Il moderato esclude la perdita della vita e gli infortuni pericolosi per la vita."
+            }
+          },
+          {
+            "etichetta": "(c) banca",
+            "tipo": "scelta",
+            "opzioni": [
+              "basso",
+              "moderato",
+              "alto"
+            ],
+            "accettate": [
+              "moderato"
+            ],
+            "errori": {
+              "alto": "Le funzioni primarie (gli sportelli) restano: l'alto richiede una riduzione critica o la perdita totale.",
+              "basso": "La perdita è significativa, non contenuta."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l01.e04",
+      "livello": "medio",
+      "dopo_sezione": "sic.l01.s9",
+      "testo": "Il sistema della segreteria online contiene tre tipi di informazione:\n\n```text\nSC anagrafica = {(R, moderato), (I, moderato), (D, basso)}\nSC calendario = {(R, n.a.), (I, moderato), (D, moderato)}\nSC credenziali = {(R, alto), (I, alto), (D, moderato)}\n```\n\n(n.a. = non applicabile). Qual è la categoria di sicurezza del sistema?",
+      "suggerimento": "Una colonna alla volta: per ogni obiettivo il valore più alto.",
+      "passi": [
+        "Riservatezza: moderato, n.a., alto → **alto**.",
+        "Integrità: moderato, moderato, alto → **alto**.",
+        "Disponibilità: basso, moderato, moderato → **moderato**."
+      ],
+      "soluzione": "SC sistema = {(R, alto), (I, alto), (D, moderato)}.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Riservatezza",
+            "tipo": "scelta",
+            "opzioni": [
+              "non applicabile",
+              "basso",
+              "moderato",
+              "alto"
+            ],
+            "accettate": [
+              "alto"
+            ],
+            "errori": {
+              "moderato": "Hai guardato solo l'anagrafica? Ci sono anche le credenziali.",
+              "non applicabile": "«Non applicabile» vale per il calendario, ma il sistema prende il valore più alto."
+            }
+          },
+          {
+            "etichetta": "Integrità",
+            "tipo": "scelta",
+            "opzioni": [
+              "non applicabile",
+              "basso",
+              "moderato",
+              "alto"
+            ],
+            "accettate": [
+              "alto"
+            ],
+            "errori": {
+              "moderato": "Due tipi su tre dicono moderato, ma non si vota: conta il più alto."
+            }
+          },
+          {
+            "etichetta": "Disponibilità",
+            "tipo": "scelta",
+            "opzioni": [
+              "non applicabile",
+              "basso",
+              "moderato",
+              "alto"
+            ],
+            "accettate": [
+              "moderato"
+            ],
+            "errori": {
+              "alto": "Nessun tipo ha disponibilità alta: forse hai preso il valore più alto della riga delle credenziali."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l01.e05",
+      "livello": "base",
+      "dopo_sezione": "sic.l01.s11",
+      "testo": "Per ogni situazione indica la **categoria di vulnerabilità** e la **proprietà** colpita.\n\n(a) Un errore di configurazione rende la cartella `referti/` leggibile da chiunque in rete.\n\n(b) Un sensore manomesso fa registrare al sistema temperature diverse da quelle vere.",
+      "suggerimento": "Corrotto, leaky o non disponibile? Poi: quale proprietà corrisponde?",
+      "passi": [
+        "(a) Chi non dovrebbe ottiene accesso all'informazione: leaky.",
+        "Leaky corrisponde alla riservatezza.",
+        "(b) Valori memorizzati diversi da quelli attesi: corrotto.",
+        "Corrotto corrisponde all'integrità."
+      ],
+      "soluzione": "(a) leaky, riservatezza; (b) corrotto, integrità.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) categoria",
+            "tipo": "scelta",
+            "opzioni": [
+              "Corrotto",
+              "Leaky",
+              "Non disponibile"
+            ],
+            "accettate": [
+              "Leaky"
+            ]
+          },
+          {
+            "etichetta": "(a) proprietà",
+            "tipo": "scelta",
+            "opzioni": [
+              "Riservatezza",
+              "Integrità",
+              "Disponibilità"
+            ],
+            "accettate": [
+              "Riservatezza"
+            ],
+            "errori": {
+              "Integrità": "Nessun dato è cambiato: qualcuno può vederlo. «Leaky» corrisponde a un'altra proprietà."
+            }
+          },
+          {
+            "etichetta": "(b) categoria",
+            "tipo": "scelta",
+            "opzioni": [
+              "Corrotto",
+              "Leaky",
+              "Non disponibile"
+            ],
+            "accettate": [
+              "Corrotto"
+            ]
+          },
+          {
+            "etichetta": "(b) proprietà",
+            "tipo": "scelta",
+            "opzioni": [
+              "Riservatezza",
+              "Integrità",
+              "Disponibilità"
+            ],
+            "accettate": [
+              "Integrità"
+            ],
+            "errori": {
+              "Riservatezza": "Hai abbinato per posizione? Corrotto vuol dire dati o risposte sbagliati."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l01.e06",
+      "livello": "medio",
+      "dopo_sezione": "sic.l01.s13",
+      "testo": "Classifica ogni attacco **in tutti e due i modi**.\n\n(a) Un dipendente, con il suo account valido, copia l'archivio clienti su una chiavetta per venderlo.\n\n(b) Da Internet, un attaccante manda migliaia di richieste al server e lo rallenta fino a bloccarlo.",
+      "suggerimento": "Attivo o passivo: altera le risorse? Interno o esterno: è autorizzato?",
+      "passi": [
+        "(a) Copia senza alterare niente: passivo. Ha un account valido ma lo usa in modo non approvato: dall'interno.",
+        "(b) Influisce sulle operazioni (rallenta e blocca): attivo. Non autorizzato: dall'esterno."
+      ],
+      "soluzione": "(a) passivo, interno; (b) attivo, esterno.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) che cosa fa",
+            "tipo": "scelta",
+            "opzioni": [
+              "Attivo",
+              "Passivo"
+            ],
+            "accettate": [
+              "Passivo"
+            ],
+            "errori": {
+              "Attivo": "Copiare non altera l'archivio né le operazioni: il criterio è l'alterazione, non la gravità."
+            }
+          },
+          {
+            "etichetta": "(a) origine",
+            "tipo": "scelta",
+            "opzioni": [
+              "Dall'interno",
+              "Dall'esterno"
+            ],
+            "accettate": [
+              "Dall'interno"
+            ],
+            "errori": {
+              "Dall'esterno": "È autorizzato ad accedere (ha un account valido): sta dentro il perimetro di sicurezza."
+            }
+          },
+          {
+            "etichetta": "(b) che cosa fa",
+            "tipo": "scelta",
+            "opzioni": [
+              "Attivo",
+              "Passivo"
+            ],
+            "accettate": [
+              "Attivo"
+            ]
+          },
+          {
+            "etichetta": "(b) origine",
+            "tipo": "scelta",
+            "opzioni": [
+              "Dall'interno",
+              "Dall'esterno"
+            ],
+            "accettate": [
+              "Dall'esterno"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l01.e07",
+      "livello": "medio",
+      "dopo_sezione": "sic.l01.s14",
+      "testo": "Le frasi parlano tutte dello stesso server. Quale termine descrive ciascuna?\n\n(a) Il servizio di posta usa una versione con un difetto noto.\n\n(b) Un gruppo criminale potrebbe sfruttare quel difetto per leggere le email.\n\n(c) Stanotte il gruppo ha sfruttato il difetto e ha copiato le email.\n\n(d) Si installa l'aggiornamento che corregge il difetto.\n\n(e) Anche aggiornato, il servizio potrebbe avere difetti che nessuno conosce ancora.",
+      "suggerimento": "Debolezza, possibilità, fatto, rimedio, quello che resta.",
+      "passi": [
+        "(a) Una debolezza: vulnerabilità.",
+        "(b) Un danno potenziale che sfrutta la debolezza: minaccia.",
+        "(c) La minaccia portata a termine: attacco.",
+        "(d) Un mezzo per combattere l'attacco (qui per prevenirlo): contromisura.",
+        "(e) Ciò che resta dopo le contromisure: rischio residuo."
+      ],
+      "soluzione": "(a) vulnerabilità; (b) minaccia; (c) attacco; (d) contromisura; (e) rischio residuo.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Vulnerabilità",
+              "Minaccia",
+              "Attacco",
+              "Contromisura",
+              "Rischio residuo"
+            ],
+            "accettate": [
+              "Vulnerabilità"
+            ]
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Vulnerabilità",
+              "Minaccia",
+              "Attacco",
+              "Contromisura",
+              "Rischio residuo"
+            ],
+            "accettate": [
+              "Minaccia"
+            ],
+            "errori": {
+              "Attacco": "«Potrebbe»: non è ancora successo niente."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Vulnerabilità",
+              "Minaccia",
+              "Attacco",
+              "Contromisura",
+              "Rischio residuo"
+            ],
+            "accettate": [
+              "Attacco"
+            ],
+            "errori": {
+              "Minaccia": "Qui il danno c'è stato: la minaccia è stata portata a termine."
+            }
+          },
+          {
+            "etichetta": "(d)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Vulnerabilità",
+              "Minaccia",
+              "Attacco",
+              "Contromisura",
+              "Rischio residuo"
+            ],
+            "accettate": [
+              "Contromisura"
+            ]
+          },
+          {
+            "etichetta": "(e)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Vulnerabilità",
+              "Minaccia",
+              "Attacco",
+              "Contromisura",
+              "Rischio residuo"
+            ],
+            "accettate": [
+              "Rischio residuo"
+            ],
+            "errori": {
+              "Vulnerabilità": "È una vulnerabilità, sì, ma di un tipo preciso: quella che resta dopo le contromisure. Come si chiama?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l01.e08",
+      "livello": "difficile",
+      "dopo_sezione": "sic.l01.s9",
+      "testo": "Un sistema contiene due tipi di informazione:\n\n```text\nSC A = {(R, basso), (I, moderato), (D, n.a.)}\nSC B = {(R, n.a.), (I, basso), (D, moderato)}\n```\n\n(1) Qual è la disponibilità del sistema?\n\n(2) Si aggiunge il tipo `C = {(R, alto), (I, basso), (D, basso)}`. Quanti dei tre valori del sistema cambiano?\n\n(3) Poi si toglie B (restano A e C). Quanto vale ora la disponibilità del sistema?",
+      "suggerimento": "Rifai il massimo colonna per colonna, ogni volta con i tipi che ci sono davvero.",
+      "passi": [
+        "(1) Disponibilità: n.a. (A) e moderato (B) → moderato. Il sistema vale R basso, I moderato, D moderato.",
+        "(2) Con C: R sale da basso ad alto; I resta moderato (C ha basso); D resta moderato (C ha basso). Cambia **un** valore.",
+        "(3) Senza B: disponibilità = massimo tra n.a. (A) e basso (C) = basso. Togliere un tipo può far **scendere** la categoria."
+      ],
+      "soluzione": "(1) moderato; (2) 1 (solo la riservatezza, che diventa alto); (3) basso.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) Disponibilità con A e B",
+            "tipo": "scelta",
+            "opzioni": [
+              "non applicabile",
+              "basso",
+              "moderato",
+              "alto"
+            ],
+            "accettate": [
+              "moderato"
+            ],
+            "errori": {
+              "non applicabile": "«Non applicabile» è il valore più basso: B ha moderato."
+            }
+          },
+          {
+            "etichetta": "(2) Valori che cambiano",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ]
+          },
+          {
+            "etichetta": "(3) Disponibilità con A e C",
+            "tipo": "scelta",
+            "opzioni": [
+              "non applicabile",
+              "basso",
+              "moderato",
+              "alto"
+            ],
+            "accettate": [
+              "basso"
+            ],
+            "errori": {
+              "non applicabile": "A ha n.a., ma C ha basso: il massimo è basso.",
+              "moderato": "Il moderato veniva da B, che è stato tolto."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l01.f01",
+      "livello": "difficile",
+      "titolo": "Il registro delle sacche di sangue",
+      "testo": "Un **centro trasfusionale** raccoglie il sangue dei donatori e lo consegna agli ospedali. Il suo sistema informativo contiene tre tipi di informazione. Di due conosci già la categoria di sicurezza:\n\n| tipo di informazione | riservatezza | integrità | disponibilità |\n| --- | --- | --- | --- |\n| agenda delle donazioni | basso | basso | moderato |\n| pagina informativa pubblica | non applicabile | moderato | basso |\n\nIl terzo è il **registro delle sacche**: per ogni sacca, il donatore e il gruppo sanguigno. Il responsabile ha descritto tre casi:\n\n- se qualcuno **cambiasse il gruppo sanguigno** scritto per alcune sacche, l'effetto sui pazienti sarebbe significativo: una trasfusione con il gruppo sbagliato può ucciderli;\n- se il registro **finisse su Internet**, nomi dei donatori e dati sanitari diventerebbero pubblici: danno significativo alle persone, nessun rischio per la loro vita;\n- se il registro **non si potesse consultare** per mezza giornata, il centro continuerebbe a raccogliere e consegnare le sacche leggendo le etichette stampate: effetto limitato, qualche ritardo, nessun danno alle persone.\n\nTrova l'impatto di **integrità** e di **disponibilità** del registro, poi la **disponibilità dell'intero sistema**.",
+      "suggerimento": "Prima abbina ogni caso al suo obiettivo con il verbo della perdita (divulgare, modificare, cessare). Poi, per il livello, non fermarti agli aggettivi: le funzioni primarie restano? C'è rischio per la vita?",
+      "passi": [
+        "Abbina i casi agli obiettivi con i verbi del FIPS 199 ([[sic.l01.s5]]): cambiare il gruppo è una **modifica** (integrità), finire su Internet è una **divulgazione** (riservatezza), non poter consultare è una **cessazione dell'accesso** (disponibilità). Nel testo i casi non sono in ordine R, I, D.",
+        "Integrità del registro: la descrizione usa «significativo», ma la dispensa usa quella parola sia per moderato sia per alto ([[sic.l01.s7]]). Decide la perdita della vita, che compare solo negli esempi del livello alto: integrità **alto**.",
+        "Disponibilità del registro: le funzioni primarie restano (il centro raccoglie e consegna), l'effetto è limitato e nessuno subisce danni: è la descrizione del livello **basso**.",
+        "Il sistema prende, **per ogni obiettivo separatamente**, il valore più alto tra i tipi che contiene ([[sic.l01.s9]]). Disponibilità: agenda moderato, pagina basso, registro basso: il più alto è **moderato**.",
+        "Il registro è il tipo più delicato, ma la disponibilità del sistema viene dall'agenda: non si copia il tipo «più importante» per intero. Per completezza: SC sistema = {(R, moderato), (I, alto), (D, moderato)}."
+      ],
+      "soluzione": "Registro: integrità **alto**, disponibilità **basso**. Sistema: disponibilità **moderato** (viene dall'agenda delle donazioni).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Integrità del registro",
+            "tipo": "scelta",
+            "opzioni": [
+              "non applicabile",
+              "basso",
+              "moderato",
+              "alto"
+            ],
+            "accettate": [
+              "alto"
+            ],
+            "errori": {
+              "moderato": "Ti sei fermato alla parola «significativo», che la dispensa usa anche per il livello alto. Che cosa decide tra moderato e alto?",
+              "basso": "Rileggi il caso della modifica: l'effetto è limitato, o c'è in gioco qualcosa di più grave?",
+              "non applicabile": "Non applicabile vale quando l'obiettivo non ha senso per quel dato. Qui una modifica ha conseguenze molto concrete."
+            }
+          },
+          {
+            "etichetta": "Disponibilità del registro",
+            "tipo": "scelta",
+            "opzioni": [
+              "non applicabile",
+              "basso",
+              "moderato",
+              "alto"
+            ],
+            "accettate": [
+              "basso"
+            ],
+            "errori": {
+              "moderato": "Le funzioni primarie restano e l'effetto è descritto come limitato: confronta con gli esempi dei livelli basso e moderato.",
+              "alto": "Il centro continua a raccogliere e consegnare: le funzioni primarie non sono perse, e nessuno rischia la vita.",
+              "non applicabile": "Un registro fermo ha conseguenze, anche se piccole: l'obiettivo ha senso per questo dato."
+            }
+          },
+          {
+            "etichetta": "Disponibilità del sistema",
+            "tipo": "scelta",
+            "opzioni": [
+              "non applicabile",
+              "basso",
+              "moderato",
+              "alto"
+            ],
+            "accettate": [
+              "moderato"
+            ],
+            "errori": {
+              "basso": "Hai preso la disponibilità del registro, il tipo più delicato. Il sistema guarda tutti i tipi, un obiettivo alla volta.",
+              "alto": "Nessuno dei tre tipi ha disponibilità alta: il sistema non può superare il valore più alto dei suoi tipi.",
+              "non applicabile": "Non applicabile è il valore più basso: basta un tipo con un valore vero per superarlo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l01.f02",
+      "livello": "difficile",
+      "titolo": "Dove sbaglia il collega",
+      "testo": "Il portale di un'università **blocca un account** dopo 5 password sbagliate di fila: per sbloccarlo bisogna telefonare alla segreteria. Serve a fermare chi prova le password a caso.\n\nLa notte prima della scadenza delle prenotazioni di un appello, qualcuno da Internet, **senza nessun account**, scrive 5 password sbagliate su ognuno dei 300 account degli iscritti. Non vede e non cambia nessun dato. Al mattino gli studenti non riescono a entrare e la segreteria non fa in tempo a sbloccarli tutti.\n\nUn collega scrive questa analisi:\n\n1. Il blocco dopo 5 tentativi è una **contromisura**: è pensato per prevenire un tipo di attacco.\n2. Gli studenti bloccati non possono prenotare: è una perdita di **disponibilità**, perché il servizio è impedito a utenti autorizzati.\n3. L'attaccante non ha letto né modificato nessun dato degli studenti, quindi l'attacco è **passivo**.\n4. L'attacco è **dall'esterno**: chi lo compie non è un utente autorizzato del sistema.\n5. È la contromisura stessa ad aver creato la **debolezza** che l'attaccante ha sfruttato.\n\nQuale passo è sbagliato? E qual è la classificazione giusta dell'attacco?",
+      "suggerimento": "Per ogni passo chiediti quale definizione del docente usa, e se la usa **per intero**, non solo nella parte che viene in mente per prima.",
+      "passi": [
+        "Passo 1: la dispensa chiama contromisura qualsiasi mezzo usato per combattere un attacco, idealmente progettato per **prevenirlo** ([[sic.l01.s14]]). Giusto.",
+        "Passo 2: disponibilità vuol dire che nessun servizio viene impedito agli utenti **autorizzati** ([[sic.l01.s4]]); gli studenti lo sono e non possono più usare il portale. Giusto.",
+        "Passo 3: è l'errore. Attacco attivo è il tentativo di alterare le risorse **o influire sulle operazioni** del sistema ([[sic.l01.s13]]). Bloccare 300 account cambia il funzionamento del portale, anche senza toccare i dati: l'attacco è **attivo**. Passivo sarebbe solo imparare o usare informazioni senza effetti sulle risorse.",
+        "Passo 4: l'attaccante non ha nessun account, quindi è fuori dal perimetro di sicurezza: **dall'esterno**. Giusto. Che abbia usato i nomi degli account degli studenti non lo rende autorizzato.",
+        "Passo 5: la dispensa dice che una contromisura **può introdurre essa stessa nuove vulnerabilità**. Qui il blocco, utile contro chi indovina le password, permette a chiunque di bloccare gli altri. Giusto."
+      ],
+      "soluzione": "Sbagliato il **passo 3**: l'attacco altera le operazioni del portale, quindi è **attivo, dall'esterno**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "Passo 1",
+              "Passo 2",
+              "Passo 3",
+              "Passo 4",
+              "Passo 5"
+            ],
+            "accettate": [
+              "Passo 3"
+            ],
+            "errori": {
+              "Passo 5": "La dispensa lo dice in modo esplicito: una contromisura può introdurre essa stessa nuove vulnerabilità ([[sic.l01.s14]]).",
+              "Passo 2": "Gli studenti sono utenti autorizzati e il servizio è loro impedito: rileggi la definizione di disponibilità.",
+              "Passo 4": "Chi attacca non ha nessun account: il sistema lo riconosce come autorizzato?",
+              "Passo 1": "Una contromisura è qualsiasi mezzo usato per combattere un attacco: il blocco lo è, anche se poi crea problemi."
+            }
+          },
+          {
+            "etichetta": "Classificazione giusta",
+            "tipo": "scelta",
+            "opzioni": [
+              "Attivo, dall'interno",
+              "Attivo, dall'esterno",
+              "Passivo, dall'interno",
+              "Passivo, dall'esterno"
+            ],
+            "accettate": [
+              "Attivo, dall'esterno"
+            ],
+            "errori": {
+              "Passivo, dall'esterno": "È la conclusione del collega. Rileggi la definizione di attacco attivo: non parla solo di risorse.",
+              "Attivo, dall'interno": "Gli account usati sono degli studenti, ma chi attacca non ne possiede nessuno.",
+              "Passivo, dall'interno": "Due criteri da rivedere: che cosa fa al funzionamento del portale, e se chi attacca è autorizzato."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sic.l01.f03",
+      "livello": "difficile",
+      "titolo": "Un server da dividere in due",
+      "testo": "Il server di un poliambulatorio contiene cinque tipi di informazione:\n\n| tipo di informazione | riservatezza | integrità | disponibilità |\n| --- | --- | --- | --- |\n| referti | alto | alto | basso |\n| fatture | moderato | moderato | basso |\n| orari degli ambulatori | non applicabile | basso | moderato |\n| prenotazioni | moderato | moderato | moderato |\n| chat con l'assistenza | basso | basso | alto |\n\nIl responsabile vuole tenere i **referti** su una macchina più economica, adatta solo a sistemi con disponibilità **basso**. Per riuscirci sposta su un **secondo server** il minor numero possibile di tipi di informazione; i referti restano sul primo.\n\nQuanti tipi deve spostare? E quale sarà la **riservatezza** del secondo server?",
+      "suggerimento": "Il primo server avrà disponibilità basso solo se nessuno dei tipi che restano supera basso in quella colonna. Le altre colonne contano per decidere chi spostare?",
+      "passi": [
+        "La disponibilità di un sistema è il valore più alto tra le disponibilità dei suoi tipi ([[sic.l01.s9]]). Perché sia **basso**, sul primo server non deve restare nessun tipo con disponibilità moderato o alto.",
+        "Tipi con disponibilità sopra basso: orari degli ambulatori (moderato), prenotazioni (moderato), chat con l'assistenza (alto). Vanno spostati tutti e tre: **3** tipi. Fatture e referti hanno già basso e restano.",
+        "La riservatezza «non applicabile» degli orari non conta per questa scelta: ogni obiettivo è indipendente, e qui si guarda solo la colonna della disponibilità.",
+        "Secondo server: orari, prenotazioni, chat. Riservatezza = il più alto tra non applicabile, moderato, basso = **moderato**. Non applicabile è il valore più basso e non fa salire niente.",
+        "Per completezza: SC secondo server = {(R, moderato), (I, moderato), (D, alto)}; il primo server diventa {(R, alto), (I, alto), (D, basso)}."
+      ],
+      "soluzione": "Vanno spostati **3** tipi (orari, prenotazioni, chat). Riservatezza del secondo server: **moderato**.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Tipi da spostare",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "1": "Hai spostato solo il tipo con disponibilità alta. Anche moderato è più alto di basso.",
+              "2": "Hai lasciato un tipo con disponibilità sopra basso: forse quello con la riservatezza non applicabile? Ogni colonna si guarda da sola.",
+              "4": "Uno dei tipi che hai spostato ha già disponibilità basso: può restare dov'è."
+            }
+          },
+          {
+            "etichetta": "Riservatezza del secondo server",
+            "tipo": "scelta",
+            "opzioni": [
+              "non applicabile",
+              "basso",
+              "moderato",
+              "alto"
+            ],
+            "accettate": [
+              "moderato"
+            ],
+            "errori": {
+              "alto": "I referti restano sul primo server: sul secondo ci sono solo i tipi spostati.",
+              "basso": "Ricontrolla le riservatezze dei tre tipi spostati: qual è la più alta?",
+              "non applicabile": "Non applicabile è il valore più basso: un solo tipo con un valore vero basta a superarlo."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega la differenza tra riservatezza dei dati e privacy, usando lo stesso esempio per tutte e due.",
+      "Spiega come si calcola la categoria di sicurezza di un sistema e perché si prende il valore più alto e non la media.",
+      "Spiega con un solo esempio la catena vulnerabilità → minaccia → attacco → contromisura → rischio residuo."
+    ],
+    "quiz": [
+      {
+        "id": "sic.l01.q1",
+        "domanda": "Secondo la definizione del NIST riportata dal docente, la sicurezza informatica garantisce:",
+        "opzioni": [
+          "autenticità, integrità e non ripudiabilità",
+          "riservatezza, integrità e disponibilità",
+          "privacy, autenticità e responsabilità",
+          "riservatezza, autenticità e disponibilità"
+        ],
+        "corretta": 1,
+        "spiegazione": "Autenticità e responsabilità sono i due concetti aggiunti dopo; la privacy è una parte della riservatezza; la non ripudiabilità sta dentro l'integrità del FIPS 199."
+      },
+      {
+        "id": "sic.l01.q2",
+        "domanda": "Secondo il docente, la privacy è una componente di quale proprietà?",
+        "opzioni": [
+          "Integrità",
+          "Disponibilità",
+          "Riservatezza",
+          "Responsabilità"
+        ],
+        "corretta": 2,
+        "spiegazione": "La riservatezza comprende riservatezza dei dati e privacy. L'integrità comprende integrità dei dati e di sistema; disponibilità e responsabilità non hanno sotto-parti nella dispensa."
+      },
+      {
+        "id": "sic.l01.q3",
+        "domanda": "Secondo il FIPS 199, una perdita di integrità è:",
+        "opzioni": [
+          "la divulgazione non autorizzata dell'informazione",
+          "la modifica o l'eliminazione non autorizzata dell'informazione",
+          "la cessazione dell'accesso all'informazione",
+          "l'impossibilità di identificare l'utente che ha agito"
+        ],
+        "corretta": 1,
+        "spiegazione": "Divulgazione = perdita di riservatezza; cessazione dell'accesso = perdita di disponibilità; non identificare l'utente riguarda la responsabilità."
+      },
+      {
+        "id": "sic.l01.q4",
+        "domanda": "Che cosa garantisce l'integrità di sistema?",
+        "opzioni": [
+          "Che i dati siano modificati solo in modo autorizzato",
+          "Che il sistema risponda con prontezza agli utenti autorizzati",
+          "Che il sistema svolga le funzioni per cui è predisposto, senza manipolazioni non autorizzate",
+          "Che il sistema sappia identificare ogni singolo utente"
+        ],
+        "corretta": 2,
+        "spiegazione": "La prima è l'integrità dei dati, la seconda la disponibilità, l'ultima la responsabilità."
+      },
+      {
+        "id": "sic.l01.q5",
+        "domanda": "Quanti sono i livelli di impatto potenziale definiti dal FIPS 199?",
+        "opzioni": [
+          "Tre: basso, moderato, alto",
+          "Quattro: basso, moderato, alto, non applicabile",
+          "Due: basso e alto",
+          "Cinque, uno per ogni principio"
+        ],
+        "corretta": 0,
+        "spiegazione": "I livelli sono tre. «Non applicabile» è un valore ammesso quando si scrive una categoria di sicurezza, non un livello di impatto."
+      },
+      {
+        "id": "sic.l01.q6",
+        "domanda": "Come si stabilisce l'impatto di riservatezza nella categoria di sicurezza di un sistema informativo?",
+        "opzioni": [
+          "Si fa la media degli impatti dei tipi di informazione",
+          "Si prende il valore più alto tra quelli dei tipi di informazione presenti sul sistema",
+          "Si prende il valore del tipo di informazione più usato",
+          "Si prende sempre «alto», per prudenza"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il sistema deve proteggere il dato più esigente. Niente medie; «alto» sempre porterebbe a costi inutili."
+      },
+      {
+        "id": "sic.l01.q7",
+        "domanda": "Un sistema «leaky» presenta una vulnerabilità che colpisce:",
+        "opzioni": [
+          "l'integrità",
+          "la disponibilità",
+          "l'autenticità",
+          "la riservatezza"
+        ],
+        "corretta": 3,
+        "spiegazione": "Leaky: qualcuno che non dovrebbe ottiene accesso all'informazione. È la riservatezza. Corrotto → integrità; non disponibile o rallentato → disponibilità."
+      },
+      {
+        "id": "sic.l01.q8",
+        "domanda": "Che differenza c'è tra minaccia e attacco?",
+        "opzioni": [
+          "La minaccia è un potenziale danno; l'attacco è una minaccia portata a termine",
+          "La minaccia viene dall'interno, l'attacco dall'esterno",
+          "La minaccia è passiva, l'attacco è attivo",
+          "Nessuna, sono sinonimi"
+        ],
+        "corretta": 0,
+        "spiegazione": "Interno/esterno e attivo/passivo sono classificazioni degli attacchi, non la differenza tra i due termini."
+      },
+      {
+        "id": "sic.l01.q9",
+        "domanda": "Un attacco dall'interno è perpetrato da:",
+        "opzioni": [
+          "un utente non autorizzato che si trova nello stesso edificio",
+          "un'entità autorizzata ad accedere alle risorse, che le usa in modo non approvato",
+          "un governo ostile",
+          "un programma che altera i dati del sistema"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il criterio è il perimetro di sicurezza, cioè l'autorizzazione, non la posizione fisica. Il governo ostile è un esempio di attaccante esterno; alterare i dati descrive un attacco attivo."
+      },
+      {
+        "id": "sic.l01.q10",
+        "domanda": "Quale affermazione sulle contromisure è corretta secondo il docente?",
+        "opzioni": [
+          "Una contromisura ben progettata elimina ogni rischio",
+          "Se la prevenzione fallisce non c'è altro da fare",
+          "Una contromisura può introdurre nuove vulnerabilità, e possono restare vulnerabilità residue",
+          "Le contromisure servono solo a rilevare gli attacchi"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il rischio residuo resta sempre; se la prevenzione fallisce si rileva e si ripristina."
+      }
+    ]
+  }
+}

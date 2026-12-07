@@ -1,0 +1,633 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.flux",
+  "titolo": "Controllo del flusso e cicli",
+  "fonte": "Dispensa M2 L7 (prof. R. Pietrini), «Controllo del flusso e cicli», paragrafi 1, 2, 2.1-2.3, 3, 3.1-3.3, 4",
+  "incerto": [
+    "Errore della dispensa (par. 2.2): il codice dell'if...else usa voto >= 60, testo e pseudocodice 18. Il 60 viene dal libro americano (Deitel), con voti da 0 a 100. Qui si usa 18.",
+    "La dispensa dice che il while è un'«iterazione controllata da sentinella, con controllo in testa», ma poi usa un while con contatore. Il while va bene per entrambe; per il test vale la frase del docente (while = sentinella, for = contatore).",
+    "La dispensa non ha un listato completo con il for: quello qui è nostro, compilato. Anche il flowchart del do...while è nostro (non è in L7).",
+    "I flowchart di L7 hanno cerchi per inizio, fine e giunzione (stile Deitel/UML); in L1 inizio e fine erano trapezi.",
+    "Alcuni messaggi dei programmi del docente sono accorciati per il telefono; la logica è identica."
+  ],
+  "prossimo_passo": "Leggi le sezioni da «L'istruzione if» a «Che cosa fa break nello switch» e prova e03. Poi i cicli, con le tabelle di traccia, e prova e05.",
+  "sezioni": [
+    {
+      "id": "prg.flux.s1",
+      "livello": "intuizione",
+      "titolo": "Il programma come una strada",
+      "testo": "Finora i tuoi programmi andavano **dritti**: il computer esegue le istruzioni una dopo l'altra, nell'ordine in cui sono scritte. È l'**esecuzione sequenziale** (il program counter passa all'istruzione successiva, visto in *La CPU*).\n\nMa spesso serve **scegliere** («se il voto è almeno 18 scrivi Superato») o **ripetere** («finché ci sono articoli nella lista, compra»). Quando la prossima istruzione eseguita **non** è quella scritta sotto, si parla di **trasferimento di controllo**.\n\nNegli anni Sessanta si abusava del `goto` («vai a»), che salta a **qualunque** riga. Nacque la **programmazione strutturata**, quasi sinonimo di «**eliminazione del goto**», presa sul serio dopo la metà degli anni Settanta: sviluppo più rapido, programmi più chiari e con meno bug."
+    },
+    {
+      "id": "prg.flux.s2",
+      "livello": "definizione",
+      "titolo": "Böhm e Jacopini: bastano tre strutture",
+      "testo": "La ricerca di **Böhm e Jacopini** (il loro noto teorema) dimostrò che **qualunque programma** si scrive **senza goto**, con sole **tre strutture di controllo**:\n\n1. **sequenza**: istruzioni una dopo l'altra (il comportamento normale);\n2. **selezione**: scegliere tra alternative;\n3. **iterazione**: ripetere.\n\nEcco le tre strutture disegnate come diagrammi di flusso. Il **rombo** ◊ è una **decisione**: dentro c'è una condizione, e ne escono due strade, *true* (vera) e *false* (falsa). Il **rettangolo** è un'azione. Il cerchio ○ è il punto dove le strade si riuniscono.\n\n```text\n 1. SEQUENZA  2. SELEZIONE                    3. ITERAZIONE\n una dopo     sceglie una strada              ripete\n l'altra\n      │                       │                      │◄─────────────────┐\n      ▼                       ▼                      ▼             ┌────┴───┐\n ┌──────────┐    false ◊ condizione ◊ true    ◊ condizione ◊ true ►│ azione │\n │ azione 1 │      │                   │             │             └────────┘\n └────┬─────┘      ▼                   ▼           false        poi torna\n      ▼       ┌──────────┐        ┌──────────┐       │          al rombo\n ┌──────────┐ │ azione B │        │ azione A │       ▼\n │ azione 2 │ └────┬─────┘        └────┬─────┘   fuori dal\n └────┬─────┘      │                   │          ciclo\n      ▼            └─────────►○◄───────┘\n                              ▼\n```\n\n- Nella **sequenza** la strada è una sola: prima l'azione 1, poi la 2.\n- Nella **selezione** la condizione sceglie **una** delle due azioni; poi le due strade si riuniscono nel cerchio.\n- Nell'**iterazione** la freccia **torna indietro** al rombo: l'azione si ripete finché la condizione è vera; quando è falsa si esce.\n\nOgni programma, anche lunghissimo, è fatto di questi tre pezzi messi in fila o uno dentro l'altro.\n\nIl C ha tre istruzioni di **selezione**:\n\n- `if`: **selezione singola**, esegue un'azione (o un gruppo) solo se la condizione è vera;\n- `if...else`: **selezione doppia**, un'azione se è vera, un'altra se è falsa;\n- `switch`: **selezione multipla**, una tra molte azioni secondo il valore di un'espressione.\n\nE tre di **iterazione**: `while`, `do...while`, `for`."
+    },
+    {
+      "id": "prg.flux.s3",
+      "livello": "definizione",
+      "titolo": "L'istruzione if",
+      "testo": "Il voto sufficiente è 18. In pseudocodice (come in *Cos'è un algoritmo*):\n\n```text\nSe voto ≥ 18\n    Scrivi «Superato»\n```\nIn C, in un programma completo:\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int voto;\n    printf(\"Voto: \");\n    scanf(\"%d\", &voto);\n    if (voto >= 18) {\n        printf(\"Superato\\n\");\n    } // end if\n    printf(\"Fine\\n\");\n    return 0;\n}\n```\n\n1. righe 4-6: dichiara `voto`, lo chiede e lo legge; `&voto` è l'indirizzo della casella (in *Input/output*).\n2. riga 7: calcola la **condizione**. `>=` è un operatore relazionale (in *Funzioni, operatori e precedenza*): vale 1 se vera, 0 se falsa. Con 1 il computer entra nel blocco `{ }`, con 0 lo salta.\n3. riga 8: stampa solo se la condizione era vera.\n4. riga 10: è **fuori** dall'if: si esegue sempre.\n\nCon input `25` e poi `15`:\n\n```text\nVoto: Superato\nFine\n```\n\n```text\nVoto: Fine\n```\n\n(Il numero non compare: nelle prove lo passiamo con `echo`.)\n\nRegola del C: **zero è falso, non zero è vero**. Il rientro della riga 8 è facoltativo ma fortemente raccomandato: il compilatore ignora spazi, tabulazioni e a capo."
+    },
+    {
+      "id": "prg.flux.s4",
+      "livello": "ragionamento",
+      "titolo": "Il flowchart dell'if",
+      "testo": "La Figura 1 della dispensa disegna l'`if` del programma di prima. Il **rombo** è la **decisione**, forse il simbolo più importante dei diagrammi di flusso: ne escono due linee, **true** (vero) e **false** (falso).\n\n```text\n            ○ inizio\n            │\n            │\n            ▼                   ┌───────────────────┐\n    ◊ voto >= 18 ◊ ─── true ───►│ Scrivi «Superato» │\n            │                   └─────────┬─────────┘\n          false                           │\n            │                             │\n            ▼                             │\n            ○ ◄───────────────────────────┘\n            │   giunzione: qui le due strade si riuniscono\n            ▼\n            ○ fine\n```\n\nSeguiamo le frecce con i due voti di prima:\n\n- con **25**: `25 >= 18` vale 1, cioè vero. Si prende la freccia **true**: si scrive «Superato», poi si scende alla giunzione;\n- con **15**: `15 >= 18` vale 0, cioè falso. Si prende la freccia **false**, che va **dritta** alla giunzione: non si scrive niente.\n\nDopo la giunzione le due strade sono di nuovo una sola: è il punto dove il programma prosegue (nel nostro programma, la `printf(\"Fine\\n\")`).\n\n**Attenzione allo stile.** In questa lezione inizio e fine sono **cerchi** (stile del libro Deitel, simile a UML). In *Cos'è un algoritmo* (L1) erano **trapezi**. Il significato non cambia: rombo = decisione, rettangolo = azione."
+    },
+    {
+      "id": "prg.flux.s5",
+      "livello": "definizione",
+      "titolo": "if...else: due strade",
+      "testo": "`if...else` fa una cosa se la condizione è vera e **un'altra** se è falsa.\n\n```text\nSe voto ≥ 18\n    Scrivi «Superato»\nAltrimenti\n    Scrivi «Non superato»\n```\n\n```c\nif (voto >= 18) {\n    printf(\"Superato\");\n} // end if\nelse {\n    printf(\"Non superato\");\n} // end else\n```\n\n**Errore della dispensa.** Nel codice il docente scrive `voto >= 60`, ma testo e pseudocodice dicono 18. Il 60 viene dal libro americano da cui è preso l'esempio, con voti da 0 a 100. In Italia il minimo è 18: usiamo 18.\n\nLa Figura 2 della dispensa: dal rombo partono **due** azioni, false a sinistra e true a destra.\n\n```text\n                                     ○ inizio\n                                     │\n                                     ▼\n ┌────────────────┐                                   ┌──────────────┐\n │ Scrivi         │◄─ false ─ ◊ voto >= 18 ◊ ─ true ─►│ Scrivi       │\n │ «Non superato» │                                   │ «Superato»   │\n └───────┬────────┘                                   └──────┬───────┘\n         │                                                   │\n         └──────────────────────────►○◄──────────────────────┘\n                                     │  giunzione\n                                     ▼\n                                     ○ fine\n```\n\nRispetto all'`if` della Figura 1, la freccia **false** non va più dritta alla giunzione: passa da un'azione sua. Così, qualunque sia il voto, si scrive **esattamente una** delle due frasi, mai tutte e due e mai nessuna. Con voto 15 si scrive «Non superato», con 25 «Superato»."
+    },
+    {
+      "id": "prg.flux.s6",
+      "livello": "definizione",
+      "titolo": "Il blocco { } e i tipi di errore",
+      "testo": "Per mettere **più istruzioni** nel corpo le racchiudi tra `{` e `}`: è un'**istruzione composta** o **blocco**, e può stare ovunque può stare un'istruzione singola.\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int voto;\n    printf(\"Voto: \");\n    scanf(\"%d\", &voto);\n    if (voto >= 18) {\n        printf(\"Superato\\n\");\n    } // end if\n    else {\n        printf(\"Non superato\\n\");\n        printf(\"Dovrai rifare l'esame.\\n\");\n    } // end else\n    return 0;\n}\n```\n\nRighe 10-13: con voto minore di 18 si eseguono **entrambe** le `printf` dell'`else`. Con input `15`:\n\n```text\nVoto: Non superato\nDovrai rifare l'esame.\n```\n\n(Il docente scrive «Dovrai sostenere nuovamente l'esame.».)\n\n**Senza graffe** l'`else` comanda solo la prima istruzione. Con voto 28:\n\n```c\nif (voto >= 18)\n    printf(\"Superato\\n\");\nelse\n    printf(\"Non superato\\n\");\n    printf(\"Dovrai rifare l'esame.\\n\");\n```\n\n```text\nSuperato\nDovrai rifare l'esame.\n```\n\nAnche il promosso deve rifare l'esame! Il motivo: il rientro (gli spazi a inizio riga) serve a **te**, il compilatore lo ignora. Senza graffe, l'`else` comanda **una sola** istruzione, quella subito dopo:\n\n```text\n if (voto >= 18)                           ┐\n     printf(\"Superato\\n\");                 │ questo è l'if...else:\n else                                      │ l'else comanda UNA sola\n     printf(\"Non superato\\n\");             ┘ istruzione\n     printf(\"Dovrai rifare l'esame.\\n\");   ← FUORI dall'if...else: si\n                                             esegue SEMPRE, anche con 28\n```\n\nCon 28 la condizione è vera: si stampa «Superato», l'`else` si salta, e poi si arriva comunque all'ultima `printf`. Con `-Wall` il compilatore avvisa:\n\n```text\nwarning: misleading indentation; statement is not part of the previous 'else'\n```\n*Misleading indentation* vuol dire «rientro ingannevole». Consiglio del docente: metti **sempre** le graffe, anche con una sola istruzione.\n\nTipi di errore:\n\n- **di sintassi** (es. `else` scritto male): lo trova il compilatore;\n- **logico**: ha effetto durante l'esecuzione. **Fatale** se il programma fallisce e termina prima del tempo; **non fatale** se continua ma dà risultati errati, come qui."
+    },
+    {
+      "id": "prg.flux.s7",
+      "livello": "definizione",
+      "titolo": "L'operatore condizionale ?:",
+      "testo": "Lo ripetiamo da *Funzioni, operatori e precedenza* perché è parente stretto di `if...else`. È l'**unico operatore ternario** del C: ha **tre operandi** (condizione, valore se vera, valore se falsa) e forma un'**espressione condizionale**.\n\nUn'espressione **vale** qualcosa: perciò `?:` va dove `if...else` non può, dentro espressioni e argomenti di funzioni. Ecco i tre operandi, nella riga 5 del programma qui sotto:\n\n```text\n printf((voto >= 18) ? \"Superato\\n\" : \"Non superato\\n\");\n        └────┬─────┘   └────┬─────┘   └──────┬───────┘\n         condizione      se vera         se falsa\n```\n\nSi legge «la condizione è vera? allora vale il primo, altrimenti il secondo». Con `voto` = 25 la condizione vale 1, quindi **tutta** l'espressione vale `\"Superato\\n\"`, ed è questa stringa che `printf` riceve.\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int voto = 25;\n    printf((voto >= 18) ? \"Superato\\n\" : \"Non superato\\n\");\n    int lode = (voto == 30) ? 1 : 0;\n    printf(\"lode = %d\\n\", lode);\n    return 0;\n}\n```\n\n1. riga 5: l'argomento di `printf` vale «Superato» se `voto >= 18` è vera, se no «Non superato». Si calcola **solo uno** dei due.\n2. riga 6: dentro un'assegnazione, `lode` vale 1 solo con 30.\n\n```text\nSuperato\nlode = 0\n```"
+    },
+    {
+      "id": "prg.flux.s8",
+      "livello": "ragionamento",
+      "titolo": "if...else annidati: dalla A alla F",
+      "testo": "Gli `if...else` **annidati** (uno dentro l'altro) provano più casi: A se voto ≥ 27, B se ≥ 24, C se ≥ 21, D se ≥ 18, F altrimenti. Le lettere sono un sistema americano; le soglie sono del docente.\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int voto;\n    scanf(\"%d\", &voto);\n    if (voto >= 27) {\n        printf(\"A\\n\");\n    }\n    else {\n        if (voto >= 24) {\n            printf(\"B\\n\");\n        }\n        else {\n            if (voto >= 21) {\n                printf(\"C\\n\");\n            }\n            else {\n                if (voto >= 18) {\n                    printf(\"D\\n\");\n                }\n                else {\n                    printf(\"F\\n\");\n                }\n            }\n        }\n    }\n    return 0;\n}\n```\n\nIl computer prova le condizioni **dall'alto** e si ferma alla **prima vera**. Ogni riga della tabella è un voto diverso (scelti per l'esempio); le colonne sono le quattro condizioni, con il numero di riga del programma:\n\n| voto | riga 6: ≥ 27? | riga 10: ≥ 24? | riga 14: ≥ 21? | riga 18: ≥ 18? | stampa |\n| --- | --- | --- | --- | --- | --- |\n| 28 | **vera** | – | – | – | **A** |\n| 25 | falsa | **vera** | – | – | **B** |\n| 22 | falsa | falsa | **vera** | – | **C** |\n| 19 | falsa | falsa | falsa | **vera** | **D** |\n| 10 | falsa | falsa | falsa | falsa | **F** |\n\n«–» = condizione mai controllata: la scelta è già fatta.\n\nGuarda la riga del **25**: alla riga 6 `25 >= 27` è falsa, quindi si entra nell'`else`; alla riga 10 `25 >= 24` è vera, quindi stampa B. Con input `25`:\n\n```text\nB\n```\n\nLe altre condizioni non si guardano nemmeno (sono i trattini nella tabella). Per B non serve `voto < 27`: nell'`else` del primo `if` il voto è già minore di 27."
+    },
+    {
+      "id": "prg.flux.s9",
+      "livello": "definizione",
+      "titolo": "switch: la selezione multipla",
+      "testo": "Per confrontare **una variabile** con tanti valori interi c'è `switch`: una serie di **etichette `case`**, un **`default` facoltativo** e le istruzioni di ciascun caso.\n\n```c\n// Illustra l'uso di switch.\n#include <stdio.h>\n\nint main(void) {\n    char voto;\n\n    printf(\"Voto (A-F): \");\n    if (scanf(\" %c\", &voto) != 1) {\n        printf(\"Input non valido.\");\n        return 1;\n    }\n\n    switch (voto) {\n        case 'A':\n        case 'a':\n            printf(\"Voto di tipo A.\\n\");\n            break;\n        case 'B':\n        case 'b':\n            printf(\"Voto di tipo B.\\n\");\n            break;\n        case 'C':\n        case 'c':\n            printf(\"Voto di tipo C.\\n\");\n            break;\n        case 'D':\n        case 'd':\n            printf(\"Voto di tipo D.\\n\");\n            break;\n        case 'F':\n        case 'f':\n            printf(\"Voto di tipo F.\\n\");\n            break;\n        case '\\n':\n        case '\\t':\n        case ' ':\n        default:\n            printf(\"Voto non corretto.\\n\");\n            break;\n    }\n\n    return 0;\n}\n```\n\n1. riga 5: un `char` è un piccolo intero, il codice ASCII (`'A'` = 65, in *Rappresentazione binaria*): per questo va bene in `switch`.\n2. riga 8: lo **spazio** in `\" %c\"` fa saltare a `scanf` spazi e a capo. `scanf` **restituisce** quanti valori ha letto: se non è 1, `return 1` chiude il programma.\n3. riga 13: `switch (voto)` confronta `voto` con le etichette.\n4. righe 14-15: due `case` impilati: `'A'` **e** `'a'` vanno alle stesse istruzioni. Così valgono maiuscole e minuscole.\n5. riga 17: `break` **esce** dallo `switch`.\n6. righe 34-37: `'\\n'`, `'\\t'`, `' '` finiscono nel `default` come ogni carattere non previsto.\n\nChe cosa succede se scrivi `c`: `voto` vale `'c'` e `switch` lo confronta con le etichette, dall'alto.\n\n| righe | che cosa c'è | che cosa succede con `'c'` |\n| --- | --- | --- |\n| 14-15 | `case 'A':` `case 'a':` | non è uguale |\n| 18-19 | `case 'B':` `case 'b':` | non è uguale |\n| 22-23 | `case 'C':` `case 'c':` | **uguale: entra qui** |\n| 24 | `printf(\"Voto di tipo C.\\n\");` | stampa |\n| 25 | `break;` | **esce** dallo switch |\n| 26-37 | da `case 'D'` a `default` | mai raggiunte |\n\nCon input `A`, `c`, `E`:\n\n```text\nVoto (A-F): Voto di tipo A.\n```\n\n```text\nVoto (A-F): Voto di tipo C.\n```\n\n```text\nVoto (A-F): Voto non corretto.\n```\n\n(Il docente scrive «Hai inserito un voto di tipo A.».)"
+    },
+    {
+      "id": "prg.flux.s10",
+      "livello": "ragionamento",
+      "titolo": "Che cosa fa break nello switch",
+      "testo": "Un `case` è solo un'**etichetta**, un punto d'ingresso. Trovato il caso giusto, il computer esegue **tutto** ciò che segue, anche i `case` successivi, finché trova un `break` o la fine dello `switch`.\n\n```c\nchar v = 'B';\nswitch (v) {\n    case 'A':\n        printf(\"A\\n\");\n    case 'B':\n        printf(\"B\\n\");\n    case 'C':\n        printf(\"C\\n\");\n        break;\n    default:\n        printf(\"altro\\n\");\n}\n```\n\nSeguiamo il computer passo per passo. `v` vale `'B'`, quindi lo `switch` salta subito all'etichetta `case 'B'`:\n\n```text\n switch (v) {\n     case 'A':                  ┐ saltate: si entra\n         printf(\"A\\n\");         ┘ più sotto\n     case 'B':                  ◄── 1. entra qui\n         printf(\"B\\n\");             2. stampa B\n     case 'C':                      3. niente break: NON si ferma\n         printf(\"C\\n\");             4. stampa C\n         break;                     5. break: esce dallo switch\n     default:\n         printf(\"altro\\n\");         mai raggiunta\n }\n```\n\nAl passo 3 il computer «cade» nel `case 'C'`: l'etichetta non lo ferma, solo `break` lo fa.\n\n```text\nB\nC\n```\n\nIl `case 'A'` è saltato: si entra dopo. Un `break` dimenticato è un errore logico non fatale.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.flux.x20\",\"titolo\":\"Dove entra lo switch, e fin dove scende?\",\"come_si_usa\":\"Premi **Passo successivo**: lo stesso `switch` con `v = 'A'` a sinistra e `v = 'D'` a destra; tre volte scegli tu che cosa succede.\",\"cosa_osservare\":\"1. Lo `switch` **salta** all'etichetta uguale a v (o a `default`), poi scende riga per riga.\\n2. Le etichette `case` non fermano niente: a sinistra stampa A **e** B. Si ferma solo al `break`.\\n3. `break` porta alla fine dello switch, saltando tutto quello che c'è sotto.\",\"colonne\":[\"v = 'A'\",\"v = 'D'\"],\"passi\":[{\"note\":[\"`v` vale `'A'`.\",\"`v` vale `'D'`.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      char v = 'A';\",\" 4      switch (v) {\",\" 5          case 'A':\",\" 6              printf(\\\"A\\\\n\\\");\",\" 7          case 'B':\",\" 8              printf(\\\"B\\\\n\\\");\",\" 9              break;\",\"10          case 'C':\",\"11              printf(\\\"C\\\\n\\\");\",\"12              break;\",\"13          default:\",\"14              printf(\\\"altro\\\\n\\\");\",\"15      }\",\"16      return 0;\",\"17  }\"],\"evidenzia\":[2]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"v\",\"'A'\"]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      char v = 'D';\",\" 4      switch (v) {\",\" 5          case 'A':\",\" 6              printf(\\\"A\\\\n\\\");\",\" 7          case 'B':\",\" 8              printf(\\\"B\\\\n\\\");\",\" 9              break;\",\"10          case 'C':\",\"11              printf(\\\"C\\\\n\\\");\",\"12              break;\",\"13          default:\",\"14              printf(\\\"altro\\\\n\\\");\",\"15      }\",\"16      return 0;\",\"17  }\"],\"evidenzia\":[2]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"v\",\"'D'\"]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]]},{\"note\":[\"Lo switch **salta** all'etichetta `case 'A'` (riga 5): le righe prima non contano.\",\"Nessun `case` vale `'D'`: lo switch salta a `default` (riga 13).\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      char v = 'A';\",\" 4      switch (v) {\",\" 5          case 'A':\",\" 6              printf(\\\"A\\\\n\\\");\",\" 7          case 'B':\",\" 8              printf(\\\"B\\\\n\\\");\",\" 9              break;\",\"10          case 'C':\",\"11              printf(\\\"C\\\\n\\\");\",\"12              break;\",\"13          default:\",\"14              printf(\\\"altro\\\\n\\\");\",\"15      }\",\"16      return 0;\",\"17  }\"],\"evidenzia\":[3,4]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"v\",\"'A'\"]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      char v = 'D';\",\" 4      switch (v) {\",\" 5          case 'A':\",\" 6              printf(\\\"A\\\\n\\\");\",\" 7          case 'B':\",\" 8              printf(\\\"B\\\\n\\\");\",\" 9              break;\",\"10          case 'C':\",\"11              printf(\\\"C\\\\n\\\");\",\"12              break;\",\"13          default:\",\"14              printf(\\\"altro\\\\n\\\");\",\"15      }\",\"16      return 0;\",\"17  }\"],\"evidenzia\":[3,12]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"v\",\"'D'\"]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]],\"prevedi\":{\"domanda\":\"Riga 4, `switch (v)`. Dove salta il computer, a sinistra con `'A'` e a destra con `'D'`?\",\"opzioni\":[{\"testo\":\"A sinistra a `case 'A'`, a destra a `default`\",\"giusta\":true,\"perche\":\"Lo switch confronta v con le etichette e salta **direttamente** a quella uguale; se nessuna è uguale, a `default`.\"},{\"testo\":\"A destra salta tutto lo switch: nessun case vale 'D'\",\"giusta\":false,\"perche\":\"Sarebbe così senza `default`. Guarda la riga 13.\"},{\"testo\":\"Tutti e due partono dal primo case e lo eseguono\",\"giusta\":false,\"perche\":\"Il primo case non è un punto di partenza fisso: lo switch salta all'etichetta **uguale** a v.\"}]}},{\"note\":[\"Riga 6: stampa A.\",\"Riga 14: stampa altro. Poi la `}` chiude lo switch.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      char v = 'A';\",\" 4      switch (v) {\",\" 5          case 'A':\",\" 6              printf(\\\"A\\\\n\\\");\",\" 7          case 'B':\",\" 8              printf(\\\"B\\\\n\\\");\",\" 9              break;\",\"10          case 'C':\",\"11              printf(\\\"C\\\\n\\\");\",\"12              break;\",\"13          default:\",\"14              printf(\\\"altro\\\\n\\\");\",\"15      }\",\"16      return 0;\",\"17  }\"],\"evidenzia\":[5]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"v\",\"'A'\"]]},{\"titolo\":\"schermo\",\"righe\":[\"A\"]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      char v = 'D';\",\" 4      switch (v) {\",\" 5          case 'A':\",\" 6              printf(\\\"A\\\\n\\\");\",\" 7          case 'B':\",\" 8              printf(\\\"B\\\\n\\\");\",\" 9              break;\",\"10          case 'C':\",\"11              printf(\\\"C\\\\n\\\");\",\"12              break;\",\"13          default:\",\"14              printf(\\\"altro\\\\n\\\");\",\"15      }\",\"16      return 0;\",\"17  }\"],\"evidenzia\":[13]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"v\",\"'D'\"]]},{\"titolo\":\"schermo\",\"righe\":[\"altro\"]}]]},{\"note\":[\"Riga 7: `case 'B'` è solo un'**etichetta**, non un controllo: il computer la attraversa e stampa B.\",\"(finito: guarda l'altra colonna)\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      char v = 'A';\",\" 4      switch (v) {\",\" 5          case 'A':\",\" 6              printf(\\\"A\\\\n\\\");\",\" 7          case 'B':\",\" 8              printf(\\\"B\\\\n\\\");\",\" 9              break;\",\"10          case 'C':\",\"11              printf(\\\"C\\\\n\\\");\",\"12              break;\",\"13          default:\",\"14              printf(\\\"altro\\\\n\\\");\",\"15      }\",\"16      return 0;\",\"17  }\"],\"evidenzia\":[6,7]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"v\",\"'A'\"]]},{\"titolo\":\"schermo\",\"righe\":[\"A\",\"B\"]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      char v = 'D';\",\" 4      switch (v) {\",\" 5          case 'A':\",\" 6              printf(\\\"A\\\\n\\\");\",\" 7          case 'B':\",\" 8              printf(\\\"B\\\\n\\\");\",\" 9              break;\",\"10          case 'C':\",\"11              printf(\\\"C\\\\n\\\");\",\"12              break;\",\"13          default:\",\"14              printf(\\\"altro\\\\n\\\");\",\"15      }\",\"16      return 0;\",\"17  }\"],\"evidenzia\":[14]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"v\",\"'D'\"]]},{\"titolo\":\"schermo\",\"righe\":[\"altro\"]}]],\"prevedi\":{\"domanda\":\"A sinistra è stampato A. La riga dopo è `case 'B':`, e v vale `'A'`. Che cosa succede?\",\"opzioni\":[{\"testo\":\"Si prosegue: stampa anche B\",\"giusta\":true,\"perche\":\"Un `case` è un **punto d'ingresso**: serve solo al salto iniziale. Dopo, il computer scende riga per riga e non controlla più v.\"},{\"testo\":\"Si esce dallo switch: il caso 'A' è finito\",\"giusta\":false,\"perche\":\"Che cosa fa uscire da uno switch? Alla fine del caso 'A' c'è?\"},{\"testo\":\"Si controlla se v vale 'B': no, quindi si salta la printf\",\"giusta\":false,\"perche\":\"Il confronto con le etichette si fa **una volta**, alla riga 4. Dopo il salto, le etichette non controllano più niente.\"}]}},{\"note\":[\"Riga 9: `break` esce dallo switch e va alla riga 15: `case 'C'` e `default` non si eseguono.\",\"(finito: guarda l'altra colonna)\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      char v = 'A';\",\" 4      switch (v) {\",\" 5          case 'A':\",\" 6              printf(\\\"A\\\\n\\\");\",\" 7          case 'B':\",\" 8              printf(\\\"B\\\\n\\\");\",\" 9              break;\",\"10          case 'C':\",\"11              printf(\\\"C\\\\n\\\");\",\"12              break;\",\"13          default:\",\"14              printf(\\\"altro\\\\n\\\");\",\"15      }\",\"16      return 0;\",\"17  }\"],\"evidenzia\":[8,14]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"v\",\"'A'\"]]},{\"titolo\":\"schermo\",\"righe\":[\"A\",\"B\"]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      char v = 'D';\",\" 4      switch (v) {\",\" 5          case 'A':\",\" 6              printf(\\\"A\\\\n\\\");\",\" 7          case 'B':\",\" 8              printf(\\\"B\\\\n\\\");\",\" 9              break;\",\"10          case 'C':\",\"11              printf(\\\"C\\\\n\\\");\",\"12              break;\",\"13          default:\",\"14              printf(\\\"altro\\\\n\\\");\",\"15      }\",\"16      return 0;\",\"17  }\"],\"evidenzia\":[14]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"v\",\"'D'\"]]},{\"titolo\":\"schermo\",\"righe\":[\"altro\"]}]],\"prevedi\":{\"domanda\":\"A sinistra arriva il `break` della riga 9. Dove va il computer?\",\"opzioni\":[{\"testo\":\"Alla `}` dello switch (riga 15): C e altro non si stampano\",\"giusta\":true,\"perche\":\"`break` esce **subito** dallo switch: quello che sta sotto, case o default, si salta.\"},{\"testo\":\"A `case 'C'`, la riga dopo\",\"giusta\":false,\"perche\":\"Che cosa vuol dire `break` dentro uno switch?\"},{\"testo\":\"Esce dal programma\",\"giusta\":false,\"perche\":\"`break` esce dall'istruzione che lo contiene: quale?\"}]}},{\"note\":[\"Alla fine a sinistra: **A B**, entrando da `case 'A'` e scendendo fino al `break`.\",\"A destra: **altro**, entrando da `default`.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      char v = 'A';\",\" 4      switch (v) {\",\" 5          case 'A':\",\" 6              printf(\\\"A\\\\n\\\");\",\" 7          case 'B':\",\" 8              printf(\\\"B\\\\n\\\");\",\" 9              break;\",\"10          case 'C':\",\"11              printf(\\\"C\\\\n\\\");\",\"12              break;\",\"13          default:\",\"14              printf(\\\"altro\\\\n\\\");\",\"15      }\",\"16      return 0;\",\"17  }\"],\"evidenzia\":[15]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"v\",\"'A'\"]]},{\"titolo\":\"schermo\",\"righe\":[\"A\",\"B\"]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      char v = 'D';\",\" 4      switch (v) {\",\" 5          case 'A':\",\" 6              printf(\\\"A\\\\n\\\");\",\" 7          case 'B':\",\" 8              printf(\\\"B\\\\n\\\");\",\" 9              break;\",\"10          case 'C':\",\"11              printf(\\\"C\\\\n\\\");\",\"12              break;\",\"13          default:\",\"14              printf(\\\"altro\\\\n\\\");\",\"15      }\",\"16      return 0;\",\"17  }\"],\"evidenzia\":[15]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"v\",\"'D'\"]]},{\"titolo\":\"schermo\",\"righe\":[\"altro\"]}]]}]}\n```"
+    },
+    {
+      "id": "prg.flux.s11",
+      "livello": "definizione",
+      "titolo": "Ripetere: contatore o sentinella",
+      "testo": "Un **ciclo** (*loop*, **iterazione**) è un gruppo di istruzioni che il computer ripete **mentre** una **condizione di continuazione del ciclo** resta vera. Le istruzioni ripetute sono il **corpo**.\n\nI **due mezzi** di iterazione del docente:\n\n1. **controllata da contatore**: sai quante volte ripetere; una variabile conta i giri. «Stampa i numeri da 1 a 5.»\n2. **controllata da sentinella**: non sai quanti giri servono; ti fermi quando arriva un **valore speciale**, la **sentinella**, che segnala la fine. «Leggi voti finché arriva -1.» Nessun voto vale davvero -1.\n\nMessi a confronto, con gli esempi che vedrai nelle prossime sezioni:\n\n**Contatore**: sai già quanti giri servono (qui 5).\n\n| counter | 1 | 2 | 3 | 4 | 5 | 6 |\n| --- | --- | --- | --- | --- | --- | --- |\n| che cosa succede | giro | giro | giro | giro | giro | **stop**: 6 <= 5 è falsa |\n\n**Sentinella**: non sai quanti giri servono, aspetti il valore speciale.\n\n| dato letto | 28 | 24 | 30 | -1 |\n| --- | --- | --- | --- | --- |\n| che cosa succede | giro | giro | giro | **stop**: è la sentinella |\n\nNel primo caso il numero di giri si conosce **prima** di partire; nel secondo lo decidono i dati, mentre arrivano.\n\nPer il docente il `while` rappresenta l'iterazione **da sentinella** e il `for` quella **da contatore**: ricordalo per il test. Ma il `while` va benissimo anche con un contatore, come mostra la dispensa stessa (lo vedi più avanti)."
+    },
+    {
+      "id": "prg.flux.s12",
+      "livello": "definizione",
+      "titolo": "Il ciclo while",
+      "testo": "Il `while` è un ciclo **con controllo in testa**: guarda la condizione **prima** del corpo («Mentre condizione ripeti» di *Cos'è un algoritmo*).\n\n```text\nMentre ‹ci sono altri articoli nella mia lista› Ripeti\n  Acquista l'articolo successivo e depennalo dalla lista\n```\nFinché la condizione è vera l'acquirente ripete l'azione; quando l'ultimo articolo è depennato la condizione diventa falsa e si passa all'istruzione dopo il ciclo.\n\nEsempio del docente: la prima potenza di 3 maggiore di 100. Abbiamo aggiunto una `printf` nel corpo per vedere i valori.\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int product = 3;\n    while (product <= 100) {\n        product = 3 * product;\n        printf(\"%d\\n\", product);\n    }\n    printf(\"Finale: %d\\n\", product);\n    return 0;\n}\n```\n\n1. riga 4: `product` parte da 3.\n2. riga 5: se `product <= 100` è vera entra nel corpo, se no salta alla riga 9.\n3. riga 6: moltiplica per 3; il nuovo valore sovrascrive il vecchio.\n4. riga 8: la `}` rimanda alla riga 5: si **ricontrolla** la condizione.\n\nLa **tabella di traccia**: una riga per ogni volta che il computer arriva alla condizione (riga 5).\n\n| giro | product (prima) | product <= 100? | riga 6: product diventa | riga 7: stampa |\n| --- | --- | --- | --- | --- |\n| 1 | 3 | vera | 3 * 3 = **9** | 9 |\n| 2 | 9 | vera | 3 * 9 = **27** | 27 |\n| 3 | 27 | vera | 3 * 27 = **81** | 81 |\n| 4 | 81 | vera | 3 * 81 = **243** | 243 |\n| – | 243 | **falsa** | esce dal ciclo: la riga 9 stampa «Finale: 243» | |\n\n```text\n9\n27\n81\n243\nFinale: 243\n```\n\nIl corpo **deve** prima o poi rendere falsa la condizione, se no il ciclo non finisce mai: è l'errore logico detto **ciclo infinito**."
+    },
+    {
+      "id": "prg.flux.s13",
+      "livello": "ragionamento",
+      "titolo": "Il flowchart del while",
+      "testo": "La Figura 3 della dispensa disegna il `while` della potenza di 3. La linea che esce dal rettangolo **torna indietro** ed entra **prima** del rombo: si vede la ripetizione.\n\n```text\n           ○ inizio\n           │\n           │◄───────────────────────────────┐\n           ▼                                │\n                                ┌───────────┴───────────┐\n  ◊ product <= 100 ◊ ── true ──►│ product = 3 * product │\n           │                    └───────────────────────┘\n         false                    la freccia torna su, PRIMA del rombo:\n           │                      la condizione si ricontrolla a ogni giro\n           ▼\n           ○ fine\n```\n\nSegui il giro con i numeri della tabella di traccia: si arriva al rombo con `product` = 3, la condizione è vera, si va a destra e `product` diventa 9; la freccia riporta su, al rombo. Lo stesso con 9, 27 e 81. Quando `product` vale 243 la condizione è falsa: si scende verso la fine.\n\nIl rombo viene provato **5 volte** (con 3, 9, 27, 81 e 243), il rettangolo solo **4**: l'ultima prova è quella che fa uscire.\n\nIl controllo è **in testa**: se la condizione è falsa subito, il corpo non si esegue mai."
+    },
+    {
+      "id": "prg.flux.s14",
+      "livello": "ragionamento",
+      "titolo": "while con contatore e con sentinella",
+      "testo": "**Con contatore**, il programma del docente nel paragrafo sul `for`:\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int counter = 1; // inizializzazione\n\n    while (counter <= 5) { // condizione\n        printf(\"%d \", counter);\n        ++counter; // incremento\n    }\n\n    puts(\"\");\n    return 0;\n}\n```\n\n`++counter` aggiunge 1 (in *Funzioni, operatori e precedenza*). `puts(\"\")` stampa una stringa vuota e va a capo (in *Input/output*).\n\n| giro | counter | counter <= 5? | riga 7: stampa | riga 8: ++counter |\n| --- | --- | --- | --- | --- |\n| 1 | 1 | vera | \"1 \" | counter = 2 |\n| 2 | 2 | vera | \"2 \" | counter = 3 |\n| 3 | 3 | vera | \"3 \" | counter = 4 |\n| 4 | 4 | vera | \"4 \" | counter = 5 |\n| 5 | 5 | vera | \"5 \" | counter = **6** |\n| – | 6 | **falsa** | esce dal ciclo | |\n\n```text\n1 2 3 4 5 \n```\n\nFinisce quando `counter` diventa 6. Le virgolette nella tabella mostrano lo spazio che `printf` stampa dopo ogni numero.\n\n**Con sentinella.** Somma voti finché arriva -1. Si legge **prima** del ciclo e **alla fine** del corpo: così la condizione controlla sempre il dato appena letto.\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int voto, somma = 0, n = 0;\n    printf(\"Voti (-1 per finire):\\n\");\n    scanf(\"%d\", &voto);\n    while (voto != -1) {\n        somma += voto;\n        ++n;\n        scanf(\"%d\", &voto);\n    }\n    printf(\"%d voti, somma %d\\n\", n, somma);\n    return 0;\n}\n```\n\nCon input `28 24 30 -1`, ogni `scanf` prende il numero successivo:\n\n| chi legge | voto | voto != -1? | riga 8: somma | riga 9: n |\n| --- | --- | --- | --- | --- |\n| scanf riga 6 | 28 | vera | 0 + 28 = 28 | 1 |\n| scanf riga 10 | 24 | vera | 28 + 24 = 52 | 2 |\n| scanf riga 10 | 30 | vera | 52 + 30 = **82** | **3** |\n| scanf riga 10 | -1 | **falsa** | esce dal ciclo: -1 **non** si somma | |\n\n```text\nVoti (-1 per finire):\n3 voti, somma 82\n```\n\nLa sentinella non viene sommata."
+    },
+    {
+      "id": "prg.flux.s15",
+      "livello": "definizione",
+      "titolo": "Il ciclo do...while",
+      "testo": "Il `do...while` guarda la condizione **dopo** il corpo (**controllo in coda**): il corpo si esegue **almeno una volta**.\n\n```c\n// Uso di do...while\n#include <stdio.h>\n\nint main(void) {\n    int counter = 1; // inizializza counter\n\n    do {\n        printf(\"%d \", counter);\n    } while (++counter <= 5);\n    return 0;\n}\n```\n\n1. riga 7: `do {` entra nel corpo senza controllare.\n2. riga 9: `++counter <= 5`: **prima** aumenta `counter`, **poi** lo confronta con 5. Se vera torna alla riga 7. Il `;` finale è obbligatorio.\n\nNota l'ordine delle colonne: qui la stampa viene **prima** della condizione.\n\n| giro | riga 8: stampa | riga 9: ++counter | counter <= 5? |\n| --- | --- | --- | --- |\n| 1 | \"1 \" | counter = 2 | vera: ripete |\n| 2 | \"2 \" | counter = 3 | vera: ripete |\n| 3 | \"3 \" | counter = 4 | vera: ripete |\n| 4 | \"4 \" | counter = 5 | vera: ripete |\n| 5 | \"5 \" | counter = **6** | **falsa: esce** |\n\n```text\n1 2 3 4 5 \n```\n\nIn L7 non c'è il flowchart del `do...while` (c'è in L2 e L10). Eccolo, con lo stesso programma:\n\n```text\n               ○ inizio\n               │\n               ▼\n  ┌─────────────────────────┐\n  │ printf(\"%d \", counter); │◄─────┐\n  └────────────┬────────────┘      │\n               ▼                   │\n      ◊ ++counter <= 5 ◊ ── true ──┘\n               │\n             false                    prima il corpo, POI il rombo:\n               │                      il corpo si esegue almeno una volta\n               ▼\n               ○ fine\n```\n\nConfrontalo con il `while` della Figura 3: là si arriva **prima** al rombo; qui si arriva **prima** al rettangolo, e la freccia true torna su al rettangolo. Per questo il corpo si esegue sempre almeno una volta.\n\n**La differenza.** Con `c = 10` la condizione `c <= 5` è falsa subito:\n\n```c\nint c = 10;\nwhile (c <= 5) {\n    printf(\"while: %d\\n\", c);\n}\ndo {\n    printf(\"do: %d\\n\", c);\n} while (c <= 5);\n```\n\n```text\ndo: 10\n```\n\nIl `while` non esegue mai il corpo, il `do...while` una volta."
+    },
+    {
+      "id": "prg.flux.s16",
+      "livello": "definizione",
+      "titolo": "Il ciclo for",
+      "testo": "Il `for` rappresenta l'**iterazione controllata da contatore**, che richiede:\n\n1. il **nome** della variabile di controllo;\n2. il suo **valore iniziale**;\n3. l'**incremento** (o decremento) a ogni giro;\n4. la **condizione di continuazione**, che controlla il valore finale.\n\nIl `for` le mette tutte nell'intestazione (*header*):\n\n```text\nfor (initialization; loopContinuationCondition; increment) {\n    statement\n}\n```\n- **initialization** dà il nome alla variabile di controllo e il valore iniziale;\n- **loopContinuationCondition** decide se il ciclo continua;\n- **increment** cambia la variabile **dopo** il corpo, perché prima o poi la condizione diventi falsa.\n\nLa dispensa non ha un listato col `for`: eccone uno, gemello del while con contatore. Prima guarda in che **ordine** il computer esegue i pezzi della riga 4: non è l'ordine in cui sono scritti.\n\n```text\n for (int i = 1;  i <= 5;  ++i) {  printf(\"%d \", i);  }\n      └───┬───┘   └─┬──┘   └┬┘     └───────┬───────┘\n          1         2       4              3\n\n 1  una volta sola, all'inizio: crea i e la mette a 1\n 2  prima di ogni giro: se la condizione è falsa, il ciclo finisce\n 3  il corpo\n 4  dopo il corpo; poi si torna al 2\n\n ordine: 1, 2, 3, 4, 2, 3, 4, 2, 3, 4, ... finché il 2 è falso\n```\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    for (int i = 1; i <= 5; ++i) {\n        printf(\"%d \", i);\n    }\n    puts(\"\");\n    return 0;\n}\n```\n\n1. riga 4, `int i = 1`: crea `i` e la mette a 1, **una volta sola**. `i` è il nome tradizionale del contatore (la dispensa usa `counter`).\n2. riga 4, `i <= 5`: provata **prima di ogni giro**; se falsa, il ciclo finisce.\n3. riga 5: il corpo stampa `i`.\n4. riga 4, `++i`: eseguito **dopo** il corpo, poi si torna alla condizione.\n\n| giro | i | 2: i <= 5? | 3: stampa | 4: ++i |\n| --- | --- | --- | --- | --- |\n| 1 | 1 | vera | \"1 \" | i = 2 |\n| 2 | 2 | vera | \"2 \" | i = 3 |\n| 3 | 3 | vera | \"3 \" | i = 4 |\n| 4 | 4 | vera | \"4 \" | i = 5 |\n| 5 | 5 | vera | \"5 \" | i = **6** |\n| – | 6 | **falsa** | esce dal ciclo | |\n\n```text\n1 2 3 4 5 \n```\n\nÈ la stessa tabella del `while` con contatore: il `for` fa le stesse cose, solo scritte tutte in una riga."
+    },
+    {
+      "id": "prg.flux.s17",
+      "livello": "ragionamento",
+      "titolo": "Il flowchart del for e le sue regole",
+      "testo": "La Figura 4 della dispensa disegna il `for` del programma di prima (la dispensa chiama la variabile `counter`, noi `i`).\n\n```text\n          ○ inizio\n          │\n          ▼\n   ┌─────────────┐\n   │ int i = 1   │ ← una volta sola\n   └──────┬──────┘\n          │◄───────────────────────────────────────────┐\n          ▼                                            │\n                           ┌──────────────────┐    ┌───┴───┐\n     ◊ i <= 5 ◊ ── true ──►│ printf(\"%d \", i) │───►│ ++i   │\n          │                └──────────────────┘    └───────┘\n        false\n          │                dopo il corpo: ++i, poi di nuovo il rombo\n          ▼\n          ○ fine\n```\n\nRitrovi i quattro pezzi numerati della sezione precedente: il rettangolo `int i = 1` (1) sta **fuori** dal giro, quindi si fa **una volta**; poi il rombo (2), il corpo (3) e `++i` (4), che riporta su al rombo. L'incremento avviene **dopo il corpo** a ogni giro.\n\nRegole della dispensa:\n\n- una variabile definita nell'header **esiste solo nel ciclo**: usarla dopo la `}` è un **errore di compilazione**.\n\n```c\nfor (int i = 1; i <= 5; ++i) {\n    printf(\"%d \", i);\n}\nprintf(\"%d\\n\", i); // ERRORE\n```\n\n```text\nerror: use of undeclared identifier 'i'\n```\n- i **due `;`** nell'header sono **obbligatori**;\n- se la condizione è falsa **all'inizio**, il corpo non si esegue;\n- **tutte e tre** le espressioni sono **facoltative**: senza condizione è sempre vera (ciclo infinito); l'inizializzazione si può fare prima, l'incremento nel corpo;\n- l'incremento può essere **negativo**, per contare all'indietro:\n\n```c\nfor (int i = 5; i >= 1; --i) {\n    printf(\"%d \", i);\n}\nputs(\"via!\");\n```\n\n```text\n5 4 3 2 1 via!\n```\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.flux.x21\",\"titolo\":\"In che ordine lavora il for?\",\"come_si_usa\":\"Premi **Passo successivo**: la riga blu è quella in esecuzione, il pannello dei pezzi dice quale parte del `for` lavora; tre volte scegli tu che cosa succede.\",\"cosa_osservare\":\"1. Il pezzo (1) si fa **una volta**; poi il giro è sempre (2) → (3) → (4).\\n2. L'ultimo controllo, con i = 4, è falso: il corpo gira 3 volte ma la condizione si controlla 4.\\n3. Una variabile dichiarata nell'header sparisce dopo il ciclo.\",\"passi\":[{\"nota\":\"Il programma sta per arrivare al `for`. `i` non esiste ancora.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      for (int i = 1; i <= 3; ++i) {\",\" 4          printf(\\\"%d \\\", i);\",\" 5      }\",\" 6      puts(\\\"fine\\\");\",\" 7      return 0;\",\" 8  }\"],\"evidenzia\":[2]},{\"titolo\":\"i quattro pezzi del for\",\"righe\":[\"(1) int i = 1   una volta sola\",\"(2) i <= 3 ?    a ogni giro, prima\",\"(3) il corpo    se (2) è vera\",\"(4) ++i         dopo il corpo\"]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"i\",\"–\"]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"**(1)** L'inizializzazione: nasce `i` e vale 1. Succede **una volta sola**.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      for (int i = 1; i <= 3; ++i) {\",\" 4          printf(\\\"%d \\\", i);\",\" 5      }\",\" 6      puts(\\\"fine\\\");\",\" 7      return 0;\",\" 8  }\"],\"evidenzia\":[2]},{\"titolo\":\"i quattro pezzi del for\",\"righe\":[\"(1) int i = 1   una volta sola\",\"(2) i <= 3 ?    a ogni giro, prima\",\"(3) il corpo    se (2) è vera\",\"(4) ++i         dopo il corpo\"],\"evidenzia\":[0]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"i\",\"1\"]],\"celle\":[[0,1]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"**(2)** `1 <= 3` è **vera**, **(3)** il corpo stampa `1 `.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      for (int i = 1; i <= 3; ++i) {\",\" 4          printf(\\\"%d \\\", i);\",\" 5      }\",\" 6      puts(\\\"fine\\\");\",\" 7      return 0;\",\" 8  }\"],\"evidenzia\":[3]},{\"titolo\":\"i quattro pezzi del for\",\"righe\":[\"(1) int i = 1   una volta sola\",\"(2) i <= 3 ?    a ogni giro, prima\",\"(3) il corpo    se (2) è vera\",\"(4) ++i         dopo il corpo\"],\"evidenzia\":[2]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"i\",\"1\"]]},{\"titolo\":\"schermo\",\"righe\":[\"1 \"]}]},{\"nota\":\"**(4)** `++i`: i vale 2. Poi si torna alla condizione (2): **non** all'inizializzazione.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      for (int i = 1; i <= 3; ++i) {\",\" 4          printf(\\\"%d \\\", i);\",\" 5      }\",\" 6      puts(\\\"fine\\\");\",\" 7      return 0;\",\" 8  }\"],\"evidenzia\":[2]},{\"titolo\":\"i quattro pezzi del for\",\"righe\":[\"(1) int i = 1   una volta sola\",\"(2) i <= 3 ?    a ogni giro, prima\",\"(3) il corpo    se (2) è vera\",\"(4) ++i         dopo il corpo\"],\"evidenzia\":[3]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"i\",\"2\"]],\"celle\":[[0,1]]},{\"titolo\":\"schermo\",\"righe\":[\"1 \"]}],\"prevedi\":{\"domanda\":\"Il corpo ha stampato `1 `. Che cosa fa adesso il computer?\",\"opzioni\":[{\"testo\":\"`++i` (i diventa 2), poi controlla di nuovo `i <= 3`\",\"giusta\":true,\"perche\":\"L'incremento (4) viene **dopo il corpo**; poi si torna al rombo (2). È l'ordine del flowchart.\"},{\"testo\":\"Torna a `int i = 1`\",\"giusta\":false,\"perche\":\"Il pezzo (1) sta **fuori** dal giro nel flowchart: quante volte si esegue?\"},{\"testo\":\"Controlla `i <= 3`, poi fa `++i`\",\"giusta\":false,\"perche\":\"Nell'intestazione `++i` è scritto per ultimo, ma il suo posto nel giro è un altro: guarda dove sta la freccia che torna al rombo.\"}]}},{\"nota\":\"Secondo giro: **(2)** `2 <= 3` vera, **(3)** stampa `2 `, **(4)** i vale 3.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      for (int i = 1; i <= 3; ++i) {\",\" 4          printf(\\\"%d \\\", i);\",\" 5      }\",\" 6      puts(\\\"fine\\\");\",\" 7      return 0;\",\" 8  }\"],\"evidenzia\":[2]},{\"titolo\":\"i quattro pezzi del for\",\"righe\":[\"(1) int i = 1   una volta sola\",\"(2) i <= 3 ?    a ogni giro, prima\",\"(3) il corpo    se (2) è vera\",\"(4) ++i         dopo il corpo\"],\"evidenzia\":[3]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"i\",\"3\"]],\"celle\":[[0,1]]},{\"titolo\":\"schermo\",\"righe\":[\"1 2 \"]}]},{\"nota\":\"**(2)** `3 <= 3` è **vera**: `<=` comprende l'uguale. **(3)** stampa `3 `.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      for (int i = 1; i <= 3; ++i) {\",\" 4          printf(\\\"%d \\\", i);\",\" 5      }\",\" 6      puts(\\\"fine\\\");\",\" 7      return 0;\",\" 8  }\"],\"evidenzia\":[3]},{\"titolo\":\"i quattro pezzi del for\",\"righe\":[\"(1) int i = 1   una volta sola\",\"(2) i <= 3 ?    a ogni giro, prima\",\"(3) il corpo    se (2) è vera\",\"(4) ++i         dopo il corpo\"],\"evidenzia\":[2]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"i\",\"3\"]]},{\"titolo\":\"schermo\",\"righe\":[\"1 2 3 \"]}],\"prevedi\":{\"domanda\":\"i vale 3 e la condizione è `i <= 3`. Il corpo si esegue ancora?\",\"opzioni\":[{\"testo\":\"Sì: 3 <= 3 è vera, stampa 3\",\"giusta\":true,\"perche\":\"«Minore o uguale»: con i = 3 la condizione è vera.\"},{\"testo\":\"No: il ciclo si ferma quando i arriva a 3\",\"giusta\":false,\"perche\":\"Sarebbe così con `i < 3`. Che cosa aggiunge l'uguale di `<=`?\"}]}},{\"nota\":\"**(4)** `++i`: i vale 4.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      for (int i = 1; i <= 3; ++i) {\",\" 4          printf(\\\"%d \\\", i);\",\" 5      }\",\" 6      puts(\\\"fine\\\");\",\" 7      return 0;\",\" 8  }\"],\"evidenzia\":[2]},{\"titolo\":\"i quattro pezzi del for\",\"righe\":[\"(1) int i = 1   una volta sola\",\"(2) i <= 3 ?    a ogni giro, prima\",\"(3) il corpo    se (2) è vera\",\"(4) ++i         dopo il corpo\"],\"evidenzia\":[3]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"i\",\"4\"]],\"celle\":[[0,1]]},{\"titolo\":\"schermo\",\"righe\":[\"1 2 3 \"]}]},{\"nota\":\"**(2)** `4 <= 3` è **falsa**: il ciclo finisce. La condizione è stata controllata **4 volte**, il corpo eseguito 3.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      for (int i = 1; i <= 3; ++i) {\",\" 4          printf(\\\"%d \\\", i);\",\" 5      }\",\" 6      puts(\\\"fine\\\");\",\" 7      return 0;\",\" 8  }\"],\"evidenzia\":[2]},{\"titolo\":\"i quattro pezzi del for\",\"righe\":[\"(1) int i = 1   una volta sola\",\"(2) i <= 3 ?    a ogni giro, prima\",\"(3) il corpo    se (2) è vera\",\"(4) ++i         dopo il corpo\"],\"evidenzia\":[1]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"i\",\"4\"]]},{\"titolo\":\"schermo\",\"righe\":[\"1 2 3 \"]}]},{\"nota\":\"Riga 6: `puts` stampa `fine`. `i` è stata dichiarata nell'header: dopo la `}` **non esiste più**.\",\"pannelli\":[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      for (int i = 1; i <= 3; ++i) {\",\" 4          printf(\\\"%d \\\", i);\",\" 5      }\",\" 6      puts(\\\"fine\\\");\",\" 7      return 0;\",\" 8  }\"],\"evidenzia\":[5]},{\"titolo\":\"i quattro pezzi del for\",\"righe\":[\"(1) int i = 1   una volta sola\",\"(2) i <= 3 ?    a ogni giro, prima\",\"(3) il corpo    se (2) è vera\",\"(4) ++i         dopo il corpo\"]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"i\",\"non esiste più\"]],\"celle\":[[0,1]]},{\"titolo\":\"schermo\",\"righe\":[\"1 2 3 fine\"]}],\"prevedi\":{\"domanda\":\"Il ciclo è finito. Se alla riga 6 scrivessi `printf(\\\"%d\\\", i);`, che cosa succederebbe?\",\"opzioni\":[{\"testo\":\"Errore di compilazione: `i` non esiste fuori dal for\",\"giusta\":true,\"perche\":\"Una variabile definita nell'header **esiste solo nel ciclo** (regola della dispensa): *use of undeclared identifier 'i'*.\"},{\"testo\":\"Stampa 4\",\"giusta\":false,\"perche\":\"Sarebbe così se `i` fosse dichiarata **prima** del for. Dove è dichiarata qui?\"},{\"testo\":\"Stampa 3\",\"giusta\":false,\"perche\":\"Anche se esistesse ancora, l'ultimo `++i` l'ha già cambiata. Ma prima: dove è dichiarata `i`?\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.flux.s18",
+      "livello": "definizione",
+      "titolo": "break e continue",
+      "testo": "**`break`**, dentro `while`, `for`, `do...while` o `switch`, fa **uscire subito** da quell'istruzione.\n\n```c\n// Uso di break in ciclo for.\n#include <stdio.h>\n\nint main(void) {\n    int x = 1; // fuori: serve dopo il ciclo\n\n    for (; x <= 10; ++x) {\n        if (x == 5) {\n            break; // esce solo se x e' 5\n        }\n        printf(\"%d \", x);\n    }\n\n    printf(\"\\nInterrotto il ciclo a x == %d\\n\", x);\n    return 0;\n}\n```\n\n1. riga 5: `x` è dichiarata **fuori** dal ciclo per usarla dopo.\n2. riga 7: l'inizializzazione è omessa; resta il `;`.\n3. righe 8-10: con `x` uguale a 5, `break` esce senza stampare.\n\n| x | x <= 10? | x == 5? | che cosa succede |\n| --- | --- | --- | --- |\n| 1 | vera | falsa | stampa 1, poi ++x |\n| 2 | vera | falsa | stampa 2, poi ++x |\n| 3 | vera | falsa | stampa 3, poi ++x |\n| 4 | vera | falsa | stampa 4, poi ++x |\n| 5 | vera | **vera** | **break**: esce **subito** (niente stampa, niente ++x) |\n\nDopo il ciclo `x` vale ancora 5: per questo l'ultima `printf` scrive «a x == 5».\n\n```text\n1 2 3 4 \nInterrotto il ciclo a x == 5\n```\n\n**`continue`**, dentro `while`, `for` o `do...while`, **salta il resto del corpo** e passa al giro dopo. Nel `for` esegue prima l'incremento, poi la condizione.\n\n```c\n// continue in un'istruzione for.\n#include <stdio.h>\n\nint main(void) {\n    for (int x = 1; x <= 10; ++x) {\n        if (x == 5) {\n            continue; // salta il resto\n        }\n        printf(\"%d \", x);\n    }\n    puts(\"\\nSaltato il 5 con continue\");\n    return 0;\n}\n```\n\n| x | x <= 10? | x == 5? | che cosa succede |\n| --- | --- | --- | --- |\n| da 1 a 4 | vera | falsa | stampa x, poi ++x |\n| 5 | vera | **vera** | **continue**: salta la printf, va a ++x |\n| da 6 a 10 | vera | falsa | stampa x, poi ++x |\n| 11 | **falsa** | – | esce dal ciclo |\n\nConfronta con `break`: lì al 5 il ciclo **finisce**; qui al 5 si salta **solo quel giro**, e il ciclo va avanti fino a 10.\n\n```text\n1 2 3 4 6 7 8 9 10 \nSaltato il 5 con continue\n```\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.flux.x22\",\"titolo\":\"break e continue sullo stesso ciclo: che cosa cambia?\",\"come_si_usa\":\"Premi **Passo successivo**: lo stesso ciclo, con `break` a sinistra e `continue` a destra quando x vale 3; due volte scegli tu che cosa succede.\",\"cosa_osservare\":\"1. Fino a x = 3 le colonne sono **identiche**.\\n2. Con `break` il ciclo **finisce**: stampa 1 2, e x resta 3.\\n3. Con `continue` si salta **solo quel giro**: stampa 1 2 4 5, e alla fine x vale 6.\",\"colonne\":[\"break\",\"continue\"],\"passi\":[{\"note\":[\"Si parte: x = 1, `1 <= 5` vera.\",\"Si parte: x = 1, `1 <= 5` vera.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      int x;\",\" 4      for (x = 1; x <= 5; ++x) {\",\" 5          if (x == 3) {\",\" 6              break;\",\" 7          }\",\" 8          printf(\\\"%d \\\", x);\",\" 9      }\",\"10      printf(\\\"| x = %d\\\\n\\\", x);\",\"11      return 0;\",\"12  }\"],\"evidenzia\":[3]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"x\",\"1\"]],\"celle\":[[0,1]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      int x;\",\" 4      for (x = 1; x <= 5; ++x) {\",\" 5          if (x == 3) {\",\" 6              continue;\",\" 7          }\",\" 8          printf(\\\"%d \\\", x);\",\" 9      }\",\"10      printf(\\\"| x = %d\\\\n\\\", x);\",\"11      return 0;\",\"12  }\"],\"evidenzia\":[3]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"x\",\"1\"]],\"celle\":[[0,1]]},{\"titolo\":\"schermo\",\"righe\":[\"(vuoto)\"]}]]},{\"note\":[\"x = 1: l'if è falso, stampa `1 `, poi `++x`.\",\"Uguale: stampa `1 `, poi `++x`.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      int x;\",\" 4      for (x = 1; x <= 5; ++x) {\",\" 5          if (x == 3) {\",\" 6              break;\",\" 7          }\",\" 8          printf(\\\"%d \\\", x);\",\" 9      }\",\"10      printf(\\\"| x = %d\\\\n\\\", x);\",\"11      return 0;\",\"12  }\"],\"evidenzia\":[4,7]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"x\",\"2\"]],\"celle\":[[0,1]]},{\"titolo\":\"schermo\",\"righe\":[\"1 \"]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      int x;\",\" 4      for (x = 1; x <= 5; ++x) {\",\" 5          if (x == 3) {\",\" 6              continue;\",\" 7          }\",\" 8          printf(\\\"%d \\\", x);\",\" 9      }\",\"10      printf(\\\"| x = %d\\\\n\\\", x);\",\"11      return 0;\",\"12  }\"],\"evidenzia\":[4,7]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"x\",\"2\"]],\"celle\":[[0,1]]},{\"titolo\":\"schermo\",\"righe\":[\"1 \"]}]]},{\"note\":[\"x = 2: stampa `2 `, poi `++x`: x = 3.\",\"Uguale: x = 3.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      int x;\",\" 4      for (x = 1; x <= 5; ++x) {\",\" 5          if (x == 3) {\",\" 6              break;\",\" 7          }\",\" 8          printf(\\\"%d \\\", x);\",\" 9      }\",\"10      printf(\\\"| x = %d\\\\n\\\", x);\",\"11      return 0;\",\"12  }\"],\"evidenzia\":[4,7]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"x\",\"3\"]],\"celle\":[[0,1]]},{\"titolo\":\"schermo\",\"righe\":[\"1 2 \"]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      int x;\",\" 4      for (x = 1; x <= 5; ++x) {\",\" 5          if (x == 3) {\",\" 6              continue;\",\" 7          }\",\" 8          printf(\\\"%d \\\", x);\",\" 9      }\",\"10      printf(\\\"| x = %d\\\\n\\\", x);\",\"11      return 0;\",\"12  }\"],\"evidenzia\":[4,7]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"x\",\"3\"]],\"celle\":[[0,1]]},{\"titolo\":\"schermo\",\"righe\":[\"1 2 \"]}]]},{\"note\":[\"x = 3: l'if è vero. `break` **esce dal for**: si va alla riga 10, x resta 3.\",\"x = 3: l'if è vero. `continue` **salta il resto del corpo** (la printf) e va a `++x`: x = 4.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      int x;\",\" 4      for (x = 1; x <= 5; ++x) {\",\" 5          if (x == 3) {\",\" 6              break;\",\" 7          }\",\" 8          printf(\\\"%d \\\", x);\",\" 9      }\",\"10      printf(\\\"| x = %d\\\\n\\\", x);\",\"11      return 0;\",\"12  }\"],\"evidenzia\":[4,5]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"x\",\"3\"]]},{\"titolo\":\"schermo\",\"righe\":[\"1 2 \"]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      int x;\",\" 4      for (x = 1; x <= 5; ++x) {\",\" 5          if (x == 3) {\",\" 6              continue;\",\" 7          }\",\" 8          printf(\\\"%d \\\", x);\",\" 9      }\",\"10      printf(\\\"| x = %d\\\\n\\\", x);\",\"11      return 0;\",\"12  }\"],\"evidenzia\":[4,5,3]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"x\",\"4\"]],\"celle\":[[0,1]]},{\"titolo\":\"schermo\",\"righe\":[\"1 2 \"]}]],\"prevedi\":{\"domanda\":\"x vale 3: l'if è vero. Che cosa fanno `break` (a sinistra) e `continue` (a destra)?\",\"opzioni\":[{\"testo\":\"break esce dal for; continue salta la printf e passa a ++x\",\"giusta\":true,\"perche\":\"`break` esce **subito** dal ciclo; `continue` salta **solo il resto di questo giro**: nel for esegue prima l'incremento, poi la condizione.\"},{\"testo\":\"Tutti e due escono solo dall'if\",\"giusta\":false,\"perche\":\"Un `if` non è un ciclo: `break` e `continue` lavorano sul ciclo che li contiene.\"},{\"testo\":\"continue torna all'inizio del corpo senza fare ++x\",\"giusta\":false,\"perche\":\"Allora x resterebbe 3 per sempre. Nel for, che cosa si esegue prima di tornare alla condizione?\"},{\"testo\":\"break fa ++x e poi esce\",\"giusta\":false,\"perche\":\"`break` esce **subito**: l'incremento appartiene al giro dopo, che non c'è.\"}]}},{\"note\":[\"(il for è finito: guarda l'altra colonna)\",\"x = 4: `4 <= 5` vera, stampa `4 `, poi `++x`: x = 5.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      int x;\",\" 4      for (x = 1; x <= 5; ++x) {\",\" 5          if (x == 3) {\",\" 6              break;\",\" 7          }\",\" 8          printf(\\\"%d \\\", x);\",\" 9      }\",\"10      printf(\\\"| x = %d\\\\n\\\", x);\",\"11      return 0;\",\"12  }\"],\"evidenzia\":[8]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"x\",\"3\"]]},{\"titolo\":\"schermo\",\"righe\":[\"1 2 \"]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      int x;\",\" 4      for (x = 1; x <= 5; ++x) {\",\" 5          if (x == 3) {\",\" 6              continue;\",\" 7          }\",\" 8          printf(\\\"%d \\\", x);\",\" 9      }\",\"10      printf(\\\"| x = %d\\\\n\\\", x);\",\"11      return 0;\",\"12  }\"],\"evidenzia\":[4,7]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"x\",\"5\"]],\"celle\":[[0,1]]},{\"titolo\":\"schermo\",\"righe\":[\"1 2 4 \"]}]]},{\"note\":[\"(il for è finito: guarda l'altra colonna)\",\"x = 5: stampa `5 `, poi `++x`: x = 6. `6 <= 5` è falsa: il for finisce.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      int x;\",\" 4      for (x = 1; x <= 5; ++x) {\",\" 5          if (x == 3) {\",\" 6              break;\",\" 7          }\",\" 8          printf(\\\"%d \\\", x);\",\" 9      }\",\"10      printf(\\\"| x = %d\\\\n\\\", x);\",\"11      return 0;\",\"12  }\"],\"evidenzia\":[8]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"x\",\"3\"]]},{\"titolo\":\"schermo\",\"righe\":[\"1 2 \"]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      int x;\",\" 4      for (x = 1; x <= 5; ++x) {\",\" 5          if (x == 3) {\",\" 6              continue;\",\" 7          }\",\" 8          printf(\\\"%d \\\", x);\",\" 9      }\",\"10      printf(\\\"| x = %d\\\\n\\\", x);\",\"11      return 0;\",\"12  }\"],\"evidenzia\":[3,4,7]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"x\",\"6\"]],\"celle\":[[0,1]]},{\"titolo\":\"schermo\",\"righe\":[\"1 2 4 5 \"]}]]},{\"note\":[\"Riga 10: `| x = 3`. Il break ha lasciato x a 3.\",\"Riga 10: `| x = 6`. Il for si ferma quando la condizione diventa falsa, cioè con x = 6.\"],\"colonne\":[[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      int x;\",\" 4      for (x = 1; x <= 5; ++x) {\",\" 5          if (x == 3) {\",\" 6              break;\",\" 7          }\",\" 8          printf(\\\"%d \\\", x);\",\" 9      }\",\"10      printf(\\\"| x = %d\\\\n\\\", x);\",\"11      return 0;\",\"12  }\"],\"evidenzia\":[9]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"x\",\"3\"]]},{\"titolo\":\"schermo\",\"righe\":[\"1 2 | x = 3\"]}],[{\"titolo\":\"il programma\",\"righe\":[\" 1  #include <stdio.h>\",\" 2  int main(void) {\",\" 3      int x;\",\" 4      for (x = 1; x <= 5; ++x) {\",\" 5          if (x == 3) {\",\" 6              continue;\",\" 7          }\",\" 8          printf(\\\"%d \\\", x);\",\" 9      }\",\"10      printf(\\\"| x = %d\\\\n\\\", x);\",\"11      return 0;\",\"12  }\"],\"evidenzia\":[9]},{\"titolo\":\"le variabili\",\"intestazione\":[\"variabile\",\"valore\"],\"righe\":[[\"x\",\"6\"]]},{\"titolo\":\"schermo\",\"righe\":[\"1 2 4 5 | x = 6\"]}]],\"prevedi\":{\"domanda\":\"Che cosa stampa la riga 10, a sinistra e a destra?\",\"opzioni\":[{\"testo\":\"`| x = 3` e `| x = 6`\",\"giusta\":true,\"perche\":\"A sinistra il break è uscito con x = 3, senza incremento. A destra il for esce solo quando `x <= 5` è falsa: con x = 6.\"},{\"testo\":\"`| x = 3` e `| x = 5`\",\"giusta\":false,\"perche\":\"Dopo l'ultimo giro (x = 5) il for fa ancora `++x` e controlla la condizione: con quale x diventa falsa?\"},{\"testo\":\"`| x = 4` e `| x = 6`\",\"giusta\":false,\"perche\":\"Il break esegue l'incremento prima di uscire?\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.flux.s19",
+      "livello": "definizione",
+      "titolo": "Operatori logici: && || !",
+      "testo": "Per condizioni **multiple** servono gli operatori logici (li ripetiamo da *Logica booleana*, perché qui lavorano nelle condizioni):\n\n- `&&` (AND): vera solo se **entrambe** sono vere: `if (gender == 1 && age >= 65)`;\n- `||` (OR): vera se **almeno una** è vera: `if (semesterAverage >= 90 || finalExam >= 90)`;\n- `!` (NOT): inverte. `!(grade == sentinelValue)` equivale a `grade != sentinelValue`.\n\n`&&` ha precedenza **più alta** di `||`: `a || b && c` vale `a || (b && c)`.\n\n**Short-circuit**: si valuta solo finché l'esito è noto. Con `&&`, se la prima è falsa la seconda non si calcola; con `||`, se la prima è vera nemmeno. Consiglio del docente: con `&&` a sinistra la condizione più probabilmente **falsa**, con `||` quella più probabilmente **vera**.\n\nEcco lo short-circuit sulla riga 12 del programma qui sotto, con `x` che vale 0:\n\n```text\n if (x != 0 && 10 / x > 1)\n     └─┬──┘    └───┬────┘\n       1           2\n\n 1  si calcola: 0 != 0 è falsa, vale 0\n 2  NON si calcola: «falso && qualunque cosa» è sempre falso,\n    quindi il risultato è già noto. La divisione per zero non avviene\n```\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int gender = 1, age = 70;\n    int seniorFemales = 0;\n    if (gender == 1 && age >= 65) {\n        ++seniorFemales;\n    }\n    printf(\"senior: %d\\n\", seniorFemales);\n\n    int x = 0;\n    if (x != 0 && 10 / x > 1) {\n        printf(\"mai stampato\\n\");\n    }\n    printf(\"nessun crash\\n\");\n    printf(\"%d %d %d\\n\", 1 && 0, 1 || 0, !5);\n    return 0;\n}\n```\n\n1. righe 6-8: entrambe vere, `seniorFemales` diventa 1.\n2. riga 12: `x != 0` è falsa, quindi `10 / x` **non si calcola**: niente divisione per zero, che sarebbe un errore fatale.\n3. riga 16: il risultato è sempre 1 o 0; `!5` vale 0 perché 5 è «vero».\n\n```text\nsenior: 1\nnessun crash\n0 1 0\n```"
+    },
+    {
+      "id": "prg.flux.s20",
+      "livello": "errori_comuni",
+      "titolo": "L'errore == contro =",
+      "testo": "Errore frequente: `=` (assegna) al posto di `==` (confronta). Il compilatore non si ferma: ogni espressione con un valore può fare da condizione, e un'assegnazione **vale** il valore assegnato.\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int payCode = 1;\n    int x = 0;\n    if (payCode = 4) { // voleva ==\n        printf(\"%s\\n\", \"You get a bonus!\");\n    }\n    printf(\"payCode = %d\\n\", payCode);\n    x == 1; // voleva =\n    printf(\"x = %d\\n\", x);\n    return 0;\n}\n```\n\n1. riga 6: `payCode = 4` **mette 4** in `payCode` e vale 4, non zero: la condizione è **sempre vera**.\n2. riga 10: `x == 1` confronta, ottiene 0 e lo **butta via**: `x` resta 0. Non è un errore di sintassi.\n\n```text\nYou get a bonus!\npayCode = 4\nx = 0\n```\n\nCon `-Wall` il compilatore avvisa (messaggi veri, andati a capo):\n\n```text\nwarning: using the result of an assignment as a condition without\nparentheses [-Wparentheses]\nnote: use '==' to turn this assignment into an equality comparison\n\nwarning: equality comparison result unused [-Wunused-comparison]\n```\nIn italiano: il primo dice «stai usando il risultato di un'assegnazione come condizione» e suggerisce `==`; il secondo dice «il risultato del confronto non viene usato».\nCompila **sempre** con `-Wall`.\n\n```strumento\n{\"tipo\":\"domanda\",\"id\":\"prg.flux.x23\",\"titolo\":\"Un = al posto di ==\",\"domanda\":\"`int x = 3;` poi `if (x = 7) { printf(\\\"sette\\\"); }` e infine `printf(\\\" x = %d\\\\n\\\", x);`. Che cosa stampa?\",\"opzioni\":[{\"testo\":\"sette x = 7\",\"giusta\":true,\"perche\":\"Sì. `x = 7` è un **assegnamento**: mette 7 in x e vale 7, che è diverso da 0, cioè **vero**. Si entra nell'if, e x resta 7. Provato compilando (con `-Wall` arriva un warning che suggerisce le parentesi).\"},{\"testo\":\" x = 3\",\"giusta\":false,\"perche\":\"Questo succederebbe con `x == 7`, un **confronto**: 3 == 7 è falso. Ma con un solo `=` non si confronta, si assegna.\"},{\"testo\":\"sette x = 3\",\"giusta\":false,\"perche\":\"Hai visto che si entra nell'if, ma l'assegnamento ha anche **cambiato x**: dopo vale 7.\"},{\"testo\":\"Non compila\",\"giusta\":false,\"perche\":\"Compila: per il C un assegnamento è un'espressione con un valore, e si può usare come condizione. È per questo che l'errore è insidioso.\"}],\"come_si_usa\":\"Prima rispondi a mente, poi tocca un'opzione: ognuna, giusta o sbagliata, spiega il perché.\",\"cosa_osservare\":\"1. Un `=` dentro la condizione **assegna**: cambia la variabile.\\n2. La condizione vale il **valore assegnato**: diverso da 0 è vera, 0 è falsa.\"}\n```"
+    },
+    {
+      "id": "prg.flux.s21",
+      "livello": "errori_comuni",
+      "titolo": "Altri errori comuni",
+      "testo": "- **`;` dopo la condizione**: `if (voto >= 18);` o `while (x <= 5);` chiudono subito l'istruzione; col `while` nasce un ciclo infinito. Il `;` va solo dopo il `while` del `do...while`.\n- **`break` dimenticato** nello `switch`: si cade nei casi successivi.\n- **Un giro in più o in meno**: `<` al posto di `<=`. Traccia il primo e l'ultimo giro.\n- **Sentinella sommata**: leggi il dato alla fine del corpo, non all'inizio."
+    },
+    {
+      "id": "prg.flux.s22",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo",
+      "testo": "- Böhm-Jacopini: sequenza, selezione, iterazione bastano, senza goto.\n- Selezione singola `if`, doppia `if...else`, multipla `switch` (con `break`, `default`); `?:` unico ternario.\n- Contatore (`for`) o sentinella (`while`); `do...while` esegue almeno una volta.\n- `break` esce, `continue` salta al giro dopo; `&&` prima di `||`, short-circuit.\n- `=` assegna, `==` confronta: compila con `-Wall`."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.flux.t1",
+      "nome": "Tracciare un ciclo con una tabella",
+      "quando": "Quando ti chiedono che cosa stampa un ciclo o quanti giri fa.",
+      "esempio": {
+        "testo": "`int s = 0; for (int i = 1; i <= 3; ++i) s += i;` Quanto vale `s`?",
+        "passi": [
+          "Una colonna per ogni variabile, una per la condizione, una per la stampa.",
+          "Valori di partenza: i = 1, s = 0. L'inizializzazione si fa una volta.",
+          "Per ogni giro: prova la condizione con i valori attuali; se è vera esegui il corpo, poi l'incremento.",
+          "Giro 1: s = 1, i = 2. Giro 2: s = 3, i = 3. Giro 3: s = 6, i = 4. In tabella:\n\n| giro | i | i <= 3? | corpo: s += i | poi ++i |\n| --- | --- | --- | --- | --- |\n| 1 | 1 | vera | s = 0 + 1 = 1 | i = 2 |\n| 2 | 2 | vera | s = 1 + 2 = 3 | i = 3 |\n| 3 | 3 | vera | s = 3 + 3 = **6** | i = 4 |\n| – | 4 | **falsa** | esce dal ciclo | |",
+          "4 <= 3 è falsa: esce. s = 6, dopo 3 giri."
+        ]
+      }
+    },
+    {
+      "id": "prg.flux.t2",
+      "nome": "Scegliere l'istruzione giusta",
+      "quando": "Quando devi scrivere tu un controllo del flusso.",
+      "esempio": {
+        "testo": "Devi chiedere un voto finché è tra 0 e 30.",
+        "passi": [
+          "Due strade: if...else. Tanti valori interi di una variabile: switch.",
+          "Ripetere un numero noto di volte: for.",
+          "Ripetere finché arriva un valore speciale: while con sentinella.",
+          "Corpo da eseguire almeno una volta, come chiedere un dato: do...while.",
+          "Qui: do { leggi } while (voto < 0 || voto > 30);"
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.flux.e01",
+      "livello": "base",
+      "testo": "Che cosa stampa questo frammento?\n\n\n```c\nfor (int i = 10; i > 0; i -= 3) {\n    printf(\"%d \", i);\n}\n```",
+      "suggerimento": "L'incremento è `i -= 3`, cioè `i = i - 3`.",
+      "passi": [
+        "i = 10: 10 > 0 vera, stampa 10, i diventa 7.",
+        "7 > 0: stampa 7, i = 4. 4 > 0: stampa 4, i = 1.",
+        "1 > 0: stampa 1, i = -2. -2 > 0 falsa: esce."
+      ],
+      "soluzione": "Stampa `10 7 4 1 ` (con uno spazio finale).",
+      "dopo_sezione": "prg.flux.s17",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Che cosa stampa?",
+            "tipo": "testo",
+            "accettate": [
+              "10 7 4 1"
+            ],
+            "formato": "numeri separati da spazi",
+            "errori": {
+              "10 7 4": "Anche 1 > 0 è vero: c'è un giro con i = 1.",
+              "10 7 4 1 -2": "Quando i diventa −2 la condizione i > 0 è falsa: non si stampa.",
+              "7 4 1": "L'inizializzazione mette i = 10, e il primo controllo viene prima dell'incremento: si stampa 10."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.flux.e02",
+      "livello": "base",
+      "testo": "Che cosa stampa? Trova l'errore.\n\n\n```c\nint x = 5;\nif (x = 0) {\n    printf(\"zero\\n\");\n}\nelse {\n    printf(\"non zero\\n\");\n}\nprintf(\"x = %d\\n\", x);\n```",
+      "suggerimento": "Guarda il simbolo nella condizione.",
+      "passi": [
+        "Nella condizione c'è `=`: x riceve 0 e l'espressione vale 0.",
+        "0 è falso: si esegue l'else.",
+        "x ora vale 0, e lo stampa l'ultima printf.",
+        "Correzione: `if (x == 0)`. Con -Wall il compilatore dà il warning -Wparentheses."
+      ],
+      "soluzione": "Stampa `non zero` e `x = 0`. L'errore è `=` al posto di `==`: corretto stamperebbe `non zero` e `x = 5`.",
+      "dopo_sezione": "prg.flux.s20",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima riga stampata",
+            "tipo": "scelta",
+            "opzioni": [
+              "zero",
+              "non zero"
+            ],
+            "accettate": [
+              "non zero"
+            ],
+            "errori": {
+              "zero": "x = 0 assegna 0 a x e vale 0, cioè falso: si va nell'else."
+            }
+          },
+          {
+            "etichetta": "Quanto vale x nella seconda riga?",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ],
+            "errori": {
+              "5": "x = 0 è un assegnamento, non un confronto: x ora vale 0."
+            }
+          },
+          {
+            "etichetta": "Con == al posto di =, quanto vale x?",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.flux.e03",
+      "livello": "base",
+      "testo": "Che cosa stampa?\n\n\n```c\nint n = 2;\nswitch (n) {\n    case 1:\n        printf(\"uno \");\n    case 2:\n        printf(\"due \");\n    case 3:\n        printf(\"tre \");\n        break;\n    default:\n        printf(\"altro \");\n}\n```",
+      "suggerimento": "Un case è solo un punto d'ingresso: cerca i break.",
+      "passi": [
+        "n vale 2: si entra al `case 2`; il `case 1` è saltato.",
+        "Stampa «due ». Niente break: si cade nel `case 3`.",
+        "Stampa «tre », poi break. Il default non si raggiunge."
+      ],
+      "soluzione": "Stampa `due tre `.",
+      "dopo_sezione": "prg.flux.s10",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Che cosa stampa?",
+            "tipo": "testo",
+            "accettate": [
+              "due tre"
+            ],
+            "errori": {
+              "due": "Senza break il computer continua nel case 3: il case è solo un'etichetta.",
+              "due tre altro": "Il break dopo «tre» fa uscire dallo switch.",
+              "uno due tre": "Lo switch salta direttamente a case 2: il case 1 non si esegue."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.flux.e04",
+      "livello": "medio",
+      "testo": "Scrivi un programma che con un `for` stampa i numeri pari da 2 a 10 sulla stessa riga.",
+      "suggerimento": "Cambia valore iniziale e incremento.",
+      "passi": [
+        "Valore iniziale 2, il primo pari.",
+        "Condizione i <= 10: l'ultimo da stampare è 10.",
+        "Incremento i += 2: salta i dispari.",
+        "Dopo il 10, i = 12 e 12 <= 10 è falsa."
+      ],
+      "soluzione": "```c\n#include <stdio.h>\n\nint main(void) {\n    for (int i = 2; i <= 10; i += 2) {\n        printf(\"%d \", i);\n    }\n    puts(\"\");\n    return 0;\n}\n```\n\n```text\n2 4 6 8 10 \n```",
+      "dopo_sezione": "prg.flux.s16",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Che cosa stampa il tuo programma?",
+            "tipo": "testo",
+            "accettate": [
+              "2 4 6 8 10"
+            ],
+            "formato": "numeri separati da spazi",
+            "errori": {
+              "2 4 6 8": "Il 10 è compreso: la condizione deve essere i <= 10."
+            }
+          },
+          {
+            "etichetta": "Quante volte gira il for?",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.flux.e05",
+      "livello": "medio",
+      "testo": "Che cosa stampa? Fai la tabella di traccia.\n\n\n```c\nint s = 0;\nfor (int i = 1; i <= 4; ++i) {\n    if (i == 3) {\n        continue;\n    }\n    s += i;\n}\nprintf(\"s = %d\\n\", s);\n```",
+      "suggerimento": "Con `continue` nel for si esegue comunque `++i`.",
+      "passi": [
+        "```text\ni  i<=4  i==3  s\n1  V     F     1\n2  V     F     3\n3  V     V     3 (continue)\n4  V     F     7\n5  F     esce\n```",
+        "Il 3 non viene sommato: 1 + 2 + 4 = 7."
+      ],
+      "soluzione": "Stampa `s = 7`.",
+      "dopo_sezione": "prg.flux.s18",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "s alla fine",
+            "tipo": "numero",
+            "accettate": [
+              7
+            ],
+            "errori": {
+              "10": "continue salta il resto del giro con i = 3: quel 3 non si somma.",
+              "3": "continue non esce dal ciclo (quello è break): salta solo il giro con i = 3."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.flux.e06",
+      "livello": "medio",
+      "testo": "Scrivi un programma che legge numeri positivi finché arriva 0 (la sentinella) e stampa il più grande. Prova con `4 9 2 0`.",
+      "suggerimento": "Leggi una volta prima del while e una alla fine del corpo.",
+      "passi": [
+        "max parte da 0: i numeri sono positivi.",
+        "Prima lettura prima del ciclo; condizione n != 0.",
+        "Nel corpo: se n > max, max = n; poi leggi il prossimo.",
+        "Traccia: 4 → max 4; 9 → max 9; 2 → resta 9; 0 → esce."
+      ],
+      "soluzione": "```c\n#include <stdio.h>\n\nint main(void) {\n    int n, max = 0;\n    scanf(\"%d\", &n);\n    while (n != 0) {\n        if (n > max) {\n            max = n;\n        }\n        scanf(\"%d\", &n);\n    }\n    printf(\"massimo: %d\\n\", max);\n    return 0;\n}\n```\n\n```text\nmassimo: 9\n```",
+      "dopo_sezione": "prg.flux.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Con 4 9 2 0, quale massimo stampa il tuo programma?",
+            "tipo": "numero",
+            "accettate": [
+              9
+            ],
+            "errori": {
+              "2": "Questo è l'ultimo numero letto: il massimo va aggiornato solo quando n > max.",
+              "0": "Lo 0 è la sentinella: non è un dato, non va confrontato."
+            }
+          },
+          {
+            "etichetta": "Quante volte si chiama scanf?",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "3": "C'è anche la lettura prima del while: in tutto 4, l'ultima legge la sentinella."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.flux.e07",
+      "livello": "difficile",
+      "testo": "Scrivi un programma che chiede un voto finché è valido (da 0 a 30), poi stampa Superato (da 18 in su) o Non superato. Prova con `35 -2 27`.",
+      "suggerimento": "Il voto va chiesto almeno una volta: che ciclo è? Per «fuori dall'intervallo» serve `||`.",
+      "passi": [
+        "do...while: chiedere e leggere avviene almeno una volta.",
+        "Si ripete se il voto è fuori: voto < 0 || voto > 30.",
+        "35 > 30: si richiede. -2 < 0: si richiede. 27: entrambe false, esce.",
+        "Infine ?: sceglie la stringa: 27 >= 18, Superato."
+      ],
+      "soluzione": "```c\n#include <stdio.h>\n\nint main(void) {\n    int voto;\n    do {\n        printf(\"Voto: \");\n        scanf(\"%d\", &voto);\n    } while (voto < 0 || voto > 30);\n    printf(\"\\n%s\\n\", (voto >= 18) ?\n           \"Superato\" : \"Non superato\");\n    return 0;\n}\n```\n\n```text\nVoto: Voto: Voto: \nSuperato\n```",
+      "dopo_sezione": "prg.flux.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Con 35 -2 27, quante volte compare «Voto: »?",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "1": "35 e −2 non sono validi: il do...while chiede di nuovo."
+            }
+          },
+          {
+            "etichetta": "Che cosa stampa alla fine?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Superato",
+              "Non superato"
+            ],
+            "accettate": [
+              "Superato"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.flux.e08",
+      "livello": "difficile",
+      "testo": "Che cosa stampa? Attenzione allo short-circuit e al post-incremento.\n\n\n```c\nint a = 0, b = 0;\nif (a++ || b++) {\n    printf(\"primo if vero\\n\");\n}\nprintf(\"a = %d, b = %d\\n\", a, b);\nif (a++ || b++) {\n    printf(\"secondo if vero\\n\");\n}\nprintf(\"a = %d, b = %d\\n\", a, b);\n```",
+      "suggerimento": "`a++` vale il valore **vecchio** di a, poi lo aumenta. Con `||`, se la sinistra è vera la destra non si calcola.",
+      "passi": [
+        "Primo if: a++ vale 0 (falso), a diventa 1. Serve la destra: b++ vale 0, b diventa 1.",
+        "0 || 0 è falso: niente stampa. Poi «a = 1, b = 1».",
+        "Secondo if: a++ vale 1 (vero), a diventa 2. Short-circuit: b++ non si esegue.",
+        "Stampa «secondo if vero», poi «a = 2, b = 1»."
+      ],
+      "soluzione": "```text\na = 1, b = 1\nsecondo if vero\na = 2, b = 1\n```",
+      "dopo_sezione": "prg.flux.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Il primo if è vero?",
+            "tipo": "scelta",
+            "opzioni": [
+              "sì",
+              "no"
+            ],
+            "accettate": [
+              "no"
+            ],
+            "errori": {
+              "sì": "a++ e b++ usano i valori vecchi: 0 || 0 è falso."
+            }
+          },
+          {
+            "etichetta": "Dopo il primo if: a",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ]
+          },
+          {
+            "etichetta": "Dopo il primo if: b",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "0": "a++ vale 0 (falso), quindi || deve valutare anche b++."
+            }
+          },
+          {
+            "etichetta": "Il secondo if è vero?",
+            "tipo": "scelta",
+            "opzioni": [
+              "sì",
+              "no"
+            ],
+            "accettate": [
+              "sì"
+            ]
+          },
+          {
+            "etichetta": "Alla fine: a",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ]
+          },
+          {
+            "etichetta": "Alla fine: b",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "2": "Short-circuit: a++ vale 1 (vero), quindi b++ non viene eseguito."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega che cosa dimostrarono Böhm e Jacopini e quali sono le tre strutture di controllo.",
+      "Spiega la differenza tra while e do...while con un esempio in cui danno risultati diversi.",
+      "Spiega perché if (payCode = 4) è sempre vero e che cosa succede a payCode."
+    ],
+    "quiz": [
+      {
+        "id": "prg.flux.q1",
+        "domanda": "Secondo Böhm e Jacopini, ogni programma si può scrivere con:",
+        "opzioni": [
+          "Sequenza, goto e iterazione",
+          "Sequenza, selezione e iterazione",
+          "Solo cicli for e if",
+          "Selezione, iterazione e ricorsione"
+        ],
+        "corretta": 1,
+        "spiegazione": "Bastano sequenza, selezione e iterazione: il goto è proprio ciò che si elimina."
+      },
+      {
+        "id": "prg.flux.q2",
+        "domanda": "Che tipo di selezione realizza switch?",
+        "opzioni": [
+          "Singola",
+          "Doppia",
+          "Multipla"
+        ],
+        "corretta": 2,
+        "spiegazione": "switch sceglie tra molte azioni: multipla. Singola è if, doppia è if...else."
+      },
+      {
+        "id": "prg.flux.q3",
+        "domanda": "Quale affermazione sull'operatore ?: è corretta?",
+        "opzioni": [
+          "È l'unico operatore ternario del C e si può usare dentro espressioni",
+          "È un operatore binario",
+          "Valuta sempre entrambi i valori",
+          "Non si può usare come argomento di printf"
+        ],
+        "corretta": 0,
+        "spiegazione": "Tre operandi, ed è un'espressione: va bene anche in printf. Valuta un solo valore."
+      },
+      {
+        "id": "prg.flux.q4",
+        "domanda": "Che cosa stampa: int c = 1; do { printf(\"%d \", c); } while (++c <= 3);",
+        "opzioni": [
+          "1 2",
+          "2 3",
+          "1 2 3 4",
+          "1 2 3"
+        ],
+        "corretta": 3,
+        "spiegazione": "Stampa 1; ++c fa 2, vera; stampa 2; 3 <= 3 vera; stampa 3; 4 <= 3 falsa: esce."
+      },
+      {
+        "id": "prg.flux.q5",
+        "domanda": "Per il docente, il ciclo for rappresenta:",
+        "opzioni": [
+          "Un'iterazione controllata da contatore",
+          "Un'iterazione controllata da sentinella",
+          "Una selezione multipla"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il for raccoglie variabile, valore iniziale, incremento e condizione. La sentinella il docente la lega al while."
+      },
+      {
+        "id": "prg.flux.q6",
+        "domanda": "Usare dopo la graffa di chiusura una variabile dichiarata nell'header del for produce:",
+        "opzioni": [
+          "Un warning, ma il programma funziona",
+          "Un errore logico fatale",
+          "Un errore di compilazione"
+        ],
+        "corretta": 2,
+        "spiegazione": "La variabile esiste solo nel ciclo: fuori il nome non è dichiarato e il compilatore si ferma."
+      },
+      {
+        "id": "prg.flux.q7",
+        "domanda": "In un ciclo for, che cosa fa continue?",
+        "opzioni": [
+          "Esce dal ciclo",
+          "Salta il resto del corpo, esegue l'incremento e poi la condizione",
+          "Riparte dall'inizializzazione",
+          "Non è ammesso nel for"
+        ],
+        "corretta": 1,
+        "spiegazione": "continue passa al giro dopo, nel for dall'incremento. Uscire è il compito di break."
+      },
+      {
+        "id": "prg.flux.q8",
+        "domanda": "Con && e lo short-circuit, conviene mettere a sinistra:",
+        "opzioni": [
+          "La condizione più probabilmente vera",
+          "La condizione più lunga",
+          "La condizione più probabilmente falsa"
+        ],
+        "corretta": 2,
+        "spiegazione": "Se la sinistra è falsa, && sa già che il risultato è falso e salta la destra. Per || è il contrario."
+      },
+      {
+        "id": "prg.flux.q9",
+        "domanda": "Quale espressione equivale a !(grade == sentinelValue)?",
+        "opzioni": [
+          "grade != sentinelValue",
+          "grade = sentinelValue",
+          "!grade == sentinelValue"
+        ],
+        "corretta": 0,
+        "spiegazione": "Negare «uguale» dà «diverso». La seconda assegna; nella terza ! vale solo per grade."
+      },
+      {
+        "id": "prg.flux.q10",
+        "domanda": "Che cosa succede con int payCode = 1; if (payCode = 4) {...}?",
+        "opzioni": [
+          "Errore di compilazione",
+          "La condizione è sempre vera e payCode diventa 4",
+          "La condizione è falsa perché payCode vale 1"
+        ],
+        "corretta": 1,
+        "spiegazione": "= assegna 4 e l'espressione vale 4, cioè vero. Non è errore di sintassi: solo un warning con -Wall."
+      }
+    ]
+  }
+}
