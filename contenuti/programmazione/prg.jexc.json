@@ -1,0 +1,1120 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.jexc",
+  "titolo": "Java: eccezioni",
+  "fonte": "Dispensa M6 L08 (prof. R. Pietrini), «Eccezioni», paragrafi 1–4 (pagine 3–20): eccezioni, errori e asserzioni; gerarchia di Throwable; checked e unchecked; eccezioni comuni e personalizzate; try-catch, multi-catch, finally, try-with-resources, eccezioni soppresse; throw, propagazione, throws, override. Programmi compilati ed eseguiti con il JDK 21.",
+  "incerto": [
+    "p. 16 (versione 3 delle eccezioni soppresse): l'«output atteso» ha COSTRUISCO LA RISORSA prima di ****** START *******; eseguito con JDK 21 l'ordine è il contrario, perché in questa versione la stampa di START sta prima del try. Riquadro nella sezione 11.",
+    "p. 7–8: Helpful NullPointerExceptions «di default è disabilitata»: con JDK 21 è attiva senza opzioni (provato). Che sia attiva «da Java 15» lo scrivo a memoria (JEP 358 e la modifica successiva), non da una pagina letta. Riquadro nella sezione 6.",
+    "p. 6: at Ecc1.main(Ecc1.java:6) e «la riga (:6)»: con il listato stampato la divisione è alla riga 5 (provato). Nello stesso messaggio ci sono due spazi prima di / by zero: refuso, è uno solo.",
+    "p. 17: throw nello switch «dalla versione 12»: le espressioni switch erano anteprima in Java 12 e 13 e definitive in Java 14 (a memoria, JEP 361); il codice compila con JDK 21.",
+    "p. 20: la regola sull'override parla di checked «più ampie», ma il suo esempio (SQLException contro IOException) non è più ampio: è un'eccezione di un altro ramo. La regola vera: solo le stesse o loro sottoclassi (provato). Riquadro nella sezione 15.",
+    "p. 3: l'errore «non dipende da un errore dello sviluppatore»: StackOverflowError da una ricorsione infinita lo smentisce. Riquadro nella sezione 1.",
+    "p. 12: le risorse non chiuse «potrebbero trattenere memoria e interferire con il lavoro del Garbage Collector»: il problema principale sono le risorse esterne. Riquadro nella sezione 9.",
+    "p. 7: «la stringa \"Divisione per zero...\"»: il codice di Ecc2 stampa Divisione per zero. (un punto). Refuso.",
+    "p. 3: «è come se eseguisse new ArithmeticException(); throw exc;» è una semplificazione: l'eccezione creata così non ha messaggio (provato), quella della JVM ha / by zero. Detto nella sezione 2.",
+    "p. 11: il frammento JDBC usa url, username e password senza dichiararli (per provarlo li ho aggiunti come campi); rs = null e stmt = null stanno fuori dal loro if, conn = null dentro: innocuo.",
+    "p. 8: la classe HelpfulNullPointerException intorno alla riga dell'email non è nella dispensa: ricostruita per provarla; nel testo i messaggi sono quelli veri del JDK 21, accorciati.",
+    "La dispensa non ha listati con assert: l'esempio e l'opzione -ea della sezione 1 li ho aggiunti io (provati con JDK 21).",
+    "Revisione del 7/12: alcuni commenti // <-- del docente in s4 sono accorciati (le righe superavano 78 caratteri); i numeri di riga non cambiano.",
+    "JDBC: la dispensa non scioglie la sigla (Java Database Connectivity, non verificato su una pagina), quindi nel testo non la sciolgo."
+  ],
+  "prossimo_passo": "Leggi le sezioni 1–4 e fai lo strumento «Checked, unchecked o Error?»: è la distinzione su cui si regge il resto. Poi le sezioni 8–11 con lo strumento delle due risorse, dove si impara a prevedere l'ordine delle stampe.",
+  "mappa": "**Dove siamo:** modulo 6 (Java), lezione 58, dopo l'OOP ([[prg.jered]], [[prg.jpoli]]). Le eccezioni le conosci dal C++ ([[prg.exc]]): il meccanismo è lo stesso, cambiano le regole intorno.\n\n```text\n eccezioni in Java\n ├─ i concetti   eccezione │ errore │ asserzione\n ├─ le classi    Throwable → Error, Exception\n │               → RuntimeException: unchecked\n │               il resto: checked, controllate\n ├─ catturare    try-catch, ordine, multi-catch\n │               getMessage, printStackTrace\n ├─ comunque     finally; try-with-resources\n │               → AutoCloseable → soppresse\n └─ lanciare     throw → propagazione → throws\n                 → override e throws\n```\n**Le novità rispetto al C++:** checked e unchecked con `throws`, `finally`, try-with-resources con le eccezioni soppresse, multi-catch.\n\n**Accezioni:** *errore* qui è la classe `Error`, non uno sbaglio; *lanciare* lo fa la JVM (per i problemi che rileva lei) o l'applicazione con `throw`.",
+  "prerequisiti": [
+    {
+      "rif": "prg.exc.s9",
+      "perche": "try, catch e throw in C++: in Java la sintassi è la stessa."
+    },
+    {
+      "rif": "prg.exc.s10",
+      "perche": "Come un'eccezione risale lo stack: in Java succede allo stesso modo."
+    },
+    {
+      "rif": "prg.exc.s14",
+      "perche": "L'ordine dei catch: stesso principio, ma in Java l'errore è di compilazione."
+    },
+    {
+      "rif": "prg.exc.s15",
+      "perche": "RAII e distruttori che lanciano: il confronto con finally, try-with-resources ed eccezioni soppresse."
+    },
+    {
+      "rif": "prg.java",
+      "perche": "JVM, oggetti creati con new, riferimenti, garbage collector, package e import."
+    },
+    {
+      "rif": "prg.jtipi",
+      "perche": "var, le classi wrapper (Integer), lo switch a freccia e il for migliorato compaiono negli esempi."
+    },
+    {
+      "rif": "prg.jered",
+      "perche": "extends, interfacce e implements: la gerarchia di Throwable e AutoCloseable."
+    },
+    {
+      "rif": "prg.jpoli",
+      "perche": "Override, parametro polimorfo e invocazione virtuale: servono per catch (Exception e) e per la regola dei throws."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.jexc.g.eccezione",
+      "termine": "eccezione (in Java)",
+      "inglese": "exception",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "la situazione imprevista (definizione del docente)",
+        "l'oggetto lanciato, istanza di una sottoclasse di Throwable"
+      ],
+      "docente": "Una situazione imprevista che si verifica durante il flusso di esecuzione di un'applicazione; in Java è modellata dalla classe Exception e dalle sue sottoclassi.",
+      "spiegato_in": "prg.jexc.s1"
+    },
+    {
+      "id": "prg.jexc.g.errore",
+      "termine": "errore (Error)",
+      "inglese": "error",
+      "tipo": "ufficiale",
+      "docente": "Una condizione imprevista che non dipende da un errore dello sviluppatore e che, a differenza delle eccezioni, non è gestibile; classe Error.",
+      "nota": "Qui è un termine tecnico (la classe Error), non «sbaglio». Alcuni Error dipendono dallo sviluppatore (StackOverflowError da ricorsione infinita).",
+      "spiegato_in": "prg.jexc.s1"
+    },
+    {
+      "id": "prg.jexc.g.asserzione",
+      "termine": "asserzione",
+      "inglese": "assertion",
+      "tipo": "ufficiale",
+      "docente": "Una condizione che lo sviluppatore dichiara debba essere vera affinché consideri corretta una porzione di codice; parola chiave assert.",
+      "nota": "Disattivate per default; si accendono con java -ea. Se la condizione è falsa: AssertionError.",
+      "spiegato_in": "prg.jexc.s1"
+    },
+    {
+      "id": "prg.jexc.g.throwable",
+      "termine": "Throwable",
+      "tipo": "ufficiale",
+      "docente": "La superclasse estesa sia da Exception sia da Error.",
+      "nota": "Si può lanciare solo un oggetto di una sua sottoclasse.",
+      "spiegato_in": "prg.jexc.s2"
+    },
+    {
+      "id": "prg.jexc.g.checked",
+      "termine": "eccezione checked (controllata)",
+      "inglese": "checked exception",
+      "tipo": "ufficiale",
+      "docente": "Eccezione che non estende RuntimeException: se un metodo può lanciarla e non la si gestisce, la compilazione fallisce.",
+      "spiegato_in": "prg.jexc.s3"
+    },
+    {
+      "id": "prg.jexc.g.unchecked",
+      "termine": "eccezione unchecked (non controllata)",
+      "inglese": "unchecked exception",
+      "tipo": "ufficiale",
+      "docente": "RuntimeException e sottoclassi: si compila senza gestirle, l'eventuale problema emerge solo a runtime.",
+      "nota": "Anche gli Error si comportano come unchecked rispetto alla compilazione.",
+      "spiegato_in": "prg.jexc.s3"
+    },
+    {
+      "id": "prg.jexc.g.catch",
+      "termine": "catturare (catch)",
+      "inglese": "catch",
+      "tipo": "ufficiale",
+      "docente": "Intercettare l'eccezione con un blocco catch del tipo compatibile; se nessuno la cattura, l'handler predefinito della JVM interrompe il programma.",
+      "spiegato_in": "prg.jexc.s5"
+    },
+    {
+      "id": "prg.jexc.g.stack-trace",
+      "termine": "stack trace",
+      "inglese": "stack trace",
+      "tipo": "ufficiale",
+      "docente": "I messaggi informativi stampati da printStackTrace(): tipo, messaggio e le chiamate (metodo, file, riga) attive al momento del lancio.",
+      "spiegato_in": "prg.jexc.s6"
+    },
+    {
+      "id": "prg.jexc.g.helpful-npe",
+      "termine": "Helpful NullPointerExceptions",
+      "tipo": "ufficiale",
+      "docente": "Funzionalità che migliora i messaggi d'errore per NullPointerException, rendendo più chiara la causa; da Java 14, flag -XX:+ShowCodeDetailsInExceptionMessages.",
+      "nota": "Per il docente disabilitata di default; da Java 15 è attiva. Messaggio in due parti: operazione che fallisce e motivo del null.",
+      "spiegato_in": "prg.jexc.s6"
+    },
+    {
+      "id": "prg.jexc.g.multi-catch",
+      "termine": "multi-catch",
+      "inglese": "multi-catch",
+      "tipo": "ufficiale",
+      "docente": "Un catch con più tipi separati da |, da usare quando più eccezioni vanno gestite allo stesso modo.",
+      "nota": "Vietati tipi in relazione sottoclasse-superclasse.",
+      "spiegato_in": "prg.jexc.s7"
+    },
+    {
+      "id": "prg.jexc.g.finally",
+      "termine": "finally",
+      "inglese": "finally",
+      "tipo": "ufficiale",
+      "docente": "Blocco eseguito in ogni caso: senza eccezioni, con un'eccezione catturata, con un'eccezione non catturata (prima dell'uscita).",
+      "spiegato_in": "prg.jexc.s8"
+    },
+    {
+      "id": "prg.jexc.g.sql",
+      "termine": "SQL e query",
+      "inglese": "Structured Query Language",
+      "tipo": "ufficiale",
+      "docente": "SQL (Structured Query Language): il linguaggio standard per interrogare i database. Query: interrogazione su un database.",
+      "spiegato_in": "prg.jexc.s9"
+    },
+    {
+      "id": "prg.jexc.g.jdbc",
+      "termine": "JDBC",
+      "tipo": "ufficiale",
+      "docente": "Le interfacce fornite dal package java.sql per usare i database (Connection, Statement, ResultSet).",
+      "nota": "Nella lezione serve solo come esempio di risorsa da chiudere.",
+      "spiegato_in": "prg.jexc.s9"
+    },
+    {
+      "id": "prg.jexc.g.try-with-resources",
+      "termine": "try-with-resources",
+      "inglese": "try-with-resources",
+      "tipo": "ufficiale",
+      "docente": "Costrutto (Java 7) che consente di dichiarare le risorse nel try e farle chiudere automaticamente al termine del blocco, sia in caso di esito positivo sia in caso di eccezioni.",
+      "spiegato_in": "prg.jexc.s10"
+    },
+    {
+      "id": "prg.jexc.g.chiudibile",
+      "termine": "oggetto chiudibile",
+      "inglese": "AutoCloseable",
+      "tipo": "ufficiale",
+      "docente": "Oggetto che implementa AutoCloseable (java.lang) o Closeable (java.io): può essere una risorsa di un try-with-resources.",
+      "spiegato_in": "prg.jexc.s10"
+    },
+    {
+      "id": "prg.jexc.g.effectively-final",
+      "termine": "effettivamente non modificata (effectively final)",
+      "inglese": "effectively final",
+      "tipo": "ufficiale",
+      "docente": "Variabile che non viene mutata dopo l'inizializzazione, anche se non marcata final; da Java 9 si può usare tra le parentesi del try-with-resources.",
+      "spiegato_in": "prg.jexc.s10"
+    },
+    {
+      "id": "prg.jexc.g.soppressa",
+      "termine": "eccezione soppressa",
+      "inglese": "suppressed exception",
+      "tipo": "ufficiale",
+      "docente": "Eccezione lanciata durante la chiusura automatica mentre c'è già un'eccezione principale: non sostituisce la principale, ma viene registrata come suppressed (getSuppressed()).",
+      "spiegato_in": "prg.jexc.s11"
+    },
+    {
+      "id": "prg.jexc.g.throw",
+      "termine": "lanciare (throw)",
+      "inglese": "throw",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "lo fa la JVM, per i problemi che rileva (divisione per zero…)",
+        "lo fa l'applicazione con l'istruzione throw"
+      ],
+      "docente": "La JVM istanzia un oggetto della classe di eccezione e lo lancia; l'applicazione lancia le proprie con l'istruzione throw, che dentro un try devia subito il flusso al catch compatibile.",
+      "spiegato_in": "prg.jexc.s12"
+    },
+    {
+      "id": "prg.jexc.g.propagazione",
+      "termine": "propagazione",
+      "inglese": "propagation",
+      "tipo": "ufficiale",
+      "docente": "Quando un'eccezione viene lanciata e non gestita, si propaga al metodo chiamante, che può gestirla o lasciarla propagare ancora.",
+      "spiegato_in": "prg.jexc.s13"
+    },
+    {
+      "id": "prg.jexc.g.throws",
+      "termine": "throws",
+      "inglese": "throws",
+      "tipo": "ufficiale",
+      "docente": "Clausola con cui un metodo dichiara le checked exception che può lanciare, così da propagarle al chiamante; obbligatoria per le checked non gestite.",
+      "nota": "Da non confondere con throw (l'istruzione che lancia).",
+      "spiegato_in": "prg.jexc.s14"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.jexc.s1",
+      "livello": "intuizione",
+      "titolo": "Eccezioni, errori e asserzioni",
+      "testo": "Le eccezioni le hai studiate in C++ ([[prg.exc]]): `throw` lancia un oggetto, `try` sorveglia un blocco, `catch` lo gestisce, e se nessuno lo prende l'eccezione **risale lo stack** delle chiamate ([[prg.exc.s10]]). In Java il meccanismo è lo stesso. Questa lezione segue la dispensa del docente e si ferma su **quello che cambia**.\n\n### Tre concetti del docente\n- **eccezione** (*exception*): «una situazione imprevista che si verifica durante il flusso di esecuzione di un'applicazione». In Java la rappresentano la classe **`Exception`** e le sue sottoclassi. Esempio classico: la divisione tra due interi con il divisore che vale zero;\n- **errore** (*error*): «una condizione imprevista che non dipende da un errore dello sviluppatore e che, a differenza delle eccezioni, non è gestibile». La rappresentano la classe **`Error`** e le sue sottoclassi. Esempio: l'esaurimento della memoria, che l'applicazione non può realisticamente gestire;\n- **asserzione** (*assertion*): «una condizione che lo sviluppatore dichiara debba essere vera affinché consideri corretta una porzione di codice». Si scrive con la parola chiave **`assert`**. A differenza di eccezioni ed errori è uno strumento per **testare**: si abilita in sviluppo e test e si disabilita in produzione, così non pesa sulle prestazioni.\n\nQui **errore** è un termine tecnico: vuol dire «oggetto della classe `Error`», non «sbaglio di programmazione». È vicino all'*errore* del C++ ([[prg.exc.s2]]): una condizione grave da cui di solito non si torna indietro. Lo *stato anomalo* di quella lezione il docente di Java non lo usa: tutto ciò che la JVM o il codice lanciano è un'eccezione, anche quando si poteva prevenire con un `if` (come la divisione per zero).\n\n- **Al test:** l'errore è una condizione che «non dipende da un errore dello sviluppatore» e «non è gestibile»: rispondi con queste parole.\n- **In realtà:** alcuni `Error` li provoca proprio lo sviluppatore: una ricorsione senza fine riempie lo stack e la JVM lancia **`StackOverflowError`**.\n- **Perché** sono diversi: il docente descrive il caso tipico (la memoria che finisce); quello che accomuna gli `Error` è che sono gravi e di solito non si gestiscono.\n\n### assert in pratica\n`assert condizione : messaggio;` controlla la condizione; se è falsa lancia un **`AssertionError`** (un `Error`) con il messaggio. Ma solo se le asserzioni sono **accese**: per default la JVM le **ignora**, e si accendono con l'opzione **`-ea`** (*enable assertions*) del comando `java` ([[prg.java]]). Le opzioni della JVM si scrivono nel comando `java`, prima del nome della classe: `java -ea Asserzione`.\n\n```java\npublic class Asserzione {\n    public static void main(String[] args) {\n        int divisore = 0;\n        assert divisore != 0 : \"divisore nullo\";\n        System.out.println(\"dopo l'assert\");\n    }\n}\n```\nRiga 4: la condizione è `divisore != 0`; dopo i due punti c'è il messaggio. Le due esecuzioni:\n\n```text\n> java Asserzione\ndopo l'assert\n> java -ea Asserzione\nException in thread \"main\" java.lang.AssertionError: divisore nullo\n    at Asserzione.main(Asserzione.java:4)\n```\nSenza `-ea` la riga 4 non fa niente e si stampa la riga 5. Con `-ea` il programma si ferma alla riga 4 (il formato del messaggio è spiegato nella [[prg.jexc.s5|sezione 5]]). In C++ è il contrario: la macro `assert` è **accesa** per default e si spegne compilando con `NDEBUG` ([[prg.exc.s20]]).\n\n### Cinque parole chiave\n«Per gestire le eccezioni in Java è necessario conoscere cinque parole chiave: `try`, `catch`, `finally`, `throw` e `throws`.» Poi, dice il docente, bisogna saper definire eccezioni proprie e scegliere **dove** gestirle, sfruttando la **propagazione**.\n\n| parola | che cosa fa | in C++ | sezione |\n| --- | --- | --- | --- |\n| `try` | sorveglia un blocco | uguale | 5 |\n| `catch` | gestisce un tipo di eccezione | uguale | 5, 7 |\n| `finally` | blocco eseguito **in ogni caso** | **non c'è**: si usa il distruttore | 8 |\n| `throw` | lancia un'eccezione | uguale, ma in Java solo oggetti `Throwable` | 2, 12 |\n| `throws` | dichiara le eccezioni che il metodo può lanciare | **non c'è** | 14 |"
+    },
+    {
+      "id": "prg.jexc.s2",
+      "livello": "definizione",
+      "titolo": "La gerarchia di Throwable",
+      "testo": "### La Figura 1 del docente\n«Le classi `Exception` ed `Error` estendono entrambe la superclasse `Throwable`» (*lanciabile*). Le 13 classi della figura (gli `extends` sono quelli di [[prg.jered]]):\n\n```albero\n{\"titolo\":\"Gerarchia per le classi Throwable (Figura 1 della dispensa)\",\"radice\":{\"t\":\"Throwable\",\"nota\":\"la superclasse di tutto ciò che si può lanciare\",\"figli\":[{\"t\":\"Error\",\"figli\":[{\"t\":\"VirtualMachineError\",\"figli\":[{\"t\":\"StackOverflowError\"},{\"t\":\"OutOfMemoryError\"}]},{\"t\":\"AWTError\"}]},{\"t\":\"Exception\",\"figli\":[{\"t\":\"RuntimeException\",\"figli\":[{\"t\":\"ArithmeticException\"},{\"t\":\"NullPointerException\"}]},{\"t\":\"IOException\",\"figli\":[{\"t\":\"EOFException\"},{\"t\":\"FileNotFoundException\"}]}]}]}}\n```\n- **`Error`**: guasti della macchina virtuale (`VirtualMachineError`: stack esaurito, memoria esaurita) o della grafica (`AWTError`; AWT è la libreria storica di Java per le finestre);\n- **`Exception`**: tutto il resto. Due rami nella figura: `RuntimeException` (divisione per zero, riferimento `null`…) e `IOException` (*input/output*: fine del file arrivata prima del previsto, file che non c'è).\n\nLa gerarchia vera ha molte più classi: la figura mostra quelle della lezione. Stanno quasi tutte nel package `java.lang`; `IOException` e le sue due figlie stanno in `java.io`, `AWTError` in `java.awt`.\n\n### Che cosa vuol dire «lanciare»\n«Quando in esecuzione si presenta un imprevisto, la JVM istanzia un oggetto della classe di eccezione corrispondente e lo *lancia* (`throw`). Se il codice non *cattura* l'eccezione (`catch`), l'handler predefinito della JVM interrompe il programma e produce informazioni dettagliate sull'accaduto.» L'**handler predefinito** è il gestore che la JVM usa quando nessun `catch` prende l'eccezione: stampa il messaggio e termina.\n\nPer la divisione tra interi per zero, dice il docente, «è come se eseguisse, dietro le quinte, il seguente codice»:\n\n```java\nArithmeticException exc = new ArithmeticException();\nthrow exc;\n```\nRiga 1: l'eccezione è un **oggetto** creato con `new`, come tutti gli oggetti Java, e `exc` è un riferimento ([[prg.java]]). Riga 2: `throw` lo lancia.\n\nÈ una semplificazione: la JVM crea l'eccezione **con un messaggio** («/ by zero», [[prg.jexc.s6|sezione 6]]), mentre quella creata così non ne ha: stampata dà solo `java.lang.ArithmeticException`. E la JVM lancia `ArithmeticException` solo per la divisione **intera**: `10.0 / 0` tra `double` non lancia niente e vale `Infinity` (IEEE 754, [[prg.jtipi]]).\n\n### Che cosa si può lanciare\nIn C++ si lancia qualsiasi valore, anche `throw 42;` ([[prg.exc.s9]]). In Java **solo oggetti di una sottoclasse di `Throwable`**: `throw 42;` non compila.\n\n```text\nQuarantadue.java: error: incompatible types: int cannot be converted to\n  Throwable\n```\n«Tipi incompatibili: un `int` non si può convertire in `Throwable`.»"
+    },
+    {
+      "id": "prg.jexc.s3",
+      "livello": "definizione",
+      "titolo": "Checked e unchecked: che cosa controlla il compilatore",
+      "testo": "È la distinzione più importante di questa lezione, e il C++ non ce l'ha.\n\n### La regola del docente\n«Le eccezioni di tipo `RuntimeException` (e sottoclassi) sono *unchecked*. Tutte le altre eccezioni, cioè quelle che non estendono `RuntimeException`, sono *checked*.»\n- **checked** (*controllate*): «Se un metodo può lanciare una checked exception e non la si gestisce, la compilazione fallisce: da qui il termine *controllate*». Gestirla vuol dire catturarla con `try`-`catch` oppure dichiararla con `throws` ([[prg.jexc.s14|sezione 14]]);\n- **unchecked** (*non controllate*): si può compilare un metodo che le lancia senza gestirle, e «l'eventuale problema emergerà soltanto a runtime». Esempio: la divisione può lanciare `ArithmeticException`, ma il compilatore non chiede niente;\n- gli **`Error`** «si comportano come *unchecked* rispetto alla compilazione», e «spesso gestire un `Error` non è utile».\n\nIl criterio è **solo la catena di `extends`**: dalla classe si risale verso `Throwable`. Se si incontra `RuntimeException` è unchecked; se si incontra `Error` è un errore, non controllato; se si arriva a `Exception` senza passare da `RuntimeException`, è checked. La gravità, la frequenza e il nome non contano.\n\n### Il compilatore al lavoro\n```java\nimport java.io.IOException;\n\npublic class Leggi {\n    static void apri() {\n        throw new IOException(\"file mancante\");\n    }\n    static void dividi() {\n        throw new ArithmeticException(\"zero\");\n    }\n}\n```\n- riga 1: `import` rende visibile la classe `IOException` del package `java.io` ([[prg.java]]);\n- riga 5: `IOException` estende `Exception` e non `RuntimeException`: è **checked**, e `apri` non la gestisce;\n- riga 8: `ArithmeticException` estende `RuntimeException`: è **unchecked**, e `dividi` compila.\n\n```text\nLeggi.java:5: error: unreported exception IOException; must be caught or\n  declared to be thrown\n```\n«Eccezione non segnalata: deve essere catturata o dichiarata.» C'è un solo errore: `dividi` va bene.\n\n### Il confronto con il C++\n| | C++ | Java |\n| --- | --- | --- |\n| il compilatore obbliga a gestire qualche eccezione? | **no**, nessuna | **sì**, le checked |\n| la famiglia con «runtime» nel nome | `std::runtime_error`: errori visibili solo durante l'esecuzione ([[prg.exc.s13]]) | `RuntimeException`: le eccezioni **unchecked** |\n\nAttenzione al nome: `RuntimeException` non è la traduzione di `std::runtime_error`. Anche le checked accadono durante l'esecuzione: in Java «Runtime» dice soltanto che il compilatore non controlla."
+    },
+    {
+      "id": "prg.jexc.s4",
+      "livello": "definizione",
+      "titolo": "Le eccezioni più comuni e quelle personalizzate",
+      "testo": "### Tre unchecked di java.lang\nIl docente ne mostra tre, tutte in `java.lang` e tutte sottoclassi di `RuntimeException`.\n\n**`NullPointerException`**: «si verifica, ad esempio, quando si invoca un metodo su un riferimento `null`».\n```java\npublic class NullPointerDemo {\n    public static void main(String[] args) {\n        String nome = null;\n        System.out.println(nome.length()); // <-- Eccezione\n    }\n}\n```\n```text\nException in thread \"main\" java.lang.NullPointerException: Cannot invoke\n  \"String.length()\" because \"<local1>\" is null\n```\nRiga 4: `nome` vale `null` (nessun oggetto, [[prg.jtipi]]) e si chiama `length()` su di lui. `<local1>` è `nome`: senza opzioni `javac` non salva i nomi delle variabili locali. In C++ dereferenziare `nullptr` è comportamento indefinito, di solito un *segmentation fault* ([[prg.din.s10]]).\n\n**`ArrayIndexOutOfBoundsException`**: «lanciata quando si accede a un array con un indice non valido (negativo o oltre il limite superiore)».\n```java\npublic class ArrayIndexOutOfBoundsDemo {\n    public static void main(String[] args) {\n        int[] numeri = {10, 20, 30};\n        System.out.println(numeri[3]); // <-- Indice 3 fuori dai limiti\n    }\n}\n```\n```text\nException in thread \"main\" java.lang.ArrayIndexOutOfBoundsException: Index 3\n  out of bounds for length 3\n```\nIn Java il controllo dei limiti c'è **sempre**. In C++ con `[]` non c'è (comportamento indefinito), con `.at()` sì ([[prg.tmpl.s13]]).\n\n**`ClassCastException`**: «sollevata quando si effettua un cast verso un tipo incompatibile».\n```java\npublic class ClassCastDemo {\n    public static void main(String[] args) {\n        Object x = \"ciao\";\n        Integer y = (Integer) x; // <-- String non è un Integer\n        System.out.println(y);\n    }\n}\n```\n```text\nException in thread \"main\" java.lang.ClassCastException: class\n  java.lang.String cannot be cast to class java.lang.Integer (java.lang.String\n  and java.lang.Integer are in module java.base of loader 'bootstrap')\n```\nTra parentesi la JVM dice in quale modulo e con quale *class loader* (il componente che carica le classi) ha trovato le due classi: qui non serve. Riga 3: un riferimento `Object` può indicare qualsiasi oggetto, qui una `String`. Riga 4: il cast a `Integer` (la classe *wrapper* che contiene un `int`, [[prg.jtipi]]) fallisce, perché l'oggetto è una `String`. Con il pattern matching per `instanceof` ([[prg.jpoli]]) si controlla il tipo prima di usarlo: per questo, dice il docente, il caso è diventato meno comune.\n\n### Le checked delle librerie\n«Durante l'uso di librerie standard è comune imbattersi» in queste checked:\n\n| package | eccezioni | quando |\n| --- | --- | --- |\n| `java.io` | `IOException` e le sottoclassi `FileNotFoundException`, `EOFException` | lettura e scrittura: file che non c'è, fine del file (*End Of File*) arrivata prima del previsto |\n| `java.net` | `SocketException`, `ConnectException` | rete: un *socket* è un capo di una connessione; `ConnectException`, connessione rifiutata |\n| `java.sql` | `SQLException` | accesso ai database (sezione 9) |\n\n### Eccezioni personalizzate\n«Spesso è utile definire nuove eccezioni specifiche del dominio applicativo.» L'esempio del docente: un sistema di prenotazione che deve segnalare un posto non disponibile.\n```java\npublic class PrenotazioneException extends Exception {\n  public PrenotazioneException() {\n    // Il costruttore di Exception inizializza il campo message\n    super(\"Problema con la prenotazione\");\n  }\n  @Override\n  public String toString() {\n    return getMessage() + \": posti esauriti!\";\n  }\n}\n```\n- riga 1: estende `Exception` ([[prg.jered]]): è una **checked**;\n- riga 4: `super(...)` chiama il costruttore di `Exception`, che salva il testo nel campo `message`; lo restituisce `getMessage()`;\n- righe 6–9: *override* di `toString()` ([[prg.jpoli]]), il testo che si ottiene stampando l'oggetto.\n\nUna prova:\n```java\npublic class ProvaPrenotazione {\n    public static void main(String[] args) {\n        try {\n            throw new PrenotazioneException();\n        } catch (PrenotazioneException e) {\n            System.out.println(e.getMessage());\n            System.out.println(e);\n        }\n    }\n}\n```\n```text\nProblema con la prenotazione\nProblema con la prenotazione: posti esauriti!\n```\nRiga 6: `getMessage()` dà solo il messaggio. Riga 7: `println(e)` chiama `toString()`, quella riscritta nella classe.\n\n«La classe sopra è una checked exception. Per definire una *unchecked* exception si estende `RuntimeException` (o una sua sottoclasse).» In C++ si derivava da `std::runtime_error` ([[prg.exc.s11]]).\n\n### Prova tu: checked, unchecked o Error?\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.jexc.x1\",\"titolo\":\"Checked, unchecked o Error?\",\"come_si_usa\":\"Per ogni classe tocca la sua casella: fra parentesi c'è la classe che estende. Gli `Error` hanno una casella propria: il compilatore non li controlla, come le unchecked, ma non sono eccezioni.\",\"categorie\":[\"checked\",\"unchecked (RuntimeException)\",\"Error (non controllato)\"],\"cosa_osservare\":\"1. Conta solo la catena di `extends`: si risale finché si incontra `RuntimeException`, `Error` o `Exception`.\\n2. Il nome e il package non decidono: `UncheckedIOException` è unchecked, `ExceptionInInitializerError` è un `Error`.\\n3. Che il problema succeda «durante l'esecuzione» non conta: succede durante l'esecuzione anche alle checked.\\n4. Tutto quello che non sta sotto `RuntimeException` o `Error` è checked, anche una classe che estende direttamente `Throwable`.\",\"elementi\":[{\"testo\":\"`InterruptedException` (`java.lang`, estende `Exception`): un thread interrotto mentre aspetta\",\"in\":\"checked\",\"perche\":\"Estende direttamente `Exception`: checked. Che succeda durante l'esecuzione non conta.\",\"indizio\":\"Nella sua catena di `extends` c'è `RuntimeException`?\"},{\"testo\":\"`MalformedURLException` (`java.net`, estende `IOException`): un indirizzo web scritto male\",\"in\":\"checked\",\"perche\":\"`IOException` estende `Exception`, non `RuntimeException`: checked, come tutte le figlie di `IOException`. Che sembri «colpa di chi scrive l'indirizzo» non cambia niente.\",\"indizio\":\"E `IOException`, da chi discende?\"},{\"testo\":\"`class CodiceFiscaleException extends IllegalArgumentException` (che estende `RuntimeException`)\",\"in\":\"unchecked (RuntimeException)\",\"perche\":\"`IllegalArgumentException` è una `RuntimeException`: la natura passa a figlie e nipoti. Unchecked.\",\"indizio\":\"Basta incontrare `RuntimeException` in un punto qualsiasi della catena.\"},{\"testo\":\"`UncheckedIOException` (`java.io`, estende `RuntimeException`)\",\"in\":\"unchecked (RuntimeException)\",\"perche\":\"Ha «IO» nel nome e sta in `java.io`, ma estende `RuntimeException`: unchecked.\",\"indizio\":\"Guarda la classe che estende, non il nome né il package.\"},{\"testo\":\"`IOError` (`java.io`, estende `Error`): un guasto grave di input/output\",\"in\":\"Error (non controllato)\",\"perche\":\"Estende `Error`: è un errore, non un'eccezione, e il compilatore non lo controlla. Non c'entra con `IOException`.\"},{\"testo\":\"`ExceptionInInitializerError` (estende `LinkageError`, che estende `Error`)\",\"in\":\"Error (non controllato)\",\"perche\":\"Ha «Exception» nel nome, ma la catena arriva a `Error`.\",\"indizio\":\"La catena arriva a `Exception` o a `Error`?\"},{\"testo\":\"`class Avviso extends Throwable`\",\"in\":\"checked\",\"perche\":\"Non sta sotto `RuntimeException` né sotto `Error`: per il compilatore è checked (`throw new Avviso();` in un metodo senza `throws` non compila). Il docente parla di eccezioni, ma la regola vale per ogni `Throwable`.\",\"indizio\":\"Sta sotto `RuntimeException`? Sotto `Error`? Se no, che cosa resta?\"}]}\n```"
+    },
+    {
+      "id": "prg.jexc.s5",
+      "livello": "ragionamento",
+      "titolo": "try-catch: dal crash alla gestione",
+      "testo": "### Senza try: il programma si ferma\n```java\npublic class Ecc1 {\n  public static void main(String args[]) {\n    int a = 10;\n    int b = 0;\n    int c = a/b; // divisione per zero\n    System.out.println(c);\n  }\n}\n```\n«La classe compila, ma a runtime l'operazione genera un'eccezione e l'applicazione termina con un messaggio esplicativo»:\n\n```text\nException in thread \"main\" java.lang.ArithmeticException: / by zero\n    at Ecc1.main(Ecc1.java:5)\n```\nIl messaggio contiene, nell'elenco del docente:\n1. il **tipo** di eccezione: `java.lang.ArithmeticException`;\n2. un **messaggio descrittivo**: `/ by zero`;\n3. il **metodo** in cui è stata lanciata: `at Ecc1.main`;\n4. il **file**: `Ecc1.java`;\n5. la **riga**: `:5`.\n\n`Exception in thread \"main\"`: il metodo `main` gira nel **thread** principale del programma (un thread è un flusso di esecuzione dentro il processo, [[prg.thr.s4]]).\n\n- **Al test:** la dispensa riporta `at Ecc1.main(Ecc1.java:6)` e, nell'elenco, la riga `:6`. Se chiedono che cosa indica quel numero: la riga in cui è stata lanciata l'eccezione.\n- **In realtà:** con il codice com'è stampato la divisione sta alla riga 5, e l'uscita vera dice `:5`.\n- **Perché** sono diversi: il file del docente aveva probabilmente una riga in più in cima (un commento o un `package`). Al test conta **che cosa** indica il numero: la riga del lancio.\n\nIn C++ la divisione intera per zero è comportamento indefinito: non c'è nessuna eccezione da catturare. In Java la JVM la controlla sempre.\n\n### Con try-catch: il programma prosegue\n«Poiché `ArithmeticException` è *unchecked*, il compilatore non impone la gestione.» La si gestisce lo stesso, «per gestire l'eccezione e chiudere l'applicazione in modo pulito»:\n```java\npublic class Ecc2 {\n  public static void main(String args[]) {\n    int a = 10;\n    int b = 0;\n    try {\n      int c = a/b;\n      System.out.println(c);\n    } catch (ArithmeticException exc) {\n      System.out.println(\"Divisione per zero.\");\n    }\n  }\n}\n```\n```text\nDivisione per zero.\n```\n- riga 6: la divisione per zero lancia l'eccezione: il resto del `try` (riga 7, la stampa di `c`) **non viene eseguito**;\n- riga 8: il `catch` è compatibile con `ArithmeticException` e parte;\n- riga 9: la stampa con cui l'eccezione è gestita. Poi il programma termina «in modo naturale», senza messaggio d'errore.\n\nLa sintassi è quella del C++ ([[prg.exc.s9]]), con una differenza: il parametro `exc` è un **riferimento** a un oggetto (in Java gli oggetti si usano sempre attraverso riferimenti, [[prg.java]]), quindi non si scrive `&` come in `catch (const std::exception& e)`."
+    },
+    {
+      "id": "prg.jexc.s6",
+      "livello": "definizione",
+      "titolo": "L'eccezione è un oggetto: messaggio e stack trace",
+      "testo": "«Le eccezioni contengono informazioni utili», con metodi ereditati da `Throwable`. Un programma che le stampa tutte:\n```java\npublic class Info {\n  public static void main(String[] args) {\n    int a = 10;\n    int b = 0;\n    try {\n      int c = a/b;\n      System.out.println(c);\n    } catch (ArithmeticException exc) {\n      exc.printStackTrace();\n      System.out.println(exc.getMessage());\n      System.out.println(exc);\n      System.out.println(exc.getCause());\n    }\n    System.out.println(\"il programma continua\");\n  }\n}\n```\n```text\njava.lang.ArithmeticException: / by zero\n    at Info.main(Info.java:6)\n/ by zero\njava.lang.ArithmeticException: / by zero\nnull\nil programma continua\n```\n- riga 9: `printStackTrace()` stampa lo **stack trace** (righe 1–2 dell'uscita) **senza interrompere** il programma. Scrive sullo stream degli errori, `System.err` ([[prg.cintro.s16]]), gli stessi messaggi che il programma avrebbe prodotto se l'eccezione non fosse stata gestita (nota 1 del docente); manca solo `Exception in thread \"main\"`, perché il programma non termina. In un IDE le righe di `System.err` (spesso rosse) possono comparire prima o dopo le altre;\n- riga 10: `getMessage()` restituisce solo il messaggio;\n- riga 11: `println(exc)` chiama `exc.toString()`: nome completo della classe, due punti, messaggio;\n- riga 12: `getCause()` restituisce la **causa**, cioè un'altra eccezione che ha provocato questa, se c'è: si passa al costruttore, per esempio `new RuntimeException(\"msg\", causa)`. Qui non c'è: `null`;\n- riga 14: il programma continua.\n\nLo **stack trace** (*traccia dello stack*) è l'elenco delle chiamate attive nel momento del lancio, una per riga `at`, dalla più interna (dove è nata l'eccezione) fino a `main`: sono gli stack frame di [[prg.lib.s9]]. Qui c'è solo `main`; nella [[prg.jexc.s11|sezione 11]] ne vedrai uno di due righe.\n\nIn C++ c'era solo `what()`, l'equivalente di `getMessage()` ([[prg.exc.s13]]).\n\n### Helpful NullPointerExceptions\nIl caso del docente: ricavare l'indirizzo email di un dipendente.\n\n```java\nString emailAddress = employee.getPersonalDetails()\n        .getEmailAddress().toLowerCase();\n```\n«Se l'oggetto `employee`, il risultato di `getPersonalDetails()` oppure quello di `getEmailAddress()` è `null`, la JVM lancerà una `NullPointerException`.» Con il messaggio corto non si sa quale dei tre:\n\n```text\nException in thread \"main\" java.lang.NullPointerException\n    at HelpfulNullPointerException.main(…)\n```\nLa funzionalità **Helpful NullPointerExceptions** (le `NullPointerException` «utili») migliora il messaggio e rende chiara la causa:\n\n```text\nException in thread \"main\" java.lang.NullPointerException: Cannot invoke\n  \"String.toLowerCase()\" because the return value of\n  \"getEmailAddress()\" is null\n```\n«La JVM compone il messaggio dettagliato dell'eccezione in **due parti**»:\n1. l'**operazione che fallisce**: `Cannot invoke \"String.toLowerCase()\"`, non si può chiamare `toLowerCase()`;\n2. il **motivo** per cui il riferimento è `null`: `because the return value of \"…getEmailAddress()\" is null`, il valore restituito da `getEmailAddress()` è `null`.\n\nPer il docente la funzionalità c'è «a partire da Java 14» e si accende con un'**opzione della JVM**, `-XX:+ShowCodeDetailsInExceptionMessages`. Le opzioni `-XX:` regolano il funzionamento interno della JVM (si scrivono come `-ea`, [[prg.jexc.s1|sezione 1]]): `+` accende, `-` spegne.\n\n- **Al test:** Helpful NullPointerExceptions «di default è disabilitata»: per abilitarla si usa il flag `-XX:+ShowCodeDetailsInExceptionMessages`. Rispondi così.\n- **In realtà:** da **Java 15** è **attiva** per default. Con il JDK 21 il messaggio lungo compare senza opzioni; quello corto si ottiene spegnendola, con `-XX:-ShowCodeDetailsInExceptionMessages`.\n- **Perché** sono diversi: la dispensa descrive Java 14, la prima versione che l'aveva, quando era spenta per default."
+    },
+    {
+      "id": "prg.jexc.s7",
+      "livello": "ragionamento",
+      "titolo": "Quale catch parte: tipo, ordine, multi-catch",
+      "testo": "### Il tipo sbagliato non prende niente\n«È essenziale catturare il tipo corretto.»\n```java\npublic class Sbagliato {\n  public static void main(String[] args) {\n    int a = 10;\n    int b = 0;\n    try {\n      int c = a/b;\n      System.out.println(c);\n    } catch (NullPointerException exc) {\n      exc.printStackTrace();\n    }\n    System.out.println(\"fine\");\n  }\n}\n```\n```text\nException in thread \"main\" java.lang.ArithmeticException: / by zero\n    at Sbagliato.main(Sbagliato.java:6)\n```\nIl `catch` aspetta una `NullPointerException`, ma arriva una `ArithmeticException`: «l'eccezione rimane non gestita e l'applicazione termina». La riga 11 non viene eseguita.\n\n### Una superclasse prende tutte le figlie\n`catch (Exception exc)` cattura qualsiasi sottoclasse di `Exception`: il docente lo chiama **parametro polimorfo**, come i parametri di [[prg.jpoli]] (un riferimento alla superclasse può indicare un oggetto di una sottoclasse). L'equivalente del `catch (...)` del C++ ([[prg.exc.s17]]) è `catch (Throwable t)`, che in più conserva l'oggetto.\n\n### Più catch: dal più specifico al più generico\nL'esempio del docente, al posto del `try` di `Ecc2`:\n```java\ntry {\n    int c = a/b;\n    System.out.println(c);\n} catch (ArithmeticException exc) {\n    System.out.println(\"Divisione per zero...\");\n} catch (NullPointerException exc) {\n    System.out.println(\"Reference nullo...\");\n} catch (Exception exc) {\n    exc.printStackTrace();\n}\n```\nI `catch` si provano **dall'alto** e parte il **primo compatibile**: qui il primo, che stampa `Divisione per zero...`. «I `catch` più specifici devono precedere quelli più generici, altrimenti i successivi sono irraggiungibili e il compilatore segnala errore.» Con `catch (Exception exc)` scritto prima di `catch (ArithmeticException exc)`:\n\n```text\nOrdineErr.java: error: exception ArithmeticException has already been caught\n```\n«L'eccezione `ArithmeticException` è già stata catturata.» Il principio è quello del C++ ([[prg.exc.s14]]), ma lì il compilatore dava solo un **avviso** (*warning*): in Java è un **errore** e il programma non compila.\n\nIn più (non è nella dispensa), un altro errore che il C++ non ha: un `catch` di una **checked** che il `try` non può lanciare non compila (*exception IOException is never thrown in body of corresponding try statement*). Un `catch` di una unchecked, di `Exception` o di `Throwable` invece si può scrivere sempre.\n\n### Multi-catch\n«Quando più eccezioni vanno gestite allo stesso modo, si può usare il multi-catch»: un solo `catch` con i tipi separati da `|`.\n```java\ntry {\n  int c = a/b;\n  System.out.println(c);\n} catch (ArithmeticException | NullPointerException exc) {\n  System.out.println(exc.getMessage());\n} catch (Exception exc) {\n  exc.printStackTrace();\n}\n```\nL'uscita è `/ by zero`, dalla riga 5. «Non è lecito includere in un multi-catch tipi in relazione di sottoclasse-superclasse (ad esempio `FileNotFoundException` insieme a `IOException`)»: il più generico prenderebbe già l'altro.\n\n```text\nMultiErr.java: error: Alternatives in a multi-catch statement cannot be\n  related by subclassing\n    } catch (FileNotFoundException | IOException exc) {\n                                     ^\n  Alternative FileNotFoundException is a subclass of alternative IOException\n```\nIn più (non è nella dispensa): il parametro di un multi-catch è implicitamente `final` ([[prg.jtipi]]): assegnargli un valore non compila. Il C++ il multi-catch non ce l'ha."
+    },
+    {
+      "id": "prg.jexc.s8",
+      "livello": "ragionamento",
+      "titolo": "finally: eseguito in ogni caso",
+      "testo": "«Un blocco `finally` viene eseguito in ogni caso.» In C++ non esiste: lì il codice da eseguire comunque si mette nel distruttore di un oggetto locale (RAII, [[prg.exc.s15]]).\n```java\npublic class Ecc4 {\n  public static void main(String args[]) {\n    int a = 10;\n    int b = 0;\n    try {\n      int c = a/b;\n      System.out.println(c);\n    } catch (ArithmeticException exc) {\n      System.out.println(\"Divisione per zero.\");\n    } catch (Exception exc) {\n      exc.printStackTrace();\n    } finally {\n      System.out.println(\"Operazione terminata\");\n    }\n  }\n}\n```\n```text\nDivisione per zero.\nOperazione terminata\n```\nRighe 12–14: il `finally` sta dopo l'ultimo `catch`. Qui l'eccezione è catturata alla riga 8, poi si esegue il `finally`.\n\nI **tre casi** del docente in cui il `finally` si esegue:\n\n| caso | che cosa si esegue | poi |\n| --- | --- | --- |\n| nessuna eccezione | tutto il `try`, poi `finally` | si continua dopo il blocco |\n| eccezione **catturata** | il `try` fino al lancio, il `catch`, poi `finally` | si continua dopo il blocco |\n| eccezione **non catturata** | il `try` fino al lancio, poi `finally` | l'eccezione esce dal blocco: il `finally` gira «prima dell'uscita» |\n\n### try-finally, senza catch\n«È possibile anche la forma `try-finally` senza `catch`: il `finally` verrà comunque eseguito, ma un'eventuale eccezione non gestita causerà l'interruzione dell'applicazione.»\n```java\npublic class TryFinally {\n  public static void main(String[] args) {\n    try {\n      int c = 1 / 0;\n    } finally {\n      System.out.println(\"finally\");\n    }\n    System.out.println(\"dopo\");\n  }\n}\n```\n```text\nfinally\nException in thread \"main\" java.lang.ArithmeticException: / by zero\n    at TryFinally.main(TryFinally.java:4)\n```\nRiga 4: la divisione lancia e non c'è un `catch`. Riga 6: il `finally` stampa. Poi l'eccezione continua a salire, esce da `main` e il programma si interrompe: la riga 8 non viene eseguita.\n\n### Anche con return\nIl `finally` si esegue anche quando il `try` o un `catch` escono con `return`: il valore da restituire viene messo da parte, si esegue il `finally`, poi il metodo restituisce il valore.\n```java\npublic class ConReturn {\n  static int f() {\n    try {\n      return 1;\n    } finally {\n      System.out.println(\"finally\");\n    }\n  }\n  public static void main(String[] args) {\n    System.out.println(f());\n  }\n}\n```\n```text\nfinally\n1\n```\nRiga 4: `return 1` prepara il valore 1. Prima di uscire da `f` parte il `finally` (riga 6). Poi `main` stampa il valore restituito."
+    },
+    {
+      "id": "prg.jexc.s9",
+      "livello": "definizione",
+      "titolo": "Chiudere le risorse con finally",
+      "testo": "Il caso classico del `finally`: **chiudere le risorse**, come connessioni e *stream* (flussi di dati verso file o rete). L'esempio del docente usa un database; qui interessa il **meccanismo delle eccezioni**, quindi del database basta il minimo:\n- un **database** è un archivio di dati organizzati in tabelle. **SQL** (*Structured Query Language*) è «il linguaggio standard per interrogare i database»; una **query** è un'interrogazione: `SELECT * FROM PERSONA` chiede tutte le righe della tabella `Persona`;\n- **JDBC** sono le interfacce Java per usare un database, nel package `java.sql`: `Connection` (la connessione, aperta da `DriverManager.getConnection`), `Statement` (un'istruzione; `executeQuery` esegue la query), `ResultSet` (le righe ottenute, lette una alla volta con `next()`). Quasi tutti i loro metodi possono lanciare **`SQLException`**, che è checked.\n\n```java\npublic void selectFromDB() {\n    Connection conn = null;\n    Statement stmt = null;\n    ResultSet rs = null;\n    try {\n        conn = DriverManager.getConnection(url, username, password);\n        stmt = conn.createStatement();\n        rs = stmt.executeQuery(\"SELECT * FROM PERSONA\");\n        while (rs.next()) {\n            System.out.println(rs.getString(1));\n        }\n    } catch (SQLException e) {\n        e.printStackTrace();\n    } finally {\n        if (rs != null) {\n            try {\n                rs.close();\n            } catch (SQLException e) {\n                e.printStackTrace();\n            }\n        }\n        rs = null;\n        if (stmt != null) {\n            try {\n                stmt.close();\n            } catch (SQLException e) {\n                e.printStackTrace();\n            }\n        }\n        stmt = null;\n        if (conn != null) {\n            try {\n                conn.close();\n            } catch (SQLException e) {\n                e.printStackTrace();\n            }\n            conn = null;\n        }\n    }\n}\n```\n- righe 2–4: le tre variabili sono dichiarate **fuori** dal `try` e valgono `null`: devono essere visibili nel `finally`, e se il `try` si interrompe presto qualcuna resta `null`;\n- righe 6–11: connessione, istruzione, query, lettura delle righe. Ogni riga può lanciare `SQLException`, gestita dal `catch` della riga 12 (per esempio se la query è scritta male);\n- righe 14–39: il `finally` chiude le tre risorse, dall'ultima aperta alla prima. Ogni chiusura ha il suo `if (… != null)` (la risorsa potrebbe non essere mai stata aperta) e il suo `try`-`catch`, perché anche `close()` lancia `SQLException`.\n\nPerché chiudere: «Nel caso di database che consentono l'accesso alla console a un solo utente, la mancata chiusura dell'oggetto `Connection` comporterebbe che la risorsa resti occupata e vincolata allo stesso client». Il codice sta nel `finally` per essere eseguito «in ogni circostanza». `url`, `username` e `password` sono campi della classe, non mostrati.\n\n- **Al test:** se `Connection`, `Statement` e `ResultSet` non si chiudono, «nel tempo potrebbero trattenere memoria e interferire con il lavoro del *Garbage Collector*» (nota 2: il garbage collector è «il componente della JVM che gestisce automaticamente la memoria», [[prg.java]]). Al test rispondi con queste parole.\n- **In realtà:** il danno principale non è la memoria, sono le **risorse esterne** (la connessione aperta sul server, i file, le connessioni di rete), che il garbage collector non chiude in un momento prevedibile.\n- **Perché** sono diversi: il garbage collector libera la memoria degli oggetti irraggiungibili quando decide lui ([[prg.smart.s6]]); una connessione va rilasciata subito, come dice l'esempio della console a un solo utente.\n\n### Perché ogni close ha il suo try\nSe dentro il `finally` un'istruzione lancia mentre un'altra eccezione è già «in volo», la **nuova prende il posto della vecchia**, che va persa:\n```java\npublic class FinallyLancia {\n  public static void main(String[] args) {\n    try {\n      try {\n        int c = 1 / 0;\n      } finally {\n        Object o = \"testo\";\n        Integer i = (Integer) o;\n      }\n    } catch (RuntimeException e) {\n      System.out.println(e.getClass());\n    }\n  }\n}\n```\n```text\nclass java.lang.ClassCastException\n```\nRiga 5: la divisione lancia `ArithmeticException`. Righe 7–8: il `finally` interno lancia `ClassCastException`. Al `catch` della riga 10 arriva **solo** la `ClassCastException`: la causa vera del problema è sparita. Per questo nel codice del docente ogni `close()` ha il suo `try`-`catch`, e chiudere tre risorse costa 26 righe: il costrutto della prossima sezione lo evita."
+    },
+    {
+      "id": "prg.jexc.s10",
+      "livello": "definizione",
+      "titolo": "try-with-resources e AutoCloseable",
+      "testo": "«Introdotto con **Java 7**, `try-with-resources` consente di dichiarare le risorse nel `try` e farle chiudere automaticamente al termine del blocco, sia in caso di esito positivo sia in caso di eccezioni. Le risorse dichiarate sono implicitamente `final`.» Lo stesso esempio della sezione 9:\n\n```java\ntry (Connection conn = DriverManager.getConnection(url, username, password);\n     Statement stmt = conn.createStatement();\n     ResultSet rs = stmt.executeQuery(\"SELECT * FROM PERSONA\")) {\n  while (rs.next()) {\n    System.out.println(rs.getString(1));\n  }\n} catch (SQLException e) {\n  e.printStackTrace();\n}\n```\n- righe 1–3: le risorse si dichiarano tra le parentesi tonde dopo `try`, separate da `;`. Ognuna può usare le precedenti (`conn` nella riga 2);\n- righe 4–6: il corpo usa le risorse;\n- righe 7–9: il `catch` gestisce le `SQLException`, anche quelle delle chiusure automatiche.\n\nNiente `finally`, niente `if (… != null)`, niente `try` annidati: «questo riduce verbosità ed errori rispetto alla gestione manuale in `finally`».\n\n### Chi si può chiudere: AutoCloseable\n«Sono *chiudibili* gli oggetti che implementano `AutoCloseable` (in `java.lang`) o `Closeable` (in `java.io`).» Sono **interfacce** ([[prg.jered]]) con il solo metodo `close()`; `Closeable` estende `AutoCloseable`. Attenzione alla firma: in `AutoCloseable` è `void close() throws Exception`, cioè `close()` **può lanciare una checked**. La classe di prova del docente:\n```java\npublic class RisorsaChiudibile implements AutoCloseable {\n  @Override\n  public void close() {\n    System.out.println(\"Chiamato metodo close()\");\n  }\n  @Override\n  public String toString() {\n    return \"RisorsaChiudibile\";\n  }\n}\n```\n```java\npublic class TestTryWithResource {\n  public static void main(String args[]) {\n    try (var risorsaChiudibile = new RisorsaChiudibile()) {\n      System.out.println(\"Sto per chiudere: \" + risorsaChiudibile);\n    } catch (Exception exc) {\n      exc.printStackTrace();\n    }\n  }\n}\n```\n```text\nSto per chiudere: RisorsaChiudibile\nChiamato metodo close()\n```\n- `RisorsaChiudibile`, riga 1: `implements AutoCloseable` la rende chiudibile; righe 2–5: il suo `close()` stampa un messaggio;\n- `TestTryWithResource`, riga 3: la risorsa è dichiarata con `var` ([[prg.jtipi]]); riga 4: il corpo la stampa (con il suo `toString()`); alla fine del corpo, **senza che nessuno lo scriva**, si chiama `close()`.\n\nIl `close()` di `RisorsaChiudibile` è scritto **senza** `throws`: un override può togliere le checked del metodo base ([[prg.jexc.s15|sezione 15]]). Il compilatore guarda il tipo della variabile: qui è `RisorsaChiudibile`, il suo `close()` non lancia checked, e il `catch (Exception exc)` del docente è solo prudenza. Se invece la variabile ha tipo `AutoCloseable`, vale la firma con `throws Exception`, e un try-with-resources senza `catch` non compila (`AutoCloseable r = new RisorsaChiudibile(); try (r) { … }`):\n\n```text\nSenzaCatch.java: error: unreported exception Exception; must be caught or\n  declared to be thrown\n```\nCon `var` (o con il tipo `RisorsaChiudibile`) lo stesso codice senza `catch` compila.\n\n### Java 9: variabili effettivamente non modificate\n«Da **Java 9** è possibile usare tra le parentesi del `try-with-resources` anche variabili `final` oppure *effettivamente non modificate* (*effectively final*), cioè che non vengono mutate dopo l'inizializzazione, anche se non marcate `final`.» Nel `main` del docente cambiano solo due righe:\n\n```java\nvar risorsaChiudibile = new RisorsaChiudibile();\ntry (risorsaChiudibile) {\n```\nLa risorsa nasce fuori dal `try`; tra le parentesi c'è solo il nome della variabile. L'uscita è la stessa di prima.\n\n### Le regole che il compilatore controlla\n| regola | se non è rispettata |\n| --- | --- |\n| la risorsa **implementa** `AutoCloseable` (o `Closeable`) | *try-with-resources not applicable to variable type* |\n| una risorsa dichiarata nel `try` è implicitamente `final`: non le si assegna un altro valore | *auto-closeable resource r may not be assigned* |\n| una variabile messa tra le parentesi è `final` o effectively final, cioè non riassegnata **in nessun punto** del metodo | *variable r used as a try-with-resources resource neither final nor effectively final* |\n\n### Il confronto con la RAII\nIl try-with-resources è la versione Java della **RAII** del C++ ([[prg.smart.s7]]): là la risorsa la rilascia il **distruttore**, per **ogni** oggetto locale; qui la rilascia `close()`, solo per le risorse scritte tra le parentesi del `try`, perché gli oggetti Java non hanno un distruttore ([[prg.smart.s8]])."
+    },
+    {
+      "id": "prg.jexc.s11",
+      "livello": "ragionamento",
+      "titolo": "Le eccezioni soppresse",
+      "testo": "### Due eccezioni insieme\n«Un particolare comportamento delle eccezioni introdotto con il `try-with-resources` è quello delle *Suppressed Exceptions*»: le **eccezioni soppresse**. Il caso: il corpo del `try` ha già lanciato un'eccezione, la **principale**, e durante la chiusura automatica `close()` ne lancia un'altra. «Quest'ultima non sostituisce la principale, ma viene registrata come *suppressed*»: resta attaccata alla principale. Con un `finally` scritto a mano, invece, la seconda **sostituisce** la prima ([[prg.jexc.s9|sezione 9]]); in C++ un distruttore che lancia durante lo stack unwinding fa terminare il programma (`std::terminate`, [[prg.exc.s15]]).\n\n### La risorsa di prova del docente\n`PrimaRisorsa` lancia apposta due eccezioni: «nel metodo `faiQualcosa()` genera una `ArithmeticException` tramite divisione per zero; nel metodo `close()` genera una `ClassCastException` forzando un cast errato».\n```java\npackage trywithresources;\n\npublic class PrimaRisorsa implements AutoCloseable {\n    public PrimaRisorsa() {\n        System.out.println(\"COSTRUISCO LA RISORSA\");\n    }\n\n    public void faiQualcosa() {\n        System.out.println(\"PrimaRisorsa: Faccio qualcosa\");\n        // Genera automaticamente un'eccezione tramite divisione per zero\n        int x = 1 / 0; // ArithmeticException\n        System.out.println(\"Questo non verrà mai stampato: \" + x);\n    }\n\n    @Override\n    public void close() {\n        System.out.println(\"CHIUDO PrimaRisorsa\");\n        // Genera automaticamente un'eccezione tramite cast non valido\n        Object o = \"non-castabile\";\n        Integer i = (Integer) o; // ClassCastException\n        System.out.println(\"Neanche questo verrà stampato: \" + i);\n    }\n}\n```\nRiga 1: la classe sta nel package `trywithresources` ([[prg.java]]). Riga 11: la divisione per zero. Riga 20: il cast impossibile.\n\n**Versione 1.** «L'eccezione principale nasce da `faiQualcosa()` (divisione per zero). L'eccezione durante `close()` viene soppressa e associata alla principale.»\n```java\npackage trywithresources;\n\npublic class TestSuppressedExceptions {\n    public static void main(String[] args) {\n        try (PrimaRisorsa sr = new PrimaRisorsa()) {\n            System.out.println(\"****** START *******\");\n            sr.faiQualcosa();\n        } catch (Exception ex) {\n            System.out.println(\"Eccezione nel try-with-resources: \" + ex.getClass());\n        }\n    }\n}\n```\n```text\nCOSTRUISCO LA RISORSA\n****** START *******\nPrimaRisorsa: Faccio qualcosa\nCHIUDO PrimaRisorsa\nEccezione nel try-with-resources: class java.lang.ArithmeticException\n```\nÈ l'uscita della dispensa. Guarda le ultime due righe: `CHIUDO PrimaRisorsa` viene **prima** del `catch`, perché la risorsa si chiude **all'uscita dal `try`**, prima di entrare nel `catch`. Il `catch` riceve la principale: `ex.getClass()` restituisce la classe dell'oggetto, che stampata dà `class java.lang.ArithmeticException`.\n\n**Versione 2.** La stessa, con `ex.printStackTrace();` in fondo al `catch`, «per rendere evidente la suppressed». Le righe in più (accorciate: `…` sta per il package `trywithresources.`, `(…)` per il resto del messaggio):\n\n```text\njava.lang.ArithmeticException: / by zero\n    at trywithresources.PrimaRisorsa.faiQualcosa(PrimaRisorsa.java:11)\n    at …TestSuppressedExceptions.main(TestSuppressedExceptions.java:7)\n    Suppressed: java.lang.ClassCastException: class java.lang.String (…)\n        at trywithresources.PrimaRisorsa.close(PrimaRisorsa.java:20)\n        at …TestSuppressedExceptions.main(TestSuppressedExceptions.java:5)\n```\n- riga 1: la principale;\n- righe 2–3: il suo stack trace, di **due** chiamate: è nata in `faiQualcosa` (riga 11 di `PrimaRisorsa`), chiamata da `main` alla riga 7;\n- riga 4: `Suppressed:`, rientrata: la `ClassCastException` è attaccata alla principale;\n- righe 5–6: il suo stack trace. `close` è stato chiamato da `main` alla riga 5, quella del `try (...)`: la chiamata a `close()` la inserisce il compilatore, senza che si veda nel codice.\n\n**Versione 3.** «Ecco come iterare sulle eccezioni soppresse e stamparle»:\n```java\npackage trywithresources;\n\npublic class TestSuppressedExceptions {\n    public static void main(String[] args) {\n        System.out.println(\"****** START *******\");\n        try (PrimaRisorsa sr = new PrimaRisorsa()) {\n            sr.faiQualcosa();\n        } catch (Exception ex) {\n            System.out.println(\"Eccezione nel try-with-resources\");\n            Throwable[] suppressed = ex.getSuppressed();\n            for (Throwable t : suppressed) {\n                System.out.println(\"Eccezione Soppressa: \" + t);\n            }\n        }\n    }\n}\n```\nRiga 10: `getSuppressed()` restituisce un array `Throwable[]` con le soppresse; righe 11–13: il *for* migliorato ([[prg.jtipi]]) le stampa una a una. Prima di guardare l'uscita, guarda le righe 5 e 6: che cosa esce per primo?\n\n```text\n****** START *******\nCOSTRUISCO LA RISORSA\nPrimaRisorsa: Faccio qualcosa\nCHIUDO PrimaRisorsa\nEccezione nel try-with-resources\nEccezione Soppressa: java.lang.ClassCastException: class java.lang.String\n  cannot be cast to class java.lang.Integer (…)\n```\n- **Al test:** la dispensa dà come uscita di questa versione `COSTRUISCO LA RISORSA` e poi `****** START *******` (per la risposta vedi l'ultima riga).\n- **In realtà:** qui la stampa di `START` (riga 5) sta **prima** del `try`, quindi esce per prima; `COSTRUISCO LA RISORSA` arriva quando la riga 6 crea la risorsa.\n- **Perché** sono diversi: l'uscita della dispensa è copiata dalle versioni 1 e 2, dove `START` è dentro il `try`.\n- **Che cosa rispondere:** se il test chiede l'ordine e tra le opzioni c'è solo quello della dispensa, scegli quello; se c'è quello vero (`START` per primo), scegli quello vero: lo dice il codice.\n\n### Prova tu: due risorse che si rompono\nUna risorsa `Ris` che stampa quando si apre e quando si chiude, e che in chiusura lancia sempre un'`IllegalStateException` (unchecked, di `java.lang`: «stato non valido») con il proprio nome:\n```java\nclass Ris implements AutoCloseable {\n    String nome;\n    Ris(String nome) {\n        this.nome = nome;\n        System.out.println(\"apro \" + nome);\n    }\n    public void close() {\n        System.out.println(\"chiudo \" + nome);\n        throw new IllegalStateException(nome);\n    }\n}\n```\nLo strumento segue il `main`, che apre due risorse, `a` e `b`, con un corpo che lancia.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.jexc.x2\",\"titolo\":\"Due risorse che si rompono: chi si chiude, chi arriva al catch\",\"come_si_usa\":\"Premi **Passo successivo**: in blu la riga in esecuzione, a destra risorse, eccezioni e uscita. Nei passi chiave scegli prima che cosa succederà.\",\"cosa_osservare\":\"1. Le risorse si aprono nell'ordine in cui sono scritte e si chiudono nell'ordine **inverso**, **prima** del `catch`.\\n2. Se `close()` lancia mentre c'è già un'eccezione, la nuova diventa **soppressa**: la principale non cambia e le altre risorse si chiudono lo stesso.\\n3. Il `catch` riceve la principale; `getSuppressed()` dà le soppresse nell'ordine in cui sono state aggiunte.\\n4. Il `finally` viene per ultimo.\",\"passi\":[{\"nota\":\"`a` nasce: il costruttore di `Ris` stampa «apro A».\",\"pannelli\":[{\"titolo\":\"codice (main)\",\"righe\":[\"try (Ris a = new Ris(\\\"A\\\");\",\"     Ris b = new Ris(\\\"B\\\")) {\",\"    System.out.println(\\\"corpo\\\");\",\"    throw new ArithmeticException(\\\"corpo\\\");\",\"} catch (Exception e) {\",\"    System.out.println(\\\"catch: \\\" + e);\",\"    for (Throwable s : e.getSuppressed())\",\"        System.out.println(\\\"soppressa: \\\" + s);\",\"} finally {\",\"    System.out.println(\\\"finally\\\");\",\"}\"],\"evidenzia\":[0]},{\"titolo\":\"risorse\",\"intestazione\":[\"risorsa\",\"stato\"],\"righe\":[[\"a\",\"aperta\"],[\"b\",\"non ancora aperta\"]],\"toni\":{\"aperta\":\"verde\",\"chiusa\":\"grigio\",\"non ancora aperta\":\"grigio\"},\"celle\":[[0,1]]},{\"titolo\":\"eccezioni\",\"intestazione\":[\"ruolo\",\"eccezione\"],\"righe\":[[\"—\",\"(nessuna)\"]],\"toni\":{\"principale\":\"rosso\",\"soppressa\":\"giallo\",\"gestita\":\"verde\"}},{\"titolo\":\"uscita\",\"righe\":[\"apro A\"]}]},{\"nota\":\"Poi `b`: le risorse si aprono nell'ordine in cui sono scritte.\",\"pannelli\":[{\"titolo\":\"codice (main)\",\"righe\":[\"try (Ris a = new Ris(\\\"A\\\");\",\"     Ris b = new Ris(\\\"B\\\")) {\",\"    System.out.println(\\\"corpo\\\");\",\"    throw new ArithmeticException(\\\"corpo\\\");\",\"} catch (Exception e) {\",\"    System.out.println(\\\"catch: \\\" + e);\",\"    for (Throwable s : e.getSuppressed())\",\"        System.out.println(\\\"soppressa: \\\" + s);\",\"} finally {\",\"    System.out.println(\\\"finally\\\");\",\"}\"],\"evidenzia\":[1]},{\"titolo\":\"risorse\",\"intestazione\":[\"risorsa\",\"stato\"],\"righe\":[[\"a\",\"aperta\"],[\"b\",\"aperta\"]],\"toni\":{\"aperta\":\"verde\",\"chiusa\":\"grigio\",\"non ancora aperta\":\"grigio\"},\"celle\":[[1,1]]},{\"titolo\":\"eccezioni\",\"intestazione\":[\"ruolo\",\"eccezione\"],\"righe\":[[\"—\",\"(nessuna)\"]],\"toni\":{\"principale\":\"rosso\",\"soppressa\":\"giallo\",\"gestita\":\"verde\"}},{\"titolo\":\"uscita\",\"righe\":[\"apro A\",\"apro B\"]}]},{\"nota\":\"Il corpo stampa.\",\"pannelli\":[{\"titolo\":\"codice (main)\",\"righe\":[\"try (Ris a = new Ris(\\\"A\\\");\",\"     Ris b = new Ris(\\\"B\\\")) {\",\"    System.out.println(\\\"corpo\\\");\",\"    throw new ArithmeticException(\\\"corpo\\\");\",\"} catch (Exception e) {\",\"    System.out.println(\\\"catch: \\\" + e);\",\"    for (Throwable s : e.getSuppressed())\",\"        System.out.println(\\\"soppressa: \\\" + s);\",\"} finally {\",\"    System.out.println(\\\"finally\\\");\",\"}\"],\"evidenzia\":[2]},{\"titolo\":\"risorse\",\"intestazione\":[\"risorsa\",\"stato\"],\"righe\":[[\"a\",\"aperta\"],[\"b\",\"aperta\"]],\"toni\":{\"aperta\":\"verde\",\"chiusa\":\"grigio\",\"non ancora aperta\":\"grigio\"}},{\"titolo\":\"eccezioni\",\"intestazione\":[\"ruolo\",\"eccezione\"],\"righe\":[[\"—\",\"(nessuna)\"]],\"toni\":{\"principale\":\"rosso\",\"soppressa\":\"giallo\",\"gestita\":\"verde\"}},{\"titolo\":\"uscita\",\"righe\":[\"apro A\",\"apro B\",\"corpo\"]}]},{\"nota\":\"Il corpo lancia un'`ArithmeticException`: è l'eccezione **principale**. Il resto del corpo (qui non c'è) verrebbe saltato.\",\"pannelli\":[{\"titolo\":\"codice (main)\",\"righe\":[\"try (Ris a = new Ris(\\\"A\\\");\",\"     Ris b = new Ris(\\\"B\\\")) {\",\"    System.out.println(\\\"corpo\\\");\",\"    throw new ArithmeticException(\\\"corpo\\\");\",\"} catch (Exception e) {\",\"    System.out.println(\\\"catch: \\\" + e);\",\"    for (Throwable s : e.getSuppressed())\",\"        System.out.println(\\\"soppressa: \\\" + s);\",\"} finally {\",\"    System.out.println(\\\"finally\\\");\",\"}\"],\"evidenzia\":[3]},{\"titolo\":\"risorse\",\"intestazione\":[\"risorsa\",\"stato\"],\"righe\":[[\"a\",\"aperta\"],[\"b\",\"aperta\"]],\"toni\":{\"aperta\":\"verde\",\"chiusa\":\"grigio\",\"non ancora aperta\":\"grigio\"}},{\"titolo\":\"eccezioni\",\"intestazione\":[\"ruolo\",\"eccezione\"],\"righe\":[[\"principale\",\"ArithmeticException: corpo\"]],\"toni\":{\"principale\":\"rosso\",\"soppressa\":\"giallo\",\"gestita\":\"verde\"}},{\"titolo\":\"uscita\",\"righe\":[\"apro A\",\"apro B\",\"corpo\"]}]},{\"nota\":\"Prima di qualunque `catch`, il try-with-resources chiude le risorse **dall'ultima aperta alla prima**: tocca a `b`, che stampa «chiudo B».\",\"pannelli\":[{\"titolo\":\"codice (main)\",\"righe\":[\"try (Ris a = new Ris(\\\"A\\\");\",\"     Ris b = new Ris(\\\"B\\\")) {\",\"    System.out.println(\\\"corpo\\\");\",\"    throw new ArithmeticException(\\\"corpo\\\");\",\"} catch (Exception e) {\",\"    System.out.println(\\\"catch: \\\" + e);\",\"    for (Throwable s : e.getSuppressed())\",\"        System.out.println(\\\"soppressa: \\\" + s);\",\"} finally {\",\"    System.out.println(\\\"finally\\\");\",\"}\"],\"evidenzia\":[1]},{\"titolo\":\"risorse\",\"intestazione\":[\"risorsa\",\"stato\"],\"righe\":[[\"a\",\"aperta\"],[\"b\",\"chiusa\"]],\"toni\":{\"aperta\":\"verde\",\"chiusa\":\"grigio\",\"non ancora aperta\":\"grigio\"},\"celle\":[[1,1]]},{\"titolo\":\"eccezioni\",\"intestazione\":[\"ruolo\",\"eccezione\"],\"righe\":[[\"principale\",\"ArithmeticException: corpo\"]],\"toni\":{\"principale\":\"rosso\",\"soppressa\":\"giallo\",\"gestita\":\"verde\"}},{\"titolo\":\"uscita\",\"righe\":[\"apro A\",\"apro B\",\"corpo\",\"chiudo B\"]}],\"prevedi\":{\"domanda\":\"Il corpo ha lanciato. Quale riga esce adesso?\",\"opzioni\":[{\"testo\":\"«catch: …», il catch\",\"giusta\":false,\"perche\":\"Il catch arriva dopo: prima il try-with-resources deve chiudere le risorse (nella versione 1 del docente «CHIUDO» viene prima del catch).\"},{\"testo\":\"«chiudo A»\",\"giusta\":false,\"perche\":\"`a` è stata aperta per prima. Pensa ai distruttori del C++ durante lo stack unwinding: in che ordine partivano?\"},{\"testo\":\"«chiudo B»\",\"giusta\":true,\"perche\":\"Le risorse si chiudono in ordine **inverso** rispetto all'apertura (come i distruttori del C++), e prima del catch.\"},{\"testo\":\"«finally»\",\"giusta\":false,\"perche\":\"Il finally è l'ultima cosa: prima vengono le chiusure e il catch.\"}]}},{\"nota\":\"`close()` di `b` lancia un'`IllegalStateException`. C'è già una principale: la nuova le viene **attaccata** come soppressa. La chiusura delle altre risorse continua.\",\"pannelli\":[{\"titolo\":\"codice (main)\",\"righe\":[\"try (Ris a = new Ris(\\\"A\\\");\",\"     Ris b = new Ris(\\\"B\\\")) {\",\"    System.out.println(\\\"corpo\\\");\",\"    throw new ArithmeticException(\\\"corpo\\\");\",\"} catch (Exception e) {\",\"    System.out.println(\\\"catch: \\\" + e);\",\"    for (Throwable s : e.getSuppressed())\",\"        System.out.println(\\\"soppressa: \\\" + s);\",\"} finally {\",\"    System.out.println(\\\"finally\\\");\",\"}\"],\"evidenzia\":[1]},{\"titolo\":\"risorse\",\"intestazione\":[\"risorsa\",\"stato\"],\"righe\":[[\"a\",\"aperta\"],[\"b\",\"chiusa\"]],\"toni\":{\"aperta\":\"verde\",\"chiusa\":\"grigio\",\"non ancora aperta\":\"grigio\"}},{\"titolo\":\"eccezioni\",\"intestazione\":[\"ruolo\",\"eccezione\"],\"righe\":[[\"principale\",\"ArithmeticException: corpo\"],[\"soppressa\",\"IllegalStateException: B\"]],\"toni\":{\"principale\":\"rosso\",\"soppressa\":\"giallo\",\"gestita\":\"verde\"}},{\"titolo\":\"uscita\",\"righe\":[\"apro A\",\"apro B\",\"corpo\",\"chiudo B\"]}],\"prevedi\":{\"domanda\":\"`close()` di `b` lancia `IllegalStateException` mentre l'`ArithmeticException` è ancora in volo. Che cosa succede?\",\"opzioni\":[{\"testo\":\"La nuova prende il posto della principale\",\"giusta\":false,\"perche\":\"Succede con un `finally` scritto a mano (sezione 9). Il try-with-resources fa un'altra cosa.\"},{\"testo\":\"Il programma termina, come in C++\",\"giusta\":false,\"perche\":\"In C++ (un distruttore che lancia durante l'unwinding) sì. Java ha un meccanismo apposta.\"},{\"testo\":\"La nuova diventa soppressa e si chiude `a`\",\"giusta\":true,\"perche\":\"La principale resta l'`ArithmeticException`; quella di `b` le viene attaccata, e `a` si chiude comunque.\"},{\"testo\":\"La nuova diventa soppressa, ma `a` resta aperta\",\"giusta\":false,\"perche\":\"Una chiusura che fallisce non ferma le altre: altrimenti `a` resterebbe aperta per sempre, ed è proprio quello che il costrutto evita.\"}]}},{\"nota\":\"Tocca ad `a`: stampa «chiudo A» e lancia anche lei. Seconda soppressa, attaccata dopo la prima.\",\"pannelli\":[{\"titolo\":\"codice (main)\",\"righe\":[\"try (Ris a = new Ris(\\\"A\\\");\",\"     Ris b = new Ris(\\\"B\\\")) {\",\"    System.out.println(\\\"corpo\\\");\",\"    throw new ArithmeticException(\\\"corpo\\\");\",\"} catch (Exception e) {\",\"    System.out.println(\\\"catch: \\\" + e);\",\"    for (Throwable s : e.getSuppressed())\",\"        System.out.println(\\\"soppressa: \\\" + s);\",\"} finally {\",\"    System.out.println(\\\"finally\\\");\",\"}\"],\"evidenzia\":[0]},{\"titolo\":\"risorse\",\"intestazione\":[\"risorsa\",\"stato\"],\"righe\":[[\"a\",\"chiusa\"],[\"b\",\"chiusa\"]],\"toni\":{\"aperta\":\"verde\",\"chiusa\":\"grigio\",\"non ancora aperta\":\"grigio\"},\"celle\":[[0,1]]},{\"titolo\":\"eccezioni\",\"intestazione\":[\"ruolo\",\"eccezione\"],\"righe\":[[\"principale\",\"ArithmeticException: corpo\"],[\"soppressa\",\"IllegalStateException: B\"],[\"soppressa\",\"IllegalStateException: A\"]],\"toni\":{\"principale\":\"rosso\",\"soppressa\":\"giallo\",\"gestita\":\"verde\"}},{\"titolo\":\"uscita\",\"righe\":[\"apro A\",\"apro B\",\"corpo\",\"chiudo B\",\"chiudo A\"]}]},{\"nota\":\"Solo adesso si provano i `catch`: `catch (Exception e)` è compatibile con l'`ArithmeticException` e la riceve. `println(e)` usa `toString()`.\",\"pannelli\":[{\"titolo\":\"codice (main)\",\"righe\":[\"try (Ris a = new Ris(\\\"A\\\");\",\"     Ris b = new Ris(\\\"B\\\")) {\",\"    System.out.println(\\\"corpo\\\");\",\"    throw new ArithmeticException(\\\"corpo\\\");\",\"} catch (Exception e) {\",\"    System.out.println(\\\"catch: \\\" + e);\",\"    for (Throwable s : e.getSuppressed())\",\"        System.out.println(\\\"soppressa: \\\" + s);\",\"} finally {\",\"    System.out.println(\\\"finally\\\");\",\"}\"],\"evidenzia\":[4,5]},{\"titolo\":\"risorse\",\"intestazione\":[\"risorsa\",\"stato\"],\"righe\":[[\"a\",\"chiusa\"],[\"b\",\"chiusa\"]],\"toni\":{\"aperta\":\"verde\",\"chiusa\":\"grigio\",\"non ancora aperta\":\"grigio\"}},{\"titolo\":\"eccezioni\",\"intestazione\":[\"ruolo\",\"eccezione\"],\"righe\":[[\"principale\",\"ArithmeticException: corpo\"],[\"soppressa\",\"IllegalStateException: B\"],[\"soppressa\",\"IllegalStateException: A\"]],\"toni\":{\"principale\":\"rosso\",\"soppressa\":\"giallo\",\"gestita\":\"verde\"}},{\"titolo\":\"uscita\",\"righe\":[\"apro A\",\"apro B\",\"corpo\",\"chiudo B\",\"chiudo A\",\"catch: java.lang.ArithmeticException: corpo\"]}],\"prevedi\":{\"domanda\":\"Che cosa stampa il `catch`?\",\"opzioni\":[{\"testo\":\"catch: java.lang.ArithmeticException: corpo\",\"giusta\":true,\"perche\":\"Il catch riceve sempre la principale, cioè quella del corpo.\"},{\"testo\":\"catch: java.lang.IllegalStateException: A\",\"giusta\":false,\"perche\":\"Quella di `a` è l'ultima lanciata, ma è soppressa: non diventa principale.\"},{\"testo\":\"catch: java.lang.IllegalStateException: B\",\"giusta\":false,\"perche\":\"Anche quella di `b` è soppressa: resta attaccata alla principale.\"}]}},{\"nota\":\"`getSuppressed()` restituisce l'array delle soppresse, nell'ordine in cui sono state aggiunte: prima `B`, poi `A`.\",\"pannelli\":[{\"titolo\":\"codice (main)\",\"righe\":[\"try (Ris a = new Ris(\\\"A\\\");\",\"     Ris b = new Ris(\\\"B\\\")) {\",\"    System.out.println(\\\"corpo\\\");\",\"    throw new ArithmeticException(\\\"corpo\\\");\",\"} catch (Exception e) {\",\"    System.out.println(\\\"catch: \\\" + e);\",\"    for (Throwable s : e.getSuppressed())\",\"        System.out.println(\\\"soppressa: \\\" + s);\",\"} finally {\",\"    System.out.println(\\\"finally\\\");\",\"}\"],\"evidenzia\":[6,7]},{\"titolo\":\"risorse\",\"intestazione\":[\"risorsa\",\"stato\"],\"righe\":[[\"a\",\"chiusa\"],[\"b\",\"chiusa\"]],\"toni\":{\"aperta\":\"verde\",\"chiusa\":\"grigio\",\"non ancora aperta\":\"grigio\"}},{\"titolo\":\"eccezioni\",\"intestazione\":[\"ruolo\",\"eccezione\"],\"righe\":[[\"principale\",\"ArithmeticException: corpo\"],[\"soppressa\",\"IllegalStateException: B\"],[\"soppressa\",\"IllegalStateException: A\"]],\"toni\":{\"principale\":\"rosso\",\"soppressa\":\"giallo\",\"gestita\":\"verde\"}},{\"titolo\":\"uscita\",\"righe\":[\"apro A\",\"apro B\",\"corpo\",\"chiudo B\",\"chiudo A\",\"catch: java.lang.ArithmeticException: corpo\",\"soppressa: java.lang.IllegalStateException: B\",\"soppressa: java.lang.IllegalStateException: A\"]}],\"prevedi\":{\"domanda\":\"In che ordine il `for` stampa le soppresse?\",\"opzioni\":[{\"testo\":\"B, poi A\",\"giusta\":true,\"perche\":\"Nell'ordine in cui sono state aggiunte: `b` si è chiusa (e ha lanciato) per prima.\"},{\"testo\":\"A, poi B\",\"giusta\":false,\"perche\":\"Conta l'ordine delle chiusure, non quello delle aperture.\"},{\"testo\":\"Solo A, l'ultima\",\"giusta\":false,\"perche\":\"Sono registrate tutte: `getSuppressed()` le restituisce tutte.\"}]}},{\"nota\":\"Per ultimo il `finally`.\",\"pannelli\":[{\"titolo\":\"codice (main)\",\"righe\":[\"try (Ris a = new Ris(\\\"A\\\");\",\"     Ris b = new Ris(\\\"B\\\")) {\",\"    System.out.println(\\\"corpo\\\");\",\"    throw new ArithmeticException(\\\"corpo\\\");\",\"} catch (Exception e) {\",\"    System.out.println(\\\"catch: \\\" + e);\",\"    for (Throwable s : e.getSuppressed())\",\"        System.out.println(\\\"soppressa: \\\" + s);\",\"} finally {\",\"    System.out.println(\\\"finally\\\");\",\"}\"],\"evidenzia\":[9]},{\"titolo\":\"risorse\",\"intestazione\":[\"risorsa\",\"stato\"],\"righe\":[[\"a\",\"chiusa\"],[\"b\",\"chiusa\"]],\"toni\":{\"aperta\":\"verde\",\"chiusa\":\"grigio\",\"non ancora aperta\":\"grigio\"}},{\"titolo\":\"eccezioni\",\"intestazione\":[\"ruolo\",\"eccezione\"],\"righe\":[[\"gestita\",\"ArithmeticException: corpo\"],[\"soppressa\",\"IllegalStateException: B\"],[\"soppressa\",\"IllegalStateException: A\"]],\"toni\":{\"principale\":\"rosso\",\"soppressa\":\"giallo\",\"gestita\":\"verde\"}},{\"titolo\":\"uscita\",\"righe\":[\"apro A\",\"apro B\",\"corpo\",\"chiudo B\",\"chiudo A\",\"catch: java.lang.ArithmeticException: corpo\",\"soppressa: java.lang.IllegalStateException: B\",\"soppressa: java.lang.IllegalStateException: A\",\"finally\"]}]}]}\n```"
+    },
+    {
+      "id": "prg.jexc.s12",
+      "livello": "definizione",
+      "titolo": "Lanciare: throw",
+      "testo": "«La JVM non può sapere quando lanciare una nostra eccezione `PrenotazioneException`; quindi deve farlo l'applicazione con `throw`»:\n\n```java\nif (postiDisponibili == 0) {\n  throw new PrenotazioneException();\n}\n```\n- `throw` vuole un oggetto, qui creato al momento con `new`;\n- «L'istruzione `throw`, se dentro un `try`, devia immediatamente il flusso verso il `catch` compatibile». Se non è dentro un `try` adatto, l'eccezione esce dal metodo ([[prg.jexc.s13|sezione 13]]);\n- «È possibile lanciare qualsiasi sottoclasse di `Throwable`», e nient'altro ([[prg.jexc.s2|sezione 2]]). Per esempio **`IllegalArgumentException`** (unchecked, `java.lang`) «è spesso usata quando a un metodo viene passato un argomento non valido».\n\n### throw in un'espressione switch\n«Dalla versione 12, `throw` può apparire anche in un ramo di un'espressione `switch` con la sintassi a freccia» (lo `switch` a freccia è in [[prg.jtipi]]):\n\n```java\npostiDisponibili = switch (postiDisponibili) {\n  default -> postiDisponibili - 1;\n  case 0 -> throw new PrenotazioneException();\n};\n```\nOgni ramo di un'espressione `switch` deve dare un valore: `default` dà `postiDisponibili - 1`. Il ramo `case 0` invece non dà niente, **lancia**: è ammesso, perché da quel ramo l'espressione non arriva mai a un valore da assegnare. Il `default` scritto per primo va bene: con il valore 0 vince comunque `case 0`. Il metodo che contiene lo `switch` deve dichiarare `throws PrenotazioneException` ([[prg.jexc.s14|sezione 14]]).\n\n- **Al test:** `throw` in un ramo di `switch` «dalla versione 12»: rispondi 12.\n- **In realtà:** in Java 12 e 13 le espressioni `switch` erano un'**anteprima** (*preview*, da accendere con un'opzione del compilatore); sono diventate definitive in **Java 14**.\n- **Perché** sono diversi: il docente data la funzionalità dalla prima versione in cui è comparsa."
+    },
+    {
+      "id": "prg.jexc.s13",
+      "livello": "ragionamento",
+      "titolo": "Propagazione: il botteghino",
+      "testo": "### Le eccezioni non sostituiscono gli if\nPer il docente le eccezioni servono a «trasportare informazioni sul problema che si è presentato, attraverso una serie di invocazioni di metodi». Se un metodo ne chiama un altro che lancia un'eccezione e non la gestisce, l'eccezione «si propagherà al metodo chiamante», che potrà gestirla o lasciarla salire ancora. È la **propagazione**, la stessa del C++ ([[prg.exc.s17]]).\n\nSenza eccezioni, il metodo chiamato dovrebbe restituire un valore speciale per dire «è andata male» (come il `NULL` di `fopen` in C, [[prg.file.s8]]). Con le eccezioni ogni metodo ha «un preciso tipo di ritorno» e il problema viaggia a parte. Il docente lo chiama «un tipo di programmazione basato su eventi» ([[prg.ev]]): l'eccezione è un evento che risale finché qualcuno lo gestisce.\n\nChe cosa vuol dire il titolo: le eccezioni **non** servono a fare i controlli normali al posto degli `if` (se un posto è libero si controlla con un `if`); servono a portare un problema fino al metodo che può decidere che cosa fare, senza codici di ritorno da controllare a ogni chiamata.\n\n### Gestire subito: il botteghino che sbaglia\n«È spesso preferibile non gestire un'eccezione nel punto in cui nasce, ma farla propagare al chiamante, che può prenderne decisione.» Il controesempio: un botteghino con 100 posti che gestisce l'eccezione **dentro** `prenota()`.\n```java\npublic class Botteghino {\n    private int postiDisponibili;\n\n    public Botteghino() {\n        postiDisponibili = 100;\n    }\n\n    public void prenota() {\n        try {\n            // controllo sulla disponibilità dei posti\n            if (postiDisponibili == 0) {\n                // lancio dell'eccezione\n                throw new PrenotazioneException();\n            }\n            // metodo che realizza la prenotazione\n            // se non viene lanciata l'eccezione\n            postiDisponibili--;\n        } catch (PrenotazioneException exc) {\n            System.out.println(exc.toString());\n        }\n    }\n}\n```\n```java\npublic class GestorePrenotazioni {\n    public static void main(String[] args) {\n        var botteghino = new Botteghino();\n        for (int i = 1; i <= 101; ++i) {\n            botteghino.prenota();\n            System.out.println(\"Prenotato posto n° \" + i);\n        }\n    }\n}\n```\nL'uscita (le righe dalla 3 alla 98 sono tolte):\n\n```text\nPrenotato posto n° 1\nPrenotato posto n° 2\n...\nPrenotato posto n° 99\nPrenotato posto n° 100\nProblema con la prenotazione: posti esauriti!\nPrenotato posto n° 101\n```\nAlla chiamata 101 i posti sono 0: riga 13 di `Botteghino`, `throw`. Il `catch` della riga 18 stampa il messaggio e `prenota()` **termina normalmente**. `main` non sa niente del problema e stampa «Prenotato posto n° 101»: «gestire internamente l'eccezione porta a un flusso errato (prenotazione #101 accettata)».\n\n### Spostare il catch nel chiamante\nLa correzione: togliere il `try`-`catch` da `prenota()` e metterne uno in `main`, intorno al ciclo:\n```java\npublic class GestorePrenotazioni {\n    public static void main(String[] args) {\n        var botteghino = new Botteghino();\n        try {\n            for (int i = 1; i <= 101; ++i) {\n                botteghino.prenota();\n                System.out.println(\"Prenotato posto n° \" + i);\n            }\n        } catch (PrenotazioneException exc) {\n            System.out.println(exc.toString());\n        }\n    }\n}\n```\n«Questo non è ancora sufficiente per compilare»: `PrenotazioneException` è **checked**, e `prenota()` ora la lancia senza gestirla né dichiararla:\n\n```text\nBotteghino.java: error: unreported exception PrenotazioneException; must be\n  caught or declared to be thrown\n```\nServe la quinta parola chiave."
+    },
+    {
+      "id": "prg.jexc.s14",
+      "livello": "definizione",
+      "titolo": "throws: dichiarare le checked",
+      "testo": "«Per consentire la propagazione di una checked exception, il metodo che potrebbe lanciarla deve dichiararla con `throws`»:\n\n```java\npublic void prenota() throws PrenotazioneException {\n    if (postiDisponibili == 0) {\n        throw new PrenotazioneException();\n    }\n    postiDisponibili--;\n}\n```\nRiga 1: `throws PrenotazioneException` dopo i parametri. Ora tutto compila. Con il `main` corretto della sezione 13:\n\n```text\nPrenotato posto n° 1\n...\nPrenotato posto n° 100\nProblema con la prenotazione: posti esauriti!\n```\nAlla chiamata 101 il `throw` esce da `prenota()` (lì non c'è un `try`) e arriva in `main` dentro il `try`, che sta **fuori** dal `for`: il ciclo si interrompe e parte il `catch`. La prenotazione 101 non c'è più.\n\n### Le regole di throws\n- se si omette `throws` e non si gestisce l'eccezione con `try`-`catch`, «la compilazione fallisce con un errore che indica che l'eccezione deve essere catturata o dichiarata» (*must be caught or declared to be thrown*);\n- un metodo che chiama un metodo con `throws` ha **due scelte**: «racchiudere la chiamata in `try-catch` e gestire l'eccezione», oppure «a sua volta dichiarare `throws` e propagare l'eccezione al proprio chiamante»;\n- si possono elencare più eccezioni, «separate da virgole»: `throws IOException, SQLException`;\n- per le **unchecked** `throws` non è obbligatorio, ma si può scrivere lo stesso «per documentazione e per imporre disciplina d'uso».\n\n| | `throw` | `throws` |\n| --- | --- | --- |\n| che cos'è | un'**istruzione** | una **clausola** dell'intestazione del metodo |\n| dove si scrive | nel corpo | dopo i parametri |\n| che cosa segue | **un oggetto**: `throw new X();` | **nomi di classi**: `throws X, Y` |\n| che cosa fa | lancia adesso | avvisa: questo metodo può lanciare |\n\nIl C++ non ha niente di simile: c'è solo `noexcept`, che promette il contrario, cioè che la funzione **non** lancia ([[prg.exc.s18]]).\n\n### Prova tu: il viaggio di un'eccezione\nLo strumento segue un programma con tre metodi: `main` chiama `b`, `b` chiama `c`, `c` lancia una `IOException` (checked: per questo `c` e `b` hanno `throws`; `import java.io.IOException;` è in cima al file). `b` ha un `try` con un `catch` e un `finally`.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.jexc.x3\",\"titolo\":\"Il viaggio di un'eccezione: da c a main, passando dal finally di b\",\"come_si_usa\":\"Premi **Passo successivo**: in blu la riga eseguita, a destra lo stack, l'eccezione in volo e l'uscita. Nei passi chiave scegli prima che cosa succederà.\",\"cosa_osservare\":\"1. Dopo il `throw` il resto del metodo non si esegue; se il metodo non ha un `try` adatto, viene **abbandonato**.\\n2. Nel chiamante si provano i `catch` del `try` che contiene la chiamata: parte solo un tipo compatibile.\\n3. Il `finally` si esegue anche se nessun `catch` ha preso l'eccezione, e poi l'eccezione continua a salire.\\n4. `throws` non cattura niente: dichiara soltanto. Le righe dopo il punto del lancio, in ogni metodo attraversato, sono saltate.\",\"passi\":[{\"nota\":\"`main`, dentro il suo `try`, chiama `b(2)`: nuovo stack frame.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"static void c(int n) throws IOException {\",\"  System.out.println(\\\"C inizia\\\");\",\"  if (n > 1) throw new IOException(\\\"n=\\\" + n);\",\"  System.out.println(\\\"C finisce\\\");\",\"}\",\"static void b(int n) throws IOException {\",\"  try {\",\"    System.out.println(\\\"B chiama C\\\");\",\"    c(n);\",\"    System.out.println(\\\"B dopo C\\\");\",\"  } catch (IllegalArgumentException e) {\",\"    System.out.println(\\\"catch di B\\\");\",\"  } finally {\",\"    System.out.println(\\\"finally di B\\\");\",\"  }\",\"  System.out.println(\\\"B finisce\\\");\",\"}\",\"public static void main(String[] args) {\",\"  try {\",\"    b(2);\",\"    System.out.println(\\\"main dopo B\\\");\",\"  } catch (IOException e) {\",\"    System.out.println(\\\"catch: \\\" + e.getMessage());\",\"  }\",\"  System.out.println(\\\"fine\\\");\",\"}\"],\"evidenzia\":[19]},{\"titolo\":\"stack (in alto il metodo attivo)\",\"intestazione\":[\"metodo\",\"catch del try attivo\",\"finally\"],\"righe\":[[\"main\",\"IOException\",\"—\"]],\"toni\":{\"(nessun try)\":\"grigio\"}},{\"titolo\":\"eccezione in volo\",\"righe\":[\"(nessuna)\"]},{\"titolo\":\"uscita\",\"righe\":[\"(niente)\"]}]},{\"nota\":\"`b` entra nel suo `try` e stampa.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"static void c(int n) throws IOException {\",\"  System.out.println(\\\"C inizia\\\");\",\"  if (n > 1) throw new IOException(\\\"n=\\\" + n);\",\"  System.out.println(\\\"C finisce\\\");\",\"}\",\"static void b(int n) throws IOException {\",\"  try {\",\"    System.out.println(\\\"B chiama C\\\");\",\"    c(n);\",\"    System.out.println(\\\"B dopo C\\\");\",\"  } catch (IllegalArgumentException e) {\",\"    System.out.println(\\\"catch di B\\\");\",\"  } finally {\",\"    System.out.println(\\\"finally di B\\\");\",\"  }\",\"  System.out.println(\\\"B finisce\\\");\",\"}\",\"public static void main(String[] args) {\",\"  try {\",\"    b(2);\",\"    System.out.println(\\\"main dopo B\\\");\",\"  } catch (IOException e) {\",\"    System.out.println(\\\"catch: \\\" + e.getMessage());\",\"  }\",\"  System.out.println(\\\"fine\\\");\",\"}\"],\"evidenzia\":[7]},{\"titolo\":\"stack (in alto il metodo attivo)\",\"intestazione\":[\"metodo\",\"catch del try attivo\",\"finally\"],\"righe\":[[\"b\",\"IllegalArgumentException\",\"sì\"],[\"main\",\"IOException\",\"—\"]],\"toni\":{\"(nessun try)\":\"grigio\"}},{\"titolo\":\"eccezione in volo\",\"righe\":[\"(nessuna)\"]},{\"titolo\":\"uscita\",\"righe\":[\"B chiama C\"]}]},{\"nota\":\"`b` chiama `c(2)`: nuovo frame. `c` stampa.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"static void c(int n) throws IOException {\",\"  System.out.println(\\\"C inizia\\\");\",\"  if (n > 1) throw new IOException(\\\"n=\\\" + n);\",\"  System.out.println(\\\"C finisce\\\");\",\"}\",\"static void b(int n) throws IOException {\",\"  try {\",\"    System.out.println(\\\"B chiama C\\\");\",\"    c(n);\",\"    System.out.println(\\\"B dopo C\\\");\",\"  } catch (IllegalArgumentException e) {\",\"    System.out.println(\\\"catch di B\\\");\",\"  } finally {\",\"    System.out.println(\\\"finally di B\\\");\",\"  }\",\"  System.out.println(\\\"B finisce\\\");\",\"}\",\"public static void main(String[] args) {\",\"  try {\",\"    b(2);\",\"    System.out.println(\\\"main dopo B\\\");\",\"  } catch (IOException e) {\",\"    System.out.println(\\\"catch: \\\" + e.getMessage());\",\"  }\",\"  System.out.println(\\\"fine\\\");\",\"}\"],\"evidenzia\":[1]},{\"titolo\":\"stack (in alto il metodo attivo)\",\"intestazione\":[\"metodo\",\"catch del try attivo\",\"finally\"],\"righe\":[[\"c\",\"(nessun try)\",\"—\"],[\"b\",\"IllegalArgumentException\",\"sì\"],[\"main\",\"IOException\",\"—\"]],\"toni\":{\"(nessun try)\":\"grigio\"}},{\"titolo\":\"eccezione in volo\",\"righe\":[\"(nessuna)\"]},{\"titolo\":\"uscita\",\"righe\":[\"B chiama C\",\"C inizia\"]}]},{\"nota\":\"`n` vale 2, quindi `throw`: nasce l'oggetto `IOException` con il messaggio «n=2». `c` non ha un `try`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"static void c(int n) throws IOException {\",\"  System.out.println(\\\"C inizia\\\");\",\"  if (n > 1) throw new IOException(\\\"n=\\\" + n);\",\"  System.out.println(\\\"C finisce\\\");\",\"}\",\"static void b(int n) throws IOException {\",\"  try {\",\"    System.out.println(\\\"B chiama C\\\");\",\"    c(n);\",\"    System.out.println(\\\"B dopo C\\\");\",\"  } catch (IllegalArgumentException e) {\",\"    System.out.println(\\\"catch di B\\\");\",\"  } finally {\",\"    System.out.println(\\\"finally di B\\\");\",\"  }\",\"  System.out.println(\\\"B finisce\\\");\",\"}\",\"public static void main(String[] args) {\",\"  try {\",\"    b(2);\",\"    System.out.println(\\\"main dopo B\\\");\",\"  } catch (IOException e) {\",\"    System.out.println(\\\"catch: \\\" + e.getMessage());\",\"  }\",\"  System.out.println(\\\"fine\\\");\",\"}\"],\"evidenzia\":[2]},{\"titolo\":\"stack (in alto il metodo attivo)\",\"intestazione\":[\"metodo\",\"catch del try attivo\",\"finally\"],\"righe\":[[\"c\",\"(nessun try)\",\"—\"],[\"b\",\"IllegalArgumentException\",\"sì\"],[\"main\",\"IOException\",\"—\"]],\"toni\":{\"(nessun try)\":\"grigio\"}},{\"titolo\":\"eccezione in volo\",\"righe\":[\"IOException: n=2\"]},{\"titolo\":\"uscita\",\"righe\":[\"B chiama C\",\"C inizia\"]}]},{\"nota\":\"`c` è abbandonato (la riga «C finisce» non si esegue). L'eccezione arriva in `b`, dentro il `try` che conteneva la chiamata: si prova il suo `catch`. `IllegalArgumentException`? No: non è nella catena di `IOException`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"static void c(int n) throws IOException {\",\"  System.out.println(\\\"C inizia\\\");\",\"  if (n > 1) throw new IOException(\\\"n=\\\" + n);\",\"  System.out.println(\\\"C finisce\\\");\",\"}\",\"static void b(int n) throws IOException {\",\"  try {\",\"    System.out.println(\\\"B chiama C\\\");\",\"    c(n);\",\"    System.out.println(\\\"B dopo C\\\");\",\"  } catch (IllegalArgumentException e) {\",\"    System.out.println(\\\"catch di B\\\");\",\"  } finally {\",\"    System.out.println(\\\"finally di B\\\");\",\"  }\",\"  System.out.println(\\\"B finisce\\\");\",\"}\",\"public static void main(String[] args) {\",\"  try {\",\"    b(2);\",\"    System.out.println(\\\"main dopo B\\\");\",\"  } catch (IOException e) {\",\"    System.out.println(\\\"catch: \\\" + e.getMessage());\",\"  }\",\"  System.out.println(\\\"fine\\\");\",\"}\"],\"evidenzia\":[10]},{\"titolo\":\"stack (in alto il metodo attivo)\",\"intestazione\":[\"metodo\",\"catch del try attivo\",\"finally\"],\"righe\":[[\"b\",\"IllegalArgumentException\",\"sì\"],[\"main\",\"IOException\",\"—\"]],\"toni\":{\"(nessun try)\":\"grigio\"}},{\"titolo\":\"eccezione in volo\",\"righe\":[\"IOException: n=2\"]},{\"titolo\":\"uscita\",\"righe\":[\"B chiama C\",\"C inizia\"]}],\"prevedi\":{\"domanda\":\"Dopo il `throw`, dove va l'esecuzione?\",\"opzioni\":[{\"testo\":\"Alla riga «C finisce», poi si esce da `c`\",\"giusta\":false,\"perche\":\"Dopo un `throw` il resto del metodo non si esegue mai.\"},{\"testo\":\"Fuori da `c`, al `catch` del `try` di `b`, da controllare\",\"giusta\":true,\"perche\":\"`c` non ha un `try`: viene abbandonato e l'eccezione passa al chiamante, che la chiamata l'aveva fatta dentro un `try`.\"},{\"testo\":\"Il programma termina: `c` non ha un `try`\",\"giusta\":false,\"perche\":\"Termina solo se nessuno, risalendo lo stack, ha un `catch` adatto. Bisogna guardare i chiamanti.\"},{\"testo\":\"Direttamente al `catch` di `main`\",\"giusta\":false,\"perche\":\"L'eccezione risale un metodo alla volta: prima tocca a `b`, con il suo `try`.\"}]}},{\"nota\":\"Il `catch` di `b` non è compatibile, ma il `finally` si esegue lo stesso: è il terzo caso del docente (eccezione non catturata, «prima dell'uscita»).\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"static void c(int n) throws IOException {\",\"  System.out.println(\\\"C inizia\\\");\",\"  if (n > 1) throw new IOException(\\\"n=\\\" + n);\",\"  System.out.println(\\\"C finisce\\\");\",\"}\",\"static void b(int n) throws IOException {\",\"  try {\",\"    System.out.println(\\\"B chiama C\\\");\",\"    c(n);\",\"    System.out.println(\\\"B dopo C\\\");\",\"  } catch (IllegalArgumentException e) {\",\"    System.out.println(\\\"catch di B\\\");\",\"  } finally {\",\"    System.out.println(\\\"finally di B\\\");\",\"  }\",\"  System.out.println(\\\"B finisce\\\");\",\"}\",\"public static void main(String[] args) {\",\"  try {\",\"    b(2);\",\"    System.out.println(\\\"main dopo B\\\");\",\"  } catch (IOException e) {\",\"    System.out.println(\\\"catch: \\\" + e.getMessage());\",\"  }\",\"  System.out.println(\\\"fine\\\");\",\"}\"],\"evidenzia\":[13]},{\"titolo\":\"stack (in alto il metodo attivo)\",\"intestazione\":[\"metodo\",\"catch del try attivo\",\"finally\"],\"righe\":[[\"b\",\"IllegalArgumentException\",\"sì\"],[\"main\",\"IOException\",\"—\"]],\"toni\":{\"(nessun try)\":\"grigio\"}},{\"titolo\":\"eccezione in volo\",\"righe\":[\"IOException: n=2\"]},{\"titolo\":\"uscita\",\"righe\":[\"B chiama C\",\"C inizia\",\"finally di B\"]}],\"prevedi\":{\"domanda\":\"Il `catch` di `b` vuole una `IllegalArgumentException`: non va bene. Che cosa si esegue adesso?\",\"opzioni\":[{\"testo\":\"«B dopo C», poi il `finally`\",\"giusta\":false,\"perche\":\"«B dopo C» sta nel `try` dopo la chiamata: il lancio l'ha già saltata.\"},{\"testo\":\"Il `finally` di `b`; poi l'eccezione continua a salire\",\"giusta\":true,\"perche\":\"Il `finally` si esegue in ogni caso, anche se nessun `catch` ha preso l'eccezione; poi l'eccezione esce da `b`.\"},{\"testo\":\"Niente di `b`: senza `catch` adatto il `finally` si salta\",\"giusta\":false,\"perche\":\"È il terzo caso del docente: il `finally` si esegue anche con un'eccezione non catturata.\"},{\"testo\":\"Il `catch` di `b`, perché `b` dichiara `throws IOException`\",\"giusta\":false,\"perche\":\"`throws` dichiara, non cattura: un `catch` parte solo se il suo tipo è compatibile.\"}]}},{\"nota\":\"`b` è abbandonato dopo il `finally`: «B finisce» non si esegue. In `main` la chiamata `b(2)` sta in un `try` con `catch (IOException e)`: compatibile. Anche «main dopo B» è saltata.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"static void c(int n) throws IOException {\",\"  System.out.println(\\\"C inizia\\\");\",\"  if (n > 1) throw new IOException(\\\"n=\\\" + n);\",\"  System.out.println(\\\"C finisce\\\");\",\"}\",\"static void b(int n) throws IOException {\",\"  try {\",\"    System.out.println(\\\"B chiama C\\\");\",\"    c(n);\",\"    System.out.println(\\\"B dopo C\\\");\",\"  } catch (IllegalArgumentException e) {\",\"    System.out.println(\\\"catch di B\\\");\",\"  } finally {\",\"    System.out.println(\\\"finally di B\\\");\",\"  }\",\"  System.out.println(\\\"B finisce\\\");\",\"}\",\"public static void main(String[] args) {\",\"  try {\",\"    b(2);\",\"    System.out.println(\\\"main dopo B\\\");\",\"  } catch (IOException e) {\",\"    System.out.println(\\\"catch: \\\" + e.getMessage());\",\"  }\",\"  System.out.println(\\\"fine\\\");\",\"}\"],\"evidenzia\":[22]},{\"titolo\":\"stack (in alto il metodo attivo)\",\"intestazione\":[\"metodo\",\"catch del try attivo\",\"finally\"],\"righe\":[[\"main\",\"IOException\",\"—\"]],\"toni\":{\"(nessun try)\":\"grigio\"}},{\"titolo\":\"eccezione in volo\",\"righe\":[\"(gestita dal catch di main)\"]},{\"titolo\":\"uscita\",\"righe\":[\"B chiama C\",\"C inizia\",\"finally di B\",\"catch: n=2\"]}],\"prevedi\":{\"domanda\":\"Finito il `finally` di `b`, che cosa viene stampato?\",\"opzioni\":[{\"testo\":\"«B finisce», poi «main dopo B»\",\"giusta\":false,\"perche\":\"L'eccezione è ancora in volo: dopo il `finally`, `b` viene abbandonato e la riga dopo il blocco non si esegue.\"},{\"testo\":\"«main dopo B», poi «catch: n=2»\",\"giusta\":false,\"perche\":\"In `main` il lancio arriva dalla chiamata `b(2)`: la riga dopo la chiamata è saltata.\"},{\"testo\":\"«catch: n=2»\",\"giusta\":true,\"perche\":\"Il primo `catch` compatibile risalendo è quello di `main`: stampa il messaggio con `getMessage()`.\"},{\"testo\":\"Niente: il programma termina con lo stack trace\",\"giusta\":false,\"perche\":\"`main` ha un `catch (IOException e)`: l'eccezione è gestita lì.\"}]}},{\"nota\":\"Dopo il `catch` il programma prosegue normalmente.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"static void c(int n) throws IOException {\",\"  System.out.println(\\\"C inizia\\\");\",\"  if (n > 1) throw new IOException(\\\"n=\\\" + n);\",\"  System.out.println(\\\"C finisce\\\");\",\"}\",\"static void b(int n) throws IOException {\",\"  try {\",\"    System.out.println(\\\"B chiama C\\\");\",\"    c(n);\",\"    System.out.println(\\\"B dopo C\\\");\",\"  } catch (IllegalArgumentException e) {\",\"    System.out.println(\\\"catch di B\\\");\",\"  } finally {\",\"    System.out.println(\\\"finally di B\\\");\",\"  }\",\"  System.out.println(\\\"B finisce\\\");\",\"}\",\"public static void main(String[] args) {\",\"  try {\",\"    b(2);\",\"    System.out.println(\\\"main dopo B\\\");\",\"  } catch (IOException e) {\",\"    System.out.println(\\\"catch: \\\" + e.getMessage());\",\"  }\",\"  System.out.println(\\\"fine\\\");\",\"}\"],\"evidenzia\":[24]},{\"titolo\":\"stack (in alto il metodo attivo)\",\"intestazione\":[\"metodo\",\"catch del try attivo\",\"finally\"],\"righe\":[[\"main\",\"IOException\",\"—\"]],\"toni\":{\"(nessun try)\":\"grigio\"}},{\"titolo\":\"eccezione in volo\",\"righe\":[\"(nessuna)\"]},{\"titolo\":\"uscita\",\"righe\":[\"B chiama C\",\"C inizia\",\"finally di B\",\"catch: n=2\",\"fine\"]}]}]}\n```"
+    },
+    {
+      "id": "prg.jexc.s15",
+      "livello": "definizione",
+      "titolo": "Override e throws",
+      "testo": "«Le checked exception sono considerate parte dell'interfaccia del metodo.» Alle regole dell'override già viste ([[prg.jpoli]]: stessa firma, tipo di ritorno covariante, accesso non più restrittivo) se ne aggiunge una: «Un metodo che effettua override non può dichiarare in `throws` checked exception più ampie di quelle dichiarate dal metodo base; può però dichiararne sottoclassi, oppure eliminarle.» Gli esempi del docente (ogni classe nel suo file):\n\n```java\npublic class ClasseBase {\n  public void metodo() throws java.io.IOException {}\n}\n\npublic class SottoClasseCorretta1 extends ClasseBase {\n  @Override\n  public void metodo() throws java.io.IOException {}\n}\n\npublic class SottoClasseCorretta2 extends ClasseBase {\n  @Override\n  public void metodo() throws java.io.FileNotFoundException {}\n}\n\npublic class SottoClasseCorretta3 extends ClasseBase {\n  @Override\n  public void metodo() {}\n}\n\npublic class SottoClasseScorretta extends ClasseBase {\n  @Override\n  public void metodo() throws java.sql.SQLException {} // illegale\n}\n```\n- `SottoClasseCorretta1`: la stessa eccezione;\n- `SottoClasseCorretta2`: una sottoclasse (`FileNotFoundException` estende `IOException`);\n- `SottoClasseCorretta3`: nessuna eccezione;\n- `SottoClasseScorretta`: `SQLException`, che non compila:\n\n```text\nSottoClasseScorretta.java:3: error: metodo() in SottoClasseScorretta cannot\n  override metodo() in ClasseBase\n  overridden method does not throw SQLException\n```\n«La regola riguarda solo le checked exception. È lecito aggiungere in override eccezioni *unchecked* nella clausola `throws`»:\n\n```java\nclass SottoClasseCorretta4 extends ClasseBase {\n  @Override\n  public void metodo() throws NullPointerException {}\n}\n```\n- **Al test:** l'override non può dichiarare checked «più ampie» di quelle del metodo base: rispondi così, e ricorda che l'esempio con `SQLException` non compila.\n- **In realtà:** non può dichiarare **nessuna checked nuova**, cioè nessuna che non sia una di quelle del metodo base o una loro sottoclasse. `SQLException` non è più ampia di `IOException` (sta in un altro ramo), eppure l'esempio del docente non compila: il messaggio dice *overridden method does not throw SQLException*, «il metodo sovrascritto non lancia `SQLException`».\n- **Perché** sono diversi: «più ampia» descrive uno solo dei casi vietati (per esempio `throws Exception`); la regola completa è «solo quelle del metodo base o loro sottoclassi».\n\n### Perché questa regola\nIl motivo è il polimorfismo ([[prg.jpoli]]). Chi scrive `ClasseBase x = new SottoClasseCorretta2(); x.metodo();` può gestire solo le eccezioni scritte nella firma di `ClasseBase`: il compilatore guarda il tipo del riferimento, quindi chiede di gestire `IOException`. Con l'invocazione virtuale ([[prg.jpoli]], il binding dinamico del C++) però parte il metodo della sottoclasse: se questo potesse lanciare una `SQLException`, nessuno sarebbe pronto a gestirla. Una sottoclasse di `IOException` invece la prende lo stesso `catch (IOException e)`. Le unchecked non le controlla nessuno, quindi aggiungerle non rompe niente.\n\nUn esempio della regola l'hai già visto nella [[prg.jexc.s10|sezione 10]]: `close()` in `AutoCloseable` dichiara `throws Exception`, e il `close()` di `RisorsaChiudibile` la toglie.\n\n### Prova tu: compila o no?\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.jexc.x4\",\"titolo\":\"Il metodo base lancia FileNotFoundException: quale override compila?\",\"come_si_usa\":\"La classe base ha `public void leggi() throws FileNotFoundException`. Per ogni versione della sottoclasse tocca se compila.\",\"categorie\":[\"compila\",\"non compila\"],\"cosa_osservare\":\"1. Le checked dell'override devono essere quelle del metodo base o loro **sottoclassi**; toglierle va sempre bene.\\n2. Vietata non è solo una checked «più ampia» (`IOException`, `Exception`): anche una **sorella** o una di un altro ramo (`EOFException`, `SQLException`).\\n3. Unchecked ed `Error` si possono aggiungere sempre: il compilatore non le controlla.\",\"elementi\":[{\"testo\":\"`public void leggi() throws FileNotFoundException`\",\"in\":\"compila\",\"perche\":\"La stessa eccezione del metodo base.\"},{\"testo\":\"`public void leggi()`\",\"in\":\"compila\",\"perche\":\"Eliminare le checked è sempre permesso: chi usa la classe base si prepara a un'eccezione che non arriverà.\"},{\"testo\":\"`public void leggi() throws Exception`\",\"in\":\"non compila\",\"perche\":\"`Exception` è più ampia di `FileNotFoundException`: è il caso descritto dal docente.\"},{\"testo\":\"`public void leggi() throws ArithmeticException`\",\"in\":\"compila\",\"perche\":\"Unchecked: si può aggiungere sempre.\"},{\"testo\":\"`public void leggi() throws IOException`\",\"in\":\"non compila\",\"perche\":\"`IOException` è la **madre** di `FileNotFoundException`, quindi più ampia. Nell'esempio del docente `IOException` stava nel metodo base: qui è il contrario.\",\"indizio\":\"Tra `IOException` e `FileNotFoundException`, chi è la madre?\"},{\"testo\":\"`public void leggi() throws EOFException`\",\"in\":\"non compila\",\"perche\":\"`EOFException` non è più ampia: è una **sorella** (figlia di `IOException` come `FileNotFoundException`). Ma è una checked nuova, che il metodo base non dichiara: vietata.\",\"indizio\":\"`EOFException` è una sottoclasse di `FileNotFoundException`?\"},{\"testo\":\"`public void leggi() throws OutOfMemoryError`\",\"in\":\"compila\",\"perche\":\"È un `Error`: per il compilatore si comporta come le unchecked, quindi si può aggiungere.\",\"indizio\":\"Il compilatore controlla gli `Error`?\"},{\"testo\":\"`public void leggi() throws SQLException`\",\"in\":\"non compila\",\"perche\":\"Checked di un altro ramo, assente dal metodo base. Messaggio: *overridden method does not throw SQLException*.\"},{\"testo\":\"`public void leggi() throws FileNotFoundException, NullPointerException`\",\"in\":\"compila\",\"perche\":\"La checked è la stessa del base; la seconda è unchecked.\"}]}\n```"
+    },
+    {
+      "id": "prg.jexc.s16",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "### Java contro C++\n| | C++ ([[prg.exc]]) | Java |\n| --- | --- | --- |\n| che cosa si lancia | qualsiasi valore | solo sottoclassi di `Throwable` |\n| radice della gerarchia | `std::exception` | `Throwable`, con `Error` ed `Exception` |\n| controllo del compilatore | nessuno | **checked**: catturare o dichiarare con `throws` |\n| `catch` nell'ordine sbagliato | avviso | **errore** di compilazione |\n| codice eseguito comunque, rilascio delle risorse | distruttore (RAII) | `finally`, try-with-resources |\n| seconda eccezione durante la chiusura | `std::terminate` | **soppressa** nella principale |\n| `assert` | acceso, si spegne con `NDEBUG` | spento, si accende con `-ea` |\n\nPer prevedere l'ordine delle stampe: [[prg.jexc.t1]]. Per decidere se un codice compila: [[prg.jexc.t2]].\n\n### Trappole del test\n- **Cinque parole chiave**: `try`, `catch`, `finally`, `throw`, `throws`. Non `final`, non `assert`.\n- **Eccezione, errore, asserzione**: `Exception` è gestibile; `Error` «non è gestibile» (esempio: memoria esaurita); `assert` si abilita in sviluppo e test e si disabilita in produzione.\n- **Checked o unchecked** non dipende dalla gravità né dal nome: conta solo se la classe sta sotto `RuntimeException` (o `Error`).\n- **Messaggio di un'eccezione non gestita**: cinque informazioni (tipo, messaggio, metodo, file, riga).\n- **`printStackTrace()`** stampa senza interrompere; `getMessage()` dà solo il messaggio; `println(exc)` usa `toString()`.\n- **Helpful NullPointerExceptions**: per il docente da Java 14, disabilitata, flag `-XX:+ShowCodeDetailsInExceptionMessages`, messaggio in due parti. Oggi è attiva.\n- **Ordine dei `catch`**: dal più specifico al più generico, altrimenti **non compila**. **Multi-catch**: mai due tipi madre-figlia.\n- **`finally`** nei tre casi: nessuna eccezione, eccezione catturata, eccezione non catturata (prima dell'uscita). Anche con `return`.\n- **Try-with-resources**: Java 7; risorse `AutoCloseable` o `Closeable`, implicitamente `final`; da Java 9 anche variabili `final` o effectively final. Chiude prima del `catch`.\n- **Soppresse**: solo con il try-with-resources; si leggono con `getSuppressed()`; nello stack trace compaiono come `Suppressed:`.\n- **`throw` e `throws`**: l'istruzione che lancia un oggetto, la clausola che dichiara classi. Chi chiama un metodo con `throws` ha due scelte: `try`-`catch` o a sua volta `throws`.\n- **Botteghino**: con la gestione dentro `prenota()` la 101 «passa»; con `throws` e il `catch` fuori dal ciclo ci si ferma a 100.\n- **Override**: niente checked nuove o più ampie; le stesse, le sottoclassi o nessuna sì; le unchecked sempre.\n\nIl testo di riferimento del docente: C. De Sio Cesari, *Il nuovo Java*, Hoepli, 2020."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.jexc.t1",
+      "nome": "Prevedere l'ordine delle stampe",
+      "quando": "Quando una domanda chiede che cosa stampa un codice con try, catch, finally, try-with-resources e chiamate di metodi.",
+      "esempio": {
+        "testo": "`Ris` stampa «apro» nel costruttore e «chiudo» in `close()`, che non lancia. `main` chiama `m()` dentro `try { m(); } catch (RuntimeException e) { System.out.println(\"main: \" + e.getMessage()); }`.\n\n```java\nstatic void m() {\n    try (Ris r = new Ris(\"R\")) {\n        System.out.println(\"X\");\n        throw new IllegalStateException(\"y\");\n    } catch (IllegalArgumentException e) {\n        System.out.println(\"C\");\n    } finally {\n        System.out.println(\"F\");\n    }\n    System.out.println(\"dopo\");\n}\n```",
+        "passi": [
+          "Esegui il `try` riga per riga fino al lancio: «apro R», «X», poi `throw` di `IllegalStateException(\"y\")`.",
+          "Try-with-resources: prima di ogni `catch` si chiudono le risorse, dall'ultima aperta alla prima: «chiudo R». Un `close()` che lancia aggiunge una soppressa.",
+          "Prova i `catch` dall'alto: `IllegalArgumentException` non è nella catena di `IllegalStateException` (sono sorelle): nessun `catch` parte.",
+          "Il `finally` sempre: «F».",
+          "Eccezione non catturata: si esce da `m`, «dopo» non si stampa. Nel chiamante si riparte dal passo 3: il `catch (RuntimeException e)` di `main` è compatibile: «main: y».",
+          "Uscita: apro R, X, chiudo R, F, main: y."
+        ]
+      }
+    },
+    {
+      "id": "prg.jexc.t2",
+      "nome": "Decidere se un codice compila: checked, catch, throws, override",
+      "quando": "Quando una domanda chiede se un codice con eccezioni compila, o quale riga non compila.",
+      "esempio": {
+        "testo": "`class Rete { void invia() throws java.net.SocketException { } }` e la sottoclasse `ReteSicura` con `void invia() throws java.net.ConnectException, IllegalStateException { }`. Compila?",
+        "passi": [
+          "Per ogni eccezione risali la catena: `ConnectException` → `SocketException` → `IOException` → `Exception`: checked. `IllegalStateException` → `RuntimeException`: unchecked.",
+          "Checked lanciate in un metodo: ognuna deve stare in un `try` con un `catch` compatibile o nella clausola `throws`.",
+          "`catch` in fila: nessuno dopo un `catch` di una sua superclasse; multi-catch senza tipi parenti; un `catch` di una checked solo se il `try` può lanciarla.",
+          "Override: ogni checked dell'override è una di quelle del metodo base o una loro sottoclasse. `ConnectException` è sottoclasse di `SocketException`: va bene. Le unchecked non contano.",
+          "Quindi compila."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.jexc.e01",
+      "livello": "base",
+      "dopo_sezione": "prg.jexc.s4",
+      "testo": "Quali metodi di `Conto` **non** compilano? Scrivi le loro lettere di seguito, senza spazi (per esempio `ac`).\n\n```java\nclass SaldoException extends Exception { }\nclass ImportoException extends RuntimeException { }\n\npublic class Conto {\n    void a() { throw new ImportoException(); }\n    void b() { throw new SaldoException(); }\n    void c() { throw new IllegalArgumentException(); }\n    void d() { throw new java.io.EOFException(); }\n    void e() { throw new StackOverflowError(); }\n}\n```",
+      "suggerimento": "Per ogni classe lanciata risali la catena di `extends`: incontri `RuntimeException`, `Error`, o arrivi a `Exception` senza passare da `RuntimeException`?",
+      "passi": [
+        "`a`: `ImportoException` estende `RuntimeException`: unchecked, compila.",
+        "`b`: `SaldoException` estende `Exception`: checked, né catturata né dichiarata: **non compila**.",
+        "`c`: `IllegalArgumentException` estende `RuntimeException`: unchecked, compila.",
+        "`d`: `EOFException` estende `IOException`, che estende `Exception`: checked: **non compila**.",
+        "`e`: `StackOverflowError` estende `VirtualMachineError`, che estende `Error`: non controllato, compila.",
+        "Il compilatore segnala due errori, alle righe 6 e 8: *unreported exception*."
+      ],
+      "soluzione": "`b` e `d`: risposta `bd`.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Metodi che non compilano",
+            "tipo": "testo",
+            "accettate": [
+              "bd",
+              "db",
+              "b,d",
+              "d,b",
+              "b d",
+              "d b",
+              "b, d",
+              "d, b",
+              "b e d",
+              "d e b"
+            ],
+            "errori": {
+              "bde": "`StackOverflowError` è un `Error`: per il compilatore si comporta come le unchecked.",
+              "b": "Guarda `d`: `EOFException` da chi discende? (sta in `java.io`, come `IOException`)",
+              "d": "Guarda `b`: `SaldoException` estende `Exception`, non `RuntimeException`.",
+              "abd": "`ImportoException` estende `RuntimeException`: è unchecked anche se l'hai scritta tu.",
+              "bcd": "`IllegalArgumentException` è una `RuntimeException`: unchecked.",
+              "e": "Un `Error` non è controllato dal compilatore. Cerca le classi che arrivano a `Exception` senza passare da `RuntimeException`."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jexc.e02",
+      "livello": "base",
+      "dopo_sezione": "prg.jexc.s6",
+      "testo": "Che cosa stampa il programma? Scrivi le due righe.\n\n```java\nclass VotoException extends Exception {\n    VotoException(int voto) {\n        super(\"voto \" + voto);\n    }\n}\n\npublic class Registro {\n    public static void main(String[] args) {\n        try {\n            throw new VotoException(31);\n        } catch (VotoException e) {\n            System.out.println(e.getMessage());\n            System.out.println(e);\n        }\n    }\n}\n```",
+      "suggerimento": "Che cosa salva `super(\"voto \" + voto)`? E `VotoException` riscrive `toString()`?",
+      "passi": [
+        "Il costruttore passa a `Exception` il messaggio `\"voto \" + 31`, cioè «voto 31»: è quello che restituisce `getMessage()`.",
+        "Riga 12: `getMessage()` stampa `voto 31`.",
+        "Riga 13: `println(e)` chiama `toString()`. `VotoException` non la riscrive, quindi vale quella di `Throwable`: nome della classe, `: `, messaggio.",
+        "La classe non sta in un package, quindi il nome è solo `VotoException`: `VotoException: voto 31`."
+      ],
+      "soluzione": "`voto 31` e poi `VotoException: voto 31`.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima riga",
+            "tipo": "testo",
+            "accettate": [
+              "voto 31"
+            ],
+            "errori": {
+              "VotoException: voto 31": "`getMessage()` restituisce solo il messaggio passato a `super(...)`, senza il nome della classe.",
+              "31": "Il messaggio è tutta la stringa costruita nel costruttore: `\"voto \" + voto`."
+            }
+          },
+          {
+            "etichetta": "Seconda riga",
+            "tipo": "testo",
+            "accettate": [
+              "VotoException: voto 31"
+            ],
+            "errori": {
+              "voto 31": "`println(e)` chiama `toString()`, non `getMessage()`. Che cosa aggiunge la `toString()` di `Throwable`?",
+              "java.lang.VotoException: voto 31": "Il nome completo dipende dal package della classe: `VotoException` non è in `java.lang`.",
+              "Exception: voto 31": "Il nome è quello della classe vera dell'oggetto, non della superclasse."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jexc.e03",
+      "livello": "medio",
+      "dopo_sezione": "prg.jexc.s7",
+      "testo": "In questo programma il blocco `try` è seguito da uno dei quattro gruppi di `catch` qui sotto (A, B, C, D). Per ognuno: il programma compila?\n\n```java\npublic class CatchA {\n  public static void main(String[] args) {\n    int[] v = new int[2];\n    int x = args.length;\n    try {\n      v[x + 2] = 10 / x;\n    } // qui uno dei gruppi di catch\n  }\n}\n```\n\n**(A)**\n```java\ncatch (ArrayIndexOutOfBoundsException e) { ... }\ncatch (RuntimeException e) { ... }\n```\n**(B)**\n```java\ncatch (RuntimeException e) { ... }\ncatch (ArithmeticException e) { ... }\n```\n**(C)**\n```java\ncatch (NullPointerException | RuntimeException e) { ... }\n```\n**(D)**\n```java\ncatch (Exception e) { ... }\ncatch (Error e) { ... }\n```",
+      "suggerimento": "Per due catch in fila: il primo prende già tutto quello che prenderebbe il secondo? Per il multi-catch: i due tipi sono madre e figlia?",
+      "passi": [
+        "(A) `ArrayIndexOutOfBoundsException` è una nipote di `RuntimeException`: prima la specifica, poi la generica. Compila.",
+        "(B) `RuntimeException` prende anche ogni `ArithmeticException`: il secondo catch è irraggiungibile. Non compila (*has already been caught*).",
+        "(C) `NullPointerException` è figlia di `RuntimeException`: nel multi-catch i tipi non possono essere madre e figlia. Non compila.",
+        "(D) `Exception` ed `Error` sono sorelle, figlie di `Throwable`: nessuna prende l'altra, l'ordine non conta. Compila."
+      ],
+      "soluzione": "A compila, B no, C no, D compila.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(A)",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "non compila"
+            ],
+            "accettate": [
+              "compila"
+            ],
+            "errori": {
+              "non compila": "`ArrayIndexOutOfBoundsException` sta sotto `RuntimeException`: la specifica viene prima della generica, che è l'ordine giusto."
+            }
+          },
+          {
+            "etichetta": "(B)",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "non compila"
+            ],
+            "accettate": [
+              "non compila"
+            ],
+            "errori": {
+              "compila": "Un'`ArithmeticException` è anche una `RuntimeException`: chi la prenderebbe per primo?"
+            }
+          },
+          {
+            "etichetta": "(C)",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "non compila"
+            ],
+            "accettate": [
+              "non compila"
+            ],
+            "errori": {
+              "compila": "`NullPointerException` da chi discende? Nel multi-catch i tipi non possono essere parenti."
+            }
+          },
+          {
+            "etichetta": "(D)",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "non compila"
+            ],
+            "accettate": [
+              "compila"
+            ],
+            "errori": {
+              "non compila": "`Error` non è una sottoclasse di `Exception`: sono sorelle, nessuna delle due prende l'altra."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jexc.e04",
+      "livello": "medio",
+      "dopo_sezione": "prg.jexc.s8",
+      "testo": "Che cosa stampa il programma? Scrivi le righe stampate da ciascuna delle due istruzioni di `main`, di seguito e senza spazi (per esempio `AB7`).\n\n```java\npublic class Uscite {\n    static int f(int x) {\n        try {\n            System.out.println(\"A\");\n            if (x < 0) return 0;\n            System.out.println(\"B\");\n            return 100 / x;\n        } catch (ArithmeticException e) {\n            System.out.println(\"C\");\n            return -1;\n        } finally {\n            System.out.println(\"D\");\n        }\n    }\n\n    public static void main(String[] args) {\n        System.out.println(f(0));\n        System.out.println(f(-2));\n    }\n}\n```",
+      "suggerimento": "Per ogni chiamata segui il `try` riga per riga; ricorda che il `finally` parte anche quando si esce con `return`, e che il valore lo stampa `main` solo quando `f` è finita.",
+      "passi": [
+        "`f(0)`: stampa A; `0 < 0` è falso; stampa B; `100 / 0` lancia `ArithmeticException`.",
+        "Il `catch` stampa C e prepara `return -1`; prima di uscire, il `finally` stampa D.",
+        "`f` restituisce -1 e `main` lo stampa: `ABCD-1`.",
+        "`f(-2)`: stampa A; `-2 < 0`: `return 0` prepara il valore; il `finally` stampa D; poi `main` stampa 0: `AD0`."
+      ],
+      "soluzione": "`f(0)`: A, B, C, D, -1. `f(-2)`: A, D, 0.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Righe di println(f(0))",
+            "tipo": "testo",
+            "accettate": [
+              "ABCD-1"
+            ],
+            "errori": {
+              "ABC-1D": "Il valore restituito lo stampa `main`, dopo che `f` è finita: il `finally` viene prima.",
+              "ABC-1": "Il `return` nel `catch` non salta il `finally`.",
+              "AB-1": "Dopo il lancio parte il `catch`: che cosa stampa prima di restituire?",
+              "ABCD": "Manca il valore restituito, che stampa `main`."
+            }
+          },
+          {
+            "etichetta": "Righe di println(f(-2))",
+            "tipo": "testo",
+            "accettate": [
+              "AD0"
+            ],
+            "errori": {
+              "A0": "Anche il `return` nel `try` passa dal `finally`.",
+              "ABD0": "Con `x = -2` il `return 0` parte prima della riga che stampa B.",
+              "A0D": "Il valore lo stampa `main`, dopo che `f` è uscita: il `finally` viene prima.",
+              "ABD-50": "Guarda la condizione `x < 0`: con -2 è vera."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jexc.e05",
+      "livello": "medio",
+      "dopo_sezione": "prg.jexc.s10",
+      "testo": "Per ognuno dei quattro casi: compila? Se no, perché? `RisorsaChiudibile` è la classe del docente (implementa `AutoCloseable`).\n\n**(A)**\n```java\nclass Registro {\n    public void close() { System.out.println(\"chiuso\"); }\n}\n// in main:\ntry (var r = new Registro()) {\n    System.out.println(\"corpo\");\n}\n```\n**(B)**\n```java\nclass Flusso implements java.io.Closeable {\n    public void close() { System.out.println(\"chiuso\"); }\n}\n// in main:\ntry (var f = new Flusso()) {\n    System.out.println(\"corpo\");\n}\n```\n**(C)**\n```java\nvar r = new RisorsaChiudibile();\ntry (r) {\n    System.out.println(\"corpo\");\n}\nr = null;\n```\n**(D)**\n```java\ntry (var r = new RisorsaChiudibile()) {\n    r = null;\n}\n```",
+      "suggerimento": "Tre domande per ogni caso: la classe **implementa** `AutoCloseable` (o `Closeable`)? La risorsa dichiarata nel `try` riceve un altro valore? La variabile esterna viene riassegnata da qualche parte nel metodo?",
+      "passi": [
+        "(A) `Registro` ha un metodo `close()`, ma non scrive `implements AutoCloseable`: per Java non è chiudibile. Non compila (*try-with-resources not applicable*).",
+        "(B) `Closeable` estende `AutoCloseable`: `Flusso` è chiudibile. Compila, e stampa `corpo` e poi `chiuso`.",
+        "(C) `r` viene riassegnata **dopo** il `try`: non è effectively final in tutto il metodo. Non compila.",
+        "(D) `r` è dichiarata nel `try`, quindi implicitamente `final`: assegnarle `null` nel corpo non compila (*auto-closeable resource r may not be assigned*)."
+      ],
+      "soluzione": "A: non è chiudibile; B: compila; C: non è effectively final; D: risorsa riassegnata nel try.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(A)",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "no: non è chiudibile",
+              "no: non è effectively final",
+              "no: risorsa riassegnata nel try"
+            ],
+            "accettate": [
+              "no: non è chiudibile"
+            ],
+            "errori": {
+              "compila": "Avere un metodo `close()` non basta: che cosa deve dichiarare la classe?"
+            }
+          },
+          {
+            "etichetta": "(B)",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "no: non è chiudibile",
+              "no: non è effectively final",
+              "no: risorsa riassegnata nel try"
+            ],
+            "accettate": [
+              "compila"
+            ],
+            "errori": {
+              "no: non è chiudibile": "`Closeable` (di `java.io`) estende `AutoCloseable`: anche lei rende chiudibili."
+            }
+          },
+          {
+            "etichetta": "(C)",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "no: non è chiudibile",
+              "no: non è effectively final",
+              "no: risorsa riassegnata nel try"
+            ],
+            "accettate": [
+              "no: non è effectively final"
+            ],
+            "errori": {
+              "compila": "Effectively final vuol dire mai riassegnata, in nessun punto del metodo: anche dopo il `try` conta."
+            }
+          },
+          {
+            "etichetta": "(D)",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "no: non è chiudibile",
+              "no: non è effectively final",
+              "no: risorsa riassegnata nel try"
+            ],
+            "accettate": [
+              "no: risorsa riassegnata nel try"
+            ],
+            "errori": {
+              "no: non è effectively final": "Qui la variabile è dichiarata dentro le parentesi del `try`: la regola è un'altra (è implicitamente `final`).",
+              "compila": "Le risorse dichiarate nel `try` sono implicitamente `final`."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jexc.e06",
+      "livello": "medio",
+      "dopo_sezione": "prg.jexc.s11",
+      "testo": "Con la `PrimaRisorsa` del docente (il suo `close()` lancia una `ClassCastException`), che cosa stampano le righe 8 e 9?\n\n```java\npackage trywithresources;\n\npublic class SenzaDivisione {\n    public static void main(String[] args) {\n        try (PrimaRisorsa sr = new PrimaRisorsa()) {\n            System.out.println(\"niente divisione\");\n        } catch (Exception ex) {\n            System.out.println(ex.getClass());\n            System.out.println(ex.getSuppressed().length);\n        }\n    }\n}\n```",
+      "suggerimento": "Qui `faiQualcosa()` non viene chiamato. Quando lancia `close()`, c'è già un'eccezione principale?",
+      "passi": [
+        "Il corpo stampa `niente divisione` e finisce senza eccezioni.",
+        "All'uscita dal `try` si chiama `close()`, che lancia `ClassCastException`.",
+        "Non c'è nessuna principale: questa **è** la principale, non una soppressa.",
+        "Il `catch` la riceve: `class java.lang.ClassCastException`; `getSuppressed()` è vuoto: 0."
+      ],
+      "soluzione": "`class java.lang.ClassCastException`, poi `0`.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Classe stampata dalla riga 8",
+            "tipo": "scelta",
+            "opzioni": [
+              "ArithmeticException",
+              "ClassCastException",
+              "nessuna: il catch non parte"
+            ],
+            "accettate": [
+              "ClassCastException"
+            ],
+            "errori": {
+              "ArithmeticException": "Qui `faiQualcosa()` non viene chiamato: nessuna divisione.",
+              "nessuna: il catch non parte": "`close()` lancia all'uscita dal `try`: il `catch` riceve anche le eccezioni delle chiusure."
+            }
+          },
+          {
+            "etichetta": "Numero stampato dalla riga 9",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "1": "Un'eccezione diventa soppressa solo se ce n'è già una principale. Qui quella di `close()` è l'unica."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jexc.e07",
+      "livello": "medio",
+      "dopo_sezione": "prg.jexc.s14",
+      "testo": "Il `Botteghino` è quello con `throws` della sezione 14, ma con **3** posti invece di 100. Il `main` è diverso: il `try` sta **dentro** il ciclo.\n\n```java\npublic class Cassa {\n    public static void main(String[] args) {\n        var botteghino = new Botteghino();\n        for (int i = 1; i <= 5; ++i) {\n            try {\n                botteghino.prenota();\n                System.out.println(\"Prenotato posto n° \" + i);\n            } catch (PrenotazioneException exc) {\n                System.out.println(exc);\n            }\n        }\n    }\n}\n```",
+      "suggerimento": "Quando `prenota()` lancia, quale riga del giro viene saltata? E dopo il `catch`, dove riprende l'esecuzione?",
+      "passi": [
+        "Giri 1–3: `prenota()` riesce e si stampa «Prenotato posto n° 1», «… 2», «… 3».",
+        "Giro 4: i posti sono 0, `prenota()` lancia; la stampa «Prenotato…» del giro 4 è saltata; il `catch` stampa il messaggio (con `toString()`).",
+        "Il `try` è dentro il `for`: dopo il `catch` il ciclo continua. Giro 5: di nuovo l'eccezione e il messaggio.",
+        "Uscita: 3 righe «Prenotato», 2 righe «Problema…», l'ultima è «Problema con la prenotazione: posti esauriti!»."
+      ],
+      "soluzione": "3 prenotazioni, 2 messaggi di errore; l'ultima riga è il messaggio di errore.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Righe «Prenotato posto n° …»",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "5": "Quando `prenota()` lancia, la stampa dentro il `try` dopo la chiamata viene saltata."
+            }
+          },
+          {
+            "etichetta": "Righe «Problema con la prenotazione…»",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "1": "Il `try` è dentro il `for`: dopo il `catch` il ciclo continua con il giro successivo."
+            }
+          },
+          {
+            "etichetta": "Ultima riga stampata",
+            "tipo": "scelta",
+            "opzioni": [
+              "Prenotato posto n° 5",
+              "Prenotato posto n° 3",
+              "Problema con la prenotazione: posti esauriti!"
+            ],
+            "accettate": [
+              "Problema con la prenotazione: posti esauriti!"
+            ],
+            "errori": {
+              "Prenotato posto n° 5": "Al giro 5 i posti sono ancora 0: `prenota()` lancia e la stampa è saltata.",
+              "Prenotato posto n° 3": "Dopo il giro 3 il ciclo non si ferma: il `catch` è dentro il `for`."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jexc.f01",
+      "livello": "difficile",
+      "titolo": "Il finally che cancella",
+      "testo": "Due modi di chiudere la stessa risorsa, che in chiusura lancia sempre. Che cosa stampa il programma? Scrivi le due righe.\n\n```java\nclass Porta implements AutoCloseable {\n    public void close() {\n        throw new IllegalStateException(\"chiusura\");\n    }\n}\n\npublic class Confronto {\n    static void manuale() {\n        Porta p = new Porta();\n        try {\n            throw new ArithmeticException(\"lavoro\");\n        } finally {\n            p.close();\n        }\n    }\n\n    static void automatico() {\n        try (Porta p = new Porta()) {\n            throw new ArithmeticException(\"lavoro\");\n        }\n    }\n\n    public static void main(String[] args) {\n        try {\n            manuale();\n        } catch (RuntimeException e) {\n            System.out.println(e.getMessage() + \" \"\n                + e.getSuppressed().length);\n        }\n        try {\n            automatico();\n        } catch (RuntimeException e) {\n            System.out.println(e.getMessage() + \" \"\n                + e.getSuppressed().length);\n        }\n    }\n}\n```",
+      "suggerimento": "In `manuale` il `finally` lancia mentre un'altra eccezione è in volo: chi sopravvive? In `automatico` lo stesso succede dentro un try-with-resources. `getSuppressed().length` conta le eccezioni attaccate.",
+      "passi": [
+        "`manuale`: il `try` lancia `ArithmeticException(\"lavoro\")`. Il `finally` chiama `p.close()`, che lancia `IllegalStateException(\"chiusura\")`.",
+        "In un `finally` scritto a mano la nuova eccezione **sostituisce** quella in volo (sezione 9): a `main` arriva solo «chiusura», senza soppresse. Riga: `chiusura 0`.",
+        "`automatico`: il corpo lancia «lavoro»; la chiusura automatica lancia «chiusura» mentre «lavoro» è in volo: diventa **soppressa** (sezione 11).",
+        "A `main` arriva la principale, «lavoro», con una soppressa. Riga: `lavoro 1`.",
+        "È il motivo per cui il try-with-resources è nato: con il `finally` a mano la causa vera (il lavoro fallito) si perde."
+      ],
+      "soluzione": "`chiusura 0` e poi `lavoro 1`.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima riga (manuale)",
+            "tipo": "testo",
+            "accettate": [
+              "chiusura 0"
+            ],
+            "errori": {
+              "lavoro 0": "Il `finally` lancia una nuova eccezione mentre «lavoro» è in volo. Con un `finally` scritto a mano, chi arriva al chiamante?",
+              "lavoro 1": "Le soppresse le registra solo il try-with-resources: un `finally` scritto a mano non attacca niente a nessuno.",
+              "chiusura 1": "La nuova eccezione prende il posto della vecchia, ma la vecchia non viene registrata da nessuna parte."
+            }
+          },
+          {
+            "etichetta": "Seconda riga (automatico)",
+            "tipo": "testo",
+            "accettate": [
+              "lavoro 1"
+            ],
+            "errori": {
+              "chiusura 0": "Nel try-with-resources la principale resta quella del corpo.",
+              "chiusura 1": "Nel try-with-resources la principale resta quella del corpo; quella di `close()` è attaccata a lei.",
+              "lavoro 0": "L'eccezione di `close()` non si perde: dove viene registrata?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jexc.f02",
+      "livello": "difficile",
+      "titolo": "Tre risorse, una non si apre",
+      "testo": "Qui è il **costruttore** di `B` a lanciare, prima che la risorsa esista. Rispondi alle tre domande.\n\n```java\nclass R implements AutoCloseable {\n    String nome;\n    R(String nome, boolean guasta) {\n        System.out.println(\"apro \" + nome);\n        if (guasta)\n            throw new IllegalStateException(nome);\n        this.nome = nome;\n    }\n    public void close() {\n        System.out.println(\"chiudo \" + nome);\n    }\n}\n\npublic class TreRisorse {\n    public static void main(String[] args) {\n        try (R a = new R(\"A\", false);\n             R b = new R(\"B\", true);\n             R c = new R(\"C\", false)) {\n            System.out.println(\"corpo\");\n        } catch (IllegalStateException e) {\n            System.out.println(\"catch \" + e.getMessage());\n        } finally {\n            System.out.println(\"finally\");\n        }\n    }\n}\n```",
+      "suggerimento": "Le risorse si creano nell'ordine in cui sono scritte. Quando una creazione lancia, quali risorse esistono già e vanno chiuse? Il corpo parte?",
+      "passi": [
+        "Si crea `a`: stampa «apro A».",
+        "Si crea `b`: il costruttore stampa «apro B» e poi lancia `IllegalStateException(\"B\")`. L'oggetto non arriva mai nella variabile `b`: non c'è niente da chiudere per `b`.",
+        "`c` non viene nemmeno creata e il corpo non parte: niente «corpo».",
+        "Il try-with-resources chiude le risorse già create, all'indietro: solo `a`, «chiudo A».",
+        "Poi il `catch` («catch B») e il `finally` («finally»). In tutto 5 righe."
+      ],
+      "soluzione": "5 righe: apro A, apro B, chiudo A, catch B, finally. Si chiude solo A.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quante righe stampa il programma?",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "6": "Il corpo parte solo se tutte le risorse sono state create.",
+              "7": "`c` non viene creata e il corpo non parte.",
+              "4": "Il costruttore di `B` stampa «apro B» prima di lanciare.",
+              "8": "Conta solo le risorse che esistono davvero: chi viene chiuso?"
+            }
+          },
+          {
+            "etichetta": "Risorse chiuse, in ordine (lettere di seguito)",
+            "tipo": "testo",
+            "accettate": [
+              "A",
+              "a"
+            ],
+            "errori": {
+              "BA": "Il costruttore di `B` ha lanciato: la variabile `b` non ha mai ricevuto un oggetto, quindi non c'è niente da chiudere.",
+              "CBA": "Le risorse si creano in ordine, e la creazione si ferma alla prima eccezione: `C` non esiste.",
+              "AB": "`B` non è mai stata creata del tutto: il suo costruttore ha lanciato."
+            }
+          },
+          {
+            "etichetta": "Che cosa stampa il catch?",
+            "tipo": "testo",
+            "accettate": [
+              "catch B"
+            ],
+            "errori": {
+              "catch A": "Il messaggio è il nome passato a `IllegalStateException` dal costruttore che ha lanciato."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jexc.f03",
+      "livello": "difficile",
+      "titolo": "Dove sbaglia il collega",
+      "testo": "Due classi, in due file:\n\n```java\npublic class Archivio {\n    void salva() throws java.io.IOException { }\n}\n\npublic class ArchivioDb extends Archivio {\n    @Override\n    void salva() throws java.sql.SQLException { }\n}\n```\nUn collega ragiona così:\n1. `SQLException` non estende `RuntimeException`: è checked.\n2. Il docente scrive che la regola vieta, nell'override, le checked più ampie di quelle del metodo base.\n3. `SQLException` non è una superclasse di `IOException`: non è più ampia.\n4. Quindi la regola non la vieta e l'override compila.\n5. Se `ArchivioDb` dichiarasse `throws java.io.FileNotFoundException`, compilerebbe.\n\nRispondi alle tre domande.",
+      "suggerimento": "Quale checked può dichiarare un override? Pensa a chi usa un riferimento `Archivio`: a quali eccezioni si prepara?",
+      "passi": [
+        "I passi 1, 2 e 3 sono veri: il 2 è la frase del docente, il 3 è un fatto (sono in rami diversi).",
+        "Il passo 4 è sbagliato: la regola completa vieta **qualsiasi** checked che non sia del metodo base o una sua sottoclasse. `SQLException` non lo è: non compila (*overridden method does not throw SQLException*).",
+        "Il passo 5 è vero: `FileNotFoundException` è una sottoclasse di `IOException`.",
+        "Con `throws FileNotFoundException` in `ArchivioDb`, chi scrive `Archivio a = new ArchivioDb(); a.salva();` deve comunque gestire `IOException`: il compilatore guarda il tipo del riferimento, `Archivio`. Un `catch (FileNotFoundException e)` da solo non basta (*unreported exception IOException*)."
+      ],
+      "soluzione": "Sbaglia il passo 4; compila `throws java.io.FileNotFoundException`; il chiamante deve gestire `IOException`.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quale passo porta alla conclusione sbagliata?",
+            "tipo": "scelta",
+            "opzioni": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "accettate": [
+              "4"
+            ],
+            "errori": {
+              "3": "Il passo 3 è un fatto vero: `SQLException` e `IOException` stanno in rami diversi. Il problema è la conclusione che se ne trae.",
+              "2": "È la frase del docente. È incompleta, ma non è lei a portare alla conclusione sbagliata da sola.",
+              "5": "`FileNotFoundException` estende `IOException`: dichiararla nell'override è permesso."
+            }
+          },
+          {
+            "etichetta": "Quale clausola, al posto di quella di ArchivioDb, compila?",
+            "tipo": "scelta",
+            "opzioni": [
+              "throws java.sql.SQLException, java.io.IOException",
+              "throws Exception",
+              "throws java.io.FileNotFoundException",
+              "throws Throwable"
+            ],
+            "accettate": [
+              "throws java.io.FileNotFoundException"
+            ],
+            "errori": {
+              "throws java.sql.SQLException, java.io.IOException": "Aggiungere `IOException` non rende legale `SQLException`: ogni checked dell'override deve essere del metodo base o una sua sottoclasse.",
+              "throws Exception": "`Exception` è più ampia di `IOException`.",
+              "throws Throwable": "`Throwable` è più ampia di `IOException`, ed è checked."
+            }
+          },
+          {
+            "etichetta": "Con quella clausola, `Archivio a = new ArchivioDb(); a.salva();`: quale checked deve gestire il chiamante?",
+            "tipo": "scelta",
+            "opzioni": [
+              "IOException",
+              "FileNotFoundException",
+              "nessuna"
+            ],
+            "accettate": [
+              "IOException"
+            ],
+            "errori": {
+              "FileNotFoundException": "Il compilatore non sa che oggetto ci sarà: guarda il tipo del riferimento, `Archivio`, e la sua firma.",
+              "nessuna": "`Archivio.salva()` dichiara `throws IOException`: chi la chiama attraverso un `Archivio` deve catturarla o dichiararla."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jexc.f04",
+      "livello": "difficile",
+      "titolo": "Il conto dei giri",
+      "testo": "Versione 1:\n\n```java\npublic class Turni1 {\n    static int controlla(int x) {\n        if (x % 3 == 0)\n            throw new IllegalArgumentException(\"x=\" + x);\n        return x;\n    }\n\n    static int somma(int n) {\n        int s = 0;\n        for (int i = 1; i <= n; i++) {\n            try {\n                s += controlla(i);\n            } finally {\n                System.out.println(\"giro \" + i);\n            }\n        }\n        return s;\n    }\n\n    public static void main(String[] args) {\n        try {\n            System.out.println(somma(5));\n        } catch (IllegalArgumentException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n```\nVersione 2: uguale, ma il `finally` del ciclo è sostituito da\n\n```java\ncatch (IllegalArgumentException e) {\n    System.out.println(\"salto \" + i);\n}\n```\nRispondi alle quattro domande.",
+      "suggerimento": "Segui `somma(5)` giro per giro. Nella versione 1, quando `controlla` lancia, dove finisce l'eccezione dopo il `finally`? Nella versione 2, chi la prende? E l'assegnamento `s += …` avviene?",
+      "passi": [
+        "Versione 1, giri 1 e 2: `controlla` restituisce 1 e 2, `s` vale 3; il `finally` stampa «giro 1», «giro 2».",
+        "Giro 3: `controlla(3)` lancia. `s += …` non avviene. Il `finally` stampa «giro 3», poi l'eccezione esce dal `for` e da `somma` (nessun `catch` lì).",
+        "In `main` la stampa di `somma(5)` non avviene; il `catch` stampa il messaggio: «x=3». Totale: 3 righe «giro», ultima riga «x=3».",
+        "Versione 2: al giro 3 il `catch` dentro il ciclo stampa «salto 3» e il ciclo continua; 3 non viene sommato.",
+        "Somma: 1 + 2 + 4 + 5 = 12, stampata da `main`. Una sola riga «salto» (6 non arriva)."
+      ],
+      "soluzione": "Versione 1: 3 righe «giro», ultima «x=3». Versione 2: «salto 3» e poi 12.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Versione 1: quante righe «giro …»?",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "5": "Dopo il `finally` del giro 3 l'eccezione non è catturata: esce dal ciclo e da `somma`.",
+              "2": "Il `finally` gira anche nel giro in cui l'eccezione non è catturata."
+            }
+          },
+          {
+            "etichetta": "Versione 1: ultima riga stampata",
+            "tipo": "testo",
+            "accettate": [
+              "x=3"
+            ],
+            "errori": {
+              "giro 3": "Dopo il `finally` l'eccezione arriva a `main`, che ha un `catch`.",
+              "3": "Il lancio salta la stampa della somma: che cosa stampa il `catch` di `main`?",
+              "giro 5": "Il ciclo non arriva al giro 5: l'eccezione lo interrompe al 3."
+            }
+          },
+          {
+            "etichetta": "Versione 2: valore stampato da main",
+            "tipo": "numero",
+            "accettate": [
+              12
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "15": "Al giro 3 `controlla` lancia prima di restituire: `s += …` non avviene.",
+              "3": "Il `catch` è dentro il `for`: il ciclo continua dopo il giro 3."
+            }
+          },
+          {
+            "etichetta": "Versione 2: quante righe «salto …»?",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "2": "Con `n = 5` solo 3 è multiplo di 3."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega con parole tue perché `IOException` è checked e `ArithmeticException` no, e che cosa cambia per chi scrive il metodo che le lancia e per chi lo chiama.",
+      "Spiega perché nel try-with-resources l'eccezione di `close()` diventa soppressa, mentre con un `finally` scritto a mano prende il posto di quella del corpo. Che cosa si perderebbe?",
+      "Spiega perché un override non può aggiungere una checked exception nuova, partendo da un riferimento alla classe base che indica un oggetto della sottoclasse."
+    ],
+    "quiz": [
+      {
+        "id": "prg.jexc.q1",
+        "domanda": "Quali sono le cinque parole chiave per gestire le eccezioni in Java?",
+        "opzioni": [
+          "try, catch, finally, throw, throws",
+          "try, catch, final, throw, throws",
+          "try, catch, finally, throw, assert",
+          "try, catch, finally, raise, throws"
+        ],
+        "corretta": 0,
+        "spiegazione": "Sono le cinque del docente. `final` è un'altra parola chiave (costanti, classi e metodi non modificabili), `assert` serve alle asserzioni, `raise` è di Python."
+      },
+      {
+        "id": "prg.jexc.q2",
+        "domanda": "Secondo la dispensa, che cos'è un errore (classe Error)?",
+        "opzioni": [
+          "Una situazione imprevista gestibile con un catch",
+          "Una condizione che lo sviluppatore dichiara vera",
+          "Una condizione imprevista e non gestibile",
+          "Un'eccezione che estende RuntimeException"
+        ],
+        "corretta": 2,
+        "spiegazione": "Per il docente l'errore «non è gestibile» (esempio: memoria esaurita). La prima descrive l'eccezione, la seconda l'asserzione, la quarta una unchecked."
+      },
+      {
+        "id": "prg.jexc.q3",
+        "domanda": "Quando un'eccezione è checked?",
+        "opzioni": [
+          "Quando la sua classe estende RuntimeException",
+          "Quando la sua classe non estende RuntimeException",
+          "Quando la sua classe estende Error o VirtualMachineError",
+          "Quando il metodo che la lancia la dichiara con throws"
+        ],
+        "corretta": 1,
+        "spiegazione": "«Tutte le altre eccezioni, cioè quelle che non estendono `RuntimeException`, sono checked.» `RuntimeException` e figlie sono unchecked; gli `Error` si comportano come unchecked; `throws` serve a gestire una checked, non la rende checked. Per il docente gli `Error` non sono eccezioni: per questo la regola parla solo di eccezioni."
+      },
+      {
+        "id": "prg.jexc.q4",
+        "domanda": "Un try ha catch (Exception e) e, subito dopo, catch (ArithmeticException e). Che cosa succede?",
+        "opzioni": [
+          "Compila, ma parte sempre e solo il primo catch scritto",
+          "Compila: parte il catch più specifico",
+          "Compila con un avviso, come in C++",
+          "Non compila: il secondo catch è irraggiungibile"
+        ],
+        "corretta": 3,
+        "spiegazione": "Il primo catch prende già ogni `ArithmeticException`: il secondo non può mai partire. In C++ è solo un avviso, in Java un errore (*has already been caught*). I catch vanno dal più specifico al più generico."
+      },
+      {
+        "id": "prg.jexc.q5",
+        "domanda": "Per la dispensa, la funzionalità Helpful NullPointerExceptions:",
+        "opzioni": [
+          "esiste da Java 7 ed è attiva di default",
+          "esiste da Java 14 e si abilita con un flag",
+          "esiste da Java 9 e vale solo per le checked",
+          "esiste da Java 15 e si abilita con -ea"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il docente: da Java 14, disabilitata, si abilita con `-XX:+ShowCodeDetailsInExceptionMessages`. (Oggi, da Java 15, è attiva per default.) `-ea` accende le asserzioni; `NullPointerException` è unchecked."
+      },
+      {
+        "id": "prg.jexc.q6",
+        "domanda": "PrenotazioneException passa «Problema con la prenotazione» al costruttore di Exception e riscrive toString() come getMessage() + \": posti esauriti!\". Che cosa stampa System.out.println(e)?",
+        "opzioni": [
+          "Problema con la prenotazione: posti esauriti!",
+          "Problema con la prenotazione",
+          "PrenotazioneException: Problema con la prenotazione",
+          "posti esauriti!"
+        ],
+        "corretta": 0,
+        "spiegazione": "`println(e)` chiama `toString()`, quella riscritta: messaggio più «: posti esauriti!». La seconda è `getMessage()`; la terza sarebbe il `toString()` ereditato, che qui è stato riscritto."
+      },
+      {
+        "id": "prg.jexc.q7",
+        "domanda": "In un try-with-resources il corpo lancia un'eccezione e poi anche close() ne lancia una. Che fine fa quella di close()?",
+        "opzioni": [
+          "Sostituisce l'eccezione lanciata dal corpo",
+          "Termina il programma, come in C++",
+          "Viene registrata come soppressa nella principale",
+          "Viene ignorata e non se ne trova traccia da nessuna parte"
+        ],
+        "corretta": 2,
+        "spiegazione": "«Non sostituisce la principale, ma viene registrata come suppressed»: si legge con `getSuppressed()`. Sostituire succede con un `finally` scritto a mano; terminare succede in C++ con un distruttore che lancia."
+      },
+      {
+        "id": "prg.jexc.q8",
+        "domanda": "Quale multi-catch non compila? (Il try può lanciare tutte le eccezioni citate.)",
+        "opzioni": [
+          "catch (ArithmeticException | NullPointerException e)",
+          "catch (ClassCastException | ArithmeticException e)",
+          "catch (IOException | SQLException e)",
+          "catch (FileNotFoundException | IOException e)"
+        ],
+        "corretta": 3,
+        "spiegazione": "In un multi-catch i tipi non possono essere sottoclasse e superclasse: `FileNotFoundException` estende `IOException`. Le altre coppie sono sorelle o in rami diversi."
+      },
+      {
+        "id": "prg.jexc.q9",
+        "domanda": "Il botteghino ha 100 posti; prenota() cattura da sé la PrenotazioneException e main la chiama 101 volte in un for. Che cosa succede alla chiamata 101?",
+        "opzioni": [
+          "Il ciclo si ferma e il catch di main stampa il messaggio",
+          "prenota() stampa il messaggio, poi main stampa «Prenotato posto n° 101»",
+          "Il programma termina con lo stack trace dell'eccezione",
+          "Non compila: prenota() lancia una checked senza dichiararla"
+        ],
+        "corretta": 1,
+        "spiegazione": "L'eccezione è gestita dentro `prenota()`, che poi termina normalmente: `main` non sa niente e conferma la 101. È il controesempio del docente: per fermarsi a 100 il `catch` va spostato nel chiamante, con `throws` su `prenota()`."
+      },
+      {
+        "id": "prg.jexc.q10",
+        "domanda": "Il metodo base dichiara throws IOException. Quale override non compila?",
+        "opzioni": [
+          "void metodo() throws FileNotFoundException",
+          "void metodo() throws NullPointerException",
+          "void metodo() throws SQLException",
+          "void metodo()"
+        ],
+        "corretta": 2,
+        "spiegazione": "Un override non può dichiarare checked nuove: `SQLException` non è `IOException` né una sua sottoclasse. Sottoclassi (`FileNotFoundException`), nessuna eccezione o unchecked (`NullPointerException`) vanno bene."
+      }
+    ]
+  }
+}

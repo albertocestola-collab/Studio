@@ -1,0 +1,1104 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.jpoli",
+  "titolo": "Java: polimorfismo",
+  "fonte": "Dispensa M6 L07 (prof. R. Pietrini), «Polimorfismo», paragrafi 1–3.3 (1 Introduzione, 1.1 Convenzione per i reference, 2 Polimorfismo per metodi: 2.1 Overload, 2.2 Varargs, 2.3 Override; 3 Polimorfismo per dati: 3.1 Parametri polimorfi, 3.2 Invocazioni virtuali dei metodi, 3.3 Collezioni eterogenee). Programmi compilati ed eseguiti con JDK 21.",
+  "incerto": [
+    "p. 16: la variabile di binding «è implicitamente final … non può essere riassegnata». Con JDK 21 `pro = new Programmatore();` compila ed esegue; solo `instanceof final Programmatore pro` la rende final. Che fosse final nelle anteprime (Java 14–15) lo dice la dispensa. Verificato con JDK 21: con `--release 16` la riassegnazione compila (il vincolo è stato tolto nella versione definitiva, Java 16); con `--release 14` o `15`, senza l'opzione delle preview, il pattern matching è rifiutato. Nel testo: riquadro «Al test / In realtà» (s14), senza i dettagli su `--release`.",
+    "p. 11: il `toString` di `Object` produce «NomeClasse@IndirizzoEsadecimale». In realtà dopo la `@` c'è `Integer.toHexString(hashCode())` e il nome è quello completo con il package (verificato: l'uguaglianza stampa `true`). Riquadro in s10.",
+    "p. 13: «una certa ripetizione nei blocchi di codice dei tre metodi», ma il listato di `Viaggiatore` con l'overload ha due metodi (`Automobile`, `Aereo`): manca quello per `Nave`. Nel testo: «per la Nave servirebbe un terzo metodo».",
+    "p. 8: nel testo l'annotazione è scritta «@override», con la minuscola; nel codice è giusta, `@Override` (con la minuscola non compila).",
+    "p. 10: «tramite il riferimento “og”»: refuso per `ogg`.",
+    "p. 15: `pagaDipendente` è un metodo d'istanza ma il ciclo lo chiama senza oggetto, e `setStipendio`, `getAnniDiEsperienza` non sono nelle classi («setter/getter omessi»). Per la prova: metodo `static` e setter/getter aggiunti. Il ciclo sui 180 elementi, 177 dei quali `null`, non dà errori.",
+    "p. 15: `instanceof` è vero «se il reference punta a un'istanza di quel tipo o di una sua sottoclasse»: incompleto (vale anche per le classi che implementano un'interfaccia; con `null` è sempre falso). Aggiunto nel testo di s13 senza riquadro, perché non contraddice il docente.",
+    "p. 8: «x e y non vengono ereditate … in quanto private»: formalmente giusto (la specifica Java non considera ereditati i membri private), ma i campi esistono nell'oggetto della sottoclasse. Precisato in s6.",
+    "Figura 1 (p. 3): secondo la convenzione dichiarata (rettangoli = concetti, ovali = implementazioni concrete) «Polimorfismo per dati» è disegnato come ovale e «Polimorfismo per metodi» come rettangolo. Se una domanda chiede la forma di un nodo, vale la figura.",
+    "Paragrafo 2.3, ritorno covariante: nella dispensa i corpi di `elaboraPunto` sono `/* ... */`; in s8 sono aggiunti (`return this;`) per poter compilare.",
+    "Come la JVM trova a runtime il metodo ridefinito (vtable) la dispensa non lo dice; in s7 è un rimando a prg.poli.s17, segnato «non del docente». Anche il caso `static` riscritto come `static` (nasconde, non ridefinisce: s8) non è nella dispensa; provato con javac 21.",
+    "La «regola dei tre giri» della scelta tra overload (s4) non è nella dispensa: è il procedimento della specifica Java (JLS 15.12.2) riassunto a memoria; ogni caso usato nella lezione è stato verificato con javac 21."
+  ],
+  "prossimo_passo": "Leggi s1 (la mappa e che cosa cambia rispetto al C++), poi s3–s4 con lo strumento sugli overload. Il cuore della lezione è s11, «Chi decide: il compilatore o la JVM»: fai lo strumento, poi e05.",
+  "mappa": "**Dove siamo:** lezione 57, la quinta di Java sulla programmazione a oggetti. Dopo incapsulamento ([[prg.jinc]]) ed ereditarietà ([[prg.jered]]), il polimorfismo. In C++ l'hai visto in [[prg.poli]]: qui conta soprattutto **che cosa cambia**.\n\n```text\n polimorfismo in Java\n ├─ per metodi   overload: sceglie il compilatore  s3-s5\n │               override: sceglie la JVM          s6-s8\n ├─ per dati     reference di superclasse          s9\n │               parametri polimorfi               s10, s12\n │               collezioni eterogenee             s13\n ├─ in mezzo     invocazione virtuale              s10-s11\n └─ strumenti    instanceof, cast, pattern         s13-s14\n```\n**Accezioni:** *override* in Java è il meccanismo, e l'annotazione si chiama `@Override`; in C++ `override` è anche una parola chiave. *Reference*: per il docente una coppia (indirizzo, intervallo di puntamento), che è una convenzione; il «riferimento» del C++ (`int& r`, [[prg.punt.s12]]) è un'altra cosa. *Virtuale*: in C++ una parola chiave da scrivere; in Java il comportamento normale dei metodi d'istanza.",
+  "prerequisiti": [
+    {
+      "rif": "prg.poli.s6",
+      "perche": "Overloading e override: la distinzione è la stessa in Java."
+    },
+    {
+      "rif": "prg.poli.s8",
+      "perche": "Come il compilatore C++ sceglie tra gli overload: in Java la regola è simile, più severa."
+    },
+    {
+      "rif": "prg.ered.s13",
+      "perche": "Tipo statico e tipo dinamico: qui diventano tipo del reference e classe dell'oggetto."
+    },
+    {
+      "rif": "prg.poli.s17",
+      "perche": "virtual, vptr e vtable: in Java il comportamento è lo stesso, senza scrivere virtual."
+    },
+    {
+      "rif": "prg.java",
+      "perche": "Riferimenti, new, costruttori e passaggio per valore in Java."
+    },
+    {
+      "rif": "prg.jtipi",
+      "perche": "Promozioni tra primitivi, classi wrapper (Integer), var, null, array e for-each."
+    },
+    {
+      "rif": "prg.jinc",
+      "perche": "private, getter e setter, static, i quattro livelli di accesso."
+    },
+    {
+      "rif": "prg.jered",
+      "perche": "extends, super, Object, classi astratte, interfacce e implements."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.jpoli.g.polimorfismo",
+      "termine": "polimorfismo (in Java)",
+      "inglese": "polymorphism",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "per il docente di C++: ad hoc, parametrico, di sottotipo ([[prg.poli]])",
+        "per il docente di Java: per metodi e per dati (Figura 1)"
+      ],
+      "docente": "Dal greco «molte forme»: consente di riferirsi con un unico termine a entità diverse. In Java si articola in polimorfismo per metodi e per dati.",
+      "spiegato_in": "prg.jpoli.s1"
+    },
+    {
+      "id": "prg.jpoli.g.intervallo-di-puntamento",
+      "termine": "intervallo di puntamento",
+      "tipo": "semplificazione",
+      "docente": "Insieme a un indirizzo di memoria, una delle due informazioni di un reference: è definito dalla classe dichiarata e dà accesso alla sua interfaccia pubblica.",
+      "spiegato_in": "prg.jpoli.s2"
+    },
+    {
+      "id": "prg.jpoli.g.polimorfismo-per-metodi",
+      "termine": "polimorfismo per metodi",
+      "tipo": "ufficiale",
+      "docente": "Consente di usare lo stesso nome per metodi diversi; si realizza con overload e override.",
+      "spiegato_in": "prg.jpoli.s3"
+    },
+    {
+      "id": "prg.jpoli.g.firma",
+      "termine": "firma (in Java)",
+      "inglese": "signature",
+      "tipo": "ufficiale",
+      "docente": "È data da nome e lista dei parametri; un metodo è identificato in modo univoco dalla sua firma. Il tipo di ritorno non ne fa parte.",
+      "spiegato_in": "prg.jpoli.s3"
+    },
+    {
+      "id": "prg.jpoli.g.overload",
+      "termine": "overload (sovraccarico)",
+      "inglese": "overloading",
+      "tipo": "ufficiale",
+      "docente": "Più metodi con lo stesso nome ma firme diverse nella stessa classe; riutilizza lo stesso nome per funzionalità affini con parametri differenti (per tipo, numero, posizione).",
+      "spiegato_in": "prg.jpoli.s3"
+    },
+    {
+      "id": "prg.jpoli.g.varargs",
+      "termine": "varargs",
+      "inglese": "variable arguments",
+      "tipo": "ufficiale",
+      "docente": "Parametro che consente a un metodo di accettare un numero variabile di argomenti (anche zero); sintassi `tipo...`; uno solo, ultimo.",
+      "spiegato_in": "prg.jpoli.s5"
+    },
+    {
+      "id": "prg.jpoli.g.override",
+      "termine": "override (riscrittura)",
+      "inglese": "overriding",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "in Java il meccanismo (annotazione `@Override`)",
+        "in C++ anche la parola chiave `override` (C++11)"
+      ],
+      "docente": "La facoltà delle sottoclassi di ridefinire un metodo ereditato, coerentemente con il proprio contesto più specifico.",
+      "spiegato_in": "prg.jpoli.s6"
+    },
+    {
+      "id": "prg.jpoli.g.override-annotazione",
+      "termine": "@Override (annotazione)",
+      "tipo": "ufficiale",
+      "docente": "Segnala esplicitamente l'override: non obbligatoria ma fortemente consigliata; se la firma non combacia, errore in compilazione.",
+      "spiegato_in": "prg.jpoli.s6"
+    },
+    {
+      "id": "prg.jpoli.g.covariante",
+      "termine": "tipo di ritorno covariante",
+      "inglese": "covariant return type",
+      "tipo": "ufficiale",
+      "docente": "Sottotipo del tipo di ritorno originale: ammesso nell'override.",
+      "spiegato_in": "prg.jpoli.s8"
+    },
+    {
+      "id": "prg.jpoli.g.polimorfismo-per-dati",
+      "termine": "polimorfismo per dati",
+      "tipo": "ufficiale",
+      "docente": "Permette di assegnare a un reference di superclasse un'istanza di sottoclasse.",
+      "spiegato_in": "prg.jpoli.s9"
+    },
+    {
+      "id": "prg.jpoli.g.parametro-polimorfo",
+      "termine": "parametro polimorfo",
+      "tipo": "ufficiale",
+      "docente": "Un reference dichiarato di un certo tipo che, a runtime, può puntare a istanze di sue sottoclassi.",
+      "spiegato_in": "prg.jpoli.s10"
+    },
+    {
+      "id": "prg.jpoli.g.invocazione-virtuale",
+      "termine": "invocazione virtuale",
+      "inglese": "virtual method invocation",
+      "tipo": "ufficiale",
+      "docente": "Si invoca un metodo definito in una superclasse e ridefinito in una sottoclasse, usando un reference della superclasse che a runtime punta a un'istanza della sottoclasse: si esegue quello della sottoclasse.",
+      "spiegato_in": "prg.jpoli.s10"
+    },
+    {
+      "id": "prg.jpoli.g.collezione-eterogenea",
+      "termine": "collezione eterogenea",
+      "tipo": "ufficiale",
+      "docente": "Contiene oggetti di tipi diversi (per esempio un array di `Object`).",
+      "spiegato_in": "prg.jpoli.s13"
+    },
+    {
+      "id": "prg.jpoli.g.instanceof",
+      "termine": "instanceof",
+      "tipo": "ufficiale",
+      "docente": "Operatore binario che restituisce boolean: true se, a runtime, il reference punta a un'istanza del tipo indicato o di una sua sottoclasse.",
+      "spiegato_in": "prg.jpoli.s13"
+    },
+    {
+      "id": "prg.jpoli.g.cast",
+      "termine": "cast tra reference",
+      "inglese": "cast",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "tra reference: non cambia l'oggetto, controllato a runtime (qui)",
+        "tra primitivi: converte il valore ([[prg.jtipi]])"
+      ],
+      "docente": "Dà un reference del tipo specifico per accedere ai suoi membri; da fare dopo `instanceof`, altrimenti rischio di ClassCastException a runtime.",
+      "spiegato_in": "prg.jpoli.s14"
+    },
+    {
+      "id": "prg.jpoli.g.pattern-matching",
+      "termine": "pattern matching (per instanceof)",
+      "inglese": "pattern matching",
+      "tipo": "ufficiale",
+      "docente": "Dalla versione 14 (preview): esprime in modo sintetico test e binding, `dip instanceof Programmatore pro`.",
+      "spiegato_in": "prg.jpoli.s14"
+    },
+    {
+      "id": "prg.jpoli.g.variabile-di-binding",
+      "termine": "variabile di binding",
+      "inglese": "binding variable",
+      "tipo": "ufficiale",
+      "docente": "Variabile locale la cui visibilità dipende dall'esito del predicato (instanceof).",
+      "spiegato_in": "prg.jpoli.s14"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.jpoli.s1",
+      "livello": "intuizione",
+      "titolo": "Il polimorfismo in Java: la mappa del docente",
+      "testo": "**Definizione del docente.** Il **polimorfismo** (dal greco «molte forme») «consente di riferirsi con un unico termine a entità diverse». Il suo esempio: telefono fisso e smartphone sono tutti e due «telefoni», e l'azione «telefonare» ha implementazioni diverse.\n\nIl concetto lo conosci dal C++ ([[prg.poli.s1]]): lì il docente lo divideva in ad hoc, parametrico e di sottotipo ([[prg.poli.s2]]). Il docente di Java usa un'altra divisione, in **due rami**, e la disegna così (Figura 1):\n\n```albero\n{\"titolo\":\"Figura 1 · Il polimorfismo in Java\",\"nota\":\"Nella figura del docente i **rettangoli** sono concetti, gli **ovali** concetti con un'implementazione concreta in Java. «Metodi virtuali» riceve una freccia da tutti e tre i nodi in alto: qui compare una volta, come ramo di mezzo.\",\"radice\":{\"t\":\"Polimorfismo\",\"nota\":\"rettangolo\",\"figli\":[{\"t\":\"Polimorfismo per metodi\",\"nota\":\"rettangolo\",\"figli\":[{\"t\":\"Overload\",\"nota\":\"ovale\"},{\"t\":\"Override\",\"nota\":\"ovale\"}]},{\"t\":\"Metodi virtuali\",\"nota\":\"ovale; collegato anche a «per metodi» e «per dati»\"},{\"t\":\"Polimorfismo per dati\",\"nota\":\"ovale\",\"figli\":[{\"t\":\"Parametri polimorfi\",\"nota\":\"ovale\"},{\"t\":\"Collezioni eterogenee\",\"nota\":\"ovale\"}]}]}}\n```\n\n- **polimorfismo per metodi**: lo stesso nome per metodi diversi, con due meccanismi: **overload** (sovraccarico) e **override** (riscrittura);\n- **polimorfismo per dati**: un reference di una superclasse può puntare a un oggetto di una sottoclasse; ne nascono i **parametri polimorfi** e le **collezioni eterogenee**;\n- **metodi virtuali** (le invocazioni virtuali) stanno in mezzo, perché usano tutti e due i rami: un metodo **ridefinito** (override) chiamato attraverso un reference di **superclasse** (per dati). Il docente: «è raro usare invocazioni virtuali senza avere override e parametri polimorfi».\n\nPer il docente il polimorfismo «resta comunque un unico paradigma»: gli aspetti si usano spesso insieme.\n\n### Che cosa cambia rispetto al C++\n| forma | in C++ | in Java |\n| --- | --- | --- |\n| **overload** | firme diverse, sceglie il compilatore | uguale, ma **niente overload degli operatori** e **niente parametri di default** |\n| **override** | solo se il metodo della base è **`virtual`** | **ogni** metodo non `static` e non `private` è virtuale ([[prg.jpoli.s7]]): la parola `virtual` non esiste |\n| **reference alla base** | serve un puntatore o un riferimento (`Base*`, `Base&`) | ogni variabile di tipo classe è già un reference: niente slicing ([[prg.poli.s17]]) |\n| **parametrico** | template ([[prg.tmpl]]) | generics ([[prg.jgen]]) |\n\nLa riga che conta di più è la seconda. In Java non scegli tu se un metodo è virtuale: lo è sempre, se non è `static` o `private`.\n\nL'abilità che questa lezione allena è **prevedere quale metodo viene chiamato**. Le decisioni sono due, in due momenti diversi: l'**overload** lo sceglie il **compilatore** (`javac`), guardando i tipi **dichiarati**; l'**override** lo sceglie la **JVM** ([[prg.java]]) mentre il programma gira, guardando l'**oggetto vero**."
+    },
+    {
+      "id": "prg.jpoli.s2",
+      "livello": "definizione",
+      "titolo": "Il reference: indirizzo e intervallo di puntamento",
+      "testo": "Per spiegare il polimorfismo il docente usa una **convenzione**: un modello per ragionare, preso dal libro di De Sio Cesari, non il modo in cui la JVM rappresenta davvero le variabili. Il reference ([[prg.java]]) «spesso lo si assimila a un \"puntatore\", ma non è del tutto corretto».\n\n**Definizione del docente (convenzione).** Un **reference** è una variabile che contiene **due informazioni** rilevanti: un **indirizzo di memoria** e l'**intervallo di puntamento** definito dalla relativa classe.\n\n- l'**indirizzo** individua l'area di memoria in cui c'è l'oggetto;\n- l'**intervallo di puntamento** viene dalla **classe dichiarata** del reference: dice **quali membri** si possono usare attraverso di lui (l'interfaccia pubblica di quella classe).\n\nL'esempio del docente è la classe `Punto`, incapsulata ([[prg.jinc]]): campi `private`, metodi `public`.\n\n```java\npublic class Punto {\n  private int x;\n  private int y;\n  public void setX(int x) { this.x = x; }\n  public void setY(int y) { this.y = y; }\n  public int getX() { return x; }\n  public int getY() { return y; }\n}\n```\n\nCon `Punto ogg = new Punto();` il docente immagina che `ogg` porti un indirizzo (per esempio 10023823) e come intervallo la classe `Punto`. La sua notazione: `ogg = (10023823, Punto)`. La Figura 2, ridisegnata:\n\n```text\n Punto ogg = new Punto();\n\n ogg = (10023823, Punto)\n          │         └─► intervallo di puntamento:\n          │             setX getX setY getY\n          ▼\n all'indirizzo 10023823, l'oggetto Punto\n ┌──────────────────────────┐\n │ interfaccia pubblica     │ ◄─ raggiungibile\n │  setX() getX()           │    attraverso ogg\n │  setY() getY()           │\n ├──────────────────────────┤\n │ implementazione interna  │ ◄─ private:\n │  x = 0   y = 0           │    non si vede\n └──────────────────────────┘\n```\nIl numero è d'esempio: in Java non si vedono mai gli indirizzi veri.\n\n**Rispetto a un puntatore C++** ([[prg.punt.s1]]): il reference Java non ha aritmetica (`ogg + 1` non esiste), non si dereferenzia con `*`, non si prende un indirizzo con `&`, non si libera con `delete` (ci pensa il garbage collector, [[prg.java]]). Si possono solo usare, con il punto, i membri del suo intervallo.\n\nPerché questo modello serve qui: tra poco l'oggetto sarà di una **sottoclasse** e il reference di una **superclasse**. Allora le due informazioni non coincidono più: l'indirizzo porta a un oggetto «più grande», l'intervallo resta quello della classe dichiarata ([[prg.jpoli.s9]])."
+    },
+    {
+      "id": "prg.jpoli.s3",
+      "livello": "definizione",
+      "titolo": "Firma e overload dei metodi",
+      "testo": "Il **polimorfismo per metodi** consente di usare lo stesso nome per metodi diversi. I due meccanismi: **overload** (questa sezione e le due dopo) e **override** (da [[prg.jpoli.s6]]).\n\n**Definizione del docente.** La **firma** (*signature*) di un metodo è data da **nome e lista dei parametri**. In Java un metodo è identificato in modo univoco dalla sua firma: perciò in una stessa classe possono coesistere più metodi con lo stesso nome ma firme diverse. Su questo si basa l'**overload**, che «permette di riutilizzare lo stesso nome per metodi con funzionalità concettualmente affini ma parametri differenti». Il perché, per il docente: «senza overload, occorrerebbe inventare nomi diversi per ciascuna variante, perdendo chiarezza concettuale».\n\nÈ l'overloading del C++ ([[prg.poli.s5]]). L'esempio del docente (i metodi sono `static`, [[prg.jinc]], «perché il risultato non dipende dallo stato di istanza»: si chiamano con il nome della classe, `Aritmetica.somma(...)`):\n\n```java\npublic class Aritmetica {\n  public static int somma(int a, int b) { return a + b; }\n  public static float somma(int a, float b) { return a + b; }\n  public static float somma(float a, int b) { return a + b; }\n  public static int somma(int a, int b, int c) { return a + b + c; }\n  public static double somma(int a, double b, float c) { return a + b + c; }\n}\n```\n\nUn `main` che chiama `somma(1, 2)`, `somma(1, 2.5f)`, `somma(1.5f, 2)`, `somma(1, 2, 3)` e `somma(1, 2.5, 3.5f)` stampa:\n```text\n3\n3.5\n3.5\n6\n7.0\n```\n- righe 2 e 3: stesso **numero** di parametri, **tipo** diverso; `somma(1, 2)` sceglie la riga 2 e stampa `3`;\n- righe 3 e 4: gli stessi tipi (`int` e `float`) in **posizione** diversa;\n- riga 5: tre parametri invece di due, cioè **numero** diverso;\n- riga 6: restituisce `double`, per questo stampa `7.0` e non `7`.\n\n**I tre criteri di distinzione** della lista dei parametri, per il docente: per **tipo**, per **numero**, per **posizione** dei tipi. Non contano:\n- i **nomi** dei parametri (`somma(int a, int b)` e `somma(int x, int y)` hanno la stessa firma);\n- il **tipo di ritorno**, che non fa parte della firma;\n- `static`: la firma è solo nome e parametri, quindi un metodo statico e uno d'istanza con la stessa firma non possono stare nella stessa classe.\n\nProvato: una classe con `static int media(int a, int b)` e `static double media(int x, int y)` (cambiano solo i nomi dei parametri e il ritorno) non compila:\n```text\nerror: method media(int,int) is already defined in class Prova\n```\n\nAltri due fatti del docente:\n- l'esempio più noto di overload è `println` di `System.out`, in molte varianti, una per ogni tipo da stampare (`println(int)`, `println(String)`, `println(Object)`…);\n- l'overload vale anche per i metodi d'istanza, e si possono **mischiare** statici e d'istanza, purché le firme siano diverse. La classe del docente compila con tre `main`:\n```java\npublic class MixedOverloadTest {\n  public static void main(String args[]) {}\n  public static void main() {}\n  public void main(boolean b) {}\n}\n```\nLa JVM avvia solo `main(String[])` (`String args[]` è un altro modo, ammesso, di scrivere `String[] args`); gli altri due sono metodi qualsiasi con lo stesso nome.\n\n**Overload dei costruttori.** Già visto in [[prg.java]]: più costruttori con liste diverse, e `this(...)` come prima istruzione per delegare a un altro costruttore. L'esempio del docente:\n```java\npublic class Cliente {\n  private String nome;\n  private String indirizzo;\n  private String numeroDiTelefono;\n\n  public Cliente() {}\n  public Cliente(String nome) { this.nome = nome; }\n  public Cliente(String nome, String indirizzo) {\n    this(nome);\n    this.indirizzo = indirizzo;\n  }\n  public Cliente(String nome, String indirizzo,\n                 String numeroDiTelefono) {\n    this(nome, indirizzo);\n    this.numeroDiTelefono = numeroDiTelefono;\n  }\n}\n```\nRiga 9: `this(nome)` esegue il costruttore con un parametro, poi la riga 10 aggiunge l'indirizzo; la riga 14 delega a quello con due. In C++11 si scrive nella lista di inizializzazione, `: Cliente(n)`.\n\n**Che cosa manca rispetto al C++:** l'overload degli **operatori** ([[prg.poli.s11]]: in Java non puoi ridefinire `+` per una tua classe; il `+` tra stringhe è già nel linguaggio) e i **parametri di default** (`void f(int x = 0)`, [[prg.poli.s10]]): in Java non esistono, si scrive un overload in più."
+    },
+    {
+      "id": "prg.jpoli.s4",
+      "livello": "ragionamento",
+      "titolo": "Quale overload sceglie il compilatore",
+      "testo": "La scelta tra gli overload la fa il **compilatore**, una volta per tutte, con i **tipi dichiarati** degli argomenti. Quando nessun metodo corrisponde esattamente, entrano in gioco le conversioni implicite tra primitivi: l'**allargamento** (*widening*, la promozione di [[prg.jtipi]]: `int` → `float`, verso un tipo più grande) avviene da solo; il **restringimento** (*narrowing*, verso un tipo più piccolo) mai, serve un cast esplicito. Con le conversioni arrivano le ambiguità. Un'ambiguità è un **errore di compilazione**.\n\n### Le due ambiguità del docente\n**1. Conversioni tra primitivi.** Con solo questi due metodi:\n```java\npublic static float somma(int a, float b) { return a + b; }\npublic static float somma(float a, int b) { return a + b; }\n\n// Chiamata:\nAritmetica.somma(1, 2); // Ambigua se non esiste somma(int,int)\n```\n```text\nerror: reference to somma is ambiguous\n  both method somma(int,float) in Aritmetica\n  and method somma(float,int) in Aritmetica match\n```\n(l'ultima riga è andata a capo per stare nello schermo). `1` e `2` sono `int`: per la prima versione va allargato il secondo (`2` → `2.0f`), per la seconda il primo. Un allargamento ciascuno, nessuna è «più vicina». Aggiungendo `somma(int,int)` l'ambiguità si risolve verso la firma esatta: stampa `3`.\n\n**2. `null` tra tipi non legati.**\n```java\npublic class NullOverloadTest {\n  public void overloadedMethod(String s) { System.out.println(\"String\"); }\n  public void overloadedMethod(Integer i) { System.out.println(\"Integer\"); }\n  public static void main(String[] args) {\n    var t = new NullOverloadTest();\n    t.overloadedMethod(null); // Errore: chiamata ambigua\n  }\n}\n```\n```text\nerror: reference to overloadedMethod is ambiguous\n  both method overloadedMethod(String) in NullOverloadTest\n  and method overloadedMethod(Integer) in NullOverloadTest match\n```\n`null` va bene per qualsiasi reference, sia `String` sia `Integer` (la **classe wrapper** di `int`, cioè un oggetto che contiene un `int`: [[prg.jtipi]]). Nessuna delle due classi è sottoclasse dell'altra. (`var t` alla riga 5: il tipo dedotto è `NullOverloadTest`.)\n\n**Vince la più specifica.** Se i tipi sono legati, per esempio `m(String)` e `m(Object)`, la chiamata `m(null)` compila e stampa `m(String)`: `String` è sottoclasse di `Object` ([[prg.jered]]), quindi la firma è **più specifica** (tutto quello che va bene per `m(String)` andrebbe bene anche per `m(Object)`, non il contrario).\n\n### La regola completa, semplificata (non del docente)\nPer prevedere una chiamata serve l'ordine in cui il compilatore cerca. Lo fa in **tre giri** e si ferma al primo giro che trova almeno un candidato:\n1. **solo allargamenti**: tipo identico; primitivo allargato (`char` → `int` → `long` → `float` → `double`); sottoclasse → superclasse;\n2. anche **boxing e unboxing**: un primitivo che diventa il suo wrapper (`int` → `Integer`) o il contrario;\n3. anche i **varargs** ([[prg.jpoli.s5]]).\n\nDentro il giro vince il **più specifico**; se non ce n'è uno, la chiamata è ambigua. Un **restringimento** (`long` → `int`, `double` → `float`) non avviene mai da solo. È la stessa idea del C++ («esatta, promozione, conversione», [[prg.poli.s8]]), ma più severa: in C++ un `double` può diventare `int` in una chiamata, in Java no.\n\nOra tocca a te, con cinque chiamate a una famiglia di `m` (le regole sono quelle qui sopra).\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.jpoli.x1\",\"titolo\":\"Quale m sceglie il compilatore?\",\"come_si_usa\":\"Premi **Passo successivo**: per ogni chiamata la tabella mostra che cosa servirebbe a ogni candidato; nei passi chiave prima prevedi tu.\",\"cosa_osservare\":\"1. La scelta si fa **in compilazione**, con i tipi **dichiarati** degli argomenti: `n` è dichiarato `Integer`, anche se contiene 5.\\n2. Il giro 1 (allargamenti, sottoclasse → superclasse) viene prima del giro 2 (boxing e unboxing): per questo `m(n)` finisce in `m(Object)` e non in `m(int)`.\\n3. Tra più candidati dello stesso giro vince il **più specifico** (`int` prima di `double`, `String` prima di `Object`).\\n4. Un **restringimento** (`long` → `int`) non avviene mai da solo.\",\"passi\":[{\"nota\":\"`m(7)`: `7` è un `int`. Nel **giro 1** vanno bene `m(int)` (identico) e `m(double)` (allargamento). Vince il più specifico, `m(int)`: un `int` si può passare dove serve un `double`, non il contrario. Il giro 2 non si guarda nemmeno.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"static void m(int x)     // stampa m(int)\",\"static void m(double x)  // stampa m(double)\",\"static void m(String s)  // stampa m(String)\",\"static void m(Object o)  // stampa m(Object)\",\"\",\"Integer n = 5;\",\"m(7);\",\"m('A');\",\"m(7L);\",\"m(\\\"ciao\\\");\",\"m(n);\"],\"evidenzia\":[6]},{\"titolo\":\"candidati per m(7)\",\"intestazione\":[\"candidato\",\"che cosa serve\",\"esito\"],\"righe\":[[\"`m(int)`\",\"identico\",\"**scelto**\"],[\"`m(double)`\",\"allargamento int → double\",\"più generico\"],[\"`m(String)`\",\"non va\",\"–\"],[\"`m(Object)`\",\"boxing (giro 2)\",\"non guardato\"]],\"toni\":{\"**scelto**\":\"verde\",\"più generico\":\"giallo\",\"non guardato\":\"grigio\",\"–\":\"grigio\",\"non va\":\"grigio\"},\"evidenzia\":[0]},{\"titolo\":\"uscita\",\"righe\":[\"m(int)\"]}]},{\"nota\":\"`'A'` è un `char` (il codice 65). Si allarga a `int` e a `double`: giro 1, vince `m(int)`, il più specifico.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"static void m(int x)     // stampa m(int)\",\"static void m(double x)  // stampa m(double)\",\"static void m(String s)  // stampa m(String)\",\"static void m(Object o)  // stampa m(Object)\",\"\",\"Integer n = 5;\",\"m(7);\",\"m('A');\",\"m(7L);\",\"m(\\\"ciao\\\");\",\"m(n);\"],\"evidenzia\":[7]},{\"titolo\":\"candidati per m('A')\",\"intestazione\":[\"candidato\",\"che cosa serve\",\"esito\"],\"righe\":[[\"`m(int)`\",\"allargamento char → int\",\"**scelto**\"],[\"`m(double)`\",\"allargamento char → double\",\"più generico\"],[\"`m(String)`\",\"non va\",\"–\"],[\"`m(Object)`\",\"boxing (giro 2)\",\"non guardato\"]],\"toni\":{\"**scelto**\":\"verde\",\"più generico\":\"giallo\",\"non guardato\":\"grigio\",\"–\":\"grigio\",\"non va\":\"grigio\"},\"evidenzia\":[0]},{\"titolo\":\"uscita\",\"righe\":[\"m(int)\",\"m(int)\"]}],\"prevedi\":{\"domanda\":\"`'A'` è un `char`, e nessun `m` accetta un `char`. Quale parte?\",\"opzioni\":[{\"testo\":\"`m(int)`\",\"giusta\":true,\"perche\":\"Un `char` si allarga a `int` (giro 1). Anche `double` andrebbe, ma `int` è più specifico.\"},{\"testo\":\"`m(String)`\",\"giusta\":false,\"perche\":\"`'A'` tra apici singoli è un `char`, un solo carattere; una `String` si scrive tra virgolette doppie. Un `char` non diventa mai una `String` da solo.\"},{\"testo\":\"`m(Object)`\",\"giusta\":false,\"perche\":\"Per arrivare a `Object` serve il boxing (`char` → `Character`), che è del giro 2. Il giro 1 trova già dei candidati?\"},{\"testo\":\"Ambigua: `int` e `double` vanno bene tutti e due\",\"giusta\":false,\"perche\":\"Vanno bene tutti e due, ma uno dei due tipi si allarga nell'altro: allora c'è un più specifico.\"}]}},{\"nota\":\"`7L` è un `long`. Verso `int` sarebbe un restringimento (si possono perdere cifre): Java non lo fa mai da solo. Resta `m(double)`, giro 1.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"static void m(int x)     // stampa m(int)\",\"static void m(double x)  // stampa m(double)\",\"static void m(String s)  // stampa m(String)\",\"static void m(Object o)  // stampa m(Object)\",\"\",\"Integer n = 5;\",\"m(7);\",\"m('A');\",\"m(7L);\",\"m(\\\"ciao\\\");\",\"m(n);\"],\"evidenzia\":[8]},{\"titolo\":\"candidati per m(7L)\",\"intestazione\":[\"candidato\",\"che cosa serve\",\"esito\"],\"righe\":[[\"`m(int)`\",\"restringimento: mai da solo\",\"–\"],[\"`m(double)`\",\"allargamento long → double\",\"**scelto**\"],[\"`m(String)`\",\"non va\",\"–\"],[\"`m(Object)`\",\"boxing (giro 2)\",\"non guardato\"]],\"toni\":{\"**scelto**\":\"verde\",\"più generico\":\"giallo\",\"non guardato\":\"grigio\",\"–\":\"grigio\",\"non va\":\"grigio\"},\"evidenzia\":[1]},{\"titolo\":\"uscita\",\"righe\":[\"m(int)\",\"m(int)\",\"m(double)\"]}],\"prevedi\":{\"domanda\":\"`7L` è un `long`. Quale `m` parte?\",\"opzioni\":[{\"testo\":\"`m(int)`\",\"giusta\":false,\"perche\":\"`long` → `int` è un **restringimento**: un `long` può non stare in un `int`. In una chiamata Java non lo fa mai senza un cast.\"},{\"testo\":\"`m(double)`\",\"giusta\":true,\"perche\":\"`long` → `double` è un allargamento (giro 1), ed è l'unico candidato del giro 1.\"},{\"testo\":\"`m(Object)`\",\"giusta\":false,\"perche\":\"Il boxing (`long` → `Long`) è del giro 2: c'è già un candidato nel giro 1?\"},{\"testo\":\"Nessuno: errore di compilazione\",\"giusta\":false,\"perche\":\"Un candidato c'è: verso quale tipo numerico si può **allargare** un `long`?\"}]}},{\"nota\":\"Vanno bene `m(String)` e `m(Object)` (`String` è sottoclasse di `Object`). Sono **legati**: vince il più specifico, `m(String)`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"static void m(int x)     // stampa m(int)\",\"static void m(double x)  // stampa m(double)\",\"static void m(String s)  // stampa m(String)\",\"static void m(Object o)  // stampa m(Object)\",\"\",\"Integer n = 5;\",\"m(7);\",\"m('A');\",\"m(7L);\",\"m(\\\"ciao\\\");\",\"m(n);\"],\"evidenzia\":[9]},{\"titolo\":\"candidati per m(\\\"ciao\\\")\",\"intestazione\":[\"candidato\",\"che cosa serve\",\"esito\"],\"righe\":[[\"`m(int)`\",\"non va\",\"–\"],[\"`m(double)`\",\"non va\",\"–\"],[\"`m(String)`\",\"identico\",\"**scelto**\"],[\"`m(Object)`\",\"sottoclasse → superclasse\",\"più generico\"]],\"toni\":{\"**scelto**\":\"verde\",\"più generico\":\"giallo\",\"non guardato\":\"grigio\",\"–\":\"grigio\",\"non va\":\"grigio\"},\"evidenzia\":[2]},{\"titolo\":\"uscita\",\"righe\":[\"m(int)\",\"m(int)\",\"m(double)\",\"m(String)\"]}],\"prevedi\":{\"domanda\":\"Con `m(\\\"ciao\\\")`, quale parte?\",\"opzioni\":[{\"testo\":\"`m(String)`\",\"giusta\":true,\"perche\":\"Identico. Anche `m(Object)` va, ma `String` sta sotto `Object`: è più specifico.\"},{\"testo\":\"`m(Object)`\",\"giusta\":false,\"perche\":\"Va bene anche lui, ma c'è un candidato più specifico: quale delle due classi sta sotto l'altra?\"},{\"testo\":\"Ambigua: `String` e `Object` vanno bene tutti e due\",\"giusta\":false,\"perche\":\"L'ambiguità del docente (`String` e `Integer`) nasce da tipi **non legati**. Qui uno è sottoclasse dell'altro.\"}]}},{\"nota\":\"`n` è dichiarato `Integer`, una classe, sottoclasse di `Object`: **giro 1**, `m(Object)`. Per usare `m(int)` servirebbe l'unboxing, che è del giro 2: non ci si arriva.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"static void m(int x)     // stampa m(int)\",\"static void m(double x)  // stampa m(double)\",\"static void m(String s)  // stampa m(String)\",\"static void m(Object o)  // stampa m(Object)\",\"\",\"Integer n = 5;\",\"m(7);\",\"m('A');\",\"m(7L);\",\"m(\\\"ciao\\\");\",\"m(n);\"],\"evidenzia\":[10]},{\"titolo\":\"candidati per m(n)\",\"intestazione\":[\"candidato\",\"che cosa serve\",\"esito\"],\"righe\":[[\"`m(int)`\",\"unboxing (giro 2)\",\"non guardato\"],[\"`m(double)`\",\"unboxing + allargamento (giro 2)\",\"non guardato\"],[\"`m(String)`\",\"non va\",\"–\"],[\"`m(Object)`\",\"sottoclasse → superclasse\",\"**scelto**\"]],\"toni\":{\"**scelto**\":\"verde\",\"più generico\":\"giallo\",\"non guardato\":\"grigio\",\"–\":\"grigio\",\"non va\":\"grigio\"},\"evidenzia\":[3]},{\"titolo\":\"uscita\",\"righe\":[\"m(int)\",\"m(int)\",\"m(double)\",\"m(String)\",\"m(Object)\"]}],\"prevedi\":{\"domanda\":\"`n` è dichiarato `Integer` e contiene 5. Quale `m` parte?\",\"opzioni\":[{\"testo\":\"`m(int)`\",\"giusta\":false,\"perche\":\"Per passare un `Integer` a `m(int)` serve l'**unboxing** (giro 2). Prima, nel giro 1, c'è già un candidato: `Integer` è una classe, quindi di quale classe è sottoclasse?\"},{\"testo\":\"`m(Object)`\",\"giusta\":true,\"perche\":\"Giro 1: `Integer` → `Object` è un passaggio da sottoclasse a superclasse, senza conversioni. Il giro 2 (unboxing) non si guarda.\"},{\"testo\":\"`m(double)`\",\"giusta\":false,\"perche\":\"Servirebbero unboxing e poi allargamento: giro 2. C'è qualcosa nel giro 1?\"},{\"testo\":\"Ambigua: `m(int)` e `m(Object)`\",\"giusta\":false,\"perche\":\"I due candidati stanno in giri diversi: il compilatore si ferma al primo giro che trova qualcosa.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.jpoli.s5",
+      "livello": "definizione",
+      "titolo": "Varargs: un numero variabile di argomenti",
+      "testo": "**Definizione del docente.** Un parametro **varargs** (*variable arguments*) consente a un metodo di accettare un **numero variabile di argomenti (anche zero)**, evitando overload ridondanti. La sintassi usa i puntini sospensivi dopo il tipo:\n\n```java\npublic class AritmeticaVarArgs {\n  public static double somma(double... doubles) {\n    double risultato = 0.0D;\n    for (double tmp : doubles)\n        risultato += tmp;\n    return risultato;\n  }\n}\n```\n- riga 2: `double... doubles` è il parametro varargs;\n- righe 4–5: dentro il metodo `doubles` è un **array** di `double` ([[prg.jtipi]]): lo si scorre con il for-each, come qui, e se ne può usare `length`.\n\nGli «esempi validi» del docente, più una riga aggiunta qui (l'ultima):\n```java\nvar ogg = new AritmeticaVarArgs();\nSystem.out.println(ogg.somma(1,2,3));\nSystem.out.println(ogg.somma());\nSystem.out.println(ogg.somma(1,2));\nSystem.out.println(ogg.somma(1,2,3,5,6,8,2,43,4));\ndouble[] dati = {1.5, 2.5};\nSystem.out.println(AritmeticaVarArgs.somma(dati));\n```\n```text\n6.0\n0.0\n3.0\n74.0\n4.0\n```\n- `somma()` senza argomenti: l'array è vuoto, il ciclo non gira, `0.0`;\n- `1, 2, 3` sono `int` che diventano `double` (allargamento): per questo `6.0`;\n- l'ultima riga passa un **array già pronto**. È il vantaggio indicato dal docente: chi chiama non deve creare l'array, ma può passarlo se ce l'ha;\n- `ogg.somma(...)`: il docente chiama un metodo `static` attraverso un oggetto. Compila, ma di solito si scrive `AritmeticaVarArgs.somma(...)`.\n\n**I due vincoli** (docente):\n1. è ammesso **un solo** varargs per metodo;\n2. il varargs deve essere **l'ultimo** parametro.\n\n`int conta(int... v, String s)` e `int conta(int... a, double... b)` danno lo stesso errore:\n```text\nerror: varargs parameter must be the last parameter\n```\nE non si possono dichiarare insieme `somma(double[])` e `somma(double...)`: per la risoluzione sono equivalenti (tutti e due ricevono un array).\n```text\nerror: cannot declare both somma(double...) and somma(double[]) in Dup\n```\nAnche `main` si può dichiarare con varargs: `public static void main(String... args)`.\n\nDue cose che servono per prevedere le chiamate:\n- nella scelta tra overload il varargs è l'**ultima** possibilità (giro 3 di [[prg.jpoli.s4]]): se un metodo a parametri fissi va bene, vince lui;\n- il varargs ha un tipo, e il compilatore lo controlla: `somma(\"ciao\")` non compila (`varargs mismatch; String cannot be converted to double`). Il `...` della `printf` del C, invece, accetta qualsiasi cosa senza controlli."
+    },
+    {
+      "id": "prg.jpoli.s6",
+      "livello": "definizione",
+      "titolo": "Override: la sottoclasse ridefinisce",
+      "testo": "**Definizione del docente.** L'**override** (riscrittura) è la facoltà delle sottoclassi di **ridefinire un metodo ereditato**, coerentemente con il proprio contesto più specifico. È «talvolta confusa col polimorfismo stesso»: è uno dei suoi meccanismi.\n\nL'esempio del docente: `Punto` (2D) ha `distanzaDallOrigine`; `PuntoTridimensionale` (`extends Punto`, [[prg.jered]]) ne ha bisogno di una versione che consideri anche la terza coordinata:\n$$d_{2D}=\\sqrt{x^2+y^2} \\qquad d_{3D}=\\sqrt{x^2+y^2+z^2}$$\n\n```java\npublic class Punto {\n  private int x, y;\n  public void setX(int x) { this.x = x; }\n  public int getX() { return x; }\n  public void setY(int y) { this.y = y; }\n  public int getY() { return y; }\n  public double distanzaDallOrigine() {\n    int tmp = (x*x) + (y*y);\n    return Math.sqrt(tmp);\n  }\n}\n```\n\n```java\npublic class PuntoTridimensionale extends Punto {\n  private int z;\n  public void setZ(int z) { this.z = z; }\n  public int getZ() { return z; }\n\n  @Override\n  public double distanzaDallOrigine() {\n    int tmp = (getX()*getX()) + (getY()*getY())\n              + (z*z);\n    return Math.sqrt(tmp);\n  }\n}\n```\nNella seconda classe:\n- riga 1: `extends Punto`: eredita `setX`, `getX`, `setY`, `getY`, `distanzaDallOrigine`;\n- righe 2–4: aggiunge `z` con setter e getter;\n- riga 6: `@Override` è un'**annotazione**, un'etichetta che comincia con `@` e dà un'informazione al compilatore senza cambiare che cosa fa il codice. Questa dice «il metodo qui sotto ridefinisce un metodo ereditato: controllalo» ([[prg.jpoli.s8]]);\n- righe 7–11: stessa firma di `Punto.distanzaDallOrigine()`, quindi è un override. Usa `getX()` e `getY()` perché `x` e `y` sono `private` in `Punto`.\n\n- **Al test:** i membri `private` **non sono ereditati** (il docente: `x` e `y` «non vengono ereditate da PuntoTridimensionale in quanto private»). Rispondi così.\n- **In realtà:** esistono dentro ogni oggetto `PuntoTridimensionale` (come in C++, [[prg.ered.s5]]), ma la sottoclasse **non le può nominare**: `setX` di `Punto` le scrive e `getX` le legge, anche su un oggetto 3D.\n- **Perché** sono diversi: per Java «ereditato» vuol dire «la sottoclasse lo può usare per nome»; che cosa c'è nella memoria dell'oggetto è un'altra domanda.\n\nCon il punto (2, 3) e il punto 3D (1, 2, 2), chiamando `distanzaDallOrigine()` su ciascuno:\n```text\n3.605551275463989\n3.0\n```\ncioè $\\sqrt{4+9}=\\sqrt{13}$ e $\\sqrt{1+4+4}=3$."
+    },
+    {
+      "id": "prg.jpoli.s7",
+      "livello": "ragionamento",
+      "titolo": "Virtuale senza scriverlo: lo stesso esempio in C++ e in Java",
+      "testo": "In C++ un metodo è virtuale solo se lo dichiari `virtual` nella base. In Java **ogni metodo non `static` e non `private` è virtuale**, senza scriverlo. Le due eccezioni:\n- `private`: non si eredita, quindi non si ridefinisce;\n- `static`: appartiene alla classe, non all'oggetto ([[prg.jpoli.s8]]).\n\nUn metodo `final` invece **non si può ridefinire** ([[prg.jered]]): parte sempre la sua versione.\n\nIl programma C++ di [[prg.poli.s17]] aveva `stampa` virtuale e `saluta` no. Ecco lo stesso programma in Java, dove non si scrive niente di speciale:\n\n```java\npublic class Base {\n  public void stampa() {\n    System.out.println(\"Base\");\n  }\n  public void saluta() {\n    System.out.println(\"ciao da Base\");\n  }\n}\n\npublic class Derivata extends Base {\n  @Override\n  public void stampa() {\n    System.out.println(\"Derivata\");\n  }\n  @Override\n  public void saluta() {\n    System.out.println(\"ciao da Derivata\");\n  }\n}\n\npublic class Main {\n  public static void main(String[] args) {\n    Derivata d = new Derivata();\n    Base p = d;      // reference alla base\n    p.stampa();\n    p.saluta();\n    d.saluta();\n  }\n}\n```\n```text\nDerivata\nciao da Derivata\nciao da Derivata\n```\n\n| | C++ ([[prg.poli.s17]]) | Java |\n| --- | --- | --- |\n| nella base | `virtual void stampa() const`; `void saluta() const` | `public void stampa()`; `public void saluta()` |\n| nella derivata | `void stampa() const override` | `@Override public void stampa()` |\n| reference alla base | `Base* p = &d;` | `Base p = d;` |\n| `stampa()` sulla base | `Derivata` | `Derivata` |\n| `saluta()` sulla base | **`ciao da Base`**: non virtuale, decide il tipo del puntatore | **`ciao da Derivata`**: decide l'oggetto |\n\n- In Java `Base p = d;` non copia l'oggetto: copia l'indirizzo. `p` e `d` puntano allo stesso oggetto `Derivata`.\n- `@Override` corrisponde a `override` del C++11 ([[prg.poli.s16]]): facoltativa in tutti e due, fa controllare la firma al compilatore. Non rende virtuale niente: in Java il metodo lo è comunque.\n- Per trovare a runtime il metodo giusto la JVM usa l'idea della vtable del C++ ([[prg.poli.s17]]; non del docente)."
+    },
+    {
+      "id": "prg.jpoli.s8",
+      "livello": "definizione",
+      "titolo": "Le regole dell'override e @Override",
+      "testo": "Il docente dà **tre regole** (una quarta, sulle eccezioni, arriva in [[prg.jexc]]):\n1. **stessa firma**: nome e parametri identici a quelli del metodo della superclasse;\n2. **tipo di ritorno uguale o covariante**: *covariante* vuol dire un **sottotipo** del tipo di ritorno originale;\n3. il **livello di accesso non può essere più restrittivo** di quello del metodo ereditato (dal più aperto: `public`, `protected`, nessun modificatore, `private`; [[prg.jinc]]).\n\n### Regola 1: parametri diversi vuol dire overload\nIn `Punto` c'è `setCoordinate`, e in `PuntoTridimensionale` il docente scrive una versione con tre parametri:\n```java\n// Dalla classe Punto:\npublic void setCoordinate(int x, int y) {\n  setX(x);\n  setY(y);\n}\n\n// Nella sottoclasse PuntoTridimensionale:\npublic void setCoordinate(int x, int y, int z) {\n  super.setCoordinate(x, y);\n  setZ(z);\n}\n```\nLa lista dei parametri è diversa: **non è un override ma un overload** del metodo ereditato, e il metodo originale **resta ereditato**. Su un `PuntoTridimensionale` funzionano tutti e due: dopo `q.setCoordinate(4, 5)` e poi dopo `q.setCoordinate(4, 5, 6)`, stampando x, y, z:\n```text\n4 5 0\n4 5 6\n```\n`super.setCoordinate(x, y)` chiama la versione di `Punto` (`super`: [[prg.jered]]; in C++ si scriverebbe `Punto::setCoordinate`).\n\n### Regola 2: il ritorno covariante\n```java\n// in Punto:\npublic Punto elaboraPunto() { return this; }\n\n// in PuntoTridimensionale:\n@Override\npublic PuntoTridimensionale elaboraPunto() { return this; }\n```\nCompila (corpi aggiunti per compilare). `PuntoTridimensionale` è un sottotipo di `Punto`: chi chiama il metodo da un reference `Punto` riceve comunque un `Punto`. Un ritorno che non è un sottotipo è un errore, anche tra primitivi: `long m()` al posto di `int m()`:\n```text\nerror: m() in Der cannot override m() in Base\n  return type long is not compatible with int\n```\n\n### Regola 3: l'accesso\n`protected void m()` al posto di `public void m()`:\n```text\nerror: m() in Der cannot override m() in Base\n  attempting to assign weaker access privileges; was public\n```\nAllargare invece va bene (da `protected` a `public`). Il perché: chi ha un reference alla base deve poter chiamare il metodo su qualsiasi oggetto della gerarchia.\n\n### L'annotazione @Override\n«Errore comune: tentare un override con nome o firma errati.» Senza annotazione il compilatore non può intuire l'intenzione: crea un metodo nuovo e non dice niente. Con `@Override` e la «o» minuscola in `distanzaDallorigine`:\n```text\nerror: method does not override or implement a method from a supertype\n```\nL'annotazione **non è obbligatoria** ma è **fortemente consigliata**: un errore in compilazione è preferibile a un problema scoperto a runtime.\n\n### Override e static\nI metodi `static` sono **ereditati**, ma **non** si possono annotare con `@Override`, e una «riscrittura» non può cambiare la natura statico/istanza. Gli errori veri:\n\n| tentativo | errore di compilazione |\n| --- | --- |\n| `@Override` su un metodo `static` | `static methods cannot be annotated with @Override` |\n| metodo d'istanza al posto di uno `static` | `overridden method is static` |\n| metodo `static` al posto di uno d'istanza | `overriding method is static` |\n\nUn `static` riscritto come `static` invece compila, ma **non è un override**: nasconde quello della base, e quale parte lo decide il tipo del **reference**, in compilazione. Con `Base b = new Der();`, `b.tipo()` esegue `Base.tipo` (provato, non del docente: è il motivo per cui i metodi `static` non sono virtuali, [[prg.jpoli.s7]]).\n\nProva a classificare, con un'altra classe:\n```java\npublic class Forma {\n  public double area() { return 0; }\n  public void scala(double f) { }\n  public Forma copia() { return new Forma(); }\n  protected String nome() { return \"forma\"; }\n  public static Forma crea() { return new Forma(); }\n}\n```\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.jpoli.x2\",\"titolo\":\"Override, overload o errore di compilazione?\",\"come_si_usa\":\"Ogni metodo viene aggiunto **da solo** a `class Cerchio extends Forma`: scegli che cosa diventa.\",\"cosa_osservare\":\"1. Prima si guarda la **firma** (nome e tipi dei parametri, non i loro nomi): diversa → overload; uguale → è un override, e deve rispettare le regole.\\n2. Con la firma uguale, ritorno non covariante o accesso più ristretto → errore di compilazione, non overload.\\n3. `@Override` trasforma in errore un overload fatto per sbaglio.\\n4. Allargare l'accesso o restringere il ritorno a un sottotipo è permesso.\",\"categorie\":[\"override\",\"overload\",\"non compila\"],\"elementi\":[{\"testo\":\"`public void scala(Double f)`\",\"in\":\"overload\",\"perche\":\"`Double`, con la maiuscola, è la classe wrapper, non il primitivo `double`: la firma è `scala(Double)`, diversa da `scala(double)`. Overload; `scala(double)` di `Forma` resta ereditato.\",\"indizio\":\"`Double` e `double` sono lo stesso tipo?\"},{\"testo\":\"`public void scala(double fattore)`\",\"in\":\"override\",\"perche\":\"Il nome del parametro (`fattore` invece di `f`) non fa parte della firma: è `scala(double)`, uguale a quella di `Forma`. Override.\",\"indizio\":\"Che cosa compone la firma? Il nome del parametro ne fa parte?\"},{\"testo\":\"`public Cerchio copia()`\",\"in\":\"override\",\"perche\":\"Stessa firma; il ritorno `Cerchio` è un **sottotipo** di `Forma`: ritorno covariante, ammesso (regola 2).\"},{\"testo\":\"`public String nome()` (in `Forma` è `protected`)\",\"in\":\"override\",\"perche\":\"Stessa firma; l'accesso passa da `protected` a `public`, cioè si **allarga**: la regola 3 vieta solo di restringere.\",\"indizio\":\"La regola 3 vieta di rendere l'accesso più restrittivo. `public` è più restrittivo di `protected`?\"},{\"testo\":\"`public void scala(int f)`\",\"in\":\"overload\",\"perche\":\"Parametro `int` invece di `double`: firma diversa, quindi overload. `scala(double)` di `Forma` resta ereditato.\"},{\"testo\":\"`public double area(int decimali)`\",\"in\":\"overload\",\"perche\":\"Un parametro in più: firma diversa. `Cerchio` ha ora due `area`, quella ereditata e questa.\"},{\"testo\":\"`public float area()`\",\"in\":\"non compila\",\"perche\":\"Stessa firma di `area()`, quindi è un tentativo di override; ma `float` non è un sottotipo di `double` (tra primitivi non c'è covarianza): `return type float is not compatible with double`.\",\"indizio\":\"Il tipo di ritorno non fa parte della firma: allora la firma è uguale o diversa da quella di `Forma.area()`?\"},{\"testo\":\"`String nome()` senza modificatore (in `Forma` è `protected`)\",\"in\":\"non compila\",\"perche\":\"Senza modificatore l'accesso è di package, più restrittivo di `protected`: `attempting to assign weaker access privileges; was protected`.\"},{\"testo\":\"`@Override public void scala(float f)`\",\"in\":\"non compila\",\"perche\":\"`scala(float)` ha una firma diversa da `scala(double)`: sarebbe un overload, ma `@Override` pretende un override. `method does not override or implement a method from a supertype`.\",\"indizio\":\"Senza l'annotazione sarebbe un overload valido. Che cosa chiede `@Override` al compilatore?\"},{\"testo\":\"`@Override public static Forma crea()`\",\"in\":\"non compila\",\"perche\":\"I metodi `static` si ereditano ma non si annotano con `@Override`: `static methods cannot be annotated with @Override`.\"}]}\n```"
+    },
+    {
+      "id": "prg.jpoli.s9",
+      "livello": "definizione",
+      "titolo": "Polimorfismo per dati",
+      "testo": "**Definizione del docente.** Il **polimorfismo per dati** permette di assegnare a un reference di **superclasse** un'istanza di **sottoclasse**:\n```java\nPunto ogg = new PuntoTridimensionale();\n```\nCon la convenzione di [[prg.jpoli.s2]]: l'indirizzo porta a un oggetto `PuntoTridimensionale`, ma l'intervallo di puntamento è `Punto`. L'interfaccia raggiungibile attraverso `ogg` è un **sottoinsieme** di quella dell'oggetto. La Figura 3, ridisegnata:\n\n```text\n Punto ogg = new PuntoTridimensionale();\n\n ogg = (10023823, Punto)\n         │\n         ▼   oggetto PuntoTridimensionale\n ┌──────────────────────────────┐\n │ setX() getX() setY() getY()  │ ◄┐ intervallo\n │ distanzaDallOrigine()        │ ◄┘ di Punto\n │ setZ() getZ()                │ ◄─ fuori:\n ├──────────────────────────────┤    ogg non li\n │ x   y   z                    │    raggiunge\n └──────────────────────────────┘\n```\nQuindi `ogg.setZ(5);` dà un **errore di compilazione**, «perché \"ogg\" è un riferimento con intervallo di puntamento di tipo \"Punto\"»:\n```text\nerror: cannot find symbol\n  symbol:   method setZ(int)\n  location: variable ogg of type Punto\n```\nIl compilatore guarda **solo** il tipo dichiarato di `ogg`: non sa, e non gli serve sapere, che a runtime ci sarà un oggetto 3D. Il docente: «un riferimento di una superclasse non può accedere ai campi introdotti per la prima volta in una sottoclasse» (qui «campi» vuol dire membri: anche i metodi). Per usarli serve un cast: [[prg.jpoli.s14]].\n\n**Rispetto al C++.** In C++ serve un puntatore o un riferimento (`Punto* p = new PuntoTridimensionale;`); con un assegnamento per valore l'oggetto verrebbe tagliato (slicing, [[prg.poli.s17]]). In Java una variabile di tipo classe è sempre un reference: lo slicing non può succedere.\n\n**Nota su `var`** ([[prg.jtipi]]). Con `var ogg2 = new PuntoTridimensionale();` il tipo dedotto è `PuntoTridimensionale`, il più specifico, e `ogg2.setZ(5)` compila. Proprio per questo, dice il docente, `var` «non crea polimorfismo per dati»: per avere un reference `Punto` bisogna scriverlo."
+    },
+    {
+      "id": "prg.jpoli.s10",
+      "livello": "definizione",
+      "titolo": "Parametri polimorfi e invocazione virtuale",
+      "testo": "### Parametri polimorfi\nIn Java i parametri sono passati **per valore**; se il parametro è un reference, si passa una copia dell'indirizzo ([[prg.java]]). Quindi un parametro di tipo `Punto` può ricevere un `PuntoTridimensionale`, come un'assegnazione.\n\n**Definizione del docente.** Un **parametro polimorfo** è un reference dichiarato di un certo tipo che, a runtime, può puntare a istanze di sue sottoclassi. Esempio: `println(Object)` accetta qualunque oggetto, poiché tutte le classi estendono **`Object`**, la classe in cima alla gerarchia di Java ([[prg.jered]]; in C++ una radice comune non c'è).\n\n### Invocazione virtuale\n**Definizione del docente.** Un'invocazione è **virtuale** quando si invoca un metodo **definito in una superclasse e ridefinito in una sottoclasse**, usando un **reference della superclasse** che a runtime punta a un'**istanza della sottoclasse**. Il metodo effettivamente invocato è quello della **sottoclasse**.\n\nÈ il dynamic dispatch del C++ ([[prg.ered.s13]]). L'esempio del docente usa **`toString()`**, un metodo di `Object` che restituisce una descrizione dell'oggetto come `String`: ogni classe lo eredita, e molte lo ridefiniscono.\n```java\nObject obj = new java.util.Date();\nString descrizione = obj.toString(); // invocazione virtuale\n```\n`java.util.Date` è la classe `Date` del package `java.util` (nome completo: [[prg.java]]), un oggetto che rappresenta un istante. Il reference è `Object`, l'oggetto è una `Date`: verrà eseguito `toString` di `Date`, che scrive la data (per esempio `Mon Dec 07 20:03:55 CET 2026`), non quello di `Object`.\n\n### toString\nDi solito lo si ridefinisce per mostrare lo stato interno dell'oggetto. Due chiamate implicite da conoscere: `println(Object)` chiama `toString()` sull'oggetto, e anche il `+` tra una stringa e un oggetto.\n\nSenza override, `System.out.println(new Punto())` (il `Punto` di [[prg.jpoli.s2]]) stampa qualcosa come:\n```text\nPunto@372f7a8d\n```\n(il numero cambia da un'esecuzione all'altra). Con l'override del docente aggiunto in `Punto`:\n```java\n@Override\npublic String toString() {\n  return \"(\" + getX() + \",\" + getY() + \")\";\n}\n```\ne un punto con x = 2 e y = 3:\n```java\nSystem.out.println(\"Il punto ha coordinate: \" + p2);\n```\n```text\nIl punto ha coordinate: (2,3)\n```\nIl `+` chiama `p2.toString()`, e parte quello di `Punto`.\n\n- **Al test:** il `toString` di `Object` produce una stringa del tipo «`NomeClasse@IndirizzoEsadecimale`», per esempio `Punto@182decab`. Rispondi così.\n- **In realtà:** dopo la `@` c'è il **codice hash** dell'oggetto (il numero che restituisce `hashCode()`, un altro metodo di `Object`) scritto in esadecimale, e il nome è quello completo, con il package. Provato: `p1.toString()` è uguale a `p1.getClass().getName() + \"@\" + Integer.toHexString(p1.hashCode())` (stampa `true`; `getClass().getName()` dà il nome completo della classe, `Integer.toHexString` scrive il numero in esadecimale).\n- **Perché** sono diversi: è una semplificazione; il codice hash non è un indirizzo che si possa usare, e Java non mostra mai gli indirizzi veri."
+    },
+    {
+      "id": "prg.jpoli.s11",
+      "livello": "ragionamento",
+      "titolo": "Chi decide: il compilatore o la JVM",
+      "testo": "Ora le due decisioni insieme, sulla stessa riga di codice.\n\n| decisione | chi | quando | guardando |\n| --- | --- | --- | --- |\n| il metodo **si può chiamare**? | compilatore | compilazione | il tipo **dichiarato** del reference (intervallo di puntamento) |\n| **quale overload** | compilatore | compilazione | i tipi **dichiarati** degli argomenti |\n| **quale override** | JVM | esecuzione | la **classe dell'oggetto** |\n\nÈ la coppia tipo statico / tipo dinamico del C++ ([[prg.ered.s13]]). La differenza: in Java la terza riga vale per **tutti** i metodi d'istanza, senza `virtual`; per quelli `static` e `private` decidono solo le prime due.\n\nNello strumento ci sono le classi `Punto` e `PuntoTridimensionale` di [[prg.jpoli.s6]] e una classe `Stampa` con due overload statici:\n```java\npublic class Stampa {\n  static void info(Punto p) {\n    System.out.println(\"info(Punto): \"\n        + p.distanzaDallOrigine());\n  }\n  static void info(PuntoTridimensionale p) {\n    System.out.println(\"info(P3D): \"\n        + p.distanzaDallOrigine());\n  }\n}\n```\nTi serve anche il **cast tra reference**: `(PuntoTridimensionale) ogg` chiede di trattare `ogg` come un `PuntoTridimensionale`. Tra classi, il compilatore lo accetta solo se uno dei due tipi è sottotipo dell'altro (qui `PuntoTridimensionale` di `Punto`); tra due classi sorelle, nessuna sottoclasse dell'altra, è un errore di compilazione, `incompatible types` ([[prg.jpoli.s14]]). Che cosa succede se l'oggetto non è di quel tipo lo prevedi nell'ultimo passo (dettagli in [[prg.jpoli.s14]]).\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.jpoli.x3\",\"titolo\":\"Il compilatore o la JVM: chi decide che cosa?\",\"come_si_usa\":\"Premi **Passo successivo**: per ogni riga la tabella dice chi decide e guardando che cosa; nei passi chiave prima prevedi tu.\",\"cosa_osservare\":\"1. Il **compilatore** guarda solo i tipi **dichiarati**: decide se un metodo si può chiamare (intervallo di puntamento) e **quale overload** (`info(Punto)` per `ogg`).\\n2. La **JVM** guarda l'**oggetto**: decide quale **override** parte (`distanzaDallOrigine` di `PuntoTridimensionale`, anche dentro `info(Punto)`).\\n3. Il cast cambia il tipo **dichiarato** dell'espressione (quindi l'intervallo e l'overload), non l'oggetto: se l'oggetto non è di quel tipo, `ClassCastException` a runtime.\",\"passi\":[{\"nota\":\"Polimorfismo per dati: reference `Punto`, oggetto `PuntoTridimensionale`. Nella notazione del docente `ogg = (indirizzo, Punto)`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"Punto ogg = new PuntoTridimensionale();\",\"ogg.setX(1);\",\"ogg.setY(2);\",\"ogg.setZ(2);\",\"((PuntoTridimensionale) ogg).setZ(2);\",\"System.out.println(ogg.distanzaDallOrigine());\",\"Stampa.info(ogg);\",\"Stampa.info((PuntoTridimensionale) ogg);\",\"Punto p = new Punto();\",\"Stampa.info((PuntoTridimensionale) p);\"],\"evidenzia\":[0]},{\"titolo\":\"reference\",\"intestazione\":[\"reference\",\"intervallo di puntamento\",\"punta a (oggetto vero)\"],\"righe\":[[\"`ogg`\",\"`Punto`\",\"`PuntoTridimensionale` x=0 y=0 z=0\"]]},{\"titolo\":\"decisioni su questa riga\",\"intestazione\":[\"domanda\",\"chi decide\",\"guardando\",\"risposta\"],\"righe\":[[\"che oggetto si crea\",\"JVM (con `new`)\",\"la classe dopo `new`\",\"`PuntoTridimensionale`\"],[\"che tipo ha `ogg`\",\"compilatore\",\"la dichiarazione\",\"`Punto`\"]],\"toni\":{\"compilatore\":\"blu\",\"JVM\":\"giallo\",\"sì\":\"verde\",\"no\":\"rosso\",\"ClassCastException\":\"rosso\"}},{\"titolo\":\"uscita\",\"righe\":[\"(niente)\"]}]},{\"nota\":\"`setX` e `setY` sono dichiarati in `Punto`: sono nell'intervallo di puntamento, la riga compila. L'oggetto ora ha x=1, y=2.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"Punto ogg = new PuntoTridimensionale();\",\"ogg.setX(1);\",\"ogg.setY(2);\",\"ogg.setZ(2);\",\"((PuntoTridimensionale) ogg).setZ(2);\",\"System.out.println(ogg.distanzaDallOrigine());\",\"Stampa.info(ogg);\",\"Stampa.info((PuntoTridimensionale) ogg);\",\"Punto p = new Punto();\",\"Stampa.info((PuntoTridimensionale) p);\"],\"evidenzia\":[1,2]},{\"titolo\":\"reference\",\"intestazione\":[\"reference\",\"intervallo di puntamento\",\"punta a (oggetto vero)\"],\"righe\":[[\"`ogg`\",\"`Punto`\",\"`PuntoTridimensionale` x=1 y=2 z=0\"]]},{\"titolo\":\"decisioni su questa riga\",\"intestazione\":[\"domanda\",\"chi decide\",\"guardando\",\"risposta\"],\"righe\":[[\"`setX`, `setY` si possono chiamare?\",\"compilatore\",\"intervallo di `Punto`\",\"sì\"]],\"toni\":{\"compilatore\":\"blu\",\"JVM\":\"giallo\",\"sì\":\"verde\",\"no\":\"rosso\",\"ClassCastException\":\"rosso\"}},{\"titolo\":\"uscita\",\"righe\":[\"(niente)\"]}]},{\"nota\":\"`error: cannot find symbol … method setZ(int) … variable ogg of type Punto`. Il compilatore non sa che oggetto ci sarà a runtime: guarda la dichiarazione. Per far girare il programma questa riga si toglie.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"Punto ogg = new PuntoTridimensionale();\",\"ogg.setX(1);\",\"ogg.setY(2);\",\"ogg.setZ(2);\",\"((PuntoTridimensionale) ogg).setZ(2);\",\"System.out.println(ogg.distanzaDallOrigine());\",\"Stampa.info(ogg);\",\"Stampa.info((PuntoTridimensionale) ogg);\",\"Punto p = new Punto();\",\"Stampa.info((PuntoTridimensionale) p);\"],\"evidenzia\":[3]},{\"titolo\":\"reference\",\"intestazione\":[\"reference\",\"intervallo di puntamento\",\"punta a (oggetto vero)\"],\"righe\":[[\"`ogg`\",\"`Punto`\",\"`PuntoTridimensionale` x=1 y=2 z=0\"]]},{\"titolo\":\"decisioni su questa riga\",\"intestazione\":[\"domanda\",\"chi decide\",\"guardando\",\"risposta\"],\"righe\":[[\"`setZ` si può chiamare?\",\"compilatore\",\"intervallo di `Punto`\",\"no\"]],\"toni\":{\"compilatore\":\"blu\",\"JVM\":\"giallo\",\"sì\":\"verde\",\"no\":\"rosso\",\"ClassCastException\":\"rosso\"}},{\"titolo\":\"uscita\",\"righe\":[\"(niente)\"]}],\"prevedi\":{\"domanda\":\"La riga `ogg.setZ(2);` compila?\",\"opzioni\":[{\"testo\":\"No: `setZ` non è nell'intervallo di `Punto`\",\"giusta\":true,\"perche\":\"Il compilatore controlla i membri del tipo **dichiarato** di `ogg`, `Punto`, che non ha `setZ`.\"},{\"testo\":\"Sì: l'oggetto è un `PuntoTridimensionale` e ha `setZ`\",\"giusta\":false,\"perche\":\"L'oggetto esiste solo a runtime. Chi decide se una riga compila, e che cosa può guardare in quel momento?\"},{\"testo\":\"Compila, ma a runtime lancia un'eccezione\",\"giusta\":false,\"perche\":\"Il problema non arriva fino a runtime: c'è qualcuno che controlla prima, guardando il tipo scritto.\"}]}},{\"nota\":\"Il cast `(PuntoTridimensionale) ogg` dà un'espressione di tipo `PuntoTridimensionale`: il suo intervallo comprende `setZ`, la riga compila. A runtime la JVM controlla l'oggetto: è davvero un `PuntoTridimensionale`, quindi va. z=2.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"Punto ogg = new PuntoTridimensionale();\",\"ogg.setX(1);\",\"ogg.setY(2);\",\"ogg.setZ(2);\",\"((PuntoTridimensionale) ogg).setZ(2);\",\"System.out.println(ogg.distanzaDallOrigine());\",\"Stampa.info(ogg);\",\"Stampa.info((PuntoTridimensionale) ogg);\",\"Punto p = new Punto();\",\"Stampa.info((PuntoTridimensionale) p);\"],\"evidenzia\":[4]},{\"titolo\":\"reference\",\"intestazione\":[\"reference\",\"intervallo di puntamento\",\"punta a (oggetto vero)\"],\"righe\":[[\"`ogg`\",\"`Punto`\",\"`PuntoTridimensionale` x=1 y=2 z=2\"]]},{\"titolo\":\"decisioni su questa riga\",\"intestazione\":[\"domanda\",\"chi decide\",\"guardando\",\"risposta\"],\"righe\":[[\"`setZ` si può chiamare?\",\"compilatore\",\"intervallo di `PuntoTridimensionale` (cast)\",\"sì\"],[\"il cast va bene?\",\"JVM\",\"l'oggetto vero\",\"sì\"]],\"toni\":{\"compilatore\":\"blu\",\"JVM\":\"giallo\",\"sì\":\"verde\",\"no\":\"rosso\",\"ClassCastException\":\"rosso\"}},{\"titolo\":\"uscita\",\"righe\":[\"(niente)\"]}]},{\"nota\":\"Invocazione virtuale: il metodo è in `Punto` (compila) ed è ridefinito nella sottoclasse; parte quello dell'oggetto, √(1+4+4) = 3.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"Punto ogg = new PuntoTridimensionale();\",\"ogg.setX(1);\",\"ogg.setY(2);\",\"ogg.setZ(2);\",\"((PuntoTridimensionale) ogg).setZ(2);\",\"System.out.println(ogg.distanzaDallOrigine());\",\"Stampa.info(ogg);\",\"Stampa.info((PuntoTridimensionale) ogg);\",\"Punto p = new Punto();\",\"Stampa.info((PuntoTridimensionale) p);\"],\"evidenzia\":[5]},{\"titolo\":\"reference\",\"intestazione\":[\"reference\",\"intervallo di puntamento\",\"punta a (oggetto vero)\"],\"righe\":[[\"`ogg`\",\"`Punto`\",\"`PuntoTridimensionale` x=1 y=2 z=2\"]]},{\"titolo\":\"decisioni su questa riga\",\"intestazione\":[\"domanda\",\"chi decide\",\"guardando\",\"risposta\"],\"righe\":[[\"`distanzaDallOrigine` si può chiamare?\",\"compilatore\",\"intervallo di `Punto`\",\"sì\"],[\"quale versione parte\",\"JVM\",\"l'oggetto vero\",\"`PuntoTridimensionale`\"]],\"toni\":{\"compilatore\":\"blu\",\"JVM\":\"giallo\",\"sì\":\"verde\",\"no\":\"rosso\",\"ClassCastException\":\"rosso\"}},{\"titolo\":\"uscita\",\"righe\":[\"3.0\"]}],\"prevedi\":{\"domanda\":\"Che cosa stampa `ogg.distanzaDallOrigine()`?\",\"opzioni\":[{\"testo\":\"`3.0`\",\"giusta\":true,\"perche\":\"Il metodo esiste in `Punto`, quindi compila; a runtime parte la versione della classe dell'oggetto, che conta anche z: √(1+4+4) = 3.\"},{\"testo\":\"`2.23606797749979`\",\"giusta\":false,\"perche\":\"È √5, la distanza 2D: la versione di `Punto`. Chi sceglie quale versione di un metodo **ridefinito** parte, e guardando che cosa?\"},{\"testo\":\"Non compila: è un metodo di `PuntoTridimensionale`\",\"giusta\":false,\"perche\":\"`distanzaDallOrigine()` è dichiarato in `Punto`: per il compilatore basta che esista nell'intervallo di puntamento.\"}]}},{\"nota\":\"Due decisioni nella stessa riga. L'overload lo sceglie il compilatore con il tipo **dichiarato** dell'argomento: `ogg` è `Punto` → `info(Punto)`. Dentro, `p.distanzaDallOrigine()` è un'invocazione virtuale: l'oggetto è lo stesso, `3.0`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"Punto ogg = new PuntoTridimensionale();\",\"ogg.setX(1);\",\"ogg.setY(2);\",\"ogg.setZ(2);\",\"((PuntoTridimensionale) ogg).setZ(2);\",\"System.out.println(ogg.distanzaDallOrigine());\",\"Stampa.info(ogg);\",\"Stampa.info((PuntoTridimensionale) ogg);\",\"Punto p = new Punto();\",\"Stampa.info((PuntoTridimensionale) p);\"],\"evidenzia\":[6]},{\"titolo\":\"reference\",\"intestazione\":[\"reference\",\"intervallo di puntamento\",\"punta a (oggetto vero)\"],\"righe\":[[\"`ogg`\",\"`Punto`\",\"`PuntoTridimensionale` x=1 y=2 z=2\"]]},{\"titolo\":\"decisioni su questa riga\",\"intestazione\":[\"domanda\",\"chi decide\",\"guardando\",\"risposta\"],\"righe\":[[\"quale `info` (overload)\",\"compilatore\",\"il tipo dichiarato di `ogg`\",\"`info(Punto)`\"],[\"quale `distanzaDallOrigine` dentro `info`\",\"JVM\",\"l'oggetto vero\",\"`PuntoTridimensionale`\"]],\"toni\":{\"compilatore\":\"blu\",\"JVM\":\"giallo\",\"sì\":\"verde\",\"no\":\"rosso\",\"ClassCastException\":\"rosso\"}},{\"titolo\":\"uscita\",\"righe\":[\"3.0\",\"info(Punto): 3.0\"]}],\"prevedi\":{\"domanda\":\"Che cosa stampa `Stampa.info(ogg);`?\",\"opzioni\":[{\"testo\":\"`info(Punto): 3.0`\",\"giusta\":true,\"perche\":\"Overload scelto in compilazione con il tipo dichiarato (`Punto`); dentro, l'override scelto a runtime dall'oggetto (3D).\"},{\"testo\":\"`info(P3D): 3.0`\",\"giusta\":false,\"perche\":\"Scegliere tra `info(Punto)` e `info(PuntoTridimensionale)` è un **overload**: chi lo decide, e quale tipo di `ogg` conosce?\"},{\"testo\":\"`info(Punto): 2.23606797749979`\",\"giusta\":false,\"perche\":\"`info(Punto)` è giusto. Ma dentro, `p.distanzaDallOrigine()` su quale oggetto viene chiamato?\"}]}},{\"nota\":\"Con il cast l'argomento è dichiarato `PuntoTridimensionale`: l'overload più specifico è `info(PuntoTridimensionale)`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"Punto ogg = new PuntoTridimensionale();\",\"ogg.setX(1);\",\"ogg.setY(2);\",\"ogg.setZ(2);\",\"((PuntoTridimensionale) ogg).setZ(2);\",\"System.out.println(ogg.distanzaDallOrigine());\",\"Stampa.info(ogg);\",\"Stampa.info((PuntoTridimensionale) ogg);\",\"Punto p = new Punto();\",\"Stampa.info((PuntoTridimensionale) p);\"],\"evidenzia\":[7]},{\"titolo\":\"reference\",\"intestazione\":[\"reference\",\"intervallo di puntamento\",\"punta a (oggetto vero)\"],\"righe\":[[\"`ogg`\",\"`Punto`\",\"`PuntoTridimensionale` x=1 y=2 z=2\"]]},{\"titolo\":\"decisioni su questa riga\",\"intestazione\":[\"domanda\",\"chi decide\",\"guardando\",\"risposta\"],\"righe\":[[\"quale `info` (overload)\",\"compilatore\",\"il tipo dell'espressione col cast\",\"`info(PuntoTridimensionale)`\"],[\"il cast va bene?\",\"JVM\",\"l'oggetto vero\",\"sì\"]],\"toni\":{\"compilatore\":\"blu\",\"JVM\":\"giallo\",\"sì\":\"verde\",\"no\":\"rosso\",\"ClassCastException\":\"rosso\"}},{\"titolo\":\"uscita\",\"righe\":[\"3.0\",\"info(Punto): 3.0\",\"info(P3D): 3.0\"]}]},{\"nota\":\"Il compilatore accetta: un reference `Punto` **potrebbe** puntare a un `PuntoTridimensionale`. A runtime la JVM controlla l'oggetto: è un `Punto` e basta → `ClassCastException`, e il programma si ferma.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"Punto ogg = new PuntoTridimensionale();\",\"ogg.setX(1);\",\"ogg.setY(2);\",\"ogg.setZ(2);\",\"((PuntoTridimensionale) ogg).setZ(2);\",\"System.out.println(ogg.distanzaDallOrigine());\",\"Stampa.info(ogg);\",\"Stampa.info((PuntoTridimensionale) ogg);\",\"Punto p = new Punto();\",\"Stampa.info((PuntoTridimensionale) p);\"],\"evidenzia\":[8,9]},{\"titolo\":\"reference\",\"intestazione\":[\"reference\",\"intervallo di puntamento\",\"punta a (oggetto vero)\"],\"righe\":[[\"`ogg`\",\"`Punto`\",\"`PuntoTridimensionale` x=1 y=2 z=2\"],[\"`p`\",\"`Punto`\",\"`Punto` x=0 y=0\"]]},{\"titolo\":\"decisioni su questa riga\",\"intestazione\":[\"domanda\",\"chi decide\",\"guardando\",\"risposta\"],\"righe\":[[\"il cast compila?\",\"compilatore\",\"`Punto` → sua sottoclasse\",\"sì\"],[\"il cast va bene?\",\"JVM\",\"l'oggetto vero: un `Punto`\",\"ClassCastException\"]],\"toni\":{\"compilatore\":\"blu\",\"JVM\":\"giallo\",\"sì\":\"verde\",\"no\":\"rosso\",\"ClassCastException\":\"rosso\"}},{\"titolo\":\"uscita\",\"righe\":[\"3.0\",\"info(Punto): 3.0\",\"info(P3D): 3.0\",\"Exception … ClassCastException: class Punto cannot be cast to class PuntoTridimensionale\"]}],\"prevedi\":{\"domanda\":\"`p` punta a un `Punto` vero. Che cosa succede con `Stampa.info((PuntoTridimensionale) p);`?\",\"opzioni\":[{\"testo\":\"Compila; a runtime `ClassCastException`\",\"giusta\":true,\"perche\":\"Il compilatore vede un cast da `Punto` a una sua sottoclasse, che può andare bene; la JVM controlla l'oggetto, che non è 3D.\"},{\"testo\":\"Errore di compilazione: `p` è un `Punto`\",\"giusta\":false,\"perche\":\"Il compilatore sa solo che `p` è dichiarato `Punto`: per lui potrebbe puntare a un 3D, come `ogg`. Può sapere a che cosa punterà davvero?\"},{\"testo\":\"Stampa `info(P3D): 2.23606797749979`\",\"giusta\":false,\"perche\":\"Il cast tra reference non trasforma l'oggetto: un `Punto` resta un `Punto`, e non ha z.\"},{\"testo\":\"Stampa `info(Punto): 0.0`\",\"giusta\":false,\"perche\":\"L'overload si sceglie con il tipo dell'espressione, che con il cast è `PuntoTridimensionale`. E il cast, a runtime, riesce?\"}]}}]}\n```\n\nIl procedimento, da usare in ogni domanda «che cosa stampa?»: [[prg.jpoli.t1]]."
+    },
+    {
+      "id": "prg.jpoli.s12",
+      "livello": "ragionamento",
+      "titolo": "Il polimorfismo al lavoro: Viaggiatore e Volante",
+      "testo": "L'esempio del docente per «come implementare il polimorfismo»: una classe astratta `Veicolo` ([[prg.jered]]) e tre sottoclassi.\n\n```albero\n{\"titolo\":\"Le classi dell'esempio\",\"radice\":{\"t\":\"Veicolo\",\"nota\":\"`abstract`: `accelera()` e `decelera()` astratti\",\"figli\":[{\"t\":\"Aereo\",\"nota\":\"`decolla()`, `atterra()`; `implements Volante`\"},{\"t\":\"Automobile\",\"nota\":\"`innestaRetromarcia()`\"},{\"t\":\"Nave\",\"nota\":\"`gettaAncora()`\"}]}}\n```\n\nUna classe `Viaggiatore` deve far partire un veicolo. **Con l'overload**, un metodo per ogni tipo:\n```java\npublic class Viaggiatore {\n    public void viaggia(Automobile a) {\n        a.accelera();\n        // ...\n    }\n\n    public void viaggia(Aereo a) {\n        a.accelera();\n        // ...\n    }\n}\n```\nFunziona, ma i blocchi di codice si ripetono, e per la `Nave` servirebbe un terzo metodo uguale. **Con un parametro polimorfo e un metodo virtuale**:\n```java\npublic class Viaggiatore {\n    public void viaggia(Veicolo v) { // parametro polimorfo\n        v.accelera();                // invocazione metodo virtuale\n    }\n}\n```\n- riga 2: `Veicolo v` accetta un oggetto di qualsiasi sottoclasse di `Veicolo` (parametro polimorfo);\n- riga 3: `accelera()` è astratto in `Veicolo` e ridefinito in ogni sottoclasse: parte quello dell'oggetto (invocazione virtuale).\n\nUso, con una `println` del proprio nome dentro ogni `accelera` e `decolla` per vedere che cosa parte:\n```java\nViaggiatore claudio = new Viaggiatore();\nAutomobile fiat500 = new Automobile();\nclaudio.viaggia(fiat500);\nAereo piper = new Aereo();\nclaudio.viaggia(piper);\nclaudio.viaggia(new Nave());\n```\n```text\nAutomobile accelera\nAereo accelera\nNave accelera\n```\n`accelera()` in `Veicolo` è astratto, senza corpo: **implementare** un metodo astratto (o di un'interfaccia) conta come override, `@Override` è ammesso (l'errore di [[prg.jpoli.s8]] dice infatti «override **or implement**») e l'invocazione è virtuale lo stesso.\n\nPer il docente questo approccio «massimizza riuso, chiarezza ed estendibilità»: aggiungere una nuova sottoclasse di `Veicolo` (per esempio `Bicicletta`) non richiede modifiche a `Viaggiatore`.\n\n### Polimorfismo e interfacce\nIl polimorfismo per dati vale anche per le **interfacce** ([[prg.jered]]): un reference di interfaccia può puntare a istanze di classi che la implementano. Il docente aggiunge l'interfaccia `Volante`, e la classe `Aereo` diventa (è la sua versione completa, quella usata qui sopra):\n```java\npublic interface Volante {\n  void atterra();\n  void decolla();\n}\n\npublic class Aereo extends Veicolo implements Volante {\n  @Override public void atterra() { /* ... */ }\n  @Override public void decolla() { /* ... */ }\n  @Override public void accelera() { /* ... */ }\n  @Override public void decelera() { /* ... */ }\n}\n\npublic class TorreDiControllo {\n  public void autorizzaAtterraggio(Volante v) { v.atterra(); }\n  public void autorizzaDecollo(Volante v) { v.decolla(); }\n}\n```\nLo stesso oggetto `piper` va bene per `viaggia(Veicolo)` e per `autorizzaDecollo(Volante)`: due reference con due intervalli di puntamento diversi (in uno ci sono `accelera` e `decelera`, nell'altro `atterra` e `decolla`). Continuando il `main` di prima:\n```java\nTorreDiControllo torre = new TorreDiControllo();\ntorre.autorizzaDecollo(piper);\n```\n```text\nAereo decolla\n```\n`decolla()` è dell'interfaccia: parte quello di `Aereo`, che lo implementa."
+    },
+    {
+      "id": "prg.jpoli.s13",
+      "livello": "definizione",
+      "titolo": "Collezioni eterogenee e instanceof",
+      "testo": "**Definizione del docente.** Una **collezione eterogenea** contiene oggetti di tipi diversi. Un array di `Object` può contenere qualsiasi oggetto, perché tutte le classi estendono `Object`:\n```java\nObject[] arr = new Object[3];\narr[0] = new Punto();\narr[1] = \"Hello World!\";\narr[2] = new java.util.Date();\n\n// Sintassi compatta:\nObject[] arr2 = { new Punto(), \"Hello World!\", new java.util.Date() };\n```\nL'esempio del docente è un sistema paghe con questa gerarchia (setter e getter omessi):\n\n```albero\n{\"titolo\":\"La gerarchia del sistema paghe\",\"radice\":{\"t\":\"Dipendente\",\"nota\":\"nome, stipendio, matricola, date\",\"figli\":[{\"t\":\"Programmatore\",\"nota\":\"linguaggiConosciuti, anniDiEsperienza\"},{\"t\":\"Dirigente\",\"nota\":\"orarioDiLavoro\"},{\"t\":\"AgenteDiVendita\",\"nota\":\"portafoglioClienti, provvigioni\"}]}}\n```\n\ne una collezione eterogenea di dipendenti:\n```java\nDipendente[] arr = new Dipendente[180];\narr[0] = new Dirigente();\narr[1] = new Programmatore();\narr[2] = new AgenteDiVendita();\n```\nLe altre 177 caselle valgono `null` ([[prg.jtipi]]).\n\n### L'operatore instanceof\n**Definizione del docente.** `instanceof` è un **operatore binario** che restituisce **`boolean`**. Primo operando: un **reference**; secondo operando: un **tipo**. Restituisce `true` se, a runtime, il reference punta a un'istanza di quel tipo **o di una sua sottoclasse**; altrimenti `false`. Due casi da aggiungere: vale `true` anche se la classe dell'oggetto **implementa** l'interfaccia scritta a destra, e con un reference `null` il risultato è sempre `false`.\n\nL'esempio del docente imposta lo stipendio in base al tipo concreto:\n```java\npublic static void pagaDipendente(Dipendente dip) {\n  if (dip instanceof Programmatore) {\n    dip.setStipendio(1500);\n  } else if (dip instanceof Dirigente) {\n    dip.setStipendio(3000);\n  } else if (dip instanceof AgenteDiVendita) {\n    dip.setStipendio(1000);\n  }\n}\n```\nUsato in un ciclo su tutto l'array:\n```java\nfor (Dipendente dipendente : arr) {\n  pagaDipendente(dipendente);\n}\n```\nStampando poi gli stipendi di `arr[0]`, `arr[1]`, `arr[2]` (il docente scrive `pagaDipendente` senza `static`: qui è `static` per poterlo chiamare da `main`; `setStipendio` e `getStipendio`, omessi dal docente, sono aggiunti):\n```text\n3000 1500 1000\n```\nLe 177 caselle `null` non danno errori: `null instanceof …` è `false` in tutti e tre i rami, e non succede niente.\n\n**Attenzione all'ordine dei controlli** (docente): verificare per primo il tipo più generico (`dip instanceof Dipendente`) renderebbe vero il primo ramo per tutti, e la distinzione per sottotipi non avverrebbe mai. Prima i sottotipi, poi il tipo generico.\n\nIn C++ non c'è `instanceof`: si usa `dynamic_cast` (non l'hai visto: un cast controllato a runtime, che con i puntatori dà `nullptr` se il tipo non va)."
+    },
+    {
+      "id": "prg.jpoli.s14",
+      "livello": "definizione",
+      "titolo": "Cast tra reference e pattern matching",
+      "testo": "### Il cast\nCon un reference dichiarato come supertipo non si accede ai membri introdotti nella sottoclasse ([[prg.jpoli.s9]]). Dopo un test `instanceof` si può fare un **cast**, per ottenere un reference del tipo specifico e accedere ai suoi membri:\n```java\nif (dip instanceof Programmatore) {\n  Programmatore pro = (Programmatore) dip;\n  if (pro.getAnniDiEsperienza() > 2) {\n    // ...\n  }\n}\n```\nIl cast non cambia l'oggetto e non ne crea uno nuovo: dà un altro reference, con un altro intervallo di puntamento, allo stesso oggetto. Il cast «andrebbe fatto solo dopo aver verificato con `instanceof`», altrimenti si rischia una **`ClassCastException` a runtime** (un'eccezione: [[prg.jexc]]). Con `Dipendente dip = new Dirigente();` (dichiarato `Dipendente`, l'oggetto è un `Dirigente`), `(Programmatore) dip` compila, perché `Programmatore` è sottoclasse di `Dipendente`, e poi:\n```text\njava.lang.ClassCastException: class Dirigente cannot be cast\nto class Programmatore\n```\n(messaggio accorciato). Se invece `dip` fosse dichiarato `Dirigente`, lo stesso cast **non compilerebbe**: `Dirigente` e `Programmatore` sono sorelle, nessuna è sottotipo dell'altra, e il compilatore lo vede già (`incompatible types: Dirigente cannot be converted to Programmatore`). Il cast tra **primitivi** invece converte il valore (`(int) 3.7` dà 3): è un'altra cosa, vista in [[prg.jtipi]].\n\n| | C++ | Java |\n| --- | --- | --- |\n| verso la sottoclasse | `static_cast` (un cast deciso solo dal compilatore; nelle lezioni C++ non c'era): **nessun controllo**, se l'oggetto non è di quel tipo il comportamento è indefinito | `(Programmatore) dip`: **controllato** dalla JVM, `ClassCastException` |\n\n### Pattern matching per instanceof\nL'uso ripetuto di `instanceof` seguito dal cast è verboso. «Dalla versione 14 (feature preview)» Java introduce una prima forma di **pattern matching** per `instanceof`, che esprime in modo sintetico test e *binding* (il legame tra un nome e l'oggetto). (Una *preview* è una funzione di prova: per usarla bisogna attivarla con un'opzione apposita del compilatore. Nella versione 16 è diventata definitiva.)\n```java\nif (dip instanceof Programmatore pro) {\n  if (pro.getAnniDiEsperienza() > 2) {\n    // ...\n  }\n}\n```\n**Definizione del docente.** `pro` è una **variabile di binding**: una variabile locale la cui **visibilità dipende dall'esito del predicato** (`instanceof`). Esiste dove il test è sicuramente vero. Consente di modificare lo stato dell'oggetto: `pro.setAnniDiEsperienza(8);` cambia l'oggetto puntato anche da `dip`.\n\nCon la **negazione** la visibilità si sposta nel blocco `else`:\n```java\nif (!(dip instanceof Programmatore pro)) {\n  // pro NON visibile qui\n} else {\n  // pro visibile qui\n}\n```\nUsare `pro` nel primo blocco dà `error: cannot find symbol … variable pro`. Nella stessa condizione, dopo `&&`, `pro` è già visibile: `if (dip instanceof Programmatore pro && pro.getAnniDiEsperienza() > 2)` compila, perché la parte a destra si valuta solo se il test è vero (short-circuit, [[prg.jtipi]]).\n\n- **Al test:** la variabile di binding «è implicitamente `final` quanto all'assegnazione del reference (non può essere riassegnata)». Rispondi «implicitamente final».\n- **In realtà:** da Java 16 non è più implicitamente `final`: `pro = new Programmatore();` dentro l'`if` compila con JDK 21. Diventa `final` solo se lo scrivi, `instanceof final Programmatore pro` (allora: `cannot assign a value to final variable pro`).\n- **Perché** sono diversi: la dispensa descrive la versione di prova (Java 14); quella definitiva (16) ha tolto il vincolo.\n\nIn C++ lo stesso test con binding si scrive `if (auto pro = dynamic_cast<Programmatore*>(dip)) { … }`."
+    },
+    {
+      "id": "prg.jpoli.s15",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "| se la domanda parla di… | ricorda |\n| --- | --- |\n| **due rami** | polimorfismo **per metodi** (overload, override) e **per dati** (parametri polimorfi, collezioni eterogenee); i **metodi virtuali** in mezzo |\n| **reference** | (convenzione) **indirizzo** + **intervallo di puntamento**, dato dalla classe dichiarata |\n| **firma** | **nome + lista dei parametri**; né tipo di ritorno, né nomi dei parametri |\n| **criteri dell'overload** | **tipo, numero, posizione** dei tipi |\n| **ambiguità** | conversioni tra primitivi; `null` con tipi non legati; con tipi legati vince il **più specifico** |\n| **varargs** | anche **zero** argomenti; **uno solo**; **ultimo**; dentro è un **array** |\n| **regole dell'override** | stessa firma; ritorno **uguale o covariante**; accesso **non più restrittivo** |\n| **parametri diversi in sottoclasse** | è un **overload**: l'originale resta ereditato |\n| **`@Override`** | **non obbligatoria**, fortemente consigliata; firma sbagliata → errore **in compilazione** |\n| **`static`** | ereditati, **niente `@Override`**, non si passa da statico a istanza |\n| **polimorfismo per dati** | reference di superclasse ← istanza di sottoclasse; `ogg.setZ(5)` → **errore di compilazione** |\n| **`var`** | deduce il tipo specifico: **non** crea polimorfismo per dati |\n| **invocazione virtuale** | parte il metodo della **sottoclasse** |\n| **`toString` di `Object`** | `NomeClasse@…` in esadecimale |\n| **vantaggi** | riuso, chiarezza, estendibilità (`Bicicletta` senza toccare `Viaggiatore`) |\n| **`instanceof`** | **binario**, restituisce **boolean**; tipo o sua sottoclasse |\n| **ordine dei controlli** | prima i **sottotipi**, poi il generico |\n| **cast senza `instanceof`** | `ClassCastException` **a runtime**; tra classi sorelle **non compila** |\n| **pattern matching** | dalla versione **14** (preview); **variabile di binding**; con `!` visibile nell'**else**; «implicitamente **final**» |\n\n**Errori comuni**\n- Credere che il compilatore guardi l'oggetto: per decidere se una chiamata compila e quale overload parte guarda solo i tipi **dichiarati**.\n- Chiamare override un cambio di parametri (`setCoordinate(int, int, int)`): è un overload.\n- Pensare che il tipo di ritorno, o i nomi dei parametri, distinguano due overload.\n- Aspettarsi l'unboxing prima dell'allargamento: una chiamata `m(n)` con `n` dichiarato `Integer` va in `m(Object)` se c'è, non in `m(int)`.\n- Credere che un cast trasformi l'oggetto: cambia solo il reference, e se l'oggetto non è di quel tipo si ferma tutto con `ClassCastException`."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.jpoli.t1",
+      "nome": "Prevedere quale metodo parte",
+      "quando": "Una domanda chiede che cosa stampa (o se compila) una chiamata con reference di superclasse, overload e override insieme.",
+      "esempio": {
+        "testo": "`Punto ogg = new PuntoTridimensionale();` e `Stampa.info(ogg)`, con `info(Punto)` e `info(PuntoTridimensionale)`; dentro `info` si chiama `p.distanzaDallOrigine()`.",
+        "passi": [
+          "**Compilazione, il metodo esiste?** Guarda il tipo dichiarato del reference (intervallo di puntamento): se lì il metodo non c'è, errore di compilazione. `Stampa.info` esiste.",
+          "**Compilazione, quale overload?** Con i tipi dichiarati degli argomenti, giro 1 (allargamenti, sottoclasse → superclasse), poi boxing, poi varargs; il più specifico. `ogg` è dichiarato `Punto` → `info(Punto)`.",
+          "**Esecuzione, quale override?** Se il metodo scelto è d'istanza (non `private`, non `static`), parte la versione della classe dell'oggetto. Dentro `info`, l'oggetto è 3D → `distanzaDallOrigine` di `PuntoTridimensionale`.",
+          "**Cast:** cambia il tipo dichiarato (quindi i passi 1 e 2), non l'oggetto; se l'oggetto non è di quel tipo, `ClassCastException` a runtime."
+        ]
+      }
+    },
+    {
+      "id": "prg.jpoli.t2",
+      "nome": "Override, overload o errore?",
+      "quando": "In una sottoclasse compare un metodo con lo stesso nome di uno ereditato.",
+      "esempio": {
+        "testo": "In `Punto`: `setCoordinate(int x, int y)`; in `PuntoTridimensionale`: `setCoordinate(int x, int y, int z)`.",
+        "passi": [
+          "Confronta le liste dei parametri: tipi, numero, posizione (i nomi no). Qui sono diverse (tre `int` contro due).",
+          "Liste diverse → **overload**: il metodo ereditato resta, la sottoclasse ne ha due. Se sopra ci fosse `@Override`, errore di compilazione.",
+          "Liste uguali → è un **override**, e deve rispettare le regole: ritorno uguale o sottotipo, accesso non più ristretto, stessa natura statico/istanza. Se una non va, errore di compilazione (non overload)."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.jpoli.e01",
+      "livello": "base",
+      "testo": "La classe `Contatore` ha già il metodo `static int conta(String s, int n)`. Ognuno di questi metodi viene aggiunto **da solo**: la classe compila ancora?\n\n(a) `static long conta(String testo, int k)`\n\n(b) `static int conta(int n, String s)`\n\n(c) `static int conta(String s, long n)`\n\n(d) `int conta(String a, int b)`, d'istanza, senza `static`",
+      "suggerimento": "Riduci ogni metodo alla sua firma: nome e tipi dei parametri, in ordine. Poi confrontala con `conta(String, int)`.",
+      "passi": [
+        "Firma del metodo che c'è già: `conta(String, int)`.",
+        "(a) Firma `conta(String, int)`: cambiano solo il ritorno (`long`) e i nomi dei parametri, che non ne fanno parte. Stessa firma: **non compila** (`method conta(String,int) is already defined in class Contatore`).",
+        "(b) Firma `conta(int, String)`: stessi tipi in **posizione** diversa. Compila.",
+        "(c) Firma `conta(String, long)`: **tipo** diverso. Compila.",
+        "(d) Firma `conta(String, int)`: `static` non fa parte della firma. Si possono mischiare statici e d'istanza solo con firme diverse: **non compila**, con lo stesso errore di (a)."
+      ],
+      "soluzione": "(a) non compila; (b) compila; (c) compila; (d) non compila.",
+      "dopo_sezione": "prg.jpoli.s3",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "non compila"
+            ],
+            "accettate": [
+              "non compila"
+            ],
+            "errori": {
+              "compila": "Che cosa cambia rispetto a `conta(String s, int n)`? Il ritorno e i nomi: fanno parte della firma?"
+            }
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "non compila"
+            ],
+            "accettate": [
+              "compila"
+            ],
+            "errori": {
+              "non compila": "Gli stessi tipi in un ordine diverso: la posizione è uno dei tre criteri del docente."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "non compila"
+            ],
+            "accettate": [
+              "compila"
+            ],
+            "errori": {
+              "non compila": "`long` al posto di `int`: il tipo di un parametro è cambiato."
+            }
+          },
+          {
+            "etichetta": "(d)",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "non compila"
+            ],
+            "accettate": [
+              "non compila"
+            ],
+            "errori": {
+              "compila": "Statici e d'istanza si possono mischiare, ma la firma è solo nome e parametri: `static` ne fa parte?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jpoli.e02",
+      "livello": "medio",
+      "testo": "Che cosa stampa ogni riga? (`Boolean` è la classe wrapper di `boolean`.)\n```java\npublic class Main {\n  static String f(long x)   { return \"f(long)\"; }\n  static String f(double x) { return \"f(double)\"; }\n  static String f(Object x) { return \"f(Object)\"; }\n  public static void main(String[] args) {\n    System.out.println(f(3));\n    System.out.println(f(3.0f));\n    System.out.println(f('x'));\n    System.out.println(f(true));\n  }\n}\n```",
+      "suggerimento": "Applica i tre giri: prima solo allargamenti (e sottoclasse → superclasse), poi boxing, poi varargs. Dentro un giro, il più specifico.",
+      "passi": [
+        "`f(3)`: `int` si allarga a `long` e a `double` (giro 1). `long` si allarga a `double`, non il contrario: `f(long)` è più specifico. Stampa `f(long)`.",
+        "`f(3.0f)`: `float` → `long` sarebbe un restringimento; `float` → `double` è un allargamento. Stampa `f(double)`.",
+        "`f('x')`: `char` → `int` → `long`, allargamento, giro 1. Vince `f(long)` come per `f(3)`; `f(Object)` richiederebbe il boxing (giro 2).",
+        "`f(true)`: un `boolean` non si allarga a nessun tipo numerico, quindi il giro 1 è vuoto. Giro 2: boxing `boolean` → `Boolean`, che è un `Object`. Stampa `f(Object)`."
+      ],
+      "soluzione": "f(long), f(double), f(long), f(Object).",
+      "dopo_sezione": "prg.jpoli.s4",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "riga 1, `f(3)`",
+            "tipo": "scelta",
+            "opzioni": [
+              "f(long)",
+              "f(double)",
+              "f(Object)",
+              "non compila"
+            ],
+            "accettate": [
+              "f(long)"
+            ],
+            "errori": {
+              "f(double)": "`int` si allarga sia a `long` sia a `double`: tra i due candidati, quale è più specifico?"
+            }
+          },
+          {
+            "etichetta": "riga 2, `f(3.0f)`",
+            "tipo": "scelta",
+            "opzioni": [
+              "f(long)",
+              "f(double)",
+              "f(Object)",
+              "non compila"
+            ],
+            "accettate": [
+              "f(double)"
+            ],
+            "errori": {
+              "f(long)": "Da `float` a `long` si possono perdere i decimali: è un allargamento o un restringimento?"
+            }
+          },
+          {
+            "etichetta": "riga 3, `f('x')`",
+            "tipo": "scelta",
+            "opzioni": [
+              "f(long)",
+              "f(double)",
+              "f(Object)",
+              "non compila"
+            ],
+            "accettate": [
+              "f(long)"
+            ],
+            "errori": {
+              "f(Object)": "`char` è un tipo numerico in Java (un codice): si può allargare, prima di arrivare al boxing.",
+              "non compila": "Non serve un `f(char)`: verso quali tipi si allarga un `char`?"
+            }
+          },
+          {
+            "etichetta": "riga 4, `f(true)`",
+            "tipo": "scelta",
+            "opzioni": [
+              "f(long)",
+              "f(double)",
+              "f(Object)",
+              "non compila"
+            ],
+            "accettate": [
+              "f(Object)"
+            ],
+            "errori": {
+              "non compila": "Nessun allargamento va, è vero. Ma il giro 1 non è l'ultimo.",
+              "f(long)": "`boolean` in Java non è un numero: non si allarga a `long`."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jpoli.e03",
+      "livello": "medio",
+      "testo": "Che cosa stampa ogni riga?\n```java\npublic class Main {\n  static int conta(String et, int... v) {\n    return v.length;\n  }\n  static int conta(String et, int a) {\n    return -1;\n  }\n  public static void main(String[] args) {\n    System.out.println(conta(\"a\"));\n    System.out.println(conta(\"a\", 4));\n    System.out.println(conta(\"a\", 4, 5));\n    System.out.println(conta(\"a\", new int[]{7, 8, 9}));\n  }\n}\n```",
+      "suggerimento": "Per ogni chiamata: c'è un metodo a parametri fissi che va bene? Il varargs entra in gioco solo se no. E dentro il varargs, quanti elementi ha l'array?",
+      "passi": [
+        "`conta(\"a\")`: il metodo fisso vuole due argomenti, non va. Varargs con zero valori: `v` è un array vuoto, stampa `0`.",
+        "`conta(\"a\", 4)`: vanno bene tutti e due, ma il varargs è l'ultimo giro: vince il metodo fisso, stampa `-1`.",
+        "`conta(\"a\", 4, 5)`: il fisso non va (tre argomenti). Varargs con due valori: `2`.",
+        "`conta(\"a\", new int[]{7, 8, 9})`: un array passato direttamente diventa `v`, con tre elementi: `3`."
+      ],
+      "soluzione": "0, -1, 2, 3.",
+      "dopo_sezione": "prg.jpoli.s5",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "riga 1",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ],
+            "errori": {
+              "-1": "Con il solo `\"a\"` il metodo fisso non va: gli manca un `int`."
+            }
+          },
+          {
+            "etichetta": "riga 2",
+            "tipo": "numero",
+            "accettate": [
+              -1
+            ],
+            "errori": {
+              "1": "Anche il varargs andrebbe, ma nella scelta tra overload in che giro entra?"
+            }
+          },
+          {
+            "etichetta": "riga 3",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "-1": "`conta(String, int)` accetta un solo numero: qui sono due."
+            }
+          },
+          {
+            "etichetta": "riga 4",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "1": "L'array passato non diventa «un argomento» dentro un array: diventa direttamente `v`."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jpoli.e04",
+      "livello": "medio",
+      "testo": "```java\npublic class Conto {\n  public double saldo() { return 100; }\n  protected Conto apri() { return this; }\n  public void versa(double euro) { }\n  public static Conto nuovo() { return new Conto(); }\n}\n```\n\n```java\npublic class ContoDeposito extends Conto {\n  @Override public double saldo() { return 105; }          // A\n  @Override public ContoDeposito apri() { return this; }   // B\n  @Override void versa(double euro) { }                    // C\n  public static Conto nuovo() { return new ContoDeposito(); } // D\n}\n```\nUna sola delle righe A–D non compila. Quale? E che cosa basta cambiare per farla compilare?",
+      "suggerimento": "Per ogni riga: la firma è uguale a quella di un metodo di `Conto`? Se sì, è un override: controlla ritorno e accesso.",
+      "passi": [
+        "A: stessa firma `saldo()`, stesso ritorno, stesso accesso. Override, compila.",
+        "B: stessa firma `apri()`; ritorno `ContoDeposito`, sottotipo di `Conto` (covariante); accesso da `protected` a `public`, cioè più aperto. Override, compila.",
+        "C: firma `versa(double)`, uguale a quella di `Conto`: è un override. In `Conto` è `public`, qui non c'è modificatore (accesso di package, più ristretto): regola 3 violata. **Non compila**: `attempting to assign weaker access privileges; was public`.",
+        "D: `static` riscritto come `static`, senza `@Override`: compila (nasconde quello di `Conto`, non è un override).",
+        "Togliere `@Override` non basta: la firma resta uguale, quindi è ancora un override con l'accesso ristretto, stesso errore. Con `int` al posto di `double` diventa un overload, ma `@Override` pretende un override: `method does not override or implement a method from a supertype`. Basta **aggiungere `public`**."
+      ],
+      "soluzione": "Non compila la riga C (accesso più ristretto di public); basta aggiungere public.",
+      "dopo_sezione": "prg.jpoli.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "riga che non compila",
+            "tipo": "scelta",
+            "opzioni": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            "accettate": [
+              "C"
+            ],
+            "errori": {
+              "B": "In B cambiano due cose rispetto a `Conto.apri()`: il ritorno diventa un sottotipo e l'accesso si allarga. Le regole lo vietano?",
+              "D": "Un `static` riscritto come `static` compila: il problema sarebbe `@Override`, che lì non c'è."
+            }
+          },
+          {
+            "etichetta": "che cosa basta per farla compilare?",
+            "tipo": "scelta",
+            "opzioni": [
+              "togliere @Override",
+              "aggiungere public",
+              "cambiare double in int"
+            ],
+            "accettate": [
+              "aggiungere public"
+            ],
+            "errori": {
+              "togliere @Override": "Senza `@Override` la firma resta `versa(double)`, uguale a quella di `Conto`: è ancora un override, con l'accesso ristretto. Il compilatore dà lo stesso errore.",
+              "cambiare double in int": "`versa(int)` sarebbe un overload, ma sopra c'è ancora `@Override`, che pretende un override: `method does not override or implement a method from a supertype`."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jpoli.e05",
+      "livello": "medio",
+      "testo": "Che cosa stampano le due righe?\n```java\npublic class Sensore {\n  String leggi(Object o) { return \"S.leggi(Object)\"; }\n  String leggi(String s) { return \"S.leggi(String)\"; }\n}\n```\n\n```java\npublic class Termometro extends Sensore {\n  @Override\n  String leggi(Object o) { return \"T.leggi(Object)\"; }\n}\n```\n\n```java\nSensore a = new Termometro();\nObject x = \"21 gradi\";\nSystem.out.println(a.leggi(x));\nSystem.out.println(a.leggi(\"21 gradi\"));\n```",
+      "suggerimento": "Due decisioni per riga: quale `leggi` (overload) lo sceglie il compilatore con il tipo dichiarato dell'argomento; poi, se quella firma è ridefinita in `Termometro`, parte la versione dell'oggetto.",
+      "passi": [
+        "Riga 1: `x` è dichiarato `Object`, anche se contiene una stringa. Attraverso `a` (`Sensore`) il compilatore vede `leggi(Object)` e `leggi(String)`: con un argomento `Object` va solo `leggi(Object)`.",
+        "A runtime l'oggetto è un `Termometro`, che ridefinisce `leggi(Object)`: stampa `T.leggi(Object)`.",
+        "Riga 2: l'argomento è dichiarato `String`: vanno tutti e due, il più specifico è `leggi(String)`.",
+        "`Termometro` non ridefinisce `leggi(String)`: parte quella ereditata da `Sensore`, `S.leggi(String)`."
+      ],
+      "soluzione": "T.leggi(Object) e S.leggi(String).",
+      "dopo_sezione": "prg.jpoli.s11",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "riga 1",
+            "tipo": "testo",
+            "accettate": [
+              "T.leggi(Object)"
+            ],
+            "errori": {
+              "S.leggi(String)": "`x` contiene una stringa, ma il compilatore sceglie l'overload con il tipo **dichiarato** di `x`.",
+              "S.leggi(Object)": "`leggi(Object)` è ridefinito in `Termometro`, e l'oggetto di `a` è un `Termometro`."
+            }
+          },
+          {
+            "etichetta": "riga 2",
+            "tipo": "testo",
+            "accettate": [
+              "S.leggi(String)"
+            ],
+            "errori": {
+              "T.leggi(Object)": "`\"21 gradi\"` è dichiarato `String`: tra `leggi(Object)` e `leggi(String)`, quale è più specifico?",
+              "T.leggi(String)": "`Termometro` scrive un suo `leggi(String)`?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jpoli.e06",
+      "livello": "base",
+      "testo": "Con `Documento`, `Fattura extends Documento` e `FatturaEstera extends Fattura`, che cosa stampa ogni riga?\n```java\nObject o = new FatturaEstera();\nDocumento d = null;\nSystem.out.println(o instanceof Fattura);\nSystem.out.println(o instanceof Documento);\nSystem.out.println(d instanceof Documento);\nSystem.out.println(new Fattura() instanceof FatturaEstera);\n```",
+      "suggerimento": "`instanceof` guarda l'oggetto vero, a runtime: è di quel tipo o di una sua sottoclasse? E se non c'è nessun oggetto?",
+      "passi": [
+        "Riga 1: l'oggetto è una `FatturaEstera`, sottoclasse di `Fattura`: `true`. Il tipo dichiarato `Object` non conta.",
+        "Riga 2: `FatturaEstera` → `Fattura` → `Documento`: `true`.",
+        "Riga 3: `d` è `null`: `instanceof` dà sempre `false`.",
+        "Riga 4: una `Fattura` non è una `FatturaEstera` (è il contrario): `false`."
+      ],
+      "soluzione": "true, true, false, false.",
+      "dopo_sezione": "prg.jpoli.s13",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "riga 1",
+            "tipo": "scelta",
+            "opzioni": [
+              "true",
+              "false"
+            ],
+            "accettate": [
+              "true"
+            ],
+            "errori": {
+              "false": "`o` è dichiarato `Object`, ma `instanceof` guarda l'oggetto vero, a runtime."
+            }
+          },
+          {
+            "etichetta": "riga 2",
+            "tipo": "scelta",
+            "opzioni": [
+              "true",
+              "false"
+            ],
+            "accettate": [
+              "true"
+            ],
+            "errori": {
+              "false": "Vale anche per una sottoclasse della sottoclasse: segui la catena degli `extends`."
+            }
+          },
+          {
+            "etichetta": "riga 3",
+            "tipo": "scelta",
+            "opzioni": [
+              "true",
+              "false"
+            ],
+            "accettate": [
+              "false"
+            ],
+            "errori": {
+              "true": "`d` è dichiarato `Documento`, ma non punta a nessun oggetto."
+            }
+          },
+          {
+            "etichetta": "riga 4",
+            "tipo": "scelta",
+            "opzioni": [
+              "true",
+              "false"
+            ],
+            "accettate": [
+              "false"
+            ],
+            "errori": {
+              "true": "La domanda è: l'oggetto (una `Fattura`) è di tipo `FatturaEstera` o di una sua sottoclasse?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jpoli.e07",
+      "livello": "medio",
+      "testo": "Dentro `static void prova(Object o)`, quale di queste righe **non** compila?\n\nA. `if (o instanceof String s) { System.out.println(s.length()); }`\n\nB. `if (!(o instanceof String s)) { System.out.println(s.length()); }`\n\nC. `if (!(o instanceof String s)) { } else { System.out.println(s.length()); }`\n\nD. `if (o instanceof String s && s.length() > 3) { System.out.println(s); }`\n\nPoi: che cosa succede con queste due righe? (`42` diventa un `Integer`, per boxing.)\n```java\nObject o = 42;\nString t = (String) o;\n```",
+      "suggerimento": "La variabile di binding esiste solo dove il test `instanceof` è sicuramente vero. Per il cast: il compilatore conosce solo il tipo dichiarato di `o`.",
+      "passi": [
+        "A: `s` usata dove il test è vero. Compila.",
+        "B: nel blocco `if` il test è **falso** (c'è `!`): `s` non esiste lì. **Non compila** (`cannot find symbol … variable s`).",
+        "C: con la negazione `s` è visibile nell'`else`. Compila.",
+        "D: dopo `&&` la parte destra si valuta solo se il test è vero, quindi `s` è visibile. Compila.",
+        "Il cast: `o` è dichiarato `Object`, che potrebbe essere una `String`: compila. A runtime l'oggetto è un `Integer`: `ClassCastException`. Il cast non converte un `Integer` in `String`."
+      ],
+      "soluzione": "Non compila B; il cast compila e poi lancia ClassCastException.",
+      "dopo_sezione": "prg.jpoli.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "riga che non compila",
+            "tipo": "scelta",
+            "opzioni": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            "accettate": [
+              "B"
+            ],
+            "errori": {
+              "C": "Con la negazione la visibilità si sposta: dove?",
+              "D": "La parte a destra di `&&` si valuta solo quando il test a sinistra è vero: lì `s` esiste?"
+            }
+          },
+          {
+            "etichetta": "il cast `(String) o`",
+            "tipo": "scelta",
+            "opzioni": [
+              "non compila",
+              "compila, poi ClassCastException",
+              "compila e t vale \"42\"",
+              "compila e t vale null"
+            ],
+            "accettate": [
+              "compila, poi ClassCastException"
+            ],
+            "errori": {
+              "non compila": "`o` è dichiarato `Object`: un `Object` potrebbe essere una `String`. Il compilatore può sapere che cosa conterrà?",
+              "compila e t vale \"42\"": "Il cast tra reference non converte l'oggetto: un `Integer` non diventa una `String`.",
+              "compila e t vale null": "Un cast che non va non dà `null`: la JVM controlla l'oggetto e…"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jpoli.f01",
+      "livello": "difficile",
+      "titolo": "L'equals del collega",
+      "testo": "Ogni classe eredita da `Object` il metodo `public boolean equals(Object o)`, che restituisce `true` solo se i due reference puntano **allo stesso oggetto**. Un collega scrive:\n```java\npublic class Moneta {\n  private int centesimi;\n  public Moneta(int c) { centesimi = c; }\n  public boolean equals(Moneta m) {\n    return centesimi == m.centesimi;\n  }\n}\n```\ne prova:\n```java\nMoneta m1 = new Moneta(50);\nMoneta m2 = new Moneta(50);\nObject o2 = m2;\nSystem.out.println(m1.equals(m2));\nSystem.out.println(m1.equals(o2));\nSystem.out.println(o2.equals(m1));\n```\nIl suo ragionamento:\n1. `Moneta` ridefinisce `equals` di `Object`: ogni chiamata a `equals` su una `Moneta` confronta i centesimi.\n2. `m1.equals(m2)`: 50 == 50, la prima riga stampa `true`.\n3. `o2` punta allo stesso oggetto di `m2`.\n4. Quindi `m1.equals(o2)` confronta di nuovo 50 con 50, e anche la seconda riga stampa `true`.\n\nQuale passo è sbagliato? Che cosa stampa davvero la seconda riga? E che cosa succede se il collega mette `@Override` sopra il suo `equals`?",
+      "suggerimento": "Confronta la firma di `equals` in `Object` con quella in `Moneta`: override o overload? Poi, per `m1.equals(o2)`, quale tipo dichiarato ha l'argomento?",
+      "passi": [
+        "La firma di `Object` è `equals(Object)`; quella del collega è `equals(Moneta)`: parametro diverso, quindi è un **overload** (regola 1 dell'override). `Moneta` ha **due** `equals`: la sua e quella ereditata.",
+        "`m1.equals(m2)`: `m2` è dichiarato `Moneta`. Vanno bene tutti e due, il più specifico è `equals(Moneta)`: confronta i centesimi, `true`.",
+        "`m1.equals(o2)`: `o2` è dichiarato `Object`. Un `Object` non si passa a un parametro `Moneta` senza cast: va solo `equals(Object)`, quella di `Object`, mai ridefinita. `m1` e `m2` sono due oggetti diversi: `false`.",
+        "La terza riga, `o2.equals(m1)`: `o2` è dichiarato `Object`, e nell'intervallo di `Object` c'è solo `equals(Object)`; `Moneta` non la ridefinisce, quindi parte quella di `Object`: `false`.",
+        "Il passo sbagliato è il 1: il collega crede di aver fatto un override. I passi 3 e 4 seguono dal passo 1.",
+        "Con `@Override`: `method does not override or implement a method from a supertype`, la classe non compila. È proprio l'errore che l'annotazione fa scoprire. La versione giusta ha la firma `equals(Object o)` e dentro controlla il tipo con `instanceof`."
+      ],
+      "soluzione": "Sbagliato il passo 1 (è un overload); la seconda riga stampa false; con @Override non compila.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "1",
+              "2",
+              "3",
+              "4"
+            ],
+            "accettate": [
+              "1"
+            ],
+            "errori": {
+              "4": "Il passo 4 discende dal passo 1: se il passo 1 fosse vero, sarebbe giusto anche il 4. Controlla la premessa.",
+              "3": "L'assegnamento `Object o2 = m2;` copia l'indirizzo: l'oggetto è uno solo. È vero."
+            }
+          },
+          {
+            "etichetta": "seconda riga stampata",
+            "tipo": "testo",
+            "accettate": [
+              "false"
+            ],
+            "errori": {
+              "true": "`o2` è dichiarato `Object`: quale `equals` accetta un argomento `Object`, e di chi è?"
+            }
+          },
+          {
+            "etichetta": "con `@Override`",
+            "tipo": "scelta",
+            "opzioni": [
+              "stampa true, true",
+              "stampa true, false",
+              "non compila"
+            ],
+            "accettate": [
+              "non compila"
+            ],
+            "errori": {
+              "stampa true, false": "L'annotazione non cambia che cosa fa il codice, ma fa un controllo: quale?",
+              "stampa true, true": "`@Override` non trasforma un overload in un override: controlla soltanto."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jpoli.f02",
+      "livello": "difficile",
+      "titolo": "Overload sul reference, override sull'oggetto",
+      "testo": "Che cosa stampano le tre righe?\n```java\npublic class A {\n  String m(A x) { return \"A.m(A)\"; }\n}\n```\n\n```java\npublic class B extends A {\n  String m(B x) { return \"B.m(B)\"; }\n  @Override\n  String m(A x) { return \"B.m(A)\"; }\n}\n```\n\n```java\nA a = new B();\nB b = new B();\nSystem.out.println(a.m(b));\nSystem.out.println(b.m(b));\nSystem.out.println(b.m(a));\n```",
+      "suggerimento": "Per ogni riga, in ordine: quali `m` vede il compilatore attraverso il tipo dichiarato del reference? Quale sceglie con il tipo dichiarato dell'argomento? Quella firma è ridefinita nella classe dell'oggetto?",
+      "passi": [
+        "`B` ha due metodi `m`: `m(A)`, che ridefinisce quello di `A` (override), e `m(B)`, che è un overload nuovo.",
+        "`a.m(b)`: `a` è dichiarato `A`, e nell'intervallo di `A` c'è solo `m(A)`. `b` (un `B`) va bene per un parametro `A`: scelto `m(A)`. A runtime l'oggetto è un `B`, che ridefinisce `m(A)`: `B.m(A)`. `m(B)` non viene mai considerato.",
+        "`b.m(b)`: attraverso `b` il compilatore vede `m(A)` e `m(B)`; con un argomento `B` il più specifico è `m(B)`: `B.m(B)`.",
+        "`b.m(a)`: l'argomento è dichiarato `A`: va solo `m(A)`. L'oggetto è un `B`: `B.m(A)`."
+      ],
+      "soluzione": "B.m(A), B.m(B), B.m(A).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "riga 1, `a.m(b)`",
+            "tipo": "testo",
+            "accettate": [
+              "B.m(A)"
+            ],
+            "errori": {
+              "B.m(B)": "`a` è dichiarato `A`: quali metodi `m` sono nel suo intervallo di puntamento?",
+              "A.m(A)": "Il metodo scelto, `m(A)`, è ridefinito in `B`, e l'oggetto di `a` è un `B`."
+            }
+          },
+          {
+            "etichetta": "riga 2, `b.m(b)`",
+            "tipo": "testo",
+            "accettate": [
+              "B.m(B)"
+            ],
+            "errori": {
+              "B.m(A)": "Attraverso `b` il compilatore vede due `m`: per un argomento dichiarato `B`, quale è più specifico?"
+            }
+          },
+          {
+            "etichetta": "riga 3, `b.m(a)`",
+            "tipo": "testo",
+            "accettate": [
+              "B.m(A)"
+            ],
+            "errori": {
+              "B.m(B)": "`a` è dichiarato `A`: un `A` si può passare a un parametro `B` senza cast?",
+              "A.m(A)": "L'oggetto di `b` è un `B`, e `B` ridefinisce `m(A)`."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jpoli.f03",
+      "livello": "difficile",
+      "titolo": "Statico e d'istanza nello stesso metodo",
+      "testo": "Che cosa stampano le prime due righe?\n```java\npublic class Base {\n  static String tipo() { return \"Base\"; }\n  String nome() { return \"Base\"; }\n  String descrivi() { return tipo() + \"/\" + nome(); }\n}\n```\n\n```java\npublic class Der extends Base {\n  static String tipo() { return \"Der\"; }\n  @Override\n  String nome() { return \"Der\"; }\n}\n```\n\n```java\nBase r = new Der();\nSystem.out.println(r.descrivi());\nSystem.out.println(r.tipo());\nSystem.out.println(Der.tipo());\n```",
+      "suggerimento": "`tipo()` è `static`, `nome()` è d'istanza. Per quale dei due la scelta si fa guardando l'oggetto? E dentro `descrivi()`, scritto nella classe `Base`, che cosa sa il compilatore di `tipo()`?",
+      "passi": [
+        "`r.descrivi()`: `descrivi` è ereditato da `Base`, l'oggetto è un `Der`.",
+        "Dentro `descrivi`, `tipo()` è `static`: il compilatore, compilando `Base`, lo lega a `Base.tipo()`. Nessuna invocazione virtuale: `Base`.",
+        "`nome()` è d'istanza, ridefinito in `Der`: invocazione virtuale, parte `Der.nome()`: `Der`. La prima riga è `Base/Der`.",
+        "`r.tipo()`: metodo `static` chiamato attraverso un reference (compila, anche se di solito si scrive `Base.tipo()`). Decide il tipo dichiarato di `r`, `Base`: stampa `Base`.",
+        "La terza riga, `Der.tipo()`, chiama la versione di `Der` per nome: `Der`."
+      ],
+      "soluzione": "Base/Der e Base.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "riga 1, `r.descrivi()`",
+            "tipo": "testo",
+            "accettate": [
+              "Base/Der"
+            ],
+            "errori": {
+              "Der/Der": "`tipo()` è `static`: chi decide quale versione parte, e guardando che cosa?",
+              "Base/Base": "`nome()` è un metodo d'istanza ridefinito in `Der`, e l'oggetto è un `Der`."
+            }
+          },
+          {
+            "etichetta": "riga 2, `r.tipo()`",
+            "tipo": "testo",
+            "accettate": [
+              "Base"
+            ],
+            "errori": {
+              "Der": "Per un metodo `static` decide il tipo **dichiarato** del reference, non l'oggetto."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jpoli.f04",
+      "livello": "difficile",
+      "titolo": "La fila della biblioteca",
+      "testo": "Una biblioteca calcola la tariffa di ingresso. `Studente extends Utente`, `Borsista extends Studente`, `Ospite extends Utente`; `Ospite` ha il metodo `isMinorenne()`.\n```java\nstatic int tariffa(Utente u) {\n  if (u instanceof Studente) {\n    return 5;\n  } else if (u instanceof Borsista) {\n    return 0;\n  } else if (u instanceof Ospite o && o.isMinorenne()) {\n    return 3;\n  } else if (u instanceof Utente) {\n    return 10;\n  }\n  return 0;\n}\n```\nLa fila di oggi:\n```java\nUtente[] fila = { new Borsista(), new Ospite(true), null,\n                  new Studente(), new Ospite(false), new Utente() };\n```\n(`Ospite(true)` è minorenne, `Ospite(false)` no.) Quanto vale la somma delle tariffe della fila? Che cosa succede al ramo `return 0;` del borsista? Quanti elementi pagano 10?",
+      "suggerimento": "Per ogni elemento segui i rami dall'alto e fermati al primo vero. Attenzione a chi è anche sottoclasse di qualcos'altro, al `null` e alla condizione con `&&`.",
+      "passi": [
+        "`Borsista`: è anche uno `Studente`, quindi il primo ramo è vero: **5** (non 0).",
+        "`Ospite(true)`: non è `Studente`; il terzo ramo: è `Ospite` e `o.isMinorenne()` è vero: **3**.",
+        "`null`: `instanceof` è `false` in tutti i rami: arriva in fondo, **0**. Nessuna eccezione.",
+        "`Studente`: primo ramo, **5**.",
+        "`Ospite(false)`: il terzo ramo è falso (minorenne no); il quarto, `instanceof Utente`, è vero: **10**.",
+        "`Utente`: quarto ramo, **10**. Totale 5 + 3 + 0 + 5 + 10 + 10 = **33**.",
+        "Il ramo del borsista non viene mai eseguito: ogni `Borsista` è già stato preso dal ramo `Studente`. Il compilatore non lo segnala (provato: compila). Il controllo del sottotipo andava messo prima.",
+        "Pagano 10 in due: `Ospite(false)` e `Utente`."
+      ],
+      "soluzione": "33; il ramo del borsista non viene mai eseguito; pagano 10 in due.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "somma delle tariffe",
+            "tipo": "numero",
+            "accettate": [
+              33
+            ],
+            "errori": {
+              "28": "Il `Borsista` paga 0? Controlla l'ordine: un `Borsista` è anche uno `Studente`.",
+              "43": "`null instanceof Utente` è `false`: il `null` arriva in fondo.",
+              "26": "Per l'`Ospite` non minorenne la condizione con `&&` è falsa: si passa al ramo dopo."
+            }
+          },
+          {
+            "etichetta": "il ramo `return 0;` del borsista",
+            "tipo": "scelta",
+            "opzioni": [
+              "viene eseguito una volta",
+              "non viene mai eseguito",
+              "fa fallire la compilazione"
+            ],
+            "accettate": [
+              "non viene mai eseguito"
+            ],
+            "errori": {
+              "viene eseguito una volta": "Quando arriva il `Borsista`, il primo ramo è già vero?",
+              "fa fallire la compilazione": "Il compilatore non controlla l'ordine dei rami `instanceof` in un `if`: è un errore di logica, non di compilazione."
+            }
+          },
+          {
+            "etichetta": "quanti pagano 10",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Chi è un `Utente` ma non entra nei rami prima? Conta anche l'ospite non minorenne.",
+              "3": "Il `null` non entra nel ramo `instanceof Utente`."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega con un esempio tuo perché in Java l'overload si decide in compilazione e l'override durante l'esecuzione: che cosa guarda il compilatore e che cosa guarda la JVM?",
+      "Spiega la differenza tra override e overload partendo da `setCoordinate(int, int)` e `setCoordinate(int, int, int)` di `PuntoTridimensionale`, e che cosa avrebbe fatto `@Override` sulla seconda.",
+      "Spiega perché nella catena di `instanceof` i sottotipi vanno controllati prima del tipo generico, e perché il cast va fatto dopo il controllo."
+    ],
+    "quiz": [
+      {
+        "id": "prg.jpoli.q1",
+        "domanda": "Secondo il docente, la firma (signature) di un metodo è data da:",
+        "opzioni": [
+          "nome e tipo di ritorno",
+          "nome e lista dei parametri",
+          "lista dei parametri e tipo di ritorno",
+          "nome, parametri e tipo di ritorno"
+        ],
+        "corretta": 1,
+        "spiegazione": "Firma = nome + lista dei parametri. Il tipo di ritorno non ne fa parte: due metodi che differiscono solo nel ritorno non compilano («already defined»). Non contano neppure i nomi dei parametri."
+      },
+      {
+        "id": "prg.jpoli.q2",
+        "domanda": "Quali sono i tre criteri con cui si distinguono le liste dei parametri nell'overload?",
+        "opzioni": [
+          "tipo, numero e nome dei parametri",
+          "numero, tipo e tipo di ritorno",
+          "numero, nome e posizione dei parametri",
+          "tipo, numero e posizione dei tipi"
+        ],
+        "corretta": 3,
+        "spiegazione": "Per il docente: per tipo, per numero, per posizione dei tipi. I nomi dei parametri e il tipo di ritorno non fanno parte della firma, quindi non distinguono due overload."
+      },
+      {
+        "id": "prg.jpoli.q3",
+        "domanda": "Quale di queste dichiarazioni con varargs compila?",
+        "opzioni": [
+          "`int f(int... a, String s)`",
+          "`int f(int... a, int... b)`",
+          "`int f(String s, int... a)`",
+          "`int f(int a...)`"
+        ],
+        "corretta": 2,
+        "spiegazione": "Due vincoli: un solo varargs per metodo, ed è l'ultimo parametro. La prima lo mette prima di `String`, la seconda ne ha due, l'ultima sbaglia la sintassi: i puntini vanno dopo il tipo (`int... a`)."
+      },
+      {
+        "id": "prg.jpoli.q4",
+        "domanda": "Secondo il docente (Figura 1), i parametri polimorfi e le collezioni eterogenee appartengono al:",
+        "opzioni": [
+          "polimorfismo per dati",
+          "polimorfismo per metodi",
+          "polimorfismo parametrico",
+          "polimorfismo ad hoc"
+        ],
+        "corretta": 0,
+        "spiegazione": "Nella Figura 1 il polimorfismo per dati comprende parametri polimorfi e collezioni eterogenee; quello per metodi comprende overload e override; i metodi virtuali stanno in mezzo. «Parametrico» e «ad hoc» vengono dalla divisione usata per il C++, non da questa."
+      },
+      {
+        "id": "prg.jpoli.q5",
+        "domanda": "Secondo il docente, l'annotazione `@Override` è:",
+        "opzioni": [
+          "obbligatoria per ogni override",
+          "facoltativa ma fortemente consigliata",
+          "vietata sui metodi astratti",
+          "necessaria perché il metodo sia virtuale"
+        ],
+        "corretta": 1,
+        "spiegazione": "Non è obbligatoria, ma è fortemente consigliata: se la firma non combacia, l'errore arriva già in compilazione. Non rende virtuale niente (in Java i metodi d'istanza lo sono comunque) e si usa anche implementando un metodo astratto, come `accelera()` di `Aereo`."
+      },
+      {
+        "id": "prg.jpoli.q6",
+        "domanda": "Con `Punto ogg = new PuntoTridimensionale();`, l'istruzione `ogg.setZ(5);`:",
+        "opzioni": [
+          "non compila",
+          "lancia una ClassCastException",
+          "chiama setZ dell'oggetto 3D",
+          "compila ma non fa nulla"
+        ],
+        "corretta": 0,
+        "spiegazione": "L'intervallo di puntamento di `ogg` è `Punto`, che non ha `setZ`: errore di compilazione. Il compilatore guarda il tipo dichiarato, non l'oggetto. Non c'è nessun cast, quindi nessuna `ClassCastException`."
+      },
+      {
+        "id": "prg.jpoli.q7",
+        "domanda": "Secondo il docente, un'invocazione è virtuale quando si chiama:",
+        "opzioni": [
+          "un metodo statico con un reference di sottoclasse",
+          "un metodo in overload, con argomenti di sottoclasse",
+          "un metodo ridefinito con un reference di superclasse",
+          "un metodo privato con un reference di superclasse"
+        ],
+        "corretta": 2,
+        "spiegazione": "Metodo definito nella superclasse e ridefinito nella sottoclasse, chiamato con un reference di superclasse che punta a un'istanza della sottoclasse: parte quello della sottoclasse. I metodi statici li decide il tipo del reference, quelli privati non si ridefiniscono, l'overload si sceglie in compilazione."
+      },
+      {
+        "id": "prg.jpoli.q8",
+        "domanda": "Secondo il docente, l'operatore `instanceof`:",
+        "opzioni": [
+          "è unario e restituisce il tipo dell'oggetto",
+          "è binario e restituisce un reference convertito",
+          "è unario e restituisce un boolean",
+          "è binario e restituisce un boolean"
+        ],
+        "corretta": 3,
+        "spiegazione": "Binario: un reference a sinistra, un tipo a destra; restituisce `true` se l'oggetto è di quel tipo o di una sua sottoclasse (con `null`, `false`). Un reference del tipo specifico si ottiene con il cast o con il pattern matching, non con `instanceof` da solo."
+      },
+      {
+        "id": "prg.jpoli.q9",
+        "domanda": "Con `Dipendente dip = new Dirigente();`, il cast `(Programmatore) dip`:",
+        "opzioni": [
+          "lancia una ClassCastException a runtime",
+          "dà un errore di compilazione",
+          "restituisce null",
+          "converte l'oggetto in un Programmatore vuoto"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il compilatore lo accetta: `dip` è dichiarato `Dipendente`, e un `Dipendente` potrebbe essere un `Programmatore`. Se fosse dichiarato `Dirigente`, il cast tra classi sorelle non compilerebbe. A runtime la JVM controlla l'oggetto, che è un `Dirigente`: `ClassCastException`. Un cast tra reference non crea né converte oggetti e non dà `null`. Per questo il docente lo fa solo dopo `instanceof`."
+      },
+      {
+        "id": "prg.jpoli.q10",
+        "domanda": "In `if (!(dip instanceof Programmatore pro)) { … } else { … }`, la variabile `pro` è visibile:",
+        "opzioni": [
+          "nel blocco if",
+          "nel blocco else",
+          "in tutti e due i blocchi",
+          "in nessuno dei due blocchi"
+        ],
+        "corretta": 1,
+        "spiegazione": "La visibilità della variabile di binding dipende dall'esito del predicato: esiste dove il test è vero. Con la negazione `!` il test è vero nell'`else`. (Se al test compare «implicitamente final»: è la descrizione del docente, valida per la versione di prova; da Java 16 si può riassegnare.)"
+      }
+    ]
+  }
+}

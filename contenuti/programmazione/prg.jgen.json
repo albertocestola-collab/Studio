@@ -1,0 +1,1592 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.jgen",
+  "titolo": "Java: tipi generici e collezioni",
+  "fonte": "Dispensa M6 L10 (prof. R. Pietrini), «Tipi generici e collezioni», paragrafi 1–3.5 (pagine 3–22)",
+  "incerto": [
+    "p. 13: l'uscita di `TestHashSet` è stampata con la `c` minuscola, ma il programma aggiunge `\"C\"`: l'uscita vera (JDK 21) è `null`, `a`, `b`, `C`. Corretto nel testo (sezione 12).",
+    "p. 18: «la ragione tecnica è l'erasure» (dell'invarianza): la ragione è la sicurezza dei tipi, che il docente stesso spiega subito dopo; l'erasure spiega perché il controllo non si può fare a runtime come per gli array. Riquadro nella sezione 15.",
+    "p. 18: l'erasure avverrebbe «prima della compilazione in bytecode»: avviene durante la compilazione, dopo il controllo dei tipi. Riquadro nella sezione 3.",
+    "p. 19: «Il codice compila con warning» (raw type) e nota 1 «generano avvisi in compilazione»: javac 21 con le opzioni normali non dà avvisi per `printList(ArrayList al)` (verificato); servono `-Xlint:rawtypes` o un IDE. Riquadro nella sezione 16.",
+    "p. 19: `ArrayList<Object>` rifiuterebbe `ArrayList<String>` «per via dell'erasure»: il motivo è l'invarianza (errore vero: `ArrayList<String> cannot be converted to ArrayList<Object>`). Riquadro nella sezione 16.",
+    "p. 19–21: con la wildcard la collezione sarebbe «di fatto in sola lettura»: `add(null)`, `remove(0)`, `clear()` compilano (verificato). Riquadro nella sezione 17.",
+    "p. 20–21: «wildcard capture» usato come nome dell'errore; nel linguaggio Java (JLS, capture conversion) è il meccanismo che dà un nome al tipo di `?`. Correzione fatta a memoria, la specifica non è stata letta: da verificare. Al test vale la frase del docente.",
+    "p. 21: nel `DemoWildcard` la chiamata `wct.test(param)` è commentata perché «provocherebbe un errore di compilazione»: la chiamata compila (verificato); l'errore è nel corpo di `test`. Riquadro nella sezione 19.",
+    "p. 22: in `testHelper` `T` «al runtime, nel nostro esempio, sarà String»: contraddice l'erasure; `T` è dedotto in compilazione. Riquadro nella sezione 19.",
+    "p. 20: il messaggio d'errore citato («java.lang.Object cannot be converted to capture of ?») con javac 21 è `Object cannot be converted to CAP#1 … CAP#1 extends Object from capture of ?`. Nel testo ci sono tutti e due.",
+    "p. 3, 9, 20: `new Integer(1)`, `new Character('c')`, `new Byte(…)`, `new Short(…)`, `new Integer(25)`: con il JDK 21 danno `warning: [removal] … deprecated and marked for removal` (verificato); nel testo `Integer.valueOf`. Le versioni (deprecati da Java 9, marcati per la rimozione da Java 16, JEP 390) sono a memoria: da verificare.",
+    "p. 9: l'esempio di autoboxing mescola i due versi: `char c = new Character('c')` e `byte b = new Byte(…)` sono autounboxing. Nel testo (sezione 8) l'esempio è mostrato riga per riga, con la conversione di ognuna.",
+    "p. 7: «il metodo `set` con la stessa firma» di `add(int, E)`: stessi parametri, ma `set` restituisce `E` (l'elemento vecchio), non `void`. Riquadro nella sezione 6.",
+    "p. 17: il frammento con `Comparator` chiama `stampaList(…)`, che non esiste (in L42 il metodo è `stampaLista`), e usa `nomi` come array (quello di p. 15, già ordinato da `Arrays.sort`), quindi l'etichetta «List non ordinata» stampa una lista già ordinata. Nel testo (sezione 14) c'è un programma completo che dà la stessa uscita.",
+    "p. 5: «Da Collection derivano List e Set»: deriva anche `Queue`, che non è nel programma del test. p. 10: «le mappe non sono ordinate»: vale per `HashMap` (`TreeMap` e `LinkedHashMap` hanno un ordine); `Map` non deriva da `Collection` (verificato). Detto nelle sezioni 4 e 10.",
+    "p. 14: «l'interfaccia funzionale Comparable»: ha un solo metodo astratto, ma a differenza di `Comparator` non è annotata `@FunctionalInterface` (verificato nello schema). Sfumatura, non corretta nel testo.",
+    "p. 11: «ridefinizione di equals e hascode»: refuso per `hashCode`.",
+    "I due frammenti C++ (sezione 3: `typeid` dei due `Contenitore` dà `false`; sezione 14: `std::sort` con la lambda dà `3 2 1`) sono compilati con `zig c++` (C++20). Il codice Java è tutto compilato ed eseguito con il JDK 21.",
+    "p. 4: «riuso ed estensibilità orizzontale» (definizione di framework): la dispensa non spiega «orizzontale». Nel testo è detto «da imparare com'è».",
+    "Sezione 11: il secchio come resto della divisione per il numero dei secchi è una semplificazione (la `HashMap` vera mescola i bit dell'hash code e parte da 16 secchi); nello strumento i 4 secchi e gli hash code di `Object` sono numeri d'esempio. Il programma vero (`Studente`) dà gli stessi risultati: `true`, `2 18`; senza `hashCode`: `false`, `3 30`."
+  ],
+  "prossimo_passo": "Leggi le sezioni 1–3 (perché i generics e come li compila Java) con lo strumento «Un tipo generico, due compilatori»; poi la 6 con lo strumento sulle lettere e l'esercizio e03.",
+  "mappa": "**Dove siamo:** ultima lezione del modulo 6 (Java). Prende i template del C++ ([[prg.tmpl]]) e le strutture dati del capitolo 2 e mostra come li fa Java.\n\n```text\n tipi generici e collezioni\n ├─ i generics     Contenitore<T>: tipo generico, tipo parametro\n │                 erasure (Java) contro istanziazione (C++)\n ├─ le collezioni  java.util: Collection → List, Set; Map a parte\n │                 ArrayList, autoboxing, Iterator, HashMap,\n │                 equals/hashCode, HashSet\n ├─ l'ordinamento  Comparable (compareTo), Comparator (compare)\n └─ generics ed    invarianza, raw type, wildcard ?,\n    ereditarietà   metodi generici, wildcard capture e helper\n```\n**Parole con più significati:** *collezione* è un oggetto che aggrega elementi, ma anche l'interfaccia `Collection` (da non confondere con `Collections`: sezione 4). *Wildcard capture* per il docente è un problema, in realtà un meccanismo del compilatore (sezione 19).",
+  "prerequisiti": [
+    {
+      "rif": "prg.tmpl.s5",
+      "perche": "L'istanziazione dei template: è il termine di confronto dell'erasure."
+    },
+    {
+      "rif": "prg.tmpl.s19",
+      "perche": "La STL: vector, list, unordered_map hanno un equivalente in java.util."
+    },
+    {
+      "rif": "prg.jered",
+      "perche": "Object, interfacce e implements, interfaccia funzionale, equals e hashCode."
+    },
+    {
+      "rif": "prg.jpoli",
+      "perche": "Polimorfismo per dati, cast tra riferimenti, instanceof e pattern matching."
+    },
+    {
+      "rif": "prg.jtipi",
+      "perche": "Classi wrapper, array, for-each."
+    },
+    {
+      "rif": "prg.jenum",
+      "perche": "Le regole che legano equals e hashCode."
+    },
+    {
+      "rif": "prg.jexc",
+      "perche": "Le eccezioni unchecked (ClassCastException, IndexOutOfBoundsException…)."
+    },
+    {
+      "rif": "prg.lista",
+      "perche": "LinkedList è una lista doppiamente collegata."
+    },
+    {
+      "rif": "prg.sd.s9",
+      "perche": "Perché l'accesso per indice in un array costa O(1)."
+    },
+    {
+      "rif": "prg.bin.v2.s15",
+      "perche": "I codici dei caratteri: decidono l'ordine delle stringhe."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.jgen.g.classcastexception",
+      "termine": "ClassCastException",
+      "tipo": "ufficiale",
+      "docente": "Il cast verso un tipo sbagliato «genererebbe una ClassCastException, tra le eccezioni più comuni in Java».",
+      "spiegato_in": "prg.jgen.s1"
+    },
+    {
+      "id": "prg.jgen.g.tipo-generico",
+      "termine": "tipo generico (generics)",
+      "inglese": "generic type",
+      "tipo": "ufficiale",
+      "docente": "Un tipo Java dichiarato aggiungendo, subito dopo il suo identificatore, uno o più tipi parametro tra parentesi angolari.",
+      "spiegato_in": "prg.jgen.s2"
+    },
+    {
+      "id": "prg.jgen.g.tipo-parametro",
+      "termine": "tipo parametro (parametro di tipo)",
+      "inglese": "type parameter",
+      "tipo": "ufficiale",
+      "docente": "Non è un tipo concreto ma un segnaposto: verrà sostituito con un tipo reale al momento dell'istanza.",
+      "nota": "Per convenzione una lettera maiuscola: T, E, K, V.",
+      "spiegato_in": "prg.jgen.s2"
+    },
+    {
+      "id": "prg.jgen.g.type-erasure",
+      "termine": "type erasure (cancellazione del tipo)",
+      "inglese": "type erasure",
+      "tipo": "ufficiale",
+      "docente": "I generics vengono gestiti dal compilatore, che trasforma il codice in una forma compatibile con le versioni pre-Java 5; a runtime i parametri di tipo non esistono più.",
+      "nota": "Il contrario dell'istanziazione dei template C++.",
+      "spiegato_in": "prg.jgen.s3"
+    },
+    {
+      "id": "prg.jgen.g.framework",
+      "termine": "framework",
+      "inglese": "framework",
+      "tipo": "ufficiale",
+      "docente": "Una microarchitettura dedicata a un dominio specifico che fornisce tipi estendibili: un esempio di riuso ed estensibilità orizzontale.",
+      "spiegato_in": "prg.jgen.s4"
+    },
+    {
+      "id": "prg.jgen.g.framework-collections",
+      "termine": "framework Collections",
+      "inglese": "Java Collections Framework",
+      "tipo": "ufficiale",
+      "docente": "Un insieme di interfacce e classi che rappresentano collezioni; sta principalmente nel package java.util.",
+      "spiegato_in": "prg.jgen.s4"
+    },
+    {
+      "id": "prg.jgen.g.collezione",
+      "termine": "collezione",
+      "inglese": "collection",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "un oggetto che aggrega più elementi",
+        "l'interfaccia Collection, vertice della gerarchia"
+      ],
+      "docente": "Un oggetto che aggrega più elementi in un'unica entità; la caratteristica distintiva è la capacità di ridimensionarsi.",
+      "spiegato_in": "prg.jgen.s4"
+    },
+    {
+      "id": "prg.jgen.g.list",
+      "termine": "List",
+      "tipo": "ufficiale",
+      "docente": "Collezioni ridimensionabili indicizzate (ArrayList, LinkedList).",
+      "spiegato_in": "prg.jgen.s4"
+    },
+    {
+      "id": "prg.jgen.g.set",
+      "termine": "Set",
+      "tipo": "ufficiale",
+      "docente": "Collezioni ridimensionabili che non ammettono duplicati, nel senso matematico di insieme (HashSet, TreeSet).",
+      "spiegato_in": "prg.jgen.s4"
+    },
+    {
+      "id": "prg.jgen.g.arraylist",
+      "termine": "ArrayList",
+      "tipo": "ufficiale",
+      "docente": "Implementa l'interfaccia generica List e fornisce una lista indicizzata; probabilmente la collezione più usata in Java.",
+      "spiegato_in": "prg.jgen.s5"
+    },
+    {
+      "id": "prg.jgen.g.diamond",
+      "termine": "operatore diamond",
+      "inglese": "diamond operator",
+      "tipo": "ufficiale",
+      "docente": "Lascia che il compilatore inferisca l'argomento di tipo: new ArrayList<>().",
+      "spiegato_in": "prg.jgen.s5"
+    },
+    {
+      "id": "prg.jgen.g.autoboxing",
+      "termine": "autoboxing e autounboxing",
+      "inglese": "autoboxing / auto-unboxing",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "autoboxing: da primitivo a wrapper (Integer a = 7)",
+        "autounboxing: da wrapper a primitivo (int b = a)"
+      ],
+      "docente": "Permettono di usare in modo quasi trasparente primitivi e wrapper.",
+      "spiegato_in": "prg.jgen.s8"
+    },
+    {
+      "id": "prg.jgen.g.iterator",
+      "termine": "Iterator",
+      "inglese": "iterator",
+      "tipo": "ufficiale",
+      "docente": "Interfaccia che consente di scorrere sequenzialmente gli elementi di una collezione tramite un cursore astratto: hasNext e next.",
+      "spiegato_in": "prg.jgen.s9"
+    },
+    {
+      "id": "prg.jgen.g.raw-type",
+      "termine": "raw type",
+      "inglese": "raw type",
+      "tipo": "ufficiale",
+      "docente": "Tipi generici usati senza parametri di tipo: il loro impiego genera avvisi in compilazione.",
+      "nota": "Con le opzioni normali javac 21 non avvisa: servono -Xlint:rawtypes o un IDE (sezione 16).",
+      "spiegato_in": "prg.jgen.s9"
+    },
+    {
+      "id": "prg.jgen.g.concurrentmodificationexception",
+      "termine": "ConcurrentModificationException",
+      "tipo": "ufficiale",
+      "docente": "L'eccezione che si rischia togliendo elementi dalla collezione dentro un foreach.",
+      "spiegato_in": "prg.jgen.s9"
+    },
+    {
+      "id": "prg.jgen.g.map",
+      "termine": "Map",
+      "inglese": "map",
+      "tipo": "ufficiale",
+      "docente": "Associa chiavi a valori e non ammette chiavi duplicate; l'uguaglianza delle chiavi dipende da equals e hashCode.",
+      "spiegato_in": "prg.jgen.s10"
+    },
+    {
+      "id": "prg.jgen.g.hashmap",
+      "termine": "HashMap",
+      "tipo": "ufficiale",
+      "docente": "L'implementazione più comune di Map.",
+      "spiegato_in": "prg.jgen.s10"
+    },
+    {
+      "id": "prg.jgen.g.collisione",
+      "termine": "collisione",
+      "inglese": "collision",
+      "tipo": "ufficiale",
+      "nota": "Due chiavi diverse che finiscono nello stesso secchio di una tabella hash: è normale, e dentro il secchio decide equals.",
+      "spiegato_in": "prg.jgen.s11"
+    },
+    {
+      "id": "prg.jgen.g.hashset",
+      "termine": "HashSet",
+      "tipo": "ufficiale",
+      "docente": "Realizza un Set non ordinato, senza duplicati; internamente usa un HashMap; ammette null; add di un elemento già presente restituisce false.",
+      "spiegato_in": "prg.jgen.s12"
+    },
+    {
+      "id": "prg.jgen.g.ordinamento",
+      "termine": "ordinamento",
+      "inglese": "sorting",
+      "tipo": "ufficiale",
+      "docente": "La disposizione dei dati in ordine crescente o decrescente secondo criteri scelti, all'interno di una collezione.",
+      "spiegato_in": "prg.jgen.s13"
+    },
+    {
+      "id": "prg.jgen.g.criterio",
+      "termine": "criterio primario e secondario",
+      "inglese": "primary / secondary key",
+      "tipo": "ufficiale",
+      "docente": "Per esempio il cognome (primario) e, a parità di cognome, il nome (secondario).",
+      "spiegato_in": "prg.jgen.s13"
+    },
+    {
+      "id": "prg.jgen.g.comparable",
+      "termine": "Comparable",
+      "tipo": "ufficiale",
+      "docente": "Interfaccia funzionale di java.lang che dichiara il metodo astratto compareTo: negativo, zero o positivo.",
+      "spiegato_in": "prg.jgen.s13"
+    },
+    {
+      "id": "prg.jgen.g.ordine-naturale",
+      "termine": "ordine naturale",
+      "inglese": "natural ordering",
+      "tipo": "ufficiale",
+      "nota": "L'ordine stabilito dal compareTo di una classe (Comparable): per String quello alfabetico per codici Unicode.",
+      "spiegato_in": "prg.jgen.s13"
+    },
+    {
+      "id": "prg.jgen.g.ordinamento-lessicografico",
+      "termine": "ordinamento lessicografico",
+      "inglese": "lexicographic order",
+      "tipo": "ufficiale",
+      "docente": "Si basa sulla codifica Unicode: le maiuscole precedono le minuscole, le cifre precedono le lettere.",
+      "spiegato_in": "prg.jgen.s13"
+    },
+    {
+      "id": "prg.jgen.g.collections-arrays",
+      "termine": "Collections e Arrays",
+      "tipo": "ufficiale",
+      "docente": "java.util.Collections offre metodi di utilità per le collezioni (come Arrays per gli array), per esempio sort.",
+      "nota": "Da non confondere con l'interfaccia Collection.",
+      "spiegato_in": "prg.jgen.s13"
+    },
+    {
+      "id": "prg.jgen.g.comparator",
+      "termine": "Comparator",
+      "tipo": "ufficiale",
+      "docente": "Interfaccia generica e funzionale di java.util con compare(T o1, T o2): il confronto sta in un oggetto separato, non nel tipo da ordinare.",
+      "spiegato_in": "prg.jgen.s14"
+    },
+    {
+      "id": "prg.jgen.g.stringbuilder",
+      "termine": "StringBuilder",
+      "tipo": "ufficiale",
+      "docente": "Rappresenta una stringa modificabile, con metodi di utilità come reverse.",
+      "spiegato_in": "prg.jgen.s14"
+    },
+    {
+      "id": "prg.jgen.g.wildcard",
+      "termine": "wildcard",
+      "inglese": "wildcard",
+      "tipo": "ufficiale",
+      "docente": "Il punto interrogativo ?: accetta qualunque parametro di tipo senza warning, ma il compilatore proibisce gli inserimenti.",
+      "spiegato_in": "prg.jgen.s17"
+    },
+    {
+      "id": "prg.jgen.g.metodo-generico",
+      "termine": "metodo generico",
+      "inglese": "generic method",
+      "tipo": "ufficiale",
+      "docente": "Metodo che dichiara propri parametri di tipo, indicati prima del tipo di ritorno.",
+      "spiegato_in": "prg.jgen.s18"
+    },
+    {
+      "id": "prg.jgen.g.wildcard-capture",
+      "termine": "wildcard capture",
+      "inglese": "wildcard capture",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "per il docente: il problema (non si può inserire con ?)",
+        "in realtà: il meccanismo che dà al tipo di ? un nome provvisorio (CAP#1)"
+      ],
+      "docente": "Per il docente: il fenomeno, dovuto alla deduzione limitata del tipo con una wildcard, per cui non si può inserire in una collezione con ?.",
+      "spiegato_in": "prg.jgen.s19"
+    },
+    {
+      "id": "prg.jgen.g.metodo-helper",
+      "termine": "metodo helper",
+      "inglese": "helper method",
+      "tipo": "ufficiale",
+      "docente": "Un metodo generico che introduce un parametro di tipo concreto utilizzabile per aggiornare la collezione.",
+      "spiegato_in": "prg.jgen.s19"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.jgen.s1",
+      "livello": "intuizione",
+      "titolo": "Il problema: un contenitore per qualsiasi oggetto",
+      "testo": "In C++ i template nascevano dalla stessa funzione scritta tre volte per tre tipi ([[prg.tmpl.s1]]). Il docente parte da un problema vicino: una classe che conserva **un oggetto qualsiasi**.\n\nSenza generics, in Java si usa `Object`: è la classe in cima a ogni gerarchia, quindi un riferimento `Object` può puntare a qualunque oggetto ([[prg.jered]]; è il polimorfismo per dati di [[prg.jpoli]]).\n\n```java\npublic class Contenitore {\n    private Object object;\n\n    public void setObject(Object object) {\n        this.object = object;\n    }\n\n    public Object getObject() {\n        return object;\n    }\n}\n```\n\nMettere dentro è comodo. Riprendere no: `getObject()` restituisce un `Object`, e per usarlo come `String` serve un **cast** al tipo giusto. Se il tipo è sbagliato, il compilatore non se ne accorge:\n\n```java\npublic class Main {\n    public static void main(String[] args) {\n        Contenitore c = new Contenitore();\n        c.setObject(Integer.valueOf(1));\n        String s = (String) c.getObject();\n        System.out.println(s.length());\n    }\n}\n```\n- riga 4: mette dentro un `Integer` che vale 1 (`Integer.valueOf(1)`; il docente scrive `new Integer(1)`, vedi [[prg.jgen.s8]]);\n- riga 5: il cast `(String)` **compila**, perché per il compilatore un `Object` potrebbe essere una `String`. Il controllo vero avviene **a runtime**, e fallisce.\n\nUscita (accorciata; qui e nel resto della lezione le uscite più lunghe dello schermo sono divise su più righe):\n\n```text\nException in thread \"main\"\njava.lang.ClassCastException: class java.lang.Integer\ncannot be cast to class java.lang.String (...)\n    at Main.main(Main.java:5)\n```\nLa **`ClassCastException`** è il cast verso un tipo che l'oggetto non ha: per il docente è «tra le eccezioni più comuni in Java». È *unchecked* ([[prg.jexc]]): il compilatore non obbliga a gestirla.\n\n### Le due vie d'uscita senza generics\n1. **Controllare prima** con `instanceof`, una cascata di `if`/`else if` con un ramo per ogni tipo possibile: per il docente «più verboso e fragile».\n2. Con il **pattern matching per `instanceof`** ([[prg.jpoli]]: `if (object instanceof String string)` controlla il tipo e dichiara la variabile insieme) «la situazione migliora, ma la logica a cascata rimane».\n\nIn tutti e due i casi l'errore si scopre **eseguendo**. I generics servono a spostarlo **in compilazione**."
+    },
+    {
+      "id": "prg.jgen.s2",
+      "livello": "definizione",
+      "titolo": "Tipo generico e tipo parametro",
+      "testo": "**Definizione del docente.** «Un tipo Java può essere dichiarato come **tipo generico** aggiungendo, subito dopo il suo identificatore, uno o più **tipi parametro**. La sintassi utilizza parentesi angolari per racchiudere tali parametri»:\n\n```text\ntipo Identificatore<T1[, T2, ..., Tn]> { ... }\n```\n«tipo» è `class` o `interface`; le parentesi quadre indicano la parte facoltativa. La funzionalità nel suo insieme si chiama **generics**: è arrivata con Java 5 ([[prg.java]]).\n\nIl `Contenitore` della sezione 1 diventa generico:\n\n```java\npublic class Contenitore<T> {\n    private T object;\n\n    public void setObject(T object) {\n        this.object = object;\n    }\n\n    public T getObject() {\n        return object;\n    }\n}\n```\n- riga 1: `<T>` dichiara il **tipo parametro** `T` (il docente dice anche «parametro di tipo»). `T` «non è un tipo concreto ma un segnaposto: verrà sostituito con un tipo reale al momento dell'istanza»;\n- righe 2, 4, 8: dove c'era `Object` ora c'è `T`.\n\nPer convenzione il nome è una lettera maiuscola: `T` (*type*), `E` (*element*, nelle collezioni), `K` e `V` (*key* e *value*, nelle mappe).\n\n### Usarlo\n```java\npublic class Main {\n    public static void main(String[] args) {\n        Contenitore<String> c = new Contenitore<String>();\n        c.setObject(\"Stringa\");\n        String s = c.getObject();\n        System.out.println(s.length());\n    }\n}\n```\n- riga 3: `Contenitore<String>` è il tipo generico con l'**argomento** `String` al posto di `T`;\n- riga 4: per `c`, `setObject` accetta solo `String` («solo stringhe consentite», dice il commento del docente);\n- riga 5: `getObject` restituisce già una `String`: «nessun cast necessario».\n\nUscita: `7` (le lettere di «Stringa»). Se alla riga 4 passi `Integer.valueOf(1)`, il programma non nasce:\n\n```text\nMain.java:4: error: incompatible types: Integer cannot be converted to String\n```\nL'errore della sezione 1 ora lo trova **il compilatore**: è tutto il guadagno dei generics.\n\n| | `Contenitore` con `Object` | `Contenitore<T>` |\n| --- | --- | --- |\n| **che cosa entra** | qualsiasi oggetto | solo il tipo scelto |\n| **per riprendere** | cast esplicito | **nessun cast** |\n| **tipo sbagliato** | `ClassCastException` a **runtime** | errore di **compilazione** |"
+    },
+    {
+      "id": "prg.jgen.s3",
+      "livello": "ragionamento",
+      "titolo": "Generics e template: erasure contro istanziazione",
+      "testo": "La sintassi assomiglia al template di classe del C++ ([[prg.tmpl.s10]]): `Contenitore<T>` contro `template<typename T> class Contenitore`. Il meccanismo è **opposto**.\n\n**Definizione del docente.** «L'**erasure** (*cancellazione del tipo*). I generics vengono gestiti dal compilatore, che trasforma il codice Java in una forma compatibile con le versioni precedenti (pre-Java 5) prima della compilazione in bytecode. A runtime, i parametri di tipo non esistono più.» Java l'ha scelta «per garantire compatibilità retroattiva»: il bytecode di una classe generica è come quello scritto prima di Java 5, quindi librerie vecchie e codice nuovo lavorano insieme.\n\n- **Al test:** l'erasure avviene «prima della compilazione in bytecode».\n- **In realtà:** avviene **durante** la compilazione: javac prima controlla i tipi usando `T`, poi lo cancella mentre scrive il bytecode e aggiunge i cast.\n- **Perché:** per controllare i tipi il compilatore ha bisogno dei parametri: li cancella solo dopo averli usati.\n\n### Lo stesso esempio con i due compilatori\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.jgen.x1\",\"titolo\":\"Un tipo generico, due compilatori\",\"come_si_usa\":\"Premi **Passo successivo**: lo stesso `Contenitore` usato con due tipi, a sinistra in C++, a destra in Java. Prima dei passi chiave scegli che cosa succederà.\",\"cosa_osservare\":\"1. In C++ nasce **una classe per tipo**; in Java c'è **una sola** classe, con `Object` al posto di `T`.\\n2. Il cast che non scrivi lo **inserisce javac** (`checkcast`).\\n3. A runtime, in Java, `a` e `b` sono della **stessa classe**: il parametro non c'è più.\",\"colonne\":[\"C++: template (istanziazione)\",\"Java: generics (erasure)\"],\"passi\":[{\"note\":[\"Il compilatore ha letto il template: nessuna classe esiste ancora.\",\"javac non ha ancora compilato niente.\"],\"colonne\":[[{\"titolo\":\"sorgente C++\",\"righe\":[\"template<typename T> class Contenitore {…};\",\"Contenitore<int> a;\",\"Contenitore<std::string> b;\",\"std::string s = b.getObject();\",\"typeid(a) == typeid(b)\"],\"evidenzia\":[0]},{\"titolo\":\"classi nel programma compilato\",\"intestazione\":[\"classe\",\"T diventa\",\"getObject restituisce\"],\"righe\":[[\"(nessuna)\",\"\",\"\"]]}],[{\"titolo\":\"sorgente Java\",\"righe\":[\"class Contenitore<T> {…}\",\"Contenitore<Integer> a = …;\",\"Contenitore<String> b = …;\",\"String s = b.getObject();\",\"a.getClass() == b.getClass()\"],\"evidenzia\":[0]},{\"titolo\":\"classi nel programma compilato\",\"intestazione\":[\"classe\",\"T diventa\",\"getObject restituisce\"],\"righe\":[[\"(nessuna)\",\"\",\"\"]]}]]},{\"note\":[\"**Istanziazione**: una copia del template per ogni tipo usato. Nascono `Contenitore<int>` e `Contenitore<std::string>`, due classi con il loro codice.\",\"**Erasure**: javac controlla che `Integer` e `String` vadano bene, poi compila `Contenitore` **una volta sola**, con `Object` al posto di `T`. `a` e `b` usano la stessa classe.\"],\"colonne\":[[{\"titolo\":\"sorgente C++\",\"righe\":[\"template<typename T> class Contenitore {…};\",\"Contenitore<int> a;\",\"Contenitore<std::string> b;\",\"std::string s = b.getObject();\",\"typeid(a) == typeid(b)\"],\"evidenzia\":[1,2]},{\"titolo\":\"classi nel programma compilato\",\"intestazione\":[\"classe\",\"T diventa\",\"getObject restituisce\"],\"righe\":[[\"Contenitore<int>\",\"int\",\"int\"],[\"Contenitore<std::string>\",\"std::string\",\"std::string\"]],\"celle\":[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]]}],[{\"titolo\":\"sorgente Java\",\"righe\":[\"class Contenitore<T> {…}\",\"Contenitore<Integer> a = …;\",\"Contenitore<String> b = …;\",\"String s = b.getObject();\",\"a.getClass() == b.getClass()\"],\"evidenzia\":[1,2]},{\"titolo\":\"classi nel programma compilato\",\"intestazione\":[\"classe\",\"T diventa\",\"getObject restituisce\"],\"righe\":[[\"Contenitore\",\"Object\",\"Object\"]],\"celle\":[[0,0],[0,1],[0,2]]}]],\"prevedi\":{\"domanda\":\"Che cosa scrive **javac** nel bytecode al posto di `T`?\",\"opzioni\":[{\"testo\":\"Object, in una sola classe per tutti e due\",\"giusta\":true,\"perche\":\"È l'erasure: i tipi servono al controllo, poi `T` viene cancellato e sostituito da `Object`.\"},{\"testo\":\"Integer per a e String per b: una copia per tipo\",\"giusta\":false,\"perche\":\"Questo è ciò che fa il compilatore C++ (colonna di sinistra). javac non genera codice per tipo.\"},{\"testo\":\"Niente: T resta e lo risolve la JVM a runtime\",\"giusta\":false,\"perche\":\"A runtime i parametri di tipo non esistono più: tutto il lavoro sui tipi lo fa il compilatore.\"}]}},{\"note\":[\"Nessun cast: `Contenitore<std::string>::getObject` restituisce già una `std::string`.\",\"Nel bytecode `getObject` restituisce `Object`. javac aggiunge **da solo** il cast: l'istruzione `checkcast String`.\"],\"colonne\":[[{\"titolo\":\"sorgente C++\",\"righe\":[\"template<typename T> class Contenitore {…};\",\"Contenitore<int> a;\",\"Contenitore<std::string> b;\",\"std::string s = b.getObject();\",\"typeid(a) == typeid(b)\"],\"evidenzia\":[3]},{\"titolo\":\"classi nel programma compilato\",\"intestazione\":[\"classe\",\"T diventa\",\"getObject restituisce\"],\"righe\":[[\"Contenitore<int>\",\"int\",\"int\"],[\"Contenitore<std::string>\",\"std::string\",\"std::string\"]]}],[{\"titolo\":\"sorgente Java\",\"righe\":[\"class Contenitore<T> {…}\",\"Contenitore<Integer> a = …;\",\"Contenitore<String> b = …;\",\"String s = b.getObject();\",\"a.getClass() == b.getClass()\"],\"evidenzia\":[3]},{\"titolo\":\"classi nel programma compilato\",\"intestazione\":[\"classe\",\"T diventa\",\"getObject restituisce\"],\"righe\":[[\"Contenitore\",\"Object\",\"Object\"]]}]],\"prevedi\":{\"domanda\":\"Nel bytecode `getObject` restituisce `Object`. Come diventa una `String` senza un cast scritto da te?\",\"opzioni\":[{\"testo\":\"javac inserisce un cast a String dopo la chiamata\",\"giusta\":true,\"perche\":\"Il compilatore sa che `b` è un `Contenitore<String>` e scrive lui il cast (`checkcast`). Non fallisce: ha già controllato che in `b` entrino solo `String`.\"},{\"testo\":\"L'oggetto b ricorda che T è String\",\"giusta\":false,\"perche\":\"Dopo l'erasure l'oggetto non porta con sé il suo argomento di tipo: lo vedrai nell'ultimo passo.\"},{\"testo\":\"Nel bytecode getObject restituisce String\",\"giusta\":false,\"perche\":\"C'è un solo `getObject` per tutti i tipi: guarda la tabella, che cosa restituisce?\"}]}},{\"note\":[\"`typeid` (il tipo di un oggetto a runtime) è diverso: due classi diverse. Risultato: **false**.\",\"`getClass()` (la classe di un oggetto a runtime) è la stessa: `Contenitore`. Risultato: **true**.\"],\"colonne\":[[{\"titolo\":\"sorgente C++\",\"righe\":[\"template<typename T> class Contenitore {…};\",\"Contenitore<int> a;\",\"Contenitore<std::string> b;\",\"std::string s = b.getObject();\",\"typeid(a) == typeid(b)\"],\"evidenzia\":[4]},{\"titolo\":\"classi nel programma compilato\",\"intestazione\":[\"classe\",\"T diventa\",\"getObject restituisce\"],\"righe\":[[\"Contenitore<int>\",\"int\",\"int\"],[\"Contenitore<std::string>\",\"std::string\",\"std::string\"]]}],[{\"titolo\":\"sorgente Java\",\"righe\":[\"class Contenitore<T> {…}\",\"Contenitore<Integer> a = …;\",\"Contenitore<String> b = …;\",\"String s = b.getObject();\",\"a.getClass() == b.getClass()\"],\"evidenzia\":[4]},{\"titolo\":\"classi nel programma compilato\",\"intestazione\":[\"classe\",\"T diventa\",\"getObject restituisce\"],\"righe\":[[\"Contenitore\",\"Object\",\"Object\"]]}]],\"prevedi\":{\"domanda\":\"Che cosa vale `a.getClass() == b.getClass()` in **Java**?\",\"opzioni\":[{\"testo\":\"true\",\"giusta\":true,\"perche\":\"C'è una sola classe, `Contenitore`: l'argomento di tipo è stato cancellato in compilazione.\"},{\"testo\":\"false\",\"giusta\":false,\"perche\":\"Questa è la risposta del C++, dove le classi sono due. In Java quante classi ci sono nella tabella?\"},{\"testo\":\"non compila: a e b hanno tipi diversi\",\"giusta\":false,\"perche\":\"`getClass()` restituisce un oggetto che descrive la classe: confrontarne due con `==` compila sempre.\"}]}}]}\n```\n\n### Guardalo davvero\n```java\npublic class Main {\n    public static void main(String[] args) {\n        Contenitore<Integer> a = new Contenitore<Integer>();\n        Contenitore<String> b = new Contenitore<String>();\n        b.setObject(\"sette\");\n        String s = b.getObject();\n        System.out.println(a.getClass() == b.getClass());\n        System.out.println(b.getClass().getName());\n    }\n}\n```\n```text\ntrue\nContenitore\n```\n- riga 7: `getClass()` restituisce la classe dell'oggetto a runtime: `a` e `b` hanno **la stessa**;\n- riga 8: il nome è `Contenitore`, senza `<String>`.\n\n`javap -c` (lo strumento del JDK che mostra il bytecode di un file `.class`) fa vedere che cosa ha scritto javac per le righe 5 e 6 (estratto, semplificato):\n\n```text\ninvokevirtual  Contenitore.setObject:(Ljava/lang/Object;)V\ninvokevirtual  Contenitore.getObject:()Ljava/lang/Object;\ncheckcast      class java/lang/String\n```\n- `invokevirtual`: la chiamata di un metodo d'istanza;\n- `(Ljava/lang/Object;)V`: `setObject` riceve un `Object` e restituisce `void` (`V`);\n- `()Ljava/lang/Object;`: `getObject` restituisce un `Object`;\n- `checkcast`: il cast a `String` che **non hai scritto**: l'ha aggiunto javac.\n\n| | C++: template | Java: generics |\n| --- | --- | --- |\n| **il compilatore** | **istanzia**: una copia per ogni tipo ([[prg.tmpl.s5]]) | **cancella** i tipi dopo averli controllati |\n| **quante classi** | una per tipo usato | **una sola** |\n| **`T` nel codice prodotto** | il tipo vero | `Object` |\n| **i cast** | non servono | li inserisce **javac** |\n| **a runtime** | tipi distinti | il parametro **non c'è più** |\n| **costo** | *code bloat* ([[prg.tmpl.s15]]) | nessuna copia |\n\n### Che cosa ne segue (lo vedrai nella lezione)\n1. Nei generics vanno solo **tipi riferimento**, non `int` ([[prg.jgen.s8]]).\n2. Su un `T` qualsiasi si chiamano solo i metodi di `Object` ([[prg.jgen.s18]]).\n3. Il controllo è tutto in compilazione, quindi il compilatore è severo sugli assegnamenti tra tipi generici ([[prg.jgen.s15]])."
+    },
+    {
+      "id": "prg.jgen.s4",
+      "livello": "definizione",
+      "titolo": "Il framework Collections: la mappa",
+      "testo": "Si possono scrivere tipi generici da zero, ma per il docente «in pratica gli sviluppatori Java usano con più frequenza tipologie già pronte»: l'impiego più diffuso dei generics è il **framework Collections**, l'equivalente Java dei contenitori della STL ([[prg.tmpl.s19]]).\n\nLe definizioni del docente:\n- **framework**: «una microarchitettura dedicata a un dominio specifico che fornisce tipi estendibili: un esempio di riuso ed estensibilità orizzontale». *Microarchitettura* qui vuol dire un piccolo insieme di classi e interfacce progettate per lavorare insieme. «Orizzontale» la dispensa non lo spiega: è una formula da imparare com'è;\n- **framework Collections**: «un insieme di interfacce e classi che rappresentano *collezioni*»;\n- **collezione**: un oggetto «che aggrega più elementi in un'unica entità».\n\nGli **array** ([[prg.jtipi]]) aggregano elementi ma **non** fanno parte del framework: «la caratteristica distintiva delle collezioni del framework è la **capacità di ridimensionarsi**». Un array ha la lunghezza fissata quando nasce; una collezione cresce e cala.\n\n### La gerarchia\nIl framework sta nel package **`java.util`**. La gerarchia più ampia ha per vertice l'interfaccia **`Collection`**, da cui derivano **`List`** e **`Set`**:\n\n```albero\n{\"titolo\":\"java.util: le gerarchie della dispensa\",\"nota\":\"`Map` non deriva da `Collection`: sta a parte. `Queue` (le code) deriva da `Collection` (non è nel programma del test).\",\"radice\":{\"t\":\"**java.util**\",\"figli\":[{\"t\":\"Collection<E> (interfaccia)\",\"nota\":\"il vertice della gerarchia più ampia\",\"figli\":[{\"t\":\"List<E> (interfaccia)\",\"nota\":\"indicizzata: posizioni 0, 1, 2…\",\"figli\":[{\"t\":\"ArrayList<E>\",\"nota\":\"array che si ingrandisce\"},{\"t\":\"LinkedList<E>\",\"nota\":\"lista doppiamente collegata\"}]},{\"t\":\"Set<E> (interfaccia)\",\"nota\":\"niente duplicati\",\"figli\":[{\"t\":\"HashSet<E>\",\"nota\":\"tabella hash (sezione 11), nessun ordine\"},{\"t\":\"TreeSet<E>\",\"nota\":\"albero, elementi ordinati\"}]}]},{\"t\":\"Map<K, V> (interfaccia)\",\"nota\":\"chiave → valore: non è una Collection\",\"figli\":[{\"t\":\"HashMap<K, V>\",\"nota\":\"tabella hash\"}]}]}}\n```\n\n- **`List`**: «collezioni ridimensionabili **indicizzate**», come `ArrayList` e `LinkedList`;\n- **`Set`**: «collezioni ridimensionabili che **non ammettono duplicati** (nel senso matematico di insieme)», come `HashSet` e `TreeSet`;\n- **`Map`** (sezione 10): associa chiavi a valori. Sta in `java.util` ma non deriva da `Collection`.\n\n### Che cosa corrisponde a che cosa\n| Java (`java.util`) | C++ (STL) | dentro |\n| --- | --- | --- |\n| `ArrayList<E>` | `std::vector<T>` | array dinamico |\n| `LinkedList<E>` | `std::list<T>` | lista doppiamente collegata ([[prg.lista]]) |\n| `HashSet<E>` | `std::unordered_set<T>` | tabella hash |\n| `TreeSet<E>` | `std::set<T>` | albero ordinato |\n| `HashMap<K, V>` | `std::unordered_map<K, V>` | tabella hash |\n\n`std::unordered_set` è come `std::unordered_map`, ma tiene **solo le chiavi**; `std::set` tiene gli elementi **in ordine** (dentro c'è un albero). Che cos'è una tabella hash lo vedi nella sezione 11.\n\nLa differenza vera: in C++ `vector` e `list` non hanno una base comune; in Java `ArrayList` e `LinkedList` implementano la stessa **interfaccia** `List` ([[prg.jered]]), e questo cambia il modo di usarle ([[prg.jgen.s7]]).\n\nI **benefici** del framework secondo il docente (7): meno codice da scrivere; prestazioni migliori; interoperabilità; riuso; algoritmi pronti; qualità e semplicità del codice; estensibilità per nuove librerie.\n\n**Due nomi da non confondere:** `Collection` (singolare) è l'**interfaccia** al vertice; `Collections` (plurale) è una **classe di utilità** con metodi statici, come `Collections.sort` ([[prg.jgen.s13]])."
+    },
+    {
+      "id": "prg.jgen.s5",
+      "livello": "definizione",
+      "titolo": "ArrayList: add, get e l'operatore diamond",
+      "testo": "Per il docente `ArrayList` è «probabilmente la collezione più utilizzata in Java (e forse la classe più usata dopo `String`)». Implementa l'interfaccia generica `List` e fornisce una **lista indicizzata**. «A meno di esigenze rigide su dimensioni fisse» si preferisce agli array, perché si ridimensiona e ha molti metodi pronti. Dentro c'è un array: quando è pieno, `ArrayList` ne crea uno più grande e ci copia gli elementi, come `std::vector`.\n\n### Dichiararla\n```java\n// argomento di tipo scritto due volte\nArrayList<String> a = new ArrayList<String>();\n// operatore diamond\nArrayList<String> b = new ArrayList<>();\n```\nNella seconda riga c'è l'**operatore diamond** `<>`: il compilatore *inferisce* (ricava da solo) l'argomento di tipo dalla dichiarazione a sinistra.\n\n### add: il tipo E diventa String\nIn `List<E>` il metodo per aggiungere è dichiarato così:\n\n```java\npublic boolean add(E o)\n```\nPer una `List<String>`, «il parametro `E` diventa `String`»: per il compilatore è come se il metodo fosse `public boolean add(String o)`. Quindi:\n\n```java\nstrings.add(\"è possibile aggiungere String\"); // sì\nstrings.add(new Date());                      // no\n```\n`Date` (una classe di `java.util` che rappresenta un istante di tempo) non è una `String`, e il programma non nasce:\n\n```text\nMain.java:7: error: incompatible types: Date cannot be converted to String\n```\nPer il docente «individuare l'errore in compilazione evita problemi più gravi a runtime». (`add` restituisce `true` se la collezione è cambiata: una lista aggiunge sempre.)\n\n### get: indici da 0\nGli elementi sono **indicizzati da 0** e **conservano l'ordine di inserimento**. `public E get(int index)` restituisce l'elemento in quella posizione, già del tipo giusto:\n\n```java\nimport java.util.ArrayList;\n\npublic class Main {\n    public static void main(String[] args) {\n        ArrayList<String> strings = new ArrayList<>();\n        strings.add(\"è possibile aggiungere String\");\n        for (int i = 0; i < 2; i++) {\n            System.out.println(strings.get(i));\n        }\n    }\n}\n```\n- riga 1: `import` ([[prg.java]]) rende disponibile `ArrayList` del package `java.util`;\n- righe 7–8: il ciclo chiede gli indici 0 e 1, ma la lista ha un solo elemento.\n\n```text\nè possibile aggiungere String\nException in thread \"main\"\njava.lang.IndexOutOfBoundsException: Index 1 out of\nbounds for length 1\n```\n(uscita accorciata.)\n\n| accesso oltre la fine | che cosa succede |\n| --- | --- |\n| C: `a[5]` su un array di 5 | **comportamento indefinito** ([[prg.sd.s12]]) |\n| C++: `v[5]` oppure `v.at(5)` | indefinito oppure eccezione `std::out_of_range` |\n| Java: `lista.get(5)` | **sempre** `IndexOutOfBoundsException` |"
+    },
+    {
+      "id": "prg.jgen.s6",
+      "livello": "ragionamento",
+      "titolo": "I metodi delle liste, passo per passo",
+      "testo": "Il docente elenca i metodi di `List` più usati; valgono per `ArrayList` e per ogni altra lista.\n\n| metodo | che cosa fa |\n| --- | --- |\n| `add(int index, E element)` | inserisce in `index`, **spostando in avanti** gli elementi successivi |\n| `set(int index, E element)` | **sostituisce** l'elemento in `index` e restituisce quello vecchio |\n| `remove(...)` | toglie un elemento; più versioni (*overload*): per **posizione** `remove(int)`, per **valore** `remove(Object)` |\n| `size()`, `isEmpty()`, `clear()` | quanti elementi; se è vuota; svuota |\n| `indexOf(o)`, `contains(o)` | posizione della prima occorrenza (−1 se manca); se c'è |\n| `subList(da, a)` | la parte da `da` (compreso) ad `a` (**escluso**) |\n| `toArray(...)`, `sort(...)` | copia in un array; ordina |\n\n- **Al test:** `set` ha «la stessa firma» di `add(int index, E element)`: rispondi così se te lo chiedono.\n- **In realtà:** `set` ha gli **stessi parametri** di `add(int, E)`. La firma però comprende anche il **nome**, e i due metodi fanno cose diverse: `set` sostituisce e restituisce `E` (l'elemento vecchio), `add(int, E)` inserisce e restituisce `void`.\n- **Perché:** il docente con «firma» intende la lista dei parametri.\n\nIl programma del docente li usa sull'alfabeto:\n\n```java\nimport java.util.*;\n\npublic class TestArrayListMethods {\n    public static void main(String args[]) {\n        ArrayList<String> alfabeto = new ArrayList<>();\n        if (alfabeto.size() == 0) {\n            for (int i = 65; i <= 90; i++) {\n                alfabeto.add(\"\" + (char) i);\n            }\n        }\n        System.out.println(\"ArrayList originale\");\n        stampaArrayList(alfabeto);\n\n        alfabeto.add(0, \"@\");\n        int indexOfS = alfabeto.indexOf(\"S\");\n        alfabeto.set(indexOfS, \"$\");\n\n        if (alfabeto.contains(\"A\")) {\n            alfabeto.remove(\"A\");\n        }\n\n        List<String> sublist = alfabeto.subList(0, 19);\n        String[] array = sublist.toArray(new String[0]);\n\n        System.out.println(\"\\nNuovo array\");\n        stampaArray(array);\n\n        alfabeto.clear();\n        stampaArrayList(alfabeto);\n    }\n\n    public static void stampaArrayList(List<String> alfabeto) {\n        if (alfabeto.isEmpty()) {\n            System.out.println(\"\\nArrayList vuoto!\");\n        } else {\n            for (String lettera : alfabeto) {\n                System.out.print(lettera + \" \");\n            }\n        }\n    }\n\n    public static void stampaArray(String[] alfabeto) {\n        if (alfabeto.length == 0) {\n            System.out.println(\"\\nArray vuoto!\");\n        } else {\n            for (String string : alfabeto) {\n                System.out.print(string + \" \");\n            }\n        }\n    }\n}\n```\n- righe 7–8: `(char) i` converte i codici da 65 a 90 nei caratteri da `A` a `Z` ([[prg.bin.v2.s15]]); `\"\" + …` li trasforma in `String`;\n- riga 4: `String args[]` è un altro modo di scrivere `String[] args`;\n- riga 23: `toArray(new String[0])` copia la lista in un array `String[]` della lunghezza giusta: l'array vuoto passato serve solo a dire il tipo;\n- righe 32–40: `stampaArrayList` riceve una `List<String>` e la scorre con il for-each ([[prg.jtipi]]).\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.jgen.x2\",\"titolo\":\"Dove finisce ogni lettera?\",\"come_si_usa\":\"Premi **Passo successivo**: ogni passo esegue una riga di `TestArrayListMethods`. La tabella mostra alcune posizioni della lista; il bordo verde segna le celle cambiate. Prima dei passi chiave scegli che cosa succederà.\",\"cosa_osservare\":\"1. `add(indice, x)` **inserisce** e fa scorrere avanti tutti gli elementi successivi: la lista cresce di uno.\\n2. `set` **sostituisce**: la lunghezza non cambia.\\n3. `remove(\\\"A\\\")` toglie per **valore** e fa scorrere indietro tutto quello che viene dopo.\\n4. `subList(0, 19)` prende gli indici da 0 a **18**: l'estremo destro è escluso.\",\"passi\":[{\"nota\":\"Dopo il ciclo `for` delle righe 7–9: le 26 lettere da `A` (indice 0) a `Z` (indice 25). L'indice 26 non esiste.\",\"pannelli\":[{\"titolo\":\"codice (righe di TestArrayListMethods)\",\"righe\":[\"14  alfabeto.add(0, \\\"@\\\");\",\"15  int indexOfS = alfabeto.indexOf(\\\"S\\\");\",\"16  alfabeto.set(indexOfS, \\\"$\\\");\",\"19  alfabeto.remove(\\\"A\\\");\",\"22  sublist = alfabeto.subList(0, 19);\",\"28  alfabeto.clear();\"]},{\"titolo\":\"alfabeto (alcune posizioni)\",\"intestazione\":[\"indice\",\"elemento\"],\"righe\":[[\"0\",\"A\"],[\"1\",\"B\"],[\"2\",\"C\"],[\"…\",\"…\"],[\"17\",\"R\"],[\"18\",\"S\"],[\"19\",\"T\"],[\"20\",\"U\"],[\"…\",\"…\"],[\"25\",\"Z\"],[\"26\",\"—\"],[\"size()\",\"26\"]]},{\"titolo\":\"variabili\",\"intestazione\":[\"nome\",\"valore\"],\"righe\":[[\"indexOfS\",\"–\"],[\"sublist\",\"–\"]]}]},{\"nota\":\"`add(0, \\\"@\\\")` **inserisce** `@` in posizione 0: ogni lettera scivola avanti di uno. `A` ora è all'indice 1, `Z` al 26. Gli elementi sono 27.\",\"pannelli\":[{\"titolo\":\"codice (righe di TestArrayListMethods)\",\"righe\":[\"14  alfabeto.add(0, \\\"@\\\");\",\"15  int indexOfS = alfabeto.indexOf(\\\"S\\\");\",\"16  alfabeto.set(indexOfS, \\\"$\\\");\",\"19  alfabeto.remove(\\\"A\\\");\",\"22  sublist = alfabeto.subList(0, 19);\",\"28  alfabeto.clear();\"],\"evidenzia\":[0]},{\"titolo\":\"alfabeto (alcune posizioni)\",\"intestazione\":[\"indice\",\"elemento\"],\"righe\":[[\"0\",\"@\"],[\"1\",\"A\"],[\"2\",\"B\"],[\"…\",\"…\"],[\"17\",\"Q\"],[\"18\",\"R\"],[\"19\",\"S\"],[\"20\",\"T\"],[\"…\",\"…\"],[\"25\",\"Y\"],[\"26\",\"Z\"],[\"size()\",\"27\"]],\"celle\":[[0,1],[1,1],[2,1],[4,1],[5,1],[6,1],[7,1],[9,1],[10,1],[11,1]]},{\"titolo\":\"variabili\",\"intestazione\":[\"nome\",\"valore\"],\"righe\":[[\"indexOfS\",\"–\"],[\"sublist\",\"–\"]]}]},{\"nota\":\"`indexOf(\\\"S\\\")` cerca la prima `S` e ne restituisce la posizione: **19**. Senza `@` sarebbe stata 18.\",\"pannelli\":[{\"titolo\":\"codice (righe di TestArrayListMethods)\",\"righe\":[\"14  alfabeto.add(0, \\\"@\\\");\",\"15  int indexOfS = alfabeto.indexOf(\\\"S\\\");\",\"16  alfabeto.set(indexOfS, \\\"$\\\");\",\"19  alfabeto.remove(\\\"A\\\");\",\"22  sublist = alfabeto.subList(0, 19);\",\"28  alfabeto.clear();\"],\"evidenzia\":[1]},{\"titolo\":\"alfabeto (alcune posizioni)\",\"intestazione\":[\"indice\",\"elemento\"],\"righe\":[[\"0\",\"@\"],[\"1\",\"A\"],[\"2\",\"B\"],[\"…\",\"…\"],[\"17\",\"Q\"],[\"18\",\"R\"],[\"19\",\"S\"],[\"20\",\"T\"],[\"…\",\"…\"],[\"25\",\"Y\"],[\"26\",\"Z\"],[\"size()\",\"27\"]]},{\"titolo\":\"variabili\",\"intestazione\":[\"nome\",\"valore\"],\"righe\":[[\"indexOfS\",\"19\"],[\"sublist\",\"–\"]]}],\"prevedi\":{\"domanda\":\"Quanto vale `indexOfS`?\",\"opzioni\":[{\"testo\":\"19\",\"giusta\":true,\"perche\":\"`S` è la 19ª lettera, quindi nell'alfabeto puro sta all'indice 18; la `@` davanti la sposta a 19.\"},{\"testo\":\"18\",\"giusta\":false,\"perche\":\"È la posizione di `S` nelle 26 lettere. Che cosa è successo al passo prima?\"},{\"testo\":\"20\",\"giusta\":false,\"perche\":\"Gli indici partono da 0, non da 1: conta la `@` all'indice 0.\"}]}},{\"nota\":\"`set(19, \\\"$\\\")` **sostituisce** l'elemento all'indice 19: `S` diventa `$`. La lunghezza resta 27. `set` restituisce l'elemento vecchio, `S` (qui il valore non si usa).\",\"pannelli\":[{\"titolo\":\"codice (righe di TestArrayListMethods)\",\"righe\":[\"14  alfabeto.add(0, \\\"@\\\");\",\"15  int indexOfS = alfabeto.indexOf(\\\"S\\\");\",\"16  alfabeto.set(indexOfS, \\\"$\\\");\",\"19  alfabeto.remove(\\\"A\\\");\",\"22  sublist = alfabeto.subList(0, 19);\",\"28  alfabeto.clear();\"],\"evidenzia\":[2]},{\"titolo\":\"alfabeto (alcune posizioni)\",\"intestazione\":[\"indice\",\"elemento\"],\"righe\":[[\"0\",\"@\"],[\"1\",\"A\"],[\"2\",\"B\"],[\"…\",\"…\"],[\"17\",\"Q\"],[\"18\",\"R\"],[\"19\",\"$\"],[\"20\",\"T\"],[\"…\",\"…\"],[\"25\",\"Y\"],[\"26\",\"Z\"],[\"size()\",\"27\"]],\"celle\":[[6,1]]},{\"titolo\":\"variabili\",\"intestazione\":[\"nome\",\"valore\"],\"righe\":[[\"indexOfS\",\"19\"],[\"sublist\",\"–\"]]}]},{\"nota\":\"`remove(\\\"A\\\")` toglie la prima `A` (la versione di `remove` che riceve un oggetto) e fa scorrere **indietro** tutto quello che segue: `$` passa da 19 a **18**, `Z` da 26 a 25.\",\"pannelli\":[{\"titolo\":\"codice (righe di TestArrayListMethods)\",\"righe\":[\"14  alfabeto.add(0, \\\"@\\\");\",\"15  int indexOfS = alfabeto.indexOf(\\\"S\\\");\",\"16  alfabeto.set(indexOfS, \\\"$\\\");\",\"19  alfabeto.remove(\\\"A\\\");\",\"22  sublist = alfabeto.subList(0, 19);\",\"28  alfabeto.clear();\"],\"evidenzia\":[3]},{\"titolo\":\"alfabeto (alcune posizioni)\",\"intestazione\":[\"indice\",\"elemento\"],\"righe\":[[\"0\",\"@\"],[\"1\",\"B\"],[\"2\",\"C\"],[\"…\",\"…\"],[\"17\",\"R\"],[\"18\",\"$\"],[\"19\",\"T\"],[\"20\",\"U\"],[\"…\",\"…\"],[\"25\",\"Z\"],[\"26\",\"—\"],[\"size()\",\"26\"]],\"celle\":[[1,1],[2,1],[4,1],[5,1],[6,1],[7,1],[9,1],[10,1],[11,1]]},{\"titolo\":\"variabili\",\"intestazione\":[\"nome\",\"valore\"],\"righe\":[[\"indexOfS\",\"19\"],[\"sublist\",\"–\"]]}],\"prevedi\":{\"domanda\":\"Dopo `remove(\\\"A\\\")`, a quale indice si trova `$`?\",\"opzioni\":[{\"testo\":\"18\",\"giusta\":true,\"perche\":\"`A` stava all'indice 1, prima di `$`: toglierla fa scorrere indietro di uno tutto quello che viene dopo.\"},{\"testo\":\"19\",\"giusta\":false,\"perche\":\"Così sarebbe se `remove` lasciasse un buco. In una lista gli elementi dopo quello tolto restano dove sono?\"},{\"testo\":\"remove(\\\"A\\\") non compila: vuole un indice\",\"giusta\":false,\"perche\":\"`remove` ha più versioni (overload): una riceve un indice `int`, un'altra un oggetto da cercare.\"}]}},{\"nota\":\"`subList(0, 19)` prende gli indici da 0 a **18** (il 19 è escluso): `@ B C … Q R $`, 19 elementi. Poi `toArray` li copia in un array.\",\"pannelli\":[{\"titolo\":\"codice (righe di TestArrayListMethods)\",\"righe\":[\"14  alfabeto.add(0, \\\"@\\\");\",\"15  int indexOfS = alfabeto.indexOf(\\\"S\\\");\",\"16  alfabeto.set(indexOfS, \\\"$\\\");\",\"19  alfabeto.remove(\\\"A\\\");\",\"22  sublist = alfabeto.subList(0, 19);\",\"28  alfabeto.clear();\"],\"evidenzia\":[4]},{\"titolo\":\"alfabeto (alcune posizioni)\",\"intestazione\":[\"indice\",\"elemento\"],\"righe\":[[\"0\",\"@\"],[\"1\",\"B\"],[\"2\",\"C\"],[\"…\",\"…\"],[\"17\",\"R\"],[\"18\",\"$\"],[\"19\",\"T\"],[\"20\",\"U\"],[\"…\",\"…\"],[\"25\",\"Z\"],[\"26\",\"—\"],[\"size()\",\"26\"]]},{\"titolo\":\"variabili\",\"intestazione\":[\"nome\",\"valore\"],\"righe\":[[\"indexOfS\",\"19\"],[\"sublist\",\"@ B C … Q R $ (19 elementi)\"]]}],\"prevedi\":{\"domanda\":\"Qual è l'ultimo elemento di `sublist`?\",\"opzioni\":[{\"testo\":\"$\",\"giusta\":true,\"perche\":\"Il secondo indice è escluso: l'ultimo preso è il 18, dove ora sta `$`.\"},{\"testo\":\"T\",\"giusta\":false,\"perche\":\"`T` è all'indice 19: l'estremo destro di `subList` è compreso o escluso?\"},{\"testo\":\"R\",\"giusta\":false,\"perche\":\"Sarebbe giusto se `$` fosse ancora al 19. Dove l'ha spostato `remove`?\"}]}},{\"nota\":\"`clear()` svuota la lista: `size()` vale 0 e `isEmpty()` vale `true`. L'array `array` creato con `toArray` è una copia e resta pieno.\",\"pannelli\":[{\"titolo\":\"codice (righe di TestArrayListMethods)\",\"righe\":[\"14  alfabeto.add(0, \\\"@\\\");\",\"15  int indexOfS = alfabeto.indexOf(\\\"S\\\");\",\"16  alfabeto.set(indexOfS, \\\"$\\\");\",\"19  alfabeto.remove(\\\"A\\\");\",\"22  sublist = alfabeto.subList(0, 19);\",\"28  alfabeto.clear();\"],\"evidenzia\":[5]},{\"titolo\":\"alfabeto (alcune posizioni)\",\"intestazione\":[\"indice\",\"elemento\"],\"righe\":[[\"0\",\"—\"],[\"1\",\"—\"],[\"2\",\"—\"],[\"…\",\"…\"],[\"17\",\"—\"],[\"18\",\"—\"],[\"19\",\"—\"],[\"20\",\"—\"],[\"…\",\"…\"],[\"25\",\"—\"],[\"26\",\"—\"],[\"size()\",\"0\"]],\"celle\":[[0,1],[1,1],[2,1],[4,1],[5,1],[6,1],[7,1],[9,1],[11,1]]},{\"titolo\":\"variabili\",\"intestazione\":[\"nome\",\"valore\"],\"righe\":[[\"indexOfS\",\"19\"],[\"sublist\",\"@ B C … Q R $ (19 elementi)\"]]}]}]}\n```\n\nL'uscita (dopo `Z` e dopo `$` c'è anche uno spazio):\n\n```text\nArrayList originale\nA B C D E F G H I J K L M N O P Q R S T U V W X Y Z\nNuovo array\n@ B C D E F G H I J K L M N O P Q R $\nArrayList vuoto!\n```"
+    },
+    {
+      "id": "prg.jgen.s7",
+      "livello": "ragionamento",
+      "titolo": "Riferimenti di tipo List: cambiare implementazione",
+      "testo": "I metodi della sezione 6 sono dell'interfaccia `List`, quindi valgono per **ogni** classe che la implementa. Per questo, dice il docente, con le collezioni si usa il **polimorfismo per dati** ([[prg.jpoli]]): il riferimento ha il tipo dell'interfaccia, l'oggetto quello della classe.\n\n```java\nList<Integer> ints = new ArrayList<>();\n```\nSe poi serve una `LinkedList` (l'altra classe che implementa `List`), «basterà cambiare l'istanza»:\n\n```java\nList<Integer> ints = new LinkedList<>();\n```\nIl resto del codice chiama solo metodi di `List` e non cambia. Vale anche per i parametri: `stampaArrayList(List<String> alfabeto)` della sezione 6 accetta qualunque lista di stringhe.\n\nQuando conviene l'una o l'altra (costi con la notazione O di [[prg.compl.s5]]):\n\n| | `ArrayList` | `LinkedList` |\n| --- | --- | --- |\n| **dentro** | un array che si ingrandisce | nodi collegati nei due versi ([[prg.lista.s17]]) |\n| **`get(i)`** | O(1): l'indirizzo si calcola ([[prg.sd.s9]]) | O(n): si scorre di nodo in nodo |\n| **`add(0, x)`** | O(n): sposta tutti gli elementi | O(1): si ricollega la testa |\n\nIn C++ questo non si può fare con `std::vector` e `std::list`: non hanno una classe base comune, e una funzione che li accetti tutti e due deve essere un template."
+    },
+    {
+      "id": "prg.jgen.s8",
+      "livello": "definizione",
+      "titolo": "Niente primitivi: wrapper e autoboxing",
+      "testo": "Per il docente «non si possono usare tipi primitivi come parametri dei generics»:\n\n```java\nList<int> ints = new ArrayList<int>();\n```\nnon compila (due errori uguali, uno per ogni `<int>`):\n\n```text\nerror: unexpected type\n  required: reference\n  found:    int\n```\n«I generics richiedono **tipi riferimento**». Il motivo è l'erasure ([[prg.jgen.s3]]): dentro la classe `T` diventa `Object`, e un `int` non è un oggetto. In C++ `std::vector<int>` va benissimo, perché l'istanziazione genera codice con `int` vero.\n\nLa soluzione sono le **classi wrapper** ([[prg.jtipi]]): `Integer` per `int`, `Double` per `double`, `Character` per `char`, `Boolean` per `boolean`… Un oggetto wrapper contiene un valore primitivo.\n\n```java\nList<Integer> ints = new ArrayList<Integer>();\n```\n### Autoboxing e autounboxing\n«Grazie ad **autoboxing** e **autounboxing**, si possono usare in modo quasi trasparente primitivi e wrapper»: le conversioni le scrive il compilatore.\n\n| conversione | verso | esempio | che cosa scrive il compilatore |\n| --- | --- | --- | --- |\n| **autoboxing** | primitivo → wrapper | `Integer a = 7;` | `Integer.valueOf(7)` |\n| **autounboxing** | wrapper → primitivo | `int b = a;` | `a.intValue()` |\n\nQuindi è lecito `ints.add(1);`: `1` è un `int`, `add` vuole un `Integer`, e il compilatore fa autoboxing.\n\n```java\nimport java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<Integer> ints = new ArrayList<>();\n        ints.add(1);\n        ints.add(20);\n        int somma = ints.get(0) + ints.get(1);\n        System.out.println(somma);\n    }\n}\n```\n- righe 7–8: autoboxing di `1` e di `20`;\n- riga 9: `get` restituisce `Integer`, ma `+` lavora sui numeri primitivi: autounboxing di tutti e due. Uscita: `21`.\n\nSe il wrapper vale `null` (non c'è nessun oggetto), l'autounboxing non ha un valore da estrarre e lancia **`NullPointerException`** ([[prg.jexc]]).\n\n### La trappola di remove con List<Integer>\n`List` ha due `remove`: `remove(int index)` (per posizione) e `remove(Object o)` (per valore, la prima occorrenza). Con una `List<Integer>`, `ints.remove(1)` riceve un `int`: il compilatore sceglie la versione che va bene **senza conversioni**, cioè `remove(int)`, e toglie l'elemento in **posizione** 1. Per togliere il **valore** 1 si scrive `ints.remove(Integer.valueOf(1))`.\n\n### L'esempio del docente, riga per riga\nNello stesso esempio ci sono tutti e due i versi. Il commento a destra dice che cosa fa il compilatore:\n\n```java\nInteger integer = 1;              // autoboxing\nDouble d = 3.0D;                  // autoboxing\nBoolean booleano = true;          // autoboxing\nchar c = new Character('c');      // autounboxing\nbyte b = new Byte((byte) 1);      // autounboxing\nint i = 29;                       // nessuna conversione\nShort s = new Short((short) 7);   // nessuna conversione\nFloat f = 74.0F;                  // autoboxing\ndouble d2 = i * f - 7;            // autounboxing di f\nSystem.out.println(d2);\n```\n- `char c = new Character('c');`: `new` crea un oggetto `Character`, che va messo in un `char`: autounboxing;\n- `Short s = new Short(...)`: un oggetto in un riferimento dello stesso tipo, nessuna conversione;\n- `i * f - 7`: `*` lavora sui primitivi, quindi `f` diventa un `float` (autounboxing); il conto, 29 · 74 − 7, dà `2139.0`.\n\n- **Al test:** `new Integer(1)` (come `new Character('c')` e `new Short((short) 7)`) è il modo mostrato dal docente e va riconosciuto come corretto.\n- **In realtà:** quei costruttori sono **deprecati e marcati per la rimozione**: con il JDK 21 compilano, ma con l'avviso `[removal] … has been deprecated and marked for removal` (3 avvisi nell'esempio qui sopra). Oggi si scrive `Integer.valueOf(1)` oppure, con l'autoboxing, `1`.\n- **Perché:** `valueOf` può riusare oggetti già creati (per esempio per i valori piccoli), `new` ne crea sempre uno nuovo; un giorno quei costruttori spariranno."
+    },
+    {
+      "id": "prg.jgen.s9",
+      "livello": "definizione",
+      "titolo": "Iterator e for-each",
+      "testo": "Per il docente `Iterator` è l'«interfaccia che consente di scorrere sequenzialmente gli elementi di una collezione tramite un **cursore astratto**». Due metodi:\n- **`hasNext()`**: ci sono altri elementi?\n- **`next()`**: restituisce l'elemento successivo e sposta il cursore.\n\nOgni collezione dà il suo iteratore con `iterator()`. È generico, `Iterator<E>`, e va parametrizzato come la collezione. In C++ lo stesso lavoro lo fanno gli iteratori dei contenitori della STL ([[prg.tmpl.s19]]).\n\n### Il raw type\nSe scrivi `Iterator` senza `<String>`, hai un **raw type**: per il docente sono i «tipi generici usati senza parametri di tipo». Con un raw type si torna a prima dei generics: `next()` restituisce `Object`, e assegnarlo a una `String` non compila:\n\n```java\nIterator i = strings.iterator();\nString string = i.next(); // errore\n```\n```text\nerror: incompatible types: Object cannot be converted to String\n```\nPer il docente il loro uso «genera avvisi in compilazione»: su quando succede davvero, vedi [[prg.jgen.s16]].\n\n### Iterator e remove\n```java\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> strings = new ArrayList<>();\n        strings.add(\"Autoboxing & Auto-Unboxing\");\n        strings.add(\"Generics\");\n        strings.add(\"Static imports\");\n        strings.add(\"Enhanced for loop\");\n\n        Iterator<String> it = strings.iterator();\n        while (it.hasNext()) {\n            if (it.next().equals(\"Generics\")) {\n                it.remove();\n            }\n        }\n        System.out.println(strings);\n    }\n}\n```\n- riga 11: `it` è un cursore posto **prima** del primo elemento;\n- riga 12: finché ci sono elementi…\n- riga 13: `it.next()` restituisce l'elemento e avanza; `equals` confronta il contenuto delle due stringhe;\n- riga 14: `it.remove()` toglie dalla lista l'ultimo elemento restituito da `next()`.\n\n```text\n[Autoboxing & Auto-Unboxing, Static imports, Enhanced for loop]\n```\n### Il for-each è un Iterator nascosto\n«Il `foreach` viene tradotto internamente in un ciclo basato su `Iterator`»: `for (String s : strings)` diventa un `while (it.hasNext())` con `s = it.next()`. L'iteratore però non ha nome, quindi non puoi chiamare `it.remove()`. Se dentro il for-each togli con `strings.remove(s)`, per il docente «si rischia una **`ConcurrentModificationException`**». Con la stessa lista e lo stesso `if`:\n\n```text\nException in thread \"main\" java.util.ConcurrentModificationException\n    at java.base/java.util.ArrayList$Itr.checkForComodification(…)\n    at java.base/java.util.ArrayList$Itr.next(…)\n```\n`ArrayList$Itr` è la classe dell'iteratore di `ArrayList`, scritta **dentro** `ArrayList` (il `$` separa i due nomi). `checkForComodification` è proprio il controllo spiegato qui sotto.\n\n**Il meccanismo.** La lista conta le modifiche che subisce. L'iteratore, quando nasce, si segna quel conteggio e a ogni `next()` lo confronta: se la lista è cambiata «alle sue spalle», lancia l'eccezione. `it.remove()` invece aggiorna anche il conteggio dell'iteratore.\n\n**«Si rischia», non «succede sempre».** Il controllo sta in `next()`. Se dopo la rimozione `hasNext()` risponde `false` (la posizione del cursore è uguale alla nuova lunghezza), il ciclo finisce senza eccezione, e senza visitare gli elementi rimasti.\n\nIn C++ modificare un `vector` mentre lo scorri con un iteratore lo **invalida**: comportamento indefinito, nessun avviso. Java (quasi sempre) se ne accorge."
+    },
+    {
+      "id": "prg.jgen.s10",
+      "livello": "definizione",
+      "titolo": "Map e HashMap: chiavi e valori",
+      "testo": "Per il docente «una `Map` associa chiavi a valori e non ammette chiavi duplicate (ogni chiave è legata a un solo valore). L'uguaglianza delle chiavi dipende da `equals` (e quindi da `hashCode`)»: lo vediamo nella sezione 11.\n\nL'interfaccia ha due tipi parametro, `K` per le chiavi e `V` per i valori:\n\n```java\npublic interface Map<K, V> { ... }\n```\n«Le mappe differiscono dalle liste: non sono ordinate come una `List`, ma offrono un accesso in lettura più rapido grazie alle chiavi»: invece di scorrere gli elementi, la chiave porta al valore. Con `HashMap` trovare una chiave costa **in media O(1)**, contro O(n) per cercare un valore in una lista ([[prg.compl.s5]]). L'implementazione più comune è **`HashMap`** (in C++ `std::unordered_map`, [[prg.tmpl.s19]]).\n\n```java\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<Integer, String> map = new HashMap<>();\n        map.put(0, \"generics\");\n        map.put(1, \"metadata\");\n        map.put(2, \"enums\");\n        System.out.println(map.put(2, \"varargs\"));\n        System.out.println(map.get(2));\n        System.out.println(map.get(7));\n        System.out.println(map.containsKey(1));\n        System.out.println(map.size());\n    }\n}\n```\n- riga 5: `Map` a sinistra, `HashMap` a destra: è la stessa scelta della sezione 7. Le chiavi `0`, `1`, `2` sono `int` trasformati in `Integer` (autoboxing);\n- riga 9: `put` con una chiave **già presente** sostituisce il valore e restituisce quello **vecchio** (con una chiave nuova restituisce `null`);\n- riga 11: `get` con una chiave che non c'è restituisce `null`;\n- riga 12: `containsKey` dice se la chiave c'è.\n\n```text\nenums\nvarargs\nnull\ntrue\n3\n```\nDue precisazioni:\n- se i valori sono `Integer`, `int n = mappa.get(k)` su una chiave assente prende `null` e l'autounboxing lancia `NullPointerException` ([[prg.jgen.s8]]);\n- «non ordinate» vale per `HashMap`: esistono anche `TreeMap` (chiavi in ordine) e `LinkedHashMap` (ordine di inserimento), che non sono nel programma del test.\n\n### Generics annidati\n```java\nMap<Integer, ArrayList<String>> map = new HashMap<>();\nString s = map.get(chiave).get(numero);\n```\nOgni chiave porta a una lista di stringhe: `map.get(chiave)` restituisce la `ArrayList<String>`, poi `.get(numero)` l'elemento in quella posizione."
+    },
+    {
+      "id": "prg.jgen.s11",
+      "livello": "ragionamento",
+      "titolo": "Chiavi uguali: equals e hashCode",
+      "testo": "Il docente costruisce una rubrica `Map<Persona, String>` (persona → email) in cui due persone sono **la stessa chiave** se hanno lo stesso **codice fiscale**. Per farlo `Persona` ridefinisce `equals` e `hashCode`, i metodi ereditati da `Object` ([[prg.jered]]; le regole che li legano sono in [[prg.jenum]]). Il programma, con il `main` e i due metodi:\n\n```java\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\npublic class EsempioPersonaMap {\n    public static void main(String[] args) {\n        Map<Persona, String> rubrica = new HashMap<>();\n\n        Persona p1 = new Persona(\"Mario\", \"Rossi\", \"RSSMRA80A01H501U\");\n        Persona p2 = new Persona(\"Mario\", \"Rossi\", \"RSSMRA80A01H501U\");\n        Persona p3 = new Persona(\"Luigi\", \"Bianchi\", \"BNCLGU75C10F205Z\");\n\n        rubrica.put(p1, \"mario.rossi@example.com\");\n        rubrica.put(p3, \"luigi.bianchi@example.com\");\n\n        System.out.println(\"Contiene p2 come chiave? \"\n                + rubrica.containsKey(p2));\n        System.out.println(\"Email di p2: \" + rubrica.get(p2));\n\n        rubrica.put(p2, \"mario.rossi@nuovo-dominio.it\");\n        System.out.println(\"Email aggiornata di p1: \"\n                + rubrica.get(p1));\n    }\n}\n\nfinal class Persona {\n    private final String nome;\n    private final String cognome;\n    private final String codiceFiscale;\n\n    public Persona(String nome, String cognome, String codiceFiscale) {\n        this.nome = nome;\n        this.cognome = cognome;\n        this.codiceFiscale = codiceFiscale;\n    }\n\n    @Override\n    public boolean equals(Object o) {\n        if (this == o) return true;\n        if (o == null || getClass() != o.getClass()) return false;\n        Persona persona = (Persona) o;\n        return Objects.equals(codiceFiscale, persona.codiceFiscale);\n    }\n\n    @Override\n    public int hashCode() {\n        return Objects.hash(codiceFiscale);\n    }\n}\n```\n- righe 9–10: `p1` e `p2` sono **due oggetti diversi** con gli stessi dati;\n- righe 26–29: `final class` (una classe che non si può estendere) con campi `private final` (assegnati una volta sola): [[prg.jered]], [[prg.jinc]];\n- riga 42: `Objects.equals(a, b)` confronta due riferimenti anche se uno è `null`; qui decide solo il codice fiscale;\n- riga 47: `Objects.hash(...)` calcola un hash code dai campi dati, qui solo il codice fiscale. Il commento del docente: «Deve essere coerente con equals: usare gli stessi campi».\n\n```text\nContiene p2 come chiave? true\nEmail di p2: mario.rossi@example.com\nEmail aggiornata di p1: mario.rossi@nuovo-dominio.it\n```\nAlla fine la mappa ha ancora **2** chiavi: `put(p2, …)` ha sostituito il valore di `p1` («chiavi uguali si sovrascrivono»).\n\n### Come HashMap cerca una chiave\nDentro, `HashMap` è una tabella di «secchi» (*bucket*), numerati da 0. Il numero del secchio si ricava dall'hash code: in modo semplificato, è il **resto della divisione** dell'hash code per il numero dei secchi (con 4 secchi, hash code 13 → 13 % 4 = secchio **1**). Gli hash code sono tantissimi e i secchi pochi, quindi chiavi diverse possono finire nello **stesso secchio**: è una **collisione**, ed è normale.\n\n```text\n rubrica con 4 secchi (numeri inventati)\n ┌───┬──────────────────────────────┐\n │ 0 │                              │\n │ 1 │ p1 → mario.rossi@example.com │\n │   │ p3 → luigi.bianchi@…         │\n │ 2 │                              │\n │ 3 │                              │\n └───┴──────────────────────────────┘\n get(p2):\n 1. p2.hashCode() → secchio 1 (stesso\n    codice fiscale di p1, stesso hash code)\n 2. p1: stesso hash code; p2.equals(p1)?\n    → true (p3 non serve guardarla)\n 3. restituisce mario.rossi@example.com\n```\n1. **`hashCode`** sceglie **in quale secchio** cercare;\n2. dentro il secchio, `HashMap` confronta prima gli hash code salvati con le chiavi (se sono diversi, passa oltre) e poi chiama **`equals`**, che decide **quale** chiave è uguale.\n\nSe due chiavi sono uguali per `equals` ma hanno hash code diversi, la ricerca va nel secchio sbagliato e non le trova. Per questo la regola: **se `a.equals(b)`, allora `a.hashCode() == b.hashCode()`**. Una classe che ridefinisce solo `equals` usa l'`hashCode` di `Object`, che di solito dà numeri diversi a oggetti diversi: `containsKey` con una chiave «uguale» risponde `false`.\n\nIn C++ è lo stesso: per usare una classe come chiave di `std::unordered_map` servono una funzione di hash (`std::hash`) e `operator==`.\n\n### Prova: con e senza hashCode\nUna classe più semplice: `Studente`, dove due studenti sono uguali se hanno la stessa **matricola**:\n\n```java\n@Override\npublic boolean equals(Object o) {\n    return o instanceof Studente s && matricola == s.matricola;\n}\n\n@Override\npublic int hashCode() {\n    return matricola;\n}\n```\nLa mappa `voti` (studente → voto) ha 4 secchi, come nel disegno. Lo strumento esegue le stesse righe due volte: a sinistra con questo `hashCode`, a destra **senza** (la classe usa quello di `Object`).\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.jgen.x4\",\"titolo\":\"HashMap: con e senza hashCode\",\"come_si_usa\":\"Premi **Passo successivo**: le stesse quattro righe, a sinistra con `hashCode()` che restituisce la matricola, a destra senza (vale quello di `Object`). Prima dei passi chiave scegli che cosa succederà.\",\"cosa_osservare\":\"1. Il secchio è il **resto** di hash code diviso 4: 13 e 21 finiscono tutti e due nel secchio 1 (**collisione**).\\n2. A sinistra `s3` ha lo stesso hash code di `s1`: va nel secchio giusto ed `equals` lo riconosce.\\n3. A destra ogni oggetto ha un hash code suo: `s3` finisce in un altro secchio, ed `equals` non viene nemmeno chiamato.\\n4. Risultato: a destra la stessa matricola compare **due volte** come chiave.\",\"colonne\":[\"con hashCode() = matricola\",\"senza hashCode (quello di Object)\"],\"passi\":[{\"note\":[\"La mappa è vuota. `hashCode()` di `Studente` restituisce la matricola.\",\"La mappa è vuota. Gli hash code di `Object` qui sotto sono **numeri d'esempio**: cambiano a ogni esecuzione.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"voti.put(s1, \\\"30\\\");\",\"voti.put(s2, \\\"28\\\");\",\"voti.containsKey(s3);\",\"voti.put(s3, \\\"18\\\");\"]},{\"titolo\":\"la chiave di questa riga\",\"intestazione\":[\"chiave\",\"hashCode()\",\"secchio\"],\"righe\":[[\"\",\"\",\"\"]]},{\"titolo\":\"la tabella (4 secchi)\",\"intestazione\":[\"secchio\",\"chiavi → valore\"],\"righe\":[[\"0\",\"\"],[\"1\",\"\"],[\"2\",\"\"],[\"3\",\"\"],[\"size()\",\"0\"]]}],[{\"titolo\":\"codice\",\"righe\":[\"voti.put(s1, \\\"30\\\");\",\"voti.put(s2, \\\"28\\\");\",\"voti.containsKey(s3);\",\"voti.put(s3, \\\"18\\\");\"]},{\"titolo\":\"la chiave di questa riga\",\"intestazione\":[\"chiave\",\"hashCode()\",\"secchio\"],\"righe\":[[\"\",\"\",\"\"]]},{\"titolo\":\"la tabella (4 secchi)\",\"intestazione\":[\"secchio\",\"chiavi → valore\"],\"righe\":[[\"0\",\"\"],[\"1\",\"\"],[\"2\",\"\"],[\"3\",\"\"],[\"size()\",\"0\"]]}]]},{\"note\":[\"`s1.hashCode()` = 13; 13 % 4 = 1: la coppia va nel secchio 1.\",\"L'hash code di `s1` (esempio) dà resto 0: secchio 0.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"voti.put(s1, \\\"30\\\");\",\"voti.put(s2, \\\"28\\\");\",\"voti.containsKey(s3);\",\"voti.put(s3, \\\"18\\\");\"],\"evidenzia\":[0]},{\"titolo\":\"la chiave di questa riga\",\"intestazione\":[\"chiave\",\"hashCode()\",\"secchio\"],\"righe\":[[\"s1 (13 Anna)\",\"13\",\"13 % 4 = 1\"]],\"celle\":[[0,2]]},{\"titolo\":\"la tabella (4 secchi)\",\"intestazione\":[\"secchio\",\"chiavi → valore\"],\"righe\":[[\"0\",\"\"],[\"1\",\"13 Anna → 30\"],[\"2\",\"\"],[\"3\",\"\"],[\"size()\",\"1\"]],\"celle\":[[1,1]]}],[{\"titolo\":\"codice\",\"righe\":[\"voti.put(s1, \\\"30\\\");\",\"voti.put(s2, \\\"28\\\");\",\"voti.containsKey(s3);\",\"voti.put(s3, \\\"18\\\");\"],\"evidenzia\":[0]},{\"titolo\":\"la chiave di questa riga\",\"intestazione\":[\"chiave\",\"hashCode()\",\"secchio\"],\"righe\":[[\"s1 (13 Anna)\",\"1163157884\",\"1163157884 % 4 = 0\"]],\"celle\":[[0,2]]},{\"titolo\":\"la tabella (4 secchi)\",\"intestazione\":[\"secchio\",\"chiavi → valore\"],\"righe\":[[\"0\",\"13 Anna → 30\"],[\"1\",\"\"],[\"2\",\"\"],[\"3\",\"\"],[\"size()\",\"1\"]],\"celle\":[[0,1]]}]]},{\"note\":[\"`s2.hashCode()` = 21; 21 % 4 = 1: **stesso secchio** di `s1`. È una collisione: il secchio tiene tutte e due le coppie.\",\"`s2` dà resto 2: secchio 2.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"voti.put(s1, \\\"30\\\");\",\"voti.put(s2, \\\"28\\\");\",\"voti.containsKey(s3);\",\"voti.put(s3, \\\"18\\\");\"],\"evidenzia\":[1]},{\"titolo\":\"la chiave di questa riga\",\"intestazione\":[\"chiave\",\"hashCode()\",\"secchio\"],\"righe\":[[\"s2 (21 Luca)\",\"21\",\"21 % 4 = 1\"]],\"celle\":[[0,2]]},{\"titolo\":\"la tabella (4 secchi)\",\"intestazione\":[\"secchio\",\"chiavi → valore\"],\"righe\":[[\"0\",\"\"],[\"1\",\"13 Anna → 30 · 21 Luca → 28\"],[\"2\",\"\"],[\"3\",\"\"],[\"size()\",\"2\"]],\"celle\":[[1,1]]}],[{\"titolo\":\"codice\",\"righe\":[\"voti.put(s1, \\\"30\\\");\",\"voti.put(s2, \\\"28\\\");\",\"voti.containsKey(s3);\",\"voti.put(s3, \\\"18\\\");\"],\"evidenzia\":[1]},{\"titolo\":\"la chiave di questa riga\",\"intestazione\":[\"chiave\",\"hashCode()\",\"secchio\"],\"righe\":[[\"s2 (21 Luca)\",\"1956725890\",\"1956725890 % 4 = 2\"]],\"celle\":[[0,2]]},{\"titolo\":\"la tabella (4 secchi)\",\"intestazione\":[\"secchio\",\"chiavi → valore\"],\"righe\":[[\"0\",\"13 Anna → 30\"],[\"1\",\"\"],[\"2\",\"21 Luca → 28\"],[\"3\",\"\"],[\"size()\",\"2\"]],\"celle\":[[2,1]]}]],\"prevedi\":{\"domanda\":\"A sinistra, `s2` ha hash code 21. In quale secchio finisce?\",\"opzioni\":[{\"testo\":\"nel secchio 1, insieme a s1\",\"giusta\":true,\"perche\":\"21 diviso 4 fa 5 con resto 1. Chiavi diverse nello stesso secchio: è una collisione, ed è normale.\"},{\"testo\":\"nel secchio 21\",\"giusta\":false,\"perche\":\"I secchi sono solo 4 (da 0 a 3): l'hash code va ridotto con il resto della divisione.\"},{\"testo\":\"in un secchio libero, perché nel secchio 1 c'è già s1\",\"giusta\":false,\"perche\":\"Il secchio dipende solo dall'hash code. Un secchio può tenere più coppie: per distinguerle c'è `equals`.\"}]}},{\"note\":[\"`s3.hashCode()` = 13 → secchio 1. Lì: `s3` e `s1` hanno lo stesso hash code, e `s3.equals(s1)` è vero (stessa matricola). Risposta: **true**.\",\"`s3` è un oggetto nuovo: il suo hash code è diverso da quello di `s1` e dà resto 1. Nel secchio 1 non c'è niente: `equals` non viene chiamato. Risposta: **false**.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"voti.put(s1, \\\"30\\\");\",\"voti.put(s2, \\\"28\\\");\",\"voti.containsKey(s3);\",\"voti.put(s3, \\\"18\\\");\"],\"evidenzia\":[2]},{\"titolo\":\"la chiave di questa riga\",\"intestazione\":[\"chiave\",\"hashCode()\",\"secchio\"],\"righe\":[[\"s3 (13 Anna)\",\"13\",\"13 % 4 = 1\"]],\"celle\":[[0,2]]},{\"titolo\":\"la tabella (4 secchi)\",\"intestazione\":[\"secchio\",\"chiavi → valore\"],\"righe\":[[\"0\",\"\"],[\"1\",\"13 Anna → 30 · 21 Luca → 28\"],[\"2\",\"\"],[\"3\",\"\"],[\"size()\",\"2\"]],\"celle\":[[1,1]]}],[{\"titolo\":\"codice\",\"righe\":[\"voti.put(s1, \\\"30\\\");\",\"voti.put(s2, \\\"28\\\");\",\"voti.containsKey(s3);\",\"voti.put(s3, \\\"18\\\");\"],\"evidenzia\":[2]},{\"titolo\":\"la chiave di questa riga\",\"intestazione\":[\"chiave\",\"hashCode()\",\"secchio\"],\"righe\":[[\"s3 (13 Anna)\",\"356573597\",\"356573597 % 4 = 1\"]],\"celle\":[[0,2]]},{\"titolo\":\"la tabella (4 secchi)\",\"intestazione\":[\"secchio\",\"chiavi → valore\"],\"righe\":[[\"0\",\"13 Anna → 30\"],[\"1\",\"\"],[\"2\",\"21 Luca → 28\"],[\"3\",\"\"],[\"size()\",\"2\"]],\"celle\":[[1,1]]}]],\"prevedi\":{\"domanda\":\"Che cosa risponde `containsKey(s3)` nella colonna **senza** `hashCode`?\",\"opzioni\":[{\"testo\":\"false: cerca nel secchio sbagliato\",\"giusta\":true,\"perche\":\"Senza `hashCode` ridefinito, `s3` ha un hash code suo e va in un altro secchio. `equals` direbbe «uguale», ma non arriva mai a chiamarlo.\"},{\"testo\":\"true: equals confronta la matricola\",\"giusta\":false,\"perche\":\"`equals` è giusto, ma viene chiamato solo sulle chiavi del secchio scelto da `hashCode`. In quale secchio cerca `s3` a destra?\"},{\"testo\":\"non compila: manca hashCode\",\"giusta\":false,\"perche\":\"`hashCode` c'è sempre: ogni classe lo eredita da `Object`. Il programma compila, ma dà il risultato sbagliato.\"}]}},{\"note\":[\"`put(s3, \\\"18\\\")` trova la chiave uguale (`s1`) e **sostituisce il valore**: la matricola 13 ora ha 18. Le coppie restano 2.\",\"`put(s3, \\\"18\\\")` non trova nessuna chiave uguale nel secchio 1 e **aggiunge** una coppia: la matricola 13 c'è due volte. Le coppie sono 3.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"voti.put(s1, \\\"30\\\");\",\"voti.put(s2, \\\"28\\\");\",\"voti.containsKey(s3);\",\"voti.put(s3, \\\"18\\\");\"],\"evidenzia\":[3]},{\"titolo\":\"la chiave di questa riga\",\"intestazione\":[\"chiave\",\"hashCode()\",\"secchio\"],\"righe\":[[\"s3 (13 Anna)\",\"13\",\"13 % 4 = 1\"]]},{\"titolo\":\"la tabella (4 secchi)\",\"intestazione\":[\"secchio\",\"chiavi → valore\"],\"righe\":[[\"0\",\"\"],[\"1\",\"13 Anna → 18 · 21 Luca → 28\"],[\"2\",\"\"],[\"3\",\"\"],[\"size()\",\"2\"]],\"celle\":[[1,1]]}],[{\"titolo\":\"codice\",\"righe\":[\"voti.put(s1, \\\"30\\\");\",\"voti.put(s2, \\\"28\\\");\",\"voti.containsKey(s3);\",\"voti.put(s3, \\\"18\\\");\"],\"evidenzia\":[3]},{\"titolo\":\"la chiave di questa riga\",\"intestazione\":[\"chiave\",\"hashCode()\",\"secchio\"],\"righe\":[[\"s3 (13 Anna)\",\"356573597\",\"356573597 % 4 = 1\"]]},{\"titolo\":\"la tabella (4 secchi)\",\"intestazione\":[\"secchio\",\"chiavi → valore\"],\"righe\":[[\"0\",\"13 Anna → 30\"],[\"1\",\"13 Anna → 18\"],[\"2\",\"21 Luca → 28\"],[\"3\",\"\"],[\"size()\",\"3\"]],\"celle\":[[1,1],[4,1]]}]],\"prevedi\":{\"domanda\":\"Dopo `put(s3, \\\"18\\\")`: quanto vale `size()` a sinistra e a destra?\",\"opzioni\":[{\"testo\":\"2 a sinistra, 3 a destra\",\"giusta\":true,\"perche\":\"A sinistra `s3` è la stessa chiave di `s1`: cambia solo il valore. A destra per la mappa è una chiave nuova.\"},{\"testo\":\"3 a sinistra, 3 a destra\",\"giusta\":false,\"perche\":\"A sinistra `containsKey(s3)` ha appena risposto `true`: la chiave c'è già, e `put` sostituisce il valore.\"},{\"testo\":\"2 a sinistra, 2 a destra\",\"giusta\":false,\"perche\":\"A destra `containsKey(s3)` ha risposto `false`: per la mappa `s3` è una chiave che non c'è.\"}]}}]}\n```\n\nIl programma vero (la `HashMap` vera parte da 16 secchi, ma il risultato è lo stesso) stampa `true` e `2 18`; togliendo `hashCode` stampa `false` e `3 30`."
+    },
+    {
+      "id": "prg.jgen.s12",
+      "livello": "definizione",
+      "titolo": "HashSet: niente duplicati",
+      "testo": "Per il docente «`HashSet` realizza un `Set` non ordinato e non ammette duplicati. Internamente usa un `HashMap` per associare a ogni elemento un hash code e garantire recuperi veloci. Ammette `null`. Se si prova ad aggiungere un elemento già presente, `add` restituisce `false` e l'elemento non viene aggiunto».\n\n«Usa un `HashMap`» vuol dire: gli elementi dell'insieme sono le **chiavi** di una `HashMap` interna (il valore è un oggetto fisso che non conta). Per questo valgono le regole della sezione 11: due elementi sono duplicati se sono uguali per `equals` e hanno lo stesso `hashCode`.\n\nIl programma del docente, con una stampa in più alla riga 9:\n\n```java\nimport java.util.*;\n\npublic class TestHashSet {\n    public static void main(String args[]) {\n        HashSet<String> set = new HashSet<>();\n        set.add(\"C\");\n        set.add(\"a\");\n        set.add(\"b\");\n        System.out.println(set.add(\"b\"));\n        set.add(null);\n        set.add(null);\n\n        for (String string : set) {\n            System.out.println(string);\n        }\n    }\n}\n```\n```text\nfalse\nnull\na\nb\nC\n```\n- riga 9: `\"b\"` c'è già: `add` restituisce `false` e non aggiunge;\n- righe 10–11: `null` entra una volta sola;\n- righe 13–15: l'ordine di stampa dipende dagli hash code, non dall'ordine di inserimento: per il docente l'«ordine non [è] garantito».\n\n- **Al test:** l'uscita stampata nella dispensa è `null`, `a`, `b`, `c` (con la `c` minuscola).\n- **In realtà:** il programma aggiunge `\"C\"` maiuscola, quindi stampa `C`: con il JDK 21 l'uscita è `null`, `a`, `b`, `C`.\n- **Perché:** è un refuso dell'uscita. E l'ordine non va imparato: con altri elementi o un'altra versione di Java può cambiare.\n\n### Togliere i duplicati da una lista\n```java\nSet<String> set = new HashSet<>(list);\n```\nIl costruttore copia gli elementi di `list` nell'insieme: i duplicati spariscono. Ma l'insieme «ignora l'ordine di inserimento originale»: se l'ordine conta servono altre strutture (per esempio `LinkedHashSet`, che conserva l'ordine di inserimento, o `TreeSet`, che ordina; non sono nel programma del test)."
+    },
+    {
+      "id": "prg.jgen.s13",
+      "livello": "definizione",
+      "titolo": "Ordinare: Comparable e compareTo",
+      "testo": "**Definizione del docente.** «Per **ordinamento** intendiamo la disposizione dei dati in ordine crescente o decrescente secondo criteri scelti, all'interno di una collezione.» Una `ArrayList` resta nell'ordine di inserimento; per ordinarla serve una logica di confronto, che può stare **negli oggetti stessi** (`Comparable`, qui) o **in un componente a parte** (`Comparator`, sezione 14). Esempio del docente: ordinare persone per cognome (**criterio primario**) e, a parità di cognome, per nome (**criterio secondario**). Gli algoritmi di ordinamento li conosci già ([[prg.ord]], [[prg.ordav]]); qui conta **come si dice** a Java quale elemento viene prima.\n\n### Comparable\n«L'interfaccia funzionale `Comparable` dichiara il metodo astratto `compareTo`» (interfaccia funzionale = un solo metodo astratto, [[prg.jered]]). Sta nel package `java.lang`:\n\n```java\npackage java.lang;\npublic interface Comparable<T> {\n    public int compareTo(T o);\n}\n```\nLa implementano `String` e i wrapper: `public final class String implements Comparable<String>`, quindi `compareTo` di una `String` accetta solo `String`.\n\nIl contratto di `a.compareTo(b)`, in tre casi:\n\n| risultato | significa |\n| --- | --- |\n| **negativo** | `a` è **minore** di `b` (viene prima) |\n| **zero** | sono equivalenti |\n| **positivo** | `a` è **maggiore** di `b` (viene dopo) |\n\nIn C++ `std::sort` usa `operator<`, che restituisce un `bool` (due casi); `compareTo` restituisce un `int`, con tre casi in una sola chiamata.\n\n```java\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Integer int1 = 4, int2 = 5, int3 = 5;\n        System.out.println(int1.compareTo(int2));\n        System.out.println(int2.compareTo(int1));\n        System.out.println(int2.compareTo(int3));\n        System.out.println(\"Antonio\".compareTo(\"Serena\"));\n\n        List<String> nomi = new ArrayList<>();\n        nomi.add(\"Marcello\");\n        nomi.add(\"Serena\");\n        nomi.add(\"Antonio\");\n        Collections.sort(nomi);\n        System.out.println(nomi);\n    }\n}\n```\n```text\n-1\n1\n0\n-18\n[Antonio, Marcello, Serena]\n```\n- righe 6–8: `Integer` restituisce proprio −1, 1, 0;\n- riga 9: `String` restituisce la **differenza dei codici** dei primi caratteri diversi: `'A'` (65) − `'S'` (83) = −18. Se una stringa è l'inizio dell'altra, la differenza delle lunghezze. Conta solo il **segno**;\n- riga 15: **`Collections.sort`** ordina la lista usando `compareTo`.\n\nL'ordine stabilito dal `compareTo` di una classe si chiama **ordine naturale** di quella classe: per `String` è l'ordine alfabetico (con i codici Unicode, qui sotto), per `Integer` quello dei numeri.\n\n### Una classe tua che si ordina da sola\nL'esempio del docente: persone in ordine di cognome e, a parità di cognome, di nome. La classe implementa `Comparable<Persona>`:\n\n```java\nclass Persona implements Comparable<Persona> {\n    private final String cognome, nome;\n\n    Persona(String cognome, String nome) {\n        this.cognome = cognome;\n        this.nome = nome;\n    }\n\n    @Override\n    public int compareTo(Persona o) {\n        int c = cognome.compareTo(o.cognome);\n        if (c != 0) {\n            return c;\n        }\n        return nome.compareTo(o.nome);\n    }\n\n    @Override\n    public String toString() {\n        return cognome + \" \" + nome;\n    }\n}\n```\n- `int c = cognome.compareTo(o.cognome)`: confronta i cognomi con il `compareTo` di `String`;\n- `if (c != 0) return c`: se i cognomi sono diversi, decide il cognome (criterio primario);\n- `return nome.compareTo(o.nome)`: solo a parità di cognome decide il nome (criterio secondario).\n\nCon Rossi Mario, Bianchi Luca e Rossi Anna, `Collections.sort` dà:\n\n```text\n[Bianchi Luca, Rossi Anna, Rossi Mario]\n```\nSe la classe **non** implementa `Comparable`, `Collections.sort(lista)` non compila: non sa come confrontare due elementi.\n\n```text\nMain.java:6: error: no suitable method found for sort(List<Punto>)\n```\n\nPer gli array c'è **`Arrays.sort`** (classe `java.util.Arrays`); per le collezioni la classe **`java.util.Collections`**, che «offre analoghi metodi di utilità». Sono metodi statici ([[prg.jinc]]): si chiamano sul nome della classe.\n\n### L'ordine delle stringhe\nPer il docente l'ordinamento lessicografico delle stringhe «si basa sulla codifica Unicode. I caratteri con valore numerico minore precedono quelli con valore maggiore; quindi le maiuscole precedono le minuscole, e le cifre precedono le lettere» ([[prg.bin.v2.s15]]).\n\n| caratteri | codici |\n| --- | --- |\n| cifre `0`…`9` | 48…57 |\n| maiuscole `A`…`Z` | 65…90 |\n| minuscole `a`…`z` | 97…122 |\n\nLe stringhe si confrontano **carattere per carattere**, non come numeri: `\"100\"` viene prima di `\"9\"`, perché `'1'` (49) è minore di `'9'` (57). E `\"Zorro\"` viene prima di `\"ape\"`."
+    },
+    {
+      "id": "prg.jgen.s14",
+      "livello": "definizione",
+      "titolo": "Comparator: il criterio fuori dalla classe",
+      "testo": "«`Comparator`, nel package `java.util`, è anch'essa generica e funzionale»:\n\n```java\npackage java.util;\npublic interface Comparator<T> {\n    int compare(T o1, T o2);\n    // ...\n}\n```\n«A differenza di `Comparable`, il confronto non avviene nel tipo stesso da ordinare, ma in un oggetto separato `Comparator`.» `compare(o1, o2)` segue lo stesso contratto: negativo se `o1` viene prima.\n\nIl comparatore del docente ordina le stringhe in base alle loro versioni **capovolte**:\n\n```java\nimport java.util.Comparator;\n\npublic class StringComparator implements Comparator<String> {\n    public int compare(String s1, String s2) {\n        StringBuilder sb1 = new StringBuilder(s1);\n        StringBuilder sb2 = new StringBuilder(s2);\n        s1 = sb1.reverse().toString();\n        s2 = sb2.reverse().toString();\n        return s1.compareTo(s2);\n    }\n}\n```\n- righe 5–6: **`StringBuilder`** è, per il docente, una «stringa modificabile» (una `String` invece è immutabile, [[prg.jtipi]]);\n- righe 7–8: `reverse()` capovolge la stringa dentro lo `StringBuilder`, `toString()` la riporta a `String`;\n- riga 9: confronta le stringhe capovolte con il `compareTo` di `String`.\n\nLo si passa come secondo argomento di `Collections.sort`:\n\n```java\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        String[] nomi = {\"Marcello\", \"Serena\", \"Antonio\"};\n        List<String> nomiList = new ArrayList<>(Arrays.asList(nomi));\n        Collections.sort(nomiList, new StringComparator());\n        System.out.println(nomiList);\n    }\n}\n```\n- riga 6: `Arrays.asList(nomi)` presenta l'array come una lista; `new ArrayList<>(…)` ne fa una copia modificabile;\n- riga 7: `sort` usa `compare` del comparatore al posto di `compareTo`.\n\n```text\n[Serena, Antonio, Marcello]\n```\nPerché: capovolte sono `anereS`, `oinotnA`, `olleccraM`. `'a'` (97) viene prima di `'o'` (111); tra le due con `o`, al secondo carattere `'i'` (105) viene prima di `'l'` (108).\n\nNella dispensa la lista stampata prima dell'ordinamento (Antonio, Marcello, Serena) è già in ordine alfabetico, perché viene da un array ordinato con `Arrays.sort`. Il risultato non cambia: con questo comparatore, da qualunque ordine si parta, esce `[Serena, Antonio, Marcello]`.\n\n| | `Comparable` | `Comparator` |\n| --- | --- | --- |\n| **package** | `java.lang` | `java.util` |\n| **metodo** | `compareTo(T o)` | `compare(T o1, T o2)` |\n| **dove sta il criterio** | nella classe stessa | in un **oggetto separato** |\n| **va modificata la classe?** | sì | **no**: anche senza i sorgenti |\n| **quanti criteri** | uno (l'ordine «naturale») | **quanti ne vuoi**: un comparatore per criterio |\n| **uso** | `Collections.sort(lista)` | `Collections.sort(lista, comparatore)` |\n\nPer due criteri (primario e secondario), `compare` confronta prima con il primario e, solo se il risultato è zero, con il secondario. In C++ il comparatore è il terzo argomento di `std::sort`, per esempio una lambda che ordina in modo decrescente:\n\n```cpp\nstd::sort(v.begin(), v.end(), [](int a, int b) { return a > b; });\n```\nLa differenza: in C++ il comparatore restituisce un `bool` («`a` viene prima di `b`?»), in Java un `int` con tre casi."
+    },
+    {
+      "id": "prg.jgen.s15",
+      "livello": "ragionamento",
+      "titolo": "Generics ed ereditarietà: List<Integer> non è una List<Number>",
+      "testo": "«Anche con i generics si applicano ereditarietà e polimorfismo»: `List<String> strings = new ArrayList<>();` è valido perché `ArrayList<String>` implementa `List<String>`, **con lo stesso parametro**. Ma per il docente «le gerarchie dei tipi generici non dipendono dai parametri di tipo»:\n\n```java\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        ArrayList<Integer> arrayList = new ArrayList<>();\n        List<Integer> list = arrayList;\n        ArrayList<Number> numeri = arrayList;\n    }\n}\n```\n```text\nMain.java:7: error: incompatible types: ArrayList<Integer>\ncannot be converted to ArrayList<Number>\n```\n- riga 6: valido: stessa `<Integer>`, e `ArrayList` implementa `List`;\n- riga 7: **non valido**. `Number` (classe di `java.lang`) è la superclasse di `Integer`, `Double` e degli altri wrapper numerici, ma questo **non** rende `ArrayList<Number>` un supertipo di `ArrayList<Integer>`. Non è lecito neanche `ArrayList<Number> list = new ArrayList<Integer>();`.\n\n| assegnamento | compila? | perché |\n| --- | --- | --- |\n| `Number n = Integer.valueOf(3);` | **sì** | ereditarietà normale |\n| `List<Integer> l = new ArrayList<Integer>();` | **sì** | stesso parametro, la classe implementa l'interfaccia |\n| `List<Number> l = new ArrayList<Integer>();` | **no** | parametri diversi: nessun legame |\n\nQuesta regola (nessun legame tra `X<A>` e `X<B>`, anche se `A` e `B` sono parenti) si chiama **invarianza** dei generics; il docente non le dà un nome.\n\n### Perché: la sicurezza dei tipi\nIl motivo, con le parole del docente: «Se fosse possibile assegnare un `List<Integer>` a un `List<Object>`, si potrebbe poi aggiungere una `String` dove dovrebbero stare solo `Integer`, violando la sicurezza del tipo.» Con `Number` è lo stesso:\n\n```text\n se fosse permesso:\n List<Integer> interi ─┐\n                       ├──► [ 3 | 4 ]  un solo oggetto\n List<Number>  numeri ─┘\n\n numeri.add(2.5);       per numeri va bene: è un Number\n                        lista: [ 3 | 4 | 2.5 ]\n Integer x = interi.get(2);\n                        2.5 non è un Integer!\n```\nIl compilatore blocca il problema all'origine: l'assegnamento.\n\n### Gli array invece sono covarianti\nCon gli array Java permette proprio l'assegnamento vietato alle liste (si dice che gli array sono **covarianti**), e paga a runtime:\n\n```java\npublic class Main {\n    public static void main(String[] args) {\n        Integer[] interi = new Integer[2];\n        Object[] oggetti = interi;\n        oggetti[0] = \"ciao\";\n        System.out.println(\"arrivato qui\");\n    }\n}\n```\n```text\nException in thread \"main\"\njava.lang.ArrayStoreException: java.lang.String\n    at Main.main(Main.java:5)\n```\n- riga 4: compila: un `Integer[]` è anche un `Object[]`;\n- riga 5: compila, ma a runtime l'array **sa** di essere un `Integer[]` e rifiuta la `String`: **`ArrayStoreException`**.\n\nUna lista, dopo l'erasure, non sa più con quale parametro è nata ([[prg.jgen.s3]]): non potrebbe fare questo controllo a runtime. Per questo i generics devono fermare tutto **in compilazione**.\n\n- **Al test:** per il docente la ragione tecnica della regola è l'erasure.\n- **In realtà:** la ragione è la **sicurezza dei tipi**, cioè l'esempio della `String` tra gli `Integer` che dà lui stesso. L'erasure spiega perché non si può fare come con gli array, che controllano a runtime.\n- **Perché:** un array conserva a runtime il tipo dei suoi elementi; una lista generica no.\n\nIn C++ vale la stessa regola: un `std::vector<Derivata*>` non si converte in `std::vector<Base*>`; lì i due sono semplicemente due classi istanziate diverse ([[prg.tmpl.s11]])."
+    },
+    {
+      "id": "prg.jgen.s16",
+      "livello": "ragionamento",
+      "titolo": "Un metodo per stampare liste di qualunque tipo",
+      "testo": "Il docente vuole un metodo che stampi una `ArrayList` qualsiasi. Prima versione, con un raw type ([[prg.jgen.s9]]):\n\n```java\npublic void printList(ArrayList al) {\n    Iterator i = al.iterator();\n    while (i.hasNext()) {\n        Object o = i.next();\n        System.out.println(o);\n    }\n}\n```\nFunziona con ogni lista, ma rinuncia ai controlli dei generics: dentro `al` il compilatore non sa che cosa c'è.\n\n- **Al test:** «il codice compila con *warning*»; i raw type «generano avvisi in compilazione».\n- **In realtà:** con le opzioni normali, javac 21 compila questo metodo **senza nessun messaggio**. Gli avvisi `[rawtypes] found raw type: ArrayList` (e `Iterator`) compaiono con l'opzione `-Xlint:rawtypes` (o `-Xlint:all`) e negli ambienti di sviluppo (IDE). Senza opzioni javac stampa solo una nota quando con un raw type si **inserisce** (`al.add(…)`): «uses unchecked or unsafe operations».\n- **Perché:** l'avviso sui raw type è facoltativo; quello sugli inserimenti c'è sempre, perché lì il rischio è vero.\n\n### Il rischio, visto davvero\nCon un raw type si può infilare in una lista un elemento del tipo sbagliato. L'errore salta fuori più tardi, dove nessuno se l'aspetta:\n\n```java\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> s = new ArrayList<>();\n        List raw = s;\n        raw.add(1);\n        String x = s.get(0);\n    }\n}\n```\n```text\nNote: Main.java uses unchecked or unsafe operations.\nNote: Recompile with -Xlint:unchecked for details.\nException in thread \"main\" java.lang.ClassCastException:\nclass java.lang.Integer cannot be cast to class java.lang.String\n    at Main.main(Main.java:8)\n```\n(uscita accorciata.)\n- riga 6: `raw` è un raw type che punta **alla stessa lista** di `s`;\n- riga 7: `raw.add(1)` inserisce un `Integer`. Il compilatore non può controllare: stampa solo la nota «unchecked»;\n- riga 8: nel bytecode `get` restituisce `Object`, e javac ha aggiunto il cast a `String` (il `checkcast` della [[prg.jgen.s3]]). Il cast fallisce qui, una riga dopo il vero errore.\n\nQuindi con i generics la `ClassCastException` non capita più **finché non usi raw type** e non ignori le note «unchecked».\n\n### La correzione «ingenua»: ArrayList<Object>\n```java\npublic void printList(ArrayList<Object> al) {\n    Iterator<Object> i = al.iterator();\n    while (i.hasNext()) {\n        Object o = i.next();\n        System.out.println(o);\n    }\n}\n```\nCompila, ma chiamato con una `ArrayList<String>`:\n\n```text\nerror: incompatible types: ArrayList<String> cannot be\nconverted to ArrayList<Object>\n```\n- **Al test:** questo metodo accetterebbe solo `ArrayList<Object>` «per via dell'erasure».\n- **In realtà:** il motivo è l'**invarianza** della sezione 15: una `ArrayList<String>` non è una `ArrayList<Object>`, come una `ArrayList<Integer>` non è una `ArrayList<Number>`.\n- **Perché:** il messaggio d'errore è lo stesso dell'assegnamento vietato: un passaggio di parametro è un assegnamento."
+    },
+    {
+      "id": "prg.jgen.s17",
+      "livello": "definizione",
+      "titolo": "La wildcard ?",
+      "testo": "La soluzione del docente è la **wildcard** (*carattere jolly*) `?`, che indica un **tipo sconosciuto**:\n\n```java\nimport java.util.*;\n\npublic class Main {\n    public static void printList(ArrayList<?> al) {\n        Iterator<?> i = al.iterator();\n        while (i.hasNext()) {\n            Object o = i.next();\n            System.out.println(o);\n        }\n    }\n\n    public static void main(String[] args) {\n        ArrayList<String> parole = new ArrayList<>();\n        parole.add(\"ciao\");\n        ArrayList<Integer> numeri = new ArrayList<>();\n        numeri.add(42);\n        printList(parole);\n        printList(numeri);\n    }\n}\n```\n```text\nciao\n42\n```\n- riga 4: `ArrayList<?>` vuol dire «una `ArrayList` di qualcosa, non so che cosa». Accetta `ArrayList<String>`, `ArrayList<Integer>`, qualunque parametro di tipo, «senza warning» (anche con `-Xlint:all`);\n- riga 7: dagli elementi si legge solo un `Object`: di sicuro sanno fare quello.\n\n### Leggere sì, inserire no\nPer il docente con una wildcard «il compilatore non può verificare la correttezza degli inserimenti e quindi proibisce modifiche alla collezione (trasformandola di fatto in *sola lettura* nel contesto del metodo)». Dentro `printList`, `al.add(\"\")` non compila:\n\n```text\nerror: incompatible types: String cannot be converted to CAP#1\n  where CAP#1 is a fresh type-variable:\n    CAP#1 extends Object from capture of ?\n```\n`CAP#1` è il **nome provvisorio** che il compilatore dà al tipo sconosciuto di quella lista (*capture of ?*, «cattura di ?»). `add` vuole un `CAP#1`, e una `String` potrebbe non esserlo: se la lista fosse una `ArrayList<Integer>`, si tornerebbe al problema della sezione 15.\n\n- **Al test:** con la wildcard la collezione è «di fatto in sola lettura», «non modificabile».\n- **In realtà:** è vietato **inserire valori**: `al.add(null)`, `al.remove(0)` e `al.clear()` compilano.\n- **Perché:** `null` va bene per qualunque tipo riferimento, e togliere elementi non mette nella lista niente di sbagliato.\n\nIn C++ la wildcard non esiste: per una funzione che accetti un `vector` di qualunque tipo si scrive un template. È proprio la soluzione che vedrai nella sezione 19.\n\n### Compilazione o runtime?\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.jgen.x3\",\"titolo\":\"Quando si scopre l'errore?\",\"come_si_usa\":\"Per ogni frammento (dentro un `main`, con `import java.util.*;`) scegli che cosa succede: compila ed esegue, non compila, oppure compila e poi si ferma con un'eccezione.\",\"cosa_osservare\":\"1. Tutto quello che riguarda i **parametri di tipo** lo controlla il compilatore: invarianza, primitivi, inserimenti con `?`.\\n2. A runtime restano i controlli che **non dipendono** dai parametri: indici, cast espliciti, gli array (che conoscono il loro tipo), l'unboxing di `null`.\\n3. Due frammenti simili possono finire in caselle diverse: `List<Number>` contro `Object[]`, `add(\\\"a\\\")` contro `add(null)`.\",\"categorie\":[\"Compila ed esegue\",\"Errore di compilazione\",\"Eccezione a runtime\"],\"elementi\":[{\"testo\":\"`List<Integer> l = new ArrayList<Integer>();`\",\"in\":\"Compila ed esegue\",\"perche\":\"Stesso parametro `<Integer>`, e `ArrayList` implementa `List`: è il polimorfismo normale.\"},{\"testo\":\"`List<double> l = new ArrayList<>();`\",\"in\":\"Errore di compilazione\",\"perche\":\"`double` è un primitivo: i generics vogliono tipi riferimento (`unexpected type … required: reference`). Serve `List<Double>`.\"},{\"testo\":\"`List<Double> l = new ArrayList<>(); l.add(2.5);`\",\"in\":\"Compila ed esegue\",\"perche\":\"`2.5` è un `double`, ma l'autoboxing lo trasforma in `Double`.\",\"indizio\":\"Il parametro qui è un primitivo o un wrapper? E `2.5`, chi lo converte?\"},{\"testo\":\"`List<Number> l = new ArrayList<Integer>();`\",\"in\":\"Errore di compilazione\",\"perche\":\"Invarianza: `ArrayList<Integer>` non è una `List<Number>`, anche se `Integer` è un `Number`.\",\"indizio\":\"`Integer` è un `Number`. Ma la regola parla dei tipi o dei loro parametri?\"},{\"testo\":\"`List<Object> l = new ArrayList<>(); l.add(\\\"a\\\"); l.add(1);`\",\"in\":\"Compila ed esegue\",\"perche\":\"Il parametro è `Object`: una `String` e un `Integer` (autoboxing di `1`) sono tutti e due `Object`. Qui non c'è nessun assegnamento tra parametri diversi.\"},{\"testo\":\"`Object[] a = new String[1]; a[0] = 1;`\",\"in\":\"Eccezione a runtime\",\"perche\":\"Gli array sono covarianti: l'assegnamento compila. Ma l'array sa di essere un `String[]` e rifiuta l'`Integer`: `ArrayStoreException`.\",\"indizio\":\"È un array, non una lista generica: che cosa sa un array a runtime?\"},{\"testo\":\"`List<?> l = new ArrayList<String>(); l.add(\\\"a\\\");`\",\"in\":\"Errore di compilazione\",\"perche\":\"Con `?` il tipo degli elementi è sconosciuto per il compilatore: non può verificare l'inserimento e lo vieta (`String cannot be converted to CAP#1`). Che la lista vera sia di `String` non conta.\",\"indizio\":\"Il compilatore guarda l'oggetto creato o il tipo della variabile `l`?\"},{\"testo\":\"`List<?> l = new ArrayList<String>(); l.add(null);`\",\"in\":\"Compila ed esegue\",\"perche\":\"`null` va bene per qualunque tipo riferimento, quindi anche per il tipo sconosciuto di `?`.\"},{\"testo\":\"`List<String> l = new ArrayList<>(); String s = l.get(0);`\",\"in\":\"Eccezione a runtime\",\"perche\":\"I tipi sono giusti, quindi compila. Ma la lista è vuota: `get(0)` lancia `IndexOutOfBoundsException`. La lunghezza la conosce solo il programma che gira.\"},{\"testo\":\"`Map<String, Integer> m = new HashMap<>(); int n = m.get(\\\"x\\\");`\",\"in\":\"Eccezione a runtime\",\"perche\":\"`get` di una chiave assente restituisce `null`; l'autounboxing di `null` in `int` lancia `NullPointerException`.\",\"indizio\":\"Che cosa restituisce `get` per una chiave che non c'è? E che cosa succede convertendolo in `int`?\"}]}\n```"
+    },
+    {
+      "id": "prg.jgen.s18",
+      "livello": "definizione",
+      "titolo": "Metodi generici",
+      "testo": "**Definizione del docente.** «I **metodi generici** sono metodi che dichiarano propri parametri di tipo. Possono stare sia in classi non generiche sia in classi generiche (anche con parametri distinti). La visibilità dei parametri di tipo del metodo è limitata alla sua definizione (che sia costruttore, statico o d'istanza). I parametri di tipo vanno indicati prima del tipo di ritorno.»\n\n```java\npublic class GenericMethod {\n    // metodo generico\n    public static <T> String getValue(T type) {\n        String value = type.toString();\n        return value;\n    }\n\n    public static void main(String args[]) {\n        String value = GenericMethod.getValue(Integer.valueOf(25));\n        System.out.println(value);\n        System.out.println(getValue(\"venticinque\").length());\n    }\n}\n```\n- riga 3: `<T>` sta **prima** del tipo di ritorno `String`. `T` esiste solo dentro `getValue`;\n- riga 4: su `type` si chiama `toString()`, un metodo di `Object`;\n- riga 9: nessun `<Integer>` scritto: il compilatore **deduce** `T = Integer` dall'argomento, come la deduzione dei template ([[prg.tmpl.s4]]). Il docente scrive `new Integer(25)` ([[prg.jgen.s8]]);\n- riga 11: qui `T = String`; `toString()` di una `String` è la stringa stessa, di 11 lettere.\n\n```text\n25\n11\n```\nAnche un **costruttore** può dichiarare il suo `<T>`, prima del nome (si vede di rado):\n\n```java\nclass Scatola {\n    <T> Scatola(T x) {\n        System.out.println(x);\n    }\n}\n```\n`new Scatola(\"ciao\")` e `new Scatola(42)` compilano tutti e due (`T = String`, poi `T = Integer`) e stampano `ciao` e `42`. La classe invece non è generica: si scrive `Scatola`, senza `<…>`.\n\nÈ il template di funzione del C++ ([[prg.tmpl.s3]]), con la differenza di posizione: in C++ `template<typename T>` sta sopra la funzione, in Java `<T>` sta tra i modificatori e il tipo di ritorno.\n\n### Che cosa si può fare con T\nIn un template C++ puoi chiamare su `T` qualunque operazione: l'errore, se il tipo non ce l'ha, arriva all'istanziazione ([[prg.tmpl.s7]]). In Java il metodo si compila **una volta sola**, con `T` cancellato in `Object` ([[prg.jgen.s3]]): il compilatore accetta solo quello che vale per **qualunque** `T`, cioè i metodi di `Object`.\n\n```java\npublic static <T> int lunghezza(T x) {\n    return x.length();\n}\n```\n```text\nerror: cannot find symbol\n  symbol:   method length()\n  location: variable x of type T\n```\n(Java permette di vincolare `T`, per esempio `<T extends Number>`, e allora si chiamano anche i metodi di `Number`; non è nel programma del test.)"
+    },
+    {
+      "id": "prg.jgen.s19",
+      "livello": "ragionamento",
+      "titolo": "Wildcard capture e metodo helper",
+      "testo": "Il docente torna sul divieto della sezione 17 con un metodo che sembra innocuo: rimette al suo posto il primo elemento.\n\n```java\nimport java.util.List;\n\npublic class WildcardTest {\n    void test(List<?> list) {\n        list.set(0, list.get(0));\n    }\n}\n```\nErrore (il docente lo riporta come «incompatible types: java.lang.Object cannot be converted to capture of ?»):\n\n```text\nWildcardTest.java:5: error: incompatible types: Object\ncannot be converted to CAP#1\n  where CAP#1 is a fresh type-variable:\n    CAP#1 extends Object from capture of ?\n```\nPer il compilatore `list.get(0)` è un `Object` (il tipo è sconosciuto), mentre `set` vuole un `CAP#1`. Che l'elemento sia **lo stesso** appena letto non conta: il compilatore non segue da dove arriva un valore, guarda solo il tipo.\n\nIl docente prepara una `List<String>` da passare al metodo («a tempo di esecuzione, la lista potrebbe essere parametrizzata, ad esempio, con stringhe»), e nel suo `DemoWildcard` lascia la chiamata commentata.\n\n- **Al test:** la chiamata `wct.test(param)` «provocherebbe un errore di compilazione perché `WildcardTest.test(List<?>)` tenta una set su `List<?>`».\n- **In realtà:** la chiamata **compila sempre**: una `List<String>` va bene per un parametro `List<?>`. L'errore è nel **corpo** di `test`, e c'è anche se nessuno chiama il metodo.\n- **Perché:** il compilatore controlla il corpo di un metodo una volta sola, senza guardare chi lo chiamerà (al contrario di un template C++).\n\n### La soluzione: un metodo helper\n«Per risolvere si ricorre a un **metodo helper**, ossia un metodo generico che introduce un parametro di tipo concreto utilizzabile per aggiornare la collezione»:\n\n```java\nimport java.util.ArrayList;\nimport java.util.List;\n\npublic class DemoWildcard {\n    public static void main(String[] args) {\n        List<String> param = new ArrayList<>();\n        param.add(\"stringa 1\");\n        param.add(\"stringa 2\");\n        param.add(\"stringa 3\");\n\n        WildcardTest wct = new WildcardTest();\n        wct.test(param);\n        System.out.println(param);\n    }\n}\n\nclass WildcardTest {\n    void test(List<?> list) {\n        testHelper(list);\n    }\n\n    // Metodo helper\n    private <T> void testHelper(List<T> list) {\n        list.set(0, list.get(0));\n    }\n}\n```\n```text\n[stringa 1, stringa 2, stringa 3]\n```\n- righe 19 e 23: alla chiamata `testHelper(list)` (riga 19) il compilatore deve trovare un `T` per la firma `<T> void testHelper(List<T> list)` (riga 23), tale che `List<T>` vada bene per `list`. Usa il tipo sconosciuto e gli dà un nome: `T = CAP#1`. È la **cattura** (*capture*) della wildcard;\n- riga 24: dentro `testHelper`, `get(0)` restituisce un `T` e `set` vuole un `T`: **lo stesso tipo**, quindi compila. Qualunque cosa sia `T`, un elemento della lista torna nella lista.\n\n### Quando ?, quando <T>\n- **`?`** quando il metodo non ha bisogno di dare un nome al tipo degli elementi: per esempio li legge soltanto, come `printList`;\n- **`<T>`** quando deve rimettere nella lista ciò che ha letto, o legare tra loro due parametri (per esempio «una lista di `T` e un elemento `T`»).\n\nPerché allora non scrivere subito `<T> void test(List<T> list)`? Si potrebbe. Con l'helper, la firma **pubblica** resta la più semplice (`List<?>`, «una lista qualsiasi») e il `T` resta un dettaglio interno.\n\nPer il docente il fenomeno, «dovuto alla deduzione limitata del tipo quando si usa una wildcard, è noto come *wildcard capture*».\n\n- **Al test:** *wildcard capture* è il nome del **problema**: non si può inserire in una collezione con `?` («`al.add(\"\")` non compila: è il fenomeno noto come wildcard capture»).\n- **In realtà:** *wildcard capture* è il **meccanismo** con cui il compilatore dà un nome provvisorio (`CAP#1`, *capture of ?*) al tipo sconosciuto. L'helper funziona **grazie** alla cattura, che lega `T` a quel tipo.\n- **Perché:** il messaggio d'errore nomina la cattura perché parla del tipo catturato: il docente ha dato all'effetto il nome del meccanismo.\n\n- **Al test:** in `testHelper` il compilatore usa `T`, «che al runtime, nel nostro esempio, sarà `String`».\n- **In realtà:** a runtime `T` non esiste: l'erasure l'ha cancellato ([[prg.jgen.s3]]). `T` si decide **in compilazione** ed è il tipo catturato, qualunque sia.\n- **Perché:** il codice funziona perché `get` e `set` usano lo stesso `T`, non perché a runtime qualcuno sappia che è `String`."
+    },
+    {
+      "id": "prg.jgen.s20",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "| concetto | in una riga |\n| --- | --- |\n| **tipo generico** | tipo con uno o più **tipi parametro** tra parentesi angolari, subito dopo l'identificatore |\n| **tipo parametro** (`T`, `E`, `K`, `V`) | un segnaposto, sostituito da un tipo reale «al momento dell'istanza» |\n| **type erasure** | «cancellazione del tipo»: a runtime i parametri non esistono più; compatibilità con il codice pre-Java 5 |\n| **contro il C++** | il template si **istanzia** (una classe per tipo); il generic si **cancella** (una classe sola, cast inseriti da javac) |\n| **framework Collections** | interfacce e classi di `java.util`; vertice `Collection`, da cui `List` (indicizzata) e `Set` (senza duplicati); `Map` a parte |\n| **array** | non è nel framework: le collezioni si **ridimensionano** |\n| **diamond** `<>` | il compilatore inferisce l'argomento di tipo |\n| **primitivi** | vietati come argomenti (`List<int>` non compila): si usano i wrapper, con **autoboxing** e **autounboxing** |\n| **`Iterator`** | `hasNext()`, `next()`, `remove()`; il for-each è un `Iterator` nascosto |\n| **`Map` / `HashMap`** | chiave → valore, chiavi uniche; uguaglianza con `equals` e `hashCode` |\n| **`HashSet`** | niente duplicati, nessun ordine, ammette `null`, `add` di un duplicato → `false` |\n| **`Comparable`** (`java.lang`) | `compareTo(T o)`: negativo, zero, positivo; ordine «naturale» nella classe |\n| **`Comparator`** (`java.util`) | `compare(T o1, T o2)`: criterio in un oggetto separato |\n| **invarianza** | `ArrayList<Integer>` non è una `ArrayList<Number>` |\n| **raw type** | tipo generico usato senza parametri (`ArrayList`) |\n| **wildcard** `?` | tipo sconosciuto: si legge `Object`, non si inserisce (tranne `null`) |\n| **metodo generico** | `<T>` prima del tipo di ritorno; su `T` solo i metodi di `Object` |\n| **wildcard capture / metodo helper** | per il docente il problema di `List<?>`; si risolve con un metodo generico helper |\n\n### Trappole\n1. `remove(1)` su una `List<Integer>` toglie la **posizione** 1, non il valore 1.\n2. `subList(0, 19)`: l'indice 19 è **escluso**.\n3. `add(i, x)` **inserisce** e sposta; `set(i, x)` **sostituisce**.\n4. `Collection` è l'interfaccia, `Collections` la classe di utilità (`Collections.sort`).\n5. Le stringhe si ordinano per codice Unicode: cifre, poi maiuscole, poi minuscole; `\"100\"` prima di `\"9\"`.\n6. `Integer` è un `Number`, ma `List<Integer>` non è una `List<Number>`; un `Integer[]` invece è un `Number[]` (e sbaglia a runtime).\n7. Al test: «wildcard capture» = il fenomeno per cui con `?` non si può inserire; «la ragione tecnica è l'erasure»; i raw type «generano avvisi». Le risposte del docente sono queste, anche dove la realtà è più sfumata (riquadri delle sezioni 15–19)."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.jgen.t1",
+      "nome": "Prevedere una lista dopo add, remove, set, subList",
+      "quando": "Quando una domanda chiede l'uscita di un programma che modifica una `ArrayList`.",
+      "esempio": {
+        "testo": "`[a, b, c]`, poi `add(0, \"z\")`, `remove(\"b\")`, `set(1, \"y\")`, `subList(0, 2)`.",
+        "passi": [
+          "Scrivi la lista con gli indici sotto: `z a b c` → 0 1 2 3 dopo `add(0, \"z\")` (inserisce e sposta).",
+          "`remove(\"b\")`: per valore (è un oggetto); gli elementi dopo scorrono indietro: `[z, a, c]`.",
+          "`set(1, \"y\")`: sostituisce l'indice 1: `[z, y, c]`; la lunghezza non cambia.",
+          "`subList(0, 2)`: indici 0 e 1, il 2 è escluso: `[z, y]`.",
+          "Con una `List<Integer>`, prima di tutto chiediti: `remove(int)` (posizione) o `remove(Object)` (valore)?"
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.t2",
+      "nome": "Un assegnamento tra tipi generici compila?",
+      "quando": "Quando una domanda chiede se una riga con `<...>` compila.",
+      "esempio": {
+        "testo": "`List<Number> l = new ArrayList<Integer>();`",
+        "passi": [
+          "Primitivi tra le parentesi angolari (`<int>`)? Allora non compila: servono i wrapper.",
+          "Confronta i parametri: sono **identici** (`<Integer>` e `<Integer>`)? Solo allora conta la gerarchia delle classi (`ArrayList` → `List` → `Collection`).",
+          "Parametri diversi (`<Number>` e `<Integer>`): non compila, anche se i due tipi sono parenti (invarianza).",
+          "Con `<?>` a sinistra accetta qualunque parametro; ma poi non si inserisce niente tranne `null`.",
+          "Array (`Number[] = Integer[]`): compila; il controllo si sposta a runtime (`ArrayStoreException`)."
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.t3",
+      "nome": "Scegliere la collezione",
+      "quando": "Quando una domanda descrive un bisogno e chiede la collezione adatta.",
+      "esempio": {
+        "testo": "Le matricole degli iscritti, ognuna una volta, per sapere in fretta se una c'è.",
+        "passi": [
+          "Serve legare una chiave a un valore? → `Map` (`HashMap`).",
+          "Servono posizioni e ordine di inserimento, duplicati ammessi? → `List` (`ArrayList`; `LinkedList` se si inserisce spesso in testa).",
+          "Niente duplicati, ricerca veloce, ordine indifferente? → `Set` (`HashSet`).",
+          "Qui: niente duplicati e ricerca veloce → `HashSet`."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.jgen.e01",
+      "livello": "base",
+      "testo": "Due versioni dello stesso sbaglio: nel contenitore entra la **stringa** `\"12\"`, ma chi lo usa si aspetta un numero.\n\n```java\n// versione A: Contenitore generico (sezione 2)\nContenitore<Integer> c = new Contenitore<Integer>();\nc.setObject(\"12\");\nInteger n = c.getObject();\nSystem.out.println(n + 1);\n```\n```java\n// versione B: Contenitore con Object (sezione 1)\nContenitore c = new Contenitore();\nc.setObject(\"12\");\nInteger n = (Integer) c.getObject();\nSystem.out.println(n + 1);\n```\nLe righe sono numerate da 1 in ogni versione, senza contare il commento. Che cosa succede, e **dove**?",
+      "suggerimento": "In A, che tipo vuole `setObject` per un `Contenitore<Integer>`? In B, che cosa può controllare il compilatore se `setObject` riceve un `Object`?",
+      "passi": [
+        "A: per un `Contenitore<Integer>` il compilatore tratta `setObject` come se ricevesse un `Integer`. `\"12\"` è una `String`: errore già alla riga 2 (`incompatible types: String cannot be converted to Integer`).",
+        "B: `setObject` riceve un `Object`, e una `String` lo è: la riga 2 compila. Il cast `(Integer)` della riga 3 compila anche lui (un `Object` potrebbe essere un `Integer`). A runtime l'oggetto è una `String`: `ClassCastException` alla riga 3."
+      ],
+      "soluzione": "A: errore di compilazione alla riga 2. B: `ClassCastException` alla riga 3.",
+      "dopo_sezione": "prg.jgen.s2",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "versione A",
+            "tipo": "scelta",
+            "opzioni": [
+              "errore di compilazione alla riga 2",
+              "errore di compilazione alla riga 3",
+              "ClassCastException alla riga 3",
+              "stampa 13"
+            ],
+            "accettate": [
+              "errore di compilazione alla riga 2"
+            ],
+            "errori": {
+              "errore di compilazione alla riga 3": "Il compilatore si ferma già prima: che tipo di argomento vuole `setObject` in un `Contenitore<Integer>`?",
+              "ClassCastException alla riga 3": "Con i generics il controllo lo fa il compilatore: il programma arriva a girare?",
+              "stampa 13": "Nessuno converte una `String` in un numero da solo."
+            }
+          },
+          {
+            "etichetta": "versione B",
+            "tipo": "scelta",
+            "opzioni": [
+              "errore di compilazione alla riga 2",
+              "errore di compilazione alla riga 3",
+              "ClassCastException alla riga 3",
+              "stampa 13"
+            ],
+            "accettate": [
+              "ClassCastException alla riga 3"
+            ],
+            "errori": {
+              "errore di compilazione alla riga 2": "Qui `setObject` riceve un `Object`: una `String` va bene.",
+              "errore di compilazione alla riga 3": "Il cast esplicito dice al compilatore «fidati»: da un `Object` a un `Integer` può andare bene, quindi compila.",
+              "stampa 13": "`\"12\"` è una `String`, non un numero: il cast non converte il testo, controlla soltanto il tipo dell'oggetto."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.e02",
+      "livello": "medio",
+      "testo": "```java\npublic class Main {\n    public static void main(String[] args) {\n        Contenitore<Double> d = new Contenitore<Double>();\n        d.setObject(Double.valueOf(2.5));\n        Object o = d.getObject();\n        Double x = d.getObject();\n        System.out.println(d.getClass().getName());\n    }\n}\n```\n`Contenitore` è quello generico della sezione 2. In quale riga javac inserisce nel bytecode un cast a `Double`? E che cosa stampa la riga 7?",
+      "suggerimento": "Nel bytecode `getObject` restituisce `Object`. Dove serve un `Double`?",
+      "passi": [
+        "Riga 4: `setObject` nel bytecode riceve un `Object`, e un `Double` è già un `Object`: nessun cast.",
+        "Riga 5: il risultato finisce in una variabile `Object`: nessun cast serve.",
+        "Riga 6: il risultato finisce in una variabile `Double`: javac aggiunge `checkcast Double` (verificato con `javap -c`).",
+        "Riga 7: a runtime la classe è una sola, senza parametro: stampa `Contenitore`."
+      ],
+      "soluzione": "Riga 6; stampa `Contenitore`.",
+      "dopo_sezione": "prg.jgen.s3",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "riga del cast",
+            "tipo": "scelta",
+            "opzioni": [
+              "riga 4",
+              "riga 5",
+              "riga 6",
+              "righe 5 e 6"
+            ],
+            "accettate": [
+              "riga 6"
+            ],
+            "errori": {
+              "riga 5": "La variabile `o` è un `Object`, e `getObject` nel bytecode restituisce già un `Object`: a che cosa servirebbe un cast?",
+              "righe 5 e 6": "Il cast serve solo dove il risultato deve essere un `Double`: guarda il tipo delle due variabili.",
+              "riga 4": "Passare un `Double` dove il bytecode vuole un `Object` non richiede cast: è un sottotipo."
+            }
+          },
+          {
+            "etichetta": "uscita della riga 7",
+            "tipo": "testo",
+            "accettate": [
+              "Contenitore"
+            ],
+            "errori": {
+              "Contenitore<Double>": "A runtime l'argomento di tipo non esiste più: la classe è una sola.",
+              "Double": "`d.getClass()` è la classe del contenitore, non del suo contenuto."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.e03",
+      "livello": "medio",
+      "testo": "```java\nList<String> l = new ArrayList<>();\nl.add(\"rosso\");\nl.add(\"verde\");\nl.add(\"blu\");\nl.add(\"nero\");\nl.add(1, \"giallo\");\nl.remove(\"verde\");\nl.set(2, \"bianco\");\nSystem.out.println(l);\nSystem.out.println(l.indexOf(\"nero\"));\nSystem.out.println(l.subList(1, 3));\n```\nScrivi le tre righe stampate (le liste come le stampa Java, per esempio `[a, b]`).",
+      "suggerimento": "Ricostruisci la lista dopo ogni riga, con gli indici da 0. `add` con l'indice inserisce, `set` sostituisce, `subList` esclude il secondo indice.",
+      "passi": [
+        "Dopo le quattro `add`: `[rosso, verde, blu, nero]`.",
+        "`add(1, \"giallo\")` inserisce e sposta: `[rosso, giallo, verde, blu, nero]`.",
+        "`remove(\"verde\")` toglie per valore, il resto scorre: `[rosso, giallo, blu, nero]`.",
+        "`set(2, \"bianco\")` sostituisce l'indice 2 (`blu`): `[rosso, giallo, bianco, nero]`.",
+        "`indexOf(\"nero\")` = 3; `subList(1, 3)` = indici 1 e 2: `[giallo, bianco]`."
+      ],
+      "soluzione": "`[rosso, giallo, bianco, nero]`, `3`, `[giallo, bianco]`.",
+      "dopo_sezione": "prg.jgen.s6",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "prima riga",
+            "tipo": "testo",
+            "accettate": [
+              "[rosso, giallo, bianco, nero]"
+            ],
+            "errori": {
+              "[rosso, giallo, blu, bianco, nero]": "`set` non inserisce: sostituisce l'elemento che c'è in quella posizione.",
+              "[rosso, bianco, blu, nero]": "Gli indici partono da 0: `set(2, …)` sostituisce il **terzo** elemento.",
+              "[rosso, giallo, verde, bianco, nero]": "`remove(\"verde\")` ha tolto `verde`: ricontrolla la lista prima di `set`."
+            }
+          },
+          {
+            "etichetta": "seconda riga",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "4": "Gli indici partono da 0.",
+              "5": "Dopo `remove` la lista ha 4 elementi: `nero` è l'ultimo."
+            }
+          },
+          {
+            "etichetta": "terza riga",
+            "tipo": "testo",
+            "accettate": [
+              "[giallo, bianco]"
+            ],
+            "errori": {
+              "[giallo, bianco, nero]": "Il secondo indice di `subList` è escluso.",
+              "[rosso, giallo]": "Il primo indice, 1, è il secondo elemento."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.e04",
+      "livello": "medio",
+      "testo": "```java\nList<Integer> ints = new ArrayList<>();\nints.add(4);\nints.add(0);\nints.add(2);\nints.add(0, 2);\nints.remove(2);\nSystem.out.println(ints);\nints.remove(Integer.valueOf(2));\nSystem.out.println(ints);\n```\nScrivi le due righe stampate.",
+      "suggerimento": "Quale `remove` sceglie il compilatore con un `int`? E con un `Integer`? `remove(Object)` toglie la **prima** occorrenza.",
+      "passi": [
+        "Dopo le `add`: `[4, 0, 2]`, poi `add(0, 2)` inserisce in testa: `[2, 4, 0, 2]`.",
+        "`remove(2)`: `2` è un `int`, quindi `remove(int index)`: toglie la posizione 2 (lo `0`): `[2, 4, 2]`.",
+        "`remove(Integer.valueOf(2))`: un oggetto, quindi `remove(Object)`: toglie la **prima** occorrenza di 2: `[4, 2]`."
+      ],
+      "soluzione": "`[2, 4, 2]` e `[4, 2]`.",
+      "dopo_sezione": "prg.jgen.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "prima riga",
+            "tipo": "testo",
+            "accettate": [
+              "[2, 4, 2]"
+            ],
+            "errori": {
+              "[4, 0]": "`remove(2)` con un `int` non cerca il valore 2: sceglie la versione con l'indice.",
+              "[2, 4, 0]": "Gli indici partono da 0: la posizione 2 è il terzo elemento."
+            }
+          },
+          {
+            "etichetta": "seconda riga",
+            "tipo": "testo",
+            "accettate": [
+              "[4, 2]"
+            ],
+            "errori": {
+              "[4]": "`remove(Object)` toglie solo la prima occorrenza, non tutte.",
+              "[2, 4]": "La prima occorrenza è quella più a sinistra."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.e05",
+      "livello": "medio",
+      "testo": "Per ogni riga, quale conversione automatica fa il compilatore?\n\n```java\nInteger a = 7;                          // 1\nint b = a * 2;                          // 2\nCharacter c = Character.valueOf('x');   // 3\nchar d = Character.valueOf('y');        // 4\nSystem.out.println(a + \" \" + b + \" \" + c + \" \" + d);\n```\n(Il programma compila e stampa `7 14 x y`.)",
+      "suggerimento": "Guarda il tipo a destra del `=` (dopo il calcolo) e il tipo della variabile a sinistra: primitivo → wrapper, wrapper → primitivo, o uguali?",
+      "passi": [
+        "1: `7` è un `int`, `a` un `Integer`: primitivo → wrapper, **autoboxing**.",
+        "2: `a * 2` richiede un numero primitivo: `a` diventa `int` (**autounboxing**); il risultato `int` va in un `int`.",
+        "3: `Character.valueOf('x')` restituisce già un `Character`, e `c` è un `Character`: **nessuna conversione**.",
+        "4: `Character.valueOf('y')` restituisce un `Character`, `d` è un `char`: **autounboxing**. È lo stesso caso di `char c = new Character('c')` del docente."
+      ],
+      "soluzione": "1 autoboxing; 2 autounboxing; 3 nessuna conversione; 4 autounboxing.",
+      "dopo_sezione": "prg.jgen.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "riga 1",
+            "tipo": "scelta",
+            "opzioni": [
+              "autoboxing",
+              "autounboxing",
+              "nessuna conversione"
+            ],
+            "accettate": [
+              "autoboxing"
+            ],
+            "errori": {
+              "autounboxing": "`7` è un `int` primitivo: in quale verso va la conversione verso un `Integer`?"
+            }
+          },
+          {
+            "etichetta": "riga 2",
+            "tipo": "scelta",
+            "opzioni": [
+              "autoboxing",
+              "autounboxing",
+              "nessuna conversione"
+            ],
+            "accettate": [
+              "autounboxing"
+            ],
+            "errori": {
+              "nessuna conversione": "`*` lavora sui numeri primitivi: che cosa diventa `a` prima della moltiplicazione?",
+              "autoboxing": "Il risultato finisce in un `int`: nessun wrapper viene creato."
+            }
+          },
+          {
+            "etichetta": "riga 3",
+            "tipo": "scelta",
+            "opzioni": [
+              "autoboxing",
+              "autounboxing",
+              "nessuna conversione"
+            ],
+            "accettate": [
+              "nessuna conversione"
+            ],
+            "errori": {
+              "autoboxing": "`valueOf` costruisce il wrapper da sé: il compilatore deve convertire qualcosa?"
+            }
+          },
+          {
+            "etichetta": "riga 4",
+            "tipo": "scelta",
+            "opzioni": [
+              "autoboxing",
+              "autounboxing",
+              "nessuna conversione"
+            ],
+            "accettate": [
+              "autounboxing"
+            ],
+            "errori": {
+              "autoboxing": "A destra c'è già un `Character` (un wrapper); a sinistra un `char`. In che verso va?",
+              "nessuna conversione": "`d` è un `char` primitivo, non un `Character`."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.e06",
+      "livello": "medio",
+      "testo": "La lista `l` contiene `[a, bb, ccc, dd]`. Due modi di togliere le stringhe lunghe 2:\n\n```java\n// versione A\nIterator<String> it = l.iterator();\nwhile (it.hasNext()) {\n    if (it.next().length() == 2) {\n        it.remove();\n    }\n}\nSystem.out.println(l);\n```\n```java\n// versione B\nfor (String s : l) {\n    if (s.length() == 2) {\n        l.remove(s);\n    }\n}\nSystem.out.println(l);\n```\nChe cosa succede in ognuna (partendo ogni volta dalla lista intera)?",
+      "suggerimento": "Chi toglie l'elemento: l'iteratore o la lista «alle spalle» dell'iteratore? Dopo la prima rimozione, il ciclo chiama ancora `next()`?",
+      "passi": [
+        "A: `it.remove()` toglie `bb` e `dd` aggiornando anche l'iteratore: stampa `[a, ccc]`.",
+        "B: il for-each usa un iteratore nascosto. `l.remove(\"bb\")` cambia la lista alle sue spalle; il ciclo continua (restano `ccc` e `dd`), e il `next()` successivo se ne accorge: `ConcurrentModificationException`."
+      ],
+      "soluzione": "A stampa `[a, ccc]`; B lancia `ConcurrentModificationException`.",
+      "dopo_sezione": "prg.jgen.s9",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "versione A",
+            "tipo": "scelta",
+            "opzioni": [
+              "stampa [a, ccc]",
+              "ConcurrentModificationException",
+              "non compila"
+            ],
+            "accettate": [
+              "stampa [a, ccc]"
+            ],
+            "errori": {
+              "ConcurrentModificationException": "`it.remove()` è il modo previsto: l'iteratore sa della rimozione.",
+              "non compila": "`it.remove()` esiste nell'interfaccia `Iterator`."
+            }
+          },
+          {
+            "etichetta": "versione B",
+            "tipo": "scelta",
+            "opzioni": [
+              "stampa [a, ccc]",
+              "ConcurrentModificationException",
+              "non compila"
+            ],
+            "accettate": [
+              "ConcurrentModificationException"
+            ],
+            "errori": {
+              "stampa [a, ccc]": "Dopo aver tolto `bb` il ciclo non è finito: che cosa fa il `next()` successivo dell'iteratore nascosto?",
+              "non compila": "Togliere da una lista dentro un for-each compila: il problema arriva a runtime."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.e07",
+      "livello": "medio",
+      "testo": "```java\nMap<String, Integer> voti = new HashMap<>();\nSystem.out.println(voti.put(\"Anna\", 28));\nvoti.put(\"Luca\", 30);\nSystem.out.println(voti.put(\"Anna\", 30));\nSystem.out.println(voti.size());\nSystem.out.println(voti.get(\"Marco\"));\n```\nScrivi le quattro righe stampate.",
+      "suggerimento": "Che cosa restituisce `put` con una chiave nuova? E con una chiave che c'è già?",
+      "passi": [
+        "`put(\"Anna\", 28)`: chiave nuova, non c'era un valore vecchio: `null`.",
+        "`put(\"Anna\", 30)`: la chiave c'è: sostituisce e restituisce il vecchio `28`.",
+        "Le chiavi sono `Anna` e `Luca`: `size()` = 2.",
+        "`get(\"Marco\")`: chiave assente: `null`."
+      ],
+      "soluzione": "`null`, `28`, `2`, `null`.",
+      "dopo_sezione": "prg.jgen.s10",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "prima riga",
+            "tipo": "testo",
+            "accettate": [
+              "null"
+            ],
+            "errori": {
+              "28": "`put` restituisce il valore **vecchio** legato alla chiave: prima di questa riga ce n'era uno?",
+              "true": "`put` non restituisce un `boolean` come `add` di una lista."
+            }
+          },
+          {
+            "etichetta": "seconda riga",
+            "tipo": "testo",
+            "accettate": [
+              "28"
+            ],
+            "errori": {
+              "30": "`put` restituisce il valore che c'era prima, non quello nuovo.",
+              "null": "La chiave `Anna` c'era già dalla prima riga."
+            }
+          },
+          {
+            "etichetta": "terza riga",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "3": "Una mappa non ammette chiavi duplicate: la seconda `put` di `Anna` ha sostituito."
+            }
+          },
+          {
+            "etichetta": "quarta riga",
+            "tipo": "testo",
+            "accettate": [
+              "null"
+            ],
+            "errori": {
+              "0": "Senza la chiave non c'è nessun `Integer` da restituire: niente zero automatico."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.e08",
+      "livello": "base",
+      "testo": "```java\nList<String> voti = new ArrayList<>();\nvoti.add(\"30\");\nvoti.add(\"28\");\nvoti.add(\"30\");\nvoti.add(\"18\");\nvoti.add(\"28\");\nvoti.add(\"30\");\nSet<String> diversi = new HashSet<>(voti);\nSystem.out.println(diversi.size());\nSystem.out.println(diversi.add(\"18\"));\nSystem.out.println(diversi.add(\"27\"));\nSystem.out.println(diversi.size());\n```\nScrivi le quattro righe stampate.",
+      "suggerimento": "Quanti valori **diversi** ci sono nella lista? `add` di un elemento già presente che cosa restituisce?",
+      "passi": [
+        "Valori diversi: 30, 28, 18: `size()` = 3.",
+        "`\"18\"` c'è già: `add` restituisce `false` e non aggiunge.",
+        "`\"27\"` è nuovo: `true`.",
+        "Ora gli elementi sono 4."
+      ],
+      "soluzione": "`3`, `false`, `true`, `4`.",
+      "dopo_sezione": "prg.jgen.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "prima riga",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "6": "Il costruttore di `HashSet` copia la lista togliendo i duplicati."
+            }
+          },
+          {
+            "etichetta": "seconda riga",
+            "tipo": "testo",
+            "accettate": [
+              "false"
+            ],
+            "errori": {
+              "true": "`18` era già nella lista di partenza."
+            }
+          },
+          {
+            "etichetta": "terza riga",
+            "tipo": "testo",
+            "accettate": [
+              "true"
+            ]
+          },
+          {
+            "etichetta": "quarta riga",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "5": "`add(\"18\")` non ha aggiunto niente."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.e09",
+      "livello": "medio",
+      "testo": "Quale collezione della lezione scegli per ognuno dei bisogni? (Una scelta per riga; le collezioni si possono ripetere.)\n\n1. Il registro degli esami nell'ordine in cui li hai sostenuti: lo stesso esame può comparire due volte (respinto, poi ridato).\n2. Contare quante volte compare ogni parola in un testo.\n3. Gli hashtag di un post: ognuno una volta sola, l'ordine non conta, serve sapere in fretta se un hashtag c'è.\n4. Leggere il 40° elemento di un elenco di 1000 misure, molte volte.",
+      "suggerimento": "Per ognuno: servono le posizioni (indice)? Servono duplicati? Serve legare un dato a un altro (chiave → valore)?",
+      "passi": [
+        "1: ordine di inserimento e duplicati ammessi: una `List`, `ArrayList`.",
+        "2: a ogni parola va legato un numero: chiave → valore, `HashMap` (parola → conteggio). Un `HashSet` direbbe solo quali parole ci sono.",
+        "3: niente duplicati, nessun ordine, ricerca veloce: `HashSet`.",
+        "4: accesso per indice, O(1) con `ArrayList` ([[prg.jgen.s7]])."
+      ],
+      "soluzione": "1 ArrayList; 2 HashMap; 3 HashSet; 4 ArrayList.",
+      "dopo_sezione": "prg.jgen.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. registro degli esami",
+            "tipo": "scelta",
+            "opzioni": [
+              "ArrayList",
+              "HashSet",
+              "HashMap"
+            ],
+            "accettate": [
+              "ArrayList"
+            ],
+            "errori": {
+              "HashSet": "Un insieme scarta i duplicati e non conserva l'ordine: l'esame ridato sparirebbe."
+            }
+          },
+          {
+            "etichetta": "2. conteggio delle parole",
+            "tipo": "scelta",
+            "opzioni": [
+              "ArrayList",
+              "HashSet",
+              "HashMap"
+            ],
+            "accettate": [
+              "HashMap"
+            ],
+            "errori": {
+              "HashSet": "Un insieme dice quali parole ci sono, ma dove metti il numero di volte?",
+              "ArrayList": "Per aggiornare il conteggio di una parola dovresti cercarla ogni volta in tutta la lista."
+            }
+          },
+          {
+            "etichetta": "3. hashtag",
+            "tipo": "scelta",
+            "opzioni": [
+              "ArrayList",
+              "HashSet",
+              "HashMap"
+            ],
+            "accettate": [
+              "HashSet"
+            ],
+            "errori": {
+              "ArrayList": "Una lista ammette duplicati e per sapere se un elemento c'è lo cerca uno per uno."
+            }
+          },
+          {
+            "etichetta": "4. 40° elemento",
+            "tipo": "scelta",
+            "opzioni": [
+              "ArrayList",
+              "HashSet",
+              "HashMap"
+            ],
+            "accettate": [
+              "ArrayList"
+            ],
+            "errori": {
+              "HashSet": "Un insieme non ha posizioni: non esiste «il 40° elemento».",
+              "HashMap": "Potresti usare l'indice come chiave, ma una lista indicizzata fa proprio questo, più semplice."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.e10",
+      "livello": "medio",
+      "testo": "```java\nList<String> l = new ArrayList<>();\nl.add(\"zucca\");\nl.add(\"Pera\");\nl.add(\"7mele\");\nl.add(\"Ananas\");\nl.add(\"banana\");\nl.add(\"31\");\nCollections.sort(l);\nSystem.out.println(l);\nSystem.out.println(\"zucca\".compareTo(\"Pera\"));\n```\nDopo `sort`, quale elemento è il **primo** e quale l'**ultimo**? Quanto stampa l'ultima riga?",
+      "suggerimento": "Confronta i primi caratteri con i loro codici: cifre 48–57, maiuscole 65–90, minuscole 97–122.",
+      "passi": [
+        "Primi caratteri: `z` 122, `P` 80, `7` 55, `A` 65, `b` 98, `3` 51.",
+        "In ordine: `3` (51) < `7` (55) < `A` (65) < `P` (80) < `b` (98) < `z` (122): `[31, 7mele, Ananas, Pera, banana, zucca]`.",
+        "`\"zucca\".compareTo(\"Pera\")`: primi caratteri diversi `z` (122) e `P` (80): 122 − 80 = **42**."
+      ],
+      "soluzione": "Primo `31`, ultimo `zucca`; stampa `42`.",
+      "dopo_sezione": "prg.jgen.s13",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "primo",
+            "tipo": "scelta",
+            "opzioni": [
+              "31",
+              "7mele",
+              "Ananas",
+              "banana",
+              "zucca"
+            ],
+            "accettate": [
+              "31"
+            ],
+            "errori": {
+              "7mele": "Le stringhe non si confrontano come numeri: conta il primo carattere, `3` contro `7`.",
+              "Ananas": "Le cifre hanno codici più piccoli delle lettere."
+            }
+          },
+          {
+            "etichetta": "ultimo",
+            "tipo": "scelta",
+            "opzioni": [
+              "31",
+              "7mele",
+              "Ananas",
+              "banana",
+              "zucca"
+            ],
+            "accettate": [
+              "zucca"
+            ],
+            "errori": {
+              "banana": "Tra le minuscole `z` viene dopo `b`."
+            }
+          },
+          {
+            "etichetta": "ultima riga",
+            "tipo": "numero",
+            "accettate": [
+              42
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "1": "Per le stringhe `compareTo` non restituisce ±1: restituisce la differenza dei codici dei primi caratteri diversi.",
+              "-42": "`zucca` viene **dopo** `Pera` (le minuscole dopo le maiuscole): il segno è positivo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.e11",
+      "livello": "medio",
+      "testo": "```java\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<Integer> a = new ArrayList<>();\n        Collection<Integer> b = a;\n        List<Number> c = a;\n        Number[] d = new Integer[2];\n        d[0] = 1.5;\n    }\n}\n```\nQuale riga **non compila**? E se la togli, quale riga si ferma **a runtime** con un'eccezione?",
+      "suggerimento": "Per le collezioni conta che il parametro sia **identico**; per gli array no, ma l'array ricorda a runtime il suo vero tipo.",
+      "passi": [
+        "Riga 6: `List<Integer>` → `Collection<Integer>`: stesso parametro, `List` deriva da `Collection`: compila.",
+        "Riga 7: `List<Integer>` → `List<Number>`: parametri diversi, invarianza: **non compila**.",
+        "Riga 8: un `Integer[]` è un `Number[]` (array covarianti): compila.",
+        "Riga 9: `1.5` diventa un `Double`, che è un `Number`: compila. Ma l'array è un `Integer[]`: `ArrayStoreException` a runtime."
+      ],
+      "soluzione": "Non compila la riga 7; a runtime si ferma la riga 9 (`ArrayStoreException`).",
+      "dopo_sezione": "prg.jgen.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "non compila",
+            "tipo": "scelta",
+            "opzioni": [
+              "riga 5",
+              "riga 6",
+              "riga 7",
+              "riga 8",
+              "riga 9"
+            ],
+            "accettate": [
+              "riga 7"
+            ],
+            "errori": {
+              "riga 6": "`Collection<Integer>` ha lo **stesso** parametro: è il polimorfismo normale, come `List` → `ArrayList`.",
+              "riga 8": "Con gli array Java permette questo assegnamento: gli array sono covarianti.",
+              "riga 9": "Un `Double` è un `Number`, e `d` è dichiarato `Number[]`: il compilatore non ha niente da obiettare."
+            }
+          },
+          {
+            "etichetta": "eccezione a runtime",
+            "tipo": "scelta",
+            "opzioni": [
+              "riga 5",
+              "riga 6",
+              "riga 7",
+              "riga 8",
+              "riga 9"
+            ],
+            "accettate": [
+              "riga 9"
+            ],
+            "errori": {
+              "riga 8": "Assegnare l'array non mette dentro niente di sbagliato: il controllo scatta quando si **scrive** un elemento.",
+              "riga 6": "Questa riga è tutta corretta: le collezioni non hanno controlli a runtime sul parametro."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.e12",
+      "livello": "medio",
+      "testo": "Quali di questi metodi generici compilano?\n\n```java\nstatic <T> int f1(T x) { return x.hashCode(); }\nstatic <T> int f2(T x) { return x.length(); }\nstatic <T> int f3(T x) { return x.equals(x) ? 1 : 0; }\nstatic <T> int f4(T x) { return x.compareTo(x); }\n```",
+      "suggerimento": "Su un `T` senza vincoli il compilatore accetta solo quello che vale per **qualunque** tipo: quali metodi ha ogni oggetto Java?",
+      "passi": [
+        "`hashCode()` ed `equals()` sono metodi di `Object`: f1 e f3 compilano.",
+        "`length()` c'è in `String`, non in ogni oggetto: f2 non compila (`cannot find symbol`).",
+        "`compareTo` c'è solo nelle classi che implementano `Comparable`: f4 non compila. In un template C++ sarebbe accettato fino all'istanziazione."
+      ],
+      "soluzione": "f1 e f3 compilano; f2 e f4 no.",
+      "dopo_sezione": "prg.jgen.s18",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "f1",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "non compila"
+            ],
+            "accettate": [
+              "compila"
+            ],
+            "errori": {
+              "non compila": "`hashCode()` è un metodo di `Object`: ce l'ha ogni `T`."
+            }
+          },
+          {
+            "etichetta": "f2",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "non compila"
+            ],
+            "accettate": [
+              "non compila"
+            ],
+            "errori": {
+              "compila": "Se `T` fosse `Integer`, `length()` non esisterebbe: javac compila il metodo una volta per tutti i `T`."
+            }
+          },
+          {
+            "etichetta": "f3",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "non compila"
+            ],
+            "accettate": [
+              "compila"
+            ],
+            "errori": {
+              "non compila": "`equals(Object)` è un metodo di `Object`."
+            }
+          },
+          {
+            "etichetta": "f4",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "non compila"
+            ],
+            "accettate": [
+              "non compila"
+            ],
+            "errori": {
+              "compila": "`compareTo` è di `Comparable`, non di `Object`: un `T` qualsiasi potrebbe non averlo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.e13",
+      "livello": "base",
+      "titolo": "Le parole più lunghe prima",
+      "testo": "```java\nclass PiuLunghePrima implements Comparator<String> {\n    public int compare(String a, String b) {\n        return b.length() - a.length();\n    }\n}\n```\nUna lista contiene `[ape, sole, spiaggia, ombrellone, sabbia]`. Che cosa stampa `System.out.println(l)` dopo `Collections.sort(l, new PiuLunghePrima());`? E quanto vale `new PiuLunghePrima().compare(\"ape\", \"sole\")`?",
+      "suggerimento": "Il contratto: `compare(a, b)` negativo vuol dire «`a` viene prima». Qui il risultato è negativo quando `b` è più corta di `a`.",
+      "passi": [
+        "Lunghezze: ape 3, sole 4, spiaggia 8, ombrellone 10, sabbia 6.",
+        "`compare(a, b)` è negativo quando `a` è più lunga di `b`: le parole più lunghe vengono prima. Ordine: 10, 8, 6, 4, 3.",
+        "`compare(\"ape\", \"sole\")` = 4 − 3 = **1**: positivo, quindi `ape` viene dopo `sole`.",
+        "Verificato con il JDK 21: `[ombrellone, spiaggia, sabbia, sole, ape]` e `1`."
+      ],
+      "soluzione": "`[ombrellone, spiaggia, sabbia, sole, ape]`; `compare(\"ape\", \"sole\")` vale `1`.",
+      "dopo_sezione": "prg.jgen.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "lista stampata",
+            "tipo": "testo",
+            "accettate": [
+              "[ombrellone, spiaggia, sabbia, sole, ape]"
+            ],
+            "errori": {
+              "[ape, sole, sabbia, spiaggia, ombrellone]": "Questo è l'ordine crescente. Il comparatore fa `b.length() - a.length()`, non `a.length() - b.length()`: quando è negativo?",
+              "[ape, sole, spiaggia, ombrellone, sabbia]": "È la lista di partenza: `sort` l'ha riordinata con il comparatore."
+            }
+          },
+          {
+            "etichetta": "compare(\"ape\", \"sole\")",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "-1": "Qui `a` è `ape` (3) e `b` è `sole` (4): `b.length() - a.length()` = 4 − 3.",
+              "4": "`compare` restituisce la differenza delle lunghezze, non una lunghezza."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.f01",
+      "livello": "difficile",
+      "titolo": "Dove sbaglia il collega",
+      "testo": "Un collega ha scritto:\n\n```java\nstatic double somma(List<Number> l) {\n    double s = 0;\n    for (Number n : l) {\n        s += n.doubleValue();\n    }\n    return s;\n}\n```\n(`doubleValue()` è un metodo di `Number`: restituisce il valore come `double`.) Nel `main` crea `List<Integer> interi` con 3 e 4 e chiama `somma(interi)`. Il suo ragionamento:\n\n1. `Integer` è una sottoclasse di `Number`: ogni `Integer` è un `Number`.\n2. Dentro `somma` si legge soltanto, e ogni `Integer` ha `doubleValue()`.\n3. Quindi una `List<Integer>` è anche una `List<Number>`, e la chiamata compila.\n4. I controlli sui parametri di tipo li fa javac: a runtime la lista non sa con quale parametro è nata.\n5. Il programma stampa `7.0`.\n\nQual è il **primo** passo sbagliato? Che cosa succede davvero? E quale istruzione, se un giorno qualcuno la scrivesse dentro `somma`, mostra perché javac ha ragione?",
+      "suggerimento": "La regola dell'invarianza guarda che cosa fa il metodo o solo i tipi? Che cosa potrebbe **inserire** in `l` un metodo che riceve una `List<Number>`?",
+      "passi": [
+        "Passi 1 e 2 sono veri, ma il passo 2 non conta: il compilatore non guarda che cosa fa il corpo del metodo, guarda i tipi.",
+        "Passo 3: **falso**. `List<Integer>` non è una `List<Number>` (invarianza, [[prg.jgen.s15]]). Da qui in poi il ragionamento parte da una premessa sbagliata.",
+        "Passo 4 è vero: proprio per questo il controllo deve avvenire in compilazione. Il passo 5 non si verifica.",
+        "javac rifiuta la chiamata: `incompatible types: List<Integer> cannot be converted to List<Number>`.",
+        "L'istruzione pericolosa è `l.add(2.5)`: per una `List<Number>` è lecita (un `Double` è un `Number`), ma infilerebbe un `Double` nella lista di `Integer` del chiamante. `get` e `size` leggono soltanto; `clear` toglie, non inserisce niente di sbagliato."
+      ],
+      "soluzione": "Passo 3; errore di compilazione sulla chiamata; `l.add(2.5)`.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "primo passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "passo 1",
+              "passo 2",
+              "passo 3",
+              "passo 4",
+              "passo 5"
+            ],
+            "accettate": [
+              "passo 3"
+            ],
+            "errori": {
+              "passo 2": "È vero che `somma` legge soltanto: ma il compilatore decide guardando i tipi, non il corpo. Il passo sbagliato è quello che conclude qualcosa sui tipi.",
+              "passo 4": "È vero: a runtime il parametro non c'è più (erasure). È il motivo per cui il controllo si fa prima.",
+              "passo 5": "Il passo 5 non si verifica, ma è sbagliato perché lo è uno prima: quale?"
+            }
+          },
+          {
+            "etichetta": "che cosa succede",
+            "tipo": "scelta",
+            "opzioni": [
+              "stampa 7.0",
+              "errore di compilazione sulla chiamata",
+              "ClassCastException a runtime"
+            ],
+            "accettate": [
+              "errore di compilazione sulla chiamata"
+            ],
+            "errori": {
+              "stampa 7.0": "Il ragionamento del collega porta qui, ma una delle sue premesse è falsa.",
+              "ClassCastException a runtime": "Il problema dei parametri di tipo si scopre sempre prima di eseguire."
+            }
+          },
+          {
+            "etichetta": "istruzione che mostra il rischio",
+            "tipo": "scelta",
+            "opzioni": [
+              "l.add(2.5);",
+              "l.get(0);",
+              "l.size();",
+              "l.clear();"
+            ],
+            "accettate": [
+              "l.add(2.5);"
+            ],
+            "errori": {
+              "l.clear();": "`clear` toglie elementi, non ne mette di un tipo sbagliato.",
+              "l.get(0);": "Leggere un `Integer` come `Number` non rompe niente."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.f02",
+      "livello": "difficile",
+      "titolo": "Una lista di multipli di 3",
+      "testo": "```java\nList<Integer> v = new ArrayList<>();\nfor (int i = 1; i <= 6; i++) {\n    v.add(i * 3);\n}\nv.remove(2);\nv.remove(Integer.valueOf(15));\nv.add(1, 9);\nint vecchio = v.set(v.indexOf(12), 0);\nSystem.out.println(v.subList(1, 4));\nSystem.out.println(vecchio + v.size());\n```\nScrivi le due righe stampate.",
+      "suggerimento": "Ricostruisci la lista riga per riga, con gli indici. Quale `remove` sceglie il compilatore in ognuna delle due chiamate? Che cosa restituisce `set`?",
+      "passi": [
+        "Il ciclo: `[3, 6, 9, 12, 15, 18]`.",
+        "`v.remove(2)`: `int` → per posizione: toglie l'indice 2 (`9`): `[3, 6, 12, 15, 18]`.",
+        "`v.remove(Integer.valueOf(15))`: oggetto → per valore: `[3, 6, 12, 18]`.",
+        "`v.add(1, 9)`: inserisce 9 in posizione 1: `[3, 9, 6, 12, 18]`.",
+        "`v.indexOf(12)` = 3; `set(3, 0)` sostituisce e restituisce il vecchio `12`: `[3, 9, 6, 0, 18]`, `vecchio = 12`.",
+        "`subList(1, 4)` = indici 1, 2, 3: `[9, 6, 0]`. `vecchio + v.size()` = 12 + 5 = 17."
+      ],
+      "soluzione": "`[9, 6, 0]` e `17`.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "prima riga",
+            "tipo": "testo",
+            "accettate": [
+              "[9, 6, 0]"
+            ],
+            "errori": {
+              "[9, 6, 0, 18]": "Il secondo indice di `subList` è escluso.",
+              "[9, 6, 9]": "`remove(2)` su una `List<Integer>` toglie la **posizione** 2, non il valore 2 (che non c'è).",
+              "[3, 6, 0]": "`add(1, 9)` inserisce in posizione 1, dopo il primo elemento."
+            }
+          },
+          {
+            "etichetta": "seconda riga",
+            "tipo": "numero",
+            "accettate": [
+              17
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "5": "`set` restituisce l'elemento che c'era prima: non lo stai sommando?",
+              "6": "Quanti elementi ha la lista alla fine? `set` non ne aggiunge.",
+              "12": "`vecchio` vale 12, ma la riga stampa la somma con `v.size()`.",
+              "18": "Dopo le due `remove` e la `add` gli elementi sono 5, non 6."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.f03",
+      "livello": "difficile",
+      "titolo": "Punti uguali, insieme diverso",
+      "testo": "```java\nclass Punto {\n    private final int x, y;\n\n    Punto(int x, int y) {\n        this.x = x;\n        this.y = y;\n    }\n\n    @Override\n    public boolean equals(Object o) {\n        if (!(o instanceof Punto p)) {\n            return false;\n        }\n        return x == p.x && y == p.y;\n    }\n}\n```\n(Riga 11: il pattern matching di [[prg.jpoli]]: se `o` è un `Punto`, `p` è `o` già convertito.) Nel `main`:\n\n```java\nSet<Punto> s = new HashSet<>();\ns.add(new Punto(1, 2));\ns.add(new Punto(1, 2));\ns.add(new Punto(2, 1));\nSystem.out.println(s.size());\nSystem.out.println(s.contains(new Punto(1, 2)));\n```\n1. Che cosa stampano le due righe?\n2. Poi il collega aggiunge a `Punto` il metodo `public int hashCode() { return x + y; }`. Quanto stampa adesso `s.size()`?",
+      "suggerimento": "Un `HashSet` cerca prima il secchio con `hashCode`, poi confronta con `equals`. Che cosa fa l'`hashCode` di `Object` con due oggetti diversi? E `x + y` con (1, 2) e (2, 1)?",
+      "passi": [
+        "Senza `hashCode` ridefinito vale quello di `Object`, che dà (in pratica) numeri diversi a oggetti diversi: i due `Punto(1, 2)` finiscono in secchi diversi e `equals` non viene mai chiamato. Gli elementi sono **3**.",
+        "`contains(new Punto(1, 2))`: un terzo oggetto, con un altro hash code: cerca nel secchio sbagliato: **false**.",
+        "Con `hashCode` = `x + y`: i due `Punto(1, 2)` hanno hash 3, stesso secchio, ed `equals` dice `true`: il secondo non entra.",
+        "`Punto(2, 1)` ha anche lui hash 3 (2 + 1), stesso secchio; ma `equals` confronta `x` e `y`: 2 ≠ 1, quindi è un elemento diverso ed entra. Hash code uguali non vogliono dire oggetti uguali. Elementi: **2**."
+      ],
+      "soluzione": "`3` e `false`; con `hashCode` = `x + y`: `2`.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "size() senza hashCode",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "2": "`equals` direbbe che i due (1, 2) sono uguali, ma il set li confronta solo se finiscono nello stesso secchio. Chi sceglie il secchio?",
+              "1": "Anche con `hashCode` giusto, (2, 1) è diverso da (1, 2)."
+            }
+          },
+          {
+            "etichetta": "contains",
+            "tipo": "testo",
+            "accettate": [
+              "false"
+            ],
+            "errori": {
+              "true": "`contains` usa lo stesso percorso di `add`: prima il secchio (hash code di `Object`), poi `equals`."
+            }
+          },
+          {
+            "etichetta": "size() con hashCode x + y",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "1": "(2, 1) ha lo stesso hash code di (1, 2), ma `equals` li distingue: lo stesso secchio non basta per essere duplicati.",
+              "3": "Ora i due (1, 2) hanno lo stesso hash code e sono uguali per `equals`: il secondo è un duplicato."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jgen.f04",
+      "livello": "difficile",
+      "titolo": "Prima la lunghezza, poi l'alfabeto",
+      "testo": "```java\nclass PerLunghezza implements Comparator<String> {\n    public int compare(String a, String b) {\n        int d = a.length() - b.length();\n        if (d != 0) {\n            return d;\n        }\n        return a.compareTo(b);\n    }\n}\n```\nNel `main` la lista `frutti` contiene, in quest'ordine, `pera`, `Kiwi`, `banana`, `fico`, `Uva`, `mela`. Poi:\n\n```java\nCollections.sort(frutti, new PerLunghezza());\nSystem.out.println(frutti);\nSystem.out.println(new PerLunghezza().compare(\"fico\", \"Kiwi\"));\n```\nScrivi le due righe stampate.",
+      "suggerimento": "Qual è il criterio primario? Il secondario entra in gioco solo a parità del primario, e lì valgono i codici Unicode (maiuscole prima delle minuscole).",
+      "passi": [
+        "Criterio primario: la lunghezza. `Uva` (3); `pera`, `Kiwi`, `fico`, `mela` (4); `banana` (6).",
+        "Criterio secondario, tra le quattro di 4 lettere: `compareTo`. `K` (75) viene prima di tutte le minuscole; poi `f` (102) < `m` (109) < `p` (112): `Kiwi, fico, mela, pera`.",
+        "Lista: `[Uva, Kiwi, fico, mela, pera, banana]`.",
+        "`compare(\"fico\", \"Kiwi\")`: lunghezze uguali (d = 0), quindi `\"fico\".compareTo(\"Kiwi\")` = `'f'` − `'K'` = 102 − 75 = **27**."
+      ],
+      "soluzione": "`[Uva, Kiwi, fico, mela, pera, banana]` e `27`.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "prima riga",
+            "tipo": "testo",
+            "accettate": [
+              "[Uva, Kiwi, fico, mela, pera, banana]"
+            ],
+            "errori": {
+              "[Uva, fico, Kiwi, mela, pera, banana]": "Tra le parole di 4 lettere decide `compareTo`: una maiuscola ha un codice più piccolo di ogni minuscola.",
+              "[banana, fico, Kiwi, mela, pera, Uva]": "Questo è l'ordine alfabetico senza maiuscole. Il criterio primario qui è la lunghezza.",
+              "[Kiwi, Uva, banana, fico, mela, pera]": "Questo è l'ordine di `compareTo` da solo: il comparatore guarda prima la lunghezza."
+            }
+          },
+          {
+            "etichetta": "seconda riga",
+            "tipo": "numero",
+            "accettate": [
+              27
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "-27": "`fico` viene **dopo** `Kiwi` (minuscola dopo maiuscola): il risultato è positivo.",
+              "0": "Le lunghezze sono uguali, ma allora decide il criterio secondario.",
+              "1": "`compareTo` tra stringhe restituisce la differenza dei codici dei primi caratteri diversi, non ±1."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega con lo stesso esempio (`Contenitore<T>` usato con due tipi) che cosa produce il compilatore C++ e che cosa produce javac, e perché in Java `List<int>` non compila.",
+      "Spiega perché una `List<Integer>` non è una `List<Number>`, mentre un `Integer[]` è un `Number[]`, e che cosa succede in ognuno dei due casi se si prova a inserire un `Double`.",
+      "Spiega come `HashMap` trova una chiave e perché `equals` e `hashCode` devono usare gli stessi campi."
+    ],
+    "quiz": [
+      {
+        "id": "prg.jgen.q1",
+        "domanda": "Per il docente, da che cosa dipende l'uguaglianza delle chiavi di una `Map`?",
+        "opzioni": [
+          "da equals (e quindi da hashCode)",
+          "dall'operatore == sui riferimenti",
+          "dal metodo compareTo delle chiavi",
+          "dall'ordine di inserimento delle chiavi"
+        ],
+        "corretta": 0,
+        "spiegazione": "«L'uguaglianza delle chiavi dipende da `equals` (e quindi da `hashCode`)»: `hashCode` sceglie il secchio, `equals` la chiave. `==` confronta solo se è lo stesso oggetto; `compareTo` serve a ordinare; l'ordine di inserimento non conta."
+      },
+      {
+        "id": "prg.jgen.q2",
+        "domanda": "Che cosa distingue, per il docente, le collezioni del framework dagli array?",
+        "opzioni": [
+          "possono contenere elementi duplicati",
+          "sono indicizzate a partire da 0",
+          "la capacità di ridimensionarsi",
+          "accettano anche i tipi primitivi"
+        ],
+        "corretta": 2,
+        "spiegazione": "«La caratteristica distintiva delle collezioni del framework è la capacità di ridimensionarsi.» Anche gli array sono indicizzati da 0 e ammettono duplicati; i primitivi, al contrario, sono vietati nei generics."
+      },
+      {
+        "id": "prg.jgen.q3",
+        "domanda": "Che cosa succede compilando `List<int> ints = new ArrayList<int>();`?",
+        "opzioni": [
+          "compila: l'autoboxing trasforma int in Integer",
+          "non compila: i generics vogliono tipi riferimento",
+          "compila con un warning sui tipi primitivi",
+          "compila, ma a runtime lancia una ClassCastException"
+        ],
+        "corretta": 1,
+        "spiegazione": "«Non si possono usare tipi primitivi come parametri dei generics»: errore `unexpected type … required: reference`. L'autoboxing converte i valori (`ints.add(1)`), non gli argomenti di tipo: serve `List<Integer>`."
+      },
+      {
+        "id": "prg.jgen.q4",
+        "domanda": "Nell'ordinamento lessicografico delle stringhe, basato sulla codifica Unicode:",
+        "opzioni": [
+          "le maiuscole precedono le minuscole",
+          "le minuscole precedono le maiuscole",
+          "le lettere precedono le cifre",
+          "maiuscole e minuscole sono equivalenti"
+        ],
+        "corretta": 0,
+        "spiegazione": "Codici: cifre 48–57, maiuscole 65–90, minuscole 97–122. Il carattere con il codice minore viene prima: quindi le cifre precedono le lettere e le maiuscole precedono le minuscole (`\"Zorro\"` viene prima di `\"ape\"`)."
+      },
+      {
+        "id": "prg.jgen.q5",
+        "domanda": "Quale affermazione su `HashSet` è corretta secondo il docente?",
+        "opzioni": [
+          "conserva l'ordine in cui gli elementi sono stati aggiunti",
+          "ordina gli elementi con il metodo compareTo",
+          "lancia un'eccezione se si aggiunge un duplicato",
+          "ammette null; add di un duplicato restituisce false"
+        ],
+        "corretta": 3,
+        "spiegazione": "`HashSet` è «non ordinato», «ammette `null`» e, con un elemento già presente, «`add` restituisce `false`». Non ordina (lo fa `TreeSet`) e non lancia eccezioni sui duplicati."
+      },
+      {
+        "id": "prg.jgen.q6",
+        "domanda": "Il metodo `compareTo` restituisce un valore negativo quando:",
+        "opzioni": [
+          "l'oggetto corrente è minore dell'argomento",
+          "l'oggetto corrente è maggiore dell'argomento",
+          "l'oggetto corrente è uguale all'argomento",
+          "l'argomento è null"
+        ],
+        "corretta": 0,
+        "spiegazione": "Contratto: negativo se l'oggetto corrente è minore dell'argomento, zero se equivalenti, positivo se maggiore. Con un argomento `null`, `compareTo` lancia `NullPointerException`: non restituisce niente."
+      },
+      {
+        "id": "prg.jgen.q7",
+        "domanda": "Secondo il docente, l'interfaccia `Comparator`:",
+        "opzioni": [
+          "sta in java.lang e dichiara compareTo(T o)",
+          "sta in java.util e dichiara compare(T o1, T o2)",
+          "sta in java.util e dichiara compareTo(T o)",
+          "sta in java.lang e dichiara compare(T o1, T o2)"
+        ],
+        "corretta": 1,
+        "spiegazione": "`Comparator` è in `java.util` con `compare(T o1, T o2)`: il confronto sta in un oggetto separato. `Comparable` è in `java.lang` con `compareTo(T o)`: le altre opzioni scambiano package e metodo."
+      },
+      {
+        "id": "prg.jgen.q8",
+        "domanda": "Dato `ArrayList<Integer> arrayList = new ArrayList<>();`, quale assegnamento non compila?",
+        "opzioni": [
+          "List<Integer> list = arrayList;",
+          "Collection<Integer> c = arrayList;",
+          "ArrayList<Number> list = arrayList;",
+          "ArrayList<Integer> copia = arrayList;"
+        ],
+        "corretta": 2,
+        "spiegazione": "«Le gerarchie dei tipi generici non dipendono dai parametri di tipo»: `Number` è superclasse di `Integer`, ma `ArrayList<Number>` non è supertipo di `ArrayList<Integer>`. Le altre hanno lo stesso parametro `<Integer>`."
+      },
+      {
+        "id": "prg.jgen.q9",
+        "domanda": "Che cos'è la type erasure secondo il docente?",
+        "opzioni": [
+          "il compilatore crea una classe per ogni tipo",
+          "la JVM ricorda e controlla i parametri di tipo a runtime",
+          "il compilatore elimina i cast dal bytecode",
+          "i parametri di tipo non esistono più a runtime"
+        ],
+        "corretta": 3,
+        "spiegazione": "Erasure = «cancellazione del tipo»: i generics li gestisce il compilatore e «a runtime, i parametri di tipo non esistono più». Una classe per tipo è l'istanziazione dei template C++; i cast, al contrario, javac li aggiunge."
+      },
+      {
+        "id": "prg.jgen.q10",
+        "domanda": "Per il docente, il fatto che `al.add(\"\")` non compili quando `al` è un `ArrayList<?>` è il fenomeno noto come:",
+        "opzioni": [
+          "raw type",
+          "type erasure",
+          "wildcard capture",
+          "pattern matching per instanceof"
+        ],
+        "corretta": 2,
+        "spiegazione": "È la frase del docente: «`al.add(\"\")` non compila: è il fenomeno noto come wildcard capture». (In realtà la *capture* è il meccanismo che dà un nome al tipo di `?`: sezione 19.) Raw type è un generico senza parametri; l'erasure è la cancellazione dei tipi."
+      }
+    ]
+  }
+}

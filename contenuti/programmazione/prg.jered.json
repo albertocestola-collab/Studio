@@ -1,0 +1,1220 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.jered",
+  "titolo": "Java: ereditarietà e interfacce",
+  "fonte": "Dispensa M6 L06 (prof. R. Pietrini), «Ereditarietà e Interfacce», paragrafi 1 (Ereditarietà), 2 (Supporto del linguaggio all'ereditarietà, 2.1 Il modificatore abstract), 3 (Interfacce, 3.1 Differenze tra interfacce e classi astratte). Programmi provati con il JDK 21.",
+  "incerto": [
+    "p. 18: «Il package `java.lang.function` contiene numerose interfacce funzionali»: il package è `java.util.function` (provato: `import java.lang.function.Function;` → `package java.lang.function does not exist`). Riquadro in s15; al test vale la dicitura del docente.",
+    "p. 12: `sealed` «introdotto in Java 15»: con il JDK 21, `javac --release 15` e `--release 16` lo rifiutano (`sealed classes are not supported in -source 16`), `--release 17` lo accetta. Che in 15 e 16 fosse un'anteprima (JEP 360 e 397) e standard dal 17 (JEP 409) lo scrivo a memoria, senza pagina letta. Riquadro in s11.",
+    "p. 17: i metodi `private static` di un'interfaccia «invocabili solo da altri metodi statici della stessa interfaccia»: un metodo `default` che chiama un `private static` compila e funziona (programma `Misura` in s14). Riquadro in s14.",
+    "p. 8: «`super(...)` o `this(...)` solo come prima istruzione»: vero con il JDK 21 (provato). Da Java 25 (JEP 513, «Flexible Constructor Bodies») si potrebbero scrivere istruzioni prima, purché non usino l'oggetto: lo so a memoria, non verificato con un JDK 25. Nel testo resta la regola del docente.",
+    "p. 3: nella versione senza `extends` (L2) `ARGOMENTO_TRATTATO` è `public static final`; in quella con `extends` (L3) diventa `public final`, cioè un campo d'istanza: `LibroSuJava.ARGOMENTO_TRATTATO` non compila più (`non-static variable ... cannot be referenced from a static context`). Il docente la chiama comunque «la costante». In s1 uso L3 con `l.ARGOMENTO_TRATTATO`.",
+    "p. 6 e p. 10: «non può accedere direttamente» ai campi privati e «private rende inaccessibili (e quindi non ereditabili)»: per la specifica Java i membri `private` non sono ereditati, ma l'oggetto della sottoclasse li contiene. Chiarito in s5 con il disegno.",
+    "p. 11: «Si parla, impropriamente, di \"ereditarietà tra classi\"» per i membri statici: la frase è confusa; intende che i membri statici sono visibili nelle sottoclassi (il codice è corretto e provato). Riformulato in s10.",
+    "p. 18-19, L40-L41: `Lettore.leggi(Libro)` usa `getTitolo()`/`getAutore()` e `new Libro(\"Il nuovo Java\", \"Claudio De Sio Cesari\")`, ma nessuna versione di `Libro` della dispensa ha quel costruttore con quei get. In s16 `leggi` riceve un `String` (programma provato). L'interfaccia `Programmatore` ha lo stesso nome della classe `Programmatore` di m6-05: avvisato nel testo.",
+    "p. 20, Figura 2: le frecce `SolistaBlues → Solista` e `SolistaRock → Solista` sono tratteggiate (realizzazione), ma tra due interfacce la relazione è `extends` (generalizzazione, linea continua in UML). Potrebbe dipendere dalla convenzione dello strumento usato per disegnarla. In s20 lo segnalo e tengo la regola UML."
+  ],
+  "prossimo_passo": "Leggi s1-s4 (extends, «is a», Object) e fai la classifica di s2; poi s6-s7 con lo strumento sulla catena dei costruttori e l'esercizio e02.",
+  "mappa": "**Dove siamo:** quarta lezione di OOP in Java, dopo [[prg.jinc|incapsulamento e visibilità]] e prima del [[prg.jpoli|polimorfismo]]. L'ereditarietà la conosci dal C++ ([[prg.ered]]): qui conta **che cosa cambia in Java**, che cosa Java **vieta** (l'ereditarietà multipla tra classi) e come la **sostituisce** (le interfacce).\n\n```albero\n{\"titolo\":\"La lezione in un albero\",\"radice\":{\"t\":\"Ereditarietà in Java\",\"figli\":[{\"t\":\"Le classi\",\"nota\":\"una sola superclasse diretta\",\"figli\":[{\"t\":\"extends, «is a», Object\"},{\"t\":\"costruttori e super\"},{\"t\":\"protected, static, final\"},{\"t\":\"sealed e record\"},{\"t\":\"abstract\"}]},{\"t\":\"Le interfacce\",\"nota\":\"una classe ne implementa quante vuole\",\"figli\":[{\"t\":\"interface e implements\"},{\"t\":\"Java 8: default e static\"},{\"t\":\"Java 9: private\"},{\"t\":\"sealed e funzionali\"}]},{\"t\":\"L'ereditarietà multipla\",\"nota\":\"solo dei comportamenti\",\"figli\":[{\"t\":\"il diamante: Interfaccia.super\"},{\"t\":\"le 4 regole dei conflitti\"},{\"t\":\"interfaccia o classe astratta?\"}]}]}}\n```\n\n**Accezioni.** *Interfaccia* vuol dire (1) l'**interfaccia pubblica** di una classe, cioè quello che si può chiedere ai suoi oggetti ([[prg.cla.g.interfaccia-pubblica]]); (2) il **costrutto** `interface` di Java. In questa lezione quasi sempre la (2). *`default`* ha tre usi in Java: l'etichetta `default:` dello `switch` ([[prg.jtipi]]), la visibilità «di default» senza modificatore ([[prg.jinc]]) e il **metodo di default** di un'interfaccia ([[prg.jered.s14]]). *`super`* ha tre forme: `super(...)`, `super.metodo()`, `NomeInterfaccia.super.metodo()`.",
+  "prerequisiti": [
+    {
+      "rif": "prg.ered.s2",
+      "perche": "Classe base, classe derivata, «è un»: il concetto è lo stesso, in Java cambiano i nomi."
+    },
+    {
+      "rif": "prg.ered.s4",
+      "perche": "La sintassi C++ `class Derivata : public Base`, da confrontare con `extends`."
+    },
+    {
+      "rif": "prg.ered.s7",
+      "perche": "Costruzione: prima la base. In Java è uguale, con `super(...)`."
+    },
+    {
+      "rif": "prg.ered.s12",
+      "perche": "Ridefinire un metodo: in Java non serve `virtual`."
+    },
+    {
+      "rif": "prg.ered.s16",
+      "perche": "Classi astratte e virtuali puri: in Java diventano `abstract`."
+    },
+    {
+      "rif": "prg.ered.s18",
+      "perche": "Il problema del diamante: in Java si presenta solo con le interfacce."
+    },
+    {
+      "rif": "prg.jinc",
+      "perche": "Modificatori d'accesso (`private`, `protected`, di package), set e get, `static`."
+    },
+    {
+      "rif": "prg.java",
+      "perche": "Costruttore e costruttore di default, `package` e `import`, garbage collector."
+    },
+    {
+      "rif": "prg.ered.s10",
+      "perche": "Il diagramma UML dell'ereditarietà: qui si aggiunge la freccia delle interfacce."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.jered.g.ereditarieta",
+      "termine": "ereditarietà (in Java)",
+      "inglese": "inheritance",
+      "tipo": "ufficiale",
+      "docente": "Mette in relazione classi con caratteristiche comuni attraverso un rapporto di estensione; consente di modellare gerarchie in cui categorie generali includono categorie specifiche.",
+      "spiegato_in": "prg.jered.s1"
+    },
+    {
+      "id": "prg.jered.g.extends",
+      "termine": "extends",
+      "tipo": "ufficiale",
+      "docente": "La parola chiave che implementa l'ereditarietà: `class LibroSuJava extends Libro`.",
+      "spiegato_in": "prg.jered.s1"
+    },
+    {
+      "id": "prg.jered.g.sottoclasse",
+      "termine": "sottoclasse",
+      "inglese": "subclass",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "sottoclasse diretta",
+        "sottoclasse per transitività (più livelli sotto)"
+      ],
+      "docente": "La classe che estende: «LibroSuJava è sottoclasse». In C++ classe derivata.",
+      "spiegato_in": "prg.jered.s1"
+    },
+    {
+      "id": "prg.jered.g.superclasse",
+      "termine": "superclasse",
+      "inglese": "superclass",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "superclasse diretta: una sola",
+        "superclasse per transitività (più livelli sopra)"
+      ],
+      "docente": "La classe estesa: «Libro è superclasse». In C++ classe base.",
+      "spiegato_in": "prg.jered.s1"
+    },
+    {
+      "id": "prg.jered.g.is-a",
+      "termine": "relazione «is a» («è un»)",
+      "inglese": "is-a",
+      "tipo": "ufficiale",
+      "docente": "Test per decidere se usare l'ereditarietà: un oggetto della possibile sottoclasse è anche un oggetto della potenziale superclasse? Se sì, l'ereditarietà è appropriata.",
+      "spiegato_in": "prg.jered.s2"
+    },
+    {
+      "id": "prg.jered.g.contenimento",
+      "termine": "contenimento («ha un»)",
+      "inglese": "has-a",
+      "tipo": "ufficiale",
+      "docente": "Rapporto in cui una classe contiene l'altra (un'Aula può contenere un Banco): non è ereditarietà.",
+      "nota": "In Java si realizza con un campo: l'Aula ha un campo con i suoi banchi.",
+      "spiegato_in": "prg.jered.s2"
+    },
+    {
+      "id": "prg.jered.g.generalizzazione",
+      "termine": "generalizzazione",
+      "inglese": "generalization",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "processo di progettazione (questa lezione)",
+        "nome della freccia `extends` in UML"
+      ],
+      "docente": "A partire da più classi simili, si crea una superclasse che raccoglie le caratteristiche comuni.",
+      "spiegato_in": "prg.jered.s3"
+    },
+    {
+      "id": "prg.jered.g.specializzazione",
+      "termine": "specializzazione",
+      "inglese": "specialization",
+      "tipo": "ufficiale",
+      "docente": "Partendo da una classe più generale, si definiscono sottoclassi più specifiche.",
+      "spiegato_in": "prg.jered.s3"
+    },
+    {
+      "id": "prg.jered.g.object",
+      "termine": "Object",
+      "tipo": "ufficiale",
+      "docente": "Classe di `java.lang`, superclasse di ogni classe, che rappresenta l'idea di «oggetto generico»; senza `extends` una classe la estende implicitamente.",
+      "spiegato_in": "prg.jered.s4"
+    },
+    {
+      "id": "prg.jered.g.super",
+      "termine": "super",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "`super(...)`: costruttore della superclasse",
+        "`super.metodo()`: metodo della superclasse",
+        "`NomeInterfaccia.super.metodo()`: default di un'interfaccia diretta"
+      ],
+      "docente": "Riferimento implicito alla «porzione» dell'oggetto corrente che appartiene alla superclasse.",
+      "spiegato_in": "prg.jered.s7"
+    },
+    {
+      "id": "prg.jered.g.final",
+      "termine": "final (classi e metodi)",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "variabile: costante (lezione prg.jtipi)",
+        "metodo: non sovrascrivibile",
+        "classe: non estendibile"
+      ],
+      "docente": "Indica «definitivo».",
+      "spiegato_in": "prg.jered.s10"
+    },
+    {
+      "id": "prg.jered.g.sealed",
+      "termine": "sealed e permits",
+      "inglese": "sealed class",
+      "tipo": "ufficiale",
+      "docente": "`sealed` si applica a classi e interfacce, limitandone le sottoclassi o sottointerfacce ammesse, elencate dopo `permits`.",
+      "spiegato_in": "prg.jered.s11"
+    },
+    {
+      "id": "prg.jered.g.non-sealed",
+      "termine": "non-sealed",
+      "tipo": "ufficiale",
+      "docente": "Modificatore di una sottoclasse di una classe `sealed` che «riapre» la gerarchia: da lì in giù l'estensione è libera.",
+      "spiegato_in": "prg.jered.s11"
+    },
+    {
+      "id": "prg.jered.g.abstract",
+      "termine": "abstract e metodo astratto",
+      "inglese": "abstract method",
+      "tipo": "ufficiale",
+      "docente": "`abstract` si applica a classi e metodi. Un metodo astratto non ha corpo (termina con punto e virgola), non è invocabile direttamente e deve essere sovrascritto in una sottoclasse concreta.",
+      "spiegato_in": "prg.jered.s12"
+    },
+    {
+      "id": "prg.jered.g.classe-astratta",
+      "termine": "classe astratta",
+      "inglese": "abstract class",
+      "tipo": "ufficiale",
+      "docente": "Classe non istanziabile, che può contenere metodi astratti ma non è obbligatorio; si usa quando il concetto è troppo generico per essere creato direttamente.",
+      "spiegato_in": "prg.jered.s12"
+    },
+    {
+      "id": "prg.jered.g.classe-concreta",
+      "termine": "classe concreta",
+      "inglese": "concrete class",
+      "tipo": "uso_comune",
+      "docente": "Classe non astratta, quindi istanziabile con `new`: ha un corpo per ogni metodo che eredita.",
+      "spiegato_in": "prg.jered.s12"
+    },
+    {
+      "id": "prg.jered.g.interface",
+      "termine": "interfaccia (interface)",
+      "inglese": "interface",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "il costrutto `interface` (questa lezione)",
+        "l'interfaccia pubblica di una classe (lezione prg.cla)"
+      ],
+      "docente": "Progettualmente un'evoluzione della classe astratta; sintatticamente ricorda una classe senza implementazione. Esprime l'interfaccia pubblica di un tipo.",
+      "spiegato_in": "prg.jered.s13"
+    },
+    {
+      "id": "prg.jered.g.implements",
+      "termine": "implements",
+      "tipo": "ufficiale",
+      "docente": "Le classi non estendono le interfacce: le implementano con `implements`; il risultato pratico è l'ereditarietà dei membri dell'interfaccia.",
+      "spiegato_in": "prg.jered.s13"
+    },
+    {
+      "id": "prg.jered.g.metodo-default",
+      "termine": "metodo di default",
+      "inglese": "default method",
+      "tipo": "ufficiale",
+      "docente": "Metodo concreto in un'interfaccia, con il modificatore `default` (da Java 8); chi implementa l'interfaccia lo eredita.",
+      "spiegato_in": "prg.jered.s14"
+    },
+    {
+      "id": "prg.jered.g.metodo-statico-interfaccia",
+      "termine": "metodo statico di interfaccia",
+      "inglese": "static interface method",
+      "tipo": "ufficiale",
+      "docente": "Metodo `static` in un'interfaccia (da Java 8): non si eredita con `implements` e si invoca sul nome dell'interfaccia.",
+      "spiegato_in": "prg.jered.s14"
+    },
+    {
+      "id": "prg.jered.g.metodo-privato-interfaccia",
+      "termine": "metodo privato di interfaccia",
+      "inglese": "private interface method",
+      "tipo": "ufficiale",
+      "docente": "Metodo `private` (anche `private static`) in un'interfaccia, da Java 9: metodo di supporto per gli altri metodi della stessa interfaccia.",
+      "spiegato_in": "prg.jered.s14"
+    },
+    {
+      "id": "prg.jered.g.interfaccia-funzionale",
+      "termine": "interfaccia funzionale",
+      "inglese": "functional interface",
+      "tipo": "ufficiale",
+      "docente": "Interfaccia con un unico metodo astratto (SAM).",
+      "spiegato_in": "prg.jered.s15"
+    },
+    {
+      "id": "prg.jered.g.sam",
+      "termine": "SAM",
+      "inglese": "Single Abstract Method",
+      "tipo": "ufficiale",
+      "docente": "Un solo metodo astratto: la caratteristica delle interfacce funzionali.",
+      "spiegato_in": "prg.jered.s15"
+    },
+    {
+      "id": "prg.jered.g.ereditarieta-multipla",
+      "termine": "ereditarietà multipla (in Java)",
+      "inglese": "multiple inheritance",
+      "tipo": "ufficiale",
+      "docente": "Non esiste tra classi; una classe che implementa più interfacce ne eredita i comportamenti (metodi) ma non lo stato (a parte costanti statiche).",
+      "spiegato_in": "prg.jered.s16"
+    },
+    {
+      "id": "prg.jered.g.diamante",
+      "termine": "problema del diamante (in Java)",
+      "inglese": "diamond problem",
+      "tipo": "uso_comune",
+      "docente": "Una classe eredita da due interfacce due metodi di default con la stessa firma: deve ridefinirli, e può scegliere con `NomeInterfaccia.super.metodo()`.",
+      "spiegato_in": "prg.jered.s17"
+    },
+    {
+      "id": "prg.jered.g.class-always-wins",
+      "termine": "class always wins",
+      "tipo": "uso_comune",
+      "docente": "Tra un metodo ereditato da una classe e uno ereditato da un'interfaccia prevale sempre la classe, anche se il metodo in classe è astratto.",
+      "spiegato_in": "prg.jered.s18"
+    },
+    {
+      "id": "prg.jered.g.diagramma-classi",
+      "termine": "diagramma delle classi",
+      "inglese": "class diagram",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "generalizzazione (`extends`): linea continua, triangolo vuoto",
+        "realizzazione (`implements`): linea tratteggiata, triangolo vuoto"
+      ],
+      "docente": "Diagramma UML con le classi e le loro relazioni; la freccia dell'estensione va dalla sottoclasse alla superclasse.",
+      "spiegato_in": "prg.jered.s20"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.jered.s1",
+      "livello": "definizione",
+      "titolo": "extends: la stessa ereditarietà, altre parole",
+      "testo": "**Definizione del docente.** L'ereditarietà «consente di modellare gerarchie in cui categorie generali includono categorie specifiche» (un cane è un animale, una chitarra è uno strumento musicale). In Java «mette in relazione classi con caratteristiche comuni attraverso un **rapporto di estensione**», scritto con la parola chiave **`extends`** («estende»). Il concetto è quello del C++ ([[prg.ered.s2]]): cambiano le parole e alcune regole.\n\nIl docente parte da due classi scritte separatamente, `Libro` e `LibroSuJava`, con gli stessi cinque campi (per semplicità tutti `public`, senza incapsulamento). Con `extends` i campi comuni si scrivono una volta sola:\n\n```java\npublic class Libro {\n    public String titolo;\n    public String autore;\n    public String editore;\n    public int numeroPagine;\n    public int prezzo;\n}\n```\n```java\npublic class LibroSuJava extends Libro {\n    public final String ARGOMENTO_TRATTATO = \"Java\";\n}\n```\n```java\npublic class Prova {\n    public static void main(String[] args) {\n        LibroSuJava l = new LibroSuJava();\n        l.titolo = \"Il nuovo Java\";\n        l.numeroPagine = 800;\n        System.out.println(l.titolo + \", \"\n            + l.numeroPagine + \" pagine, \"\n            + l.ARGOMENTO_TRATTATO);\n    }\n}\n```\n- `LibroSuJava`, riga 1: `extends Libro`: `LibroSuJava` **eredita** i membri di `Libro`;\n- `LibroSuJava`, riga 2: l'unico campo nuovo; `final` qui vuol dire «assegnato una volta sola» (la costante, [[prg.jtipi]]). Appartiene solo a `LibroSuJava`;\n- `Prova`, righe 4-5: `titolo` e `numeroPagine` non sono scritti in `LibroSuJava`, ma ci sono: «risultano presenti (anche se non esplicitati)».\n\n```text\nIl nuovo Java, 800 pagine, Java\n```\n«Diremo che `LibroSuJava` è **sottoclasse** e `Libro` è **superclasse**»: sono i nomi Java di **classe derivata** e **classe base**. Il primo vantaggio è il **riuso** (niente campi doppi), ma l'ereditarietà serve anche a trattare in modo uniforme classi diverse: lo vedrai nel [[prg.jpoli|polimorfismo]]. Nel diagramma delle classi UML la freccia va **dalla sottoclasse alla superclasse** ([[prg.jered.s20]]).\n\n### Lo stesso in C++ e in Java\n\n| | C++ ([[prg.ered.s4]]) | Java |\n| --- | --- | --- |\n| dichiarare | `class LibroSuJava : public Libro` | `class LibroSuJava extends Libro` |\n| tipo di derivazione | `public`, `protected` o `private` | **non esiste**: è sempre come `public` |\n| nomi | classe base, classe derivata | **superclasse**, **sottoclasse** |\n| scelta della versione in base all'oggetto vero (anche tramite riferimento o puntatore alla base) | solo se `virtual` | **sempre** (tranne `final`, `private`, `static`) |\n\nL'ultima riga conta per tutta la lezione. **Ridefinire** (*override*, il docente dice anche «sovrascrivere») un metodo vuol dire scrivere nella sottoclasse un metodo con la stessa firma di uno ereditato: sugli oggetti della sottoclasse si esegue la versione nuova, **anche quando l'oggetto è raggiunto da una variabile di tipo superclasse**. In C++ ridefinire si può sempre, ma tramite un puntatore alla base gira la versione nuova solo se il metodo è `virtual` (in [[prg.ered.s12]], senza `virtual` girava quella della base); in Java ogni metodo d'istanza si comporta già come un `virtual`. Il meccanismo per intero è in [[prg.jpoli]]."
+    },
+    {
+      "id": "prg.jered.s2",
+      "livello": "ragionamento",
+      "titolo": "«È un» o «ha un»: quando ereditare",
+      "testo": "Per decidere se usare l'ereditarietà, il docente applica il **test «is a»** («è un»): «Un oggetto della possibile sottoclasse è **anche** un oggetto della potenziale superclasse?». Se sì, l'ereditarietà è appropriata; altrimenti no.\n\n| coppia | domanda | risposta | relazione |\n| --- | --- | --- | --- |\n| `Auto`, `Veicolo` | un'auto è un veicolo? | sì | **ereditarietà**: `Auto extends Veicolo` |\n| `Banco`, `Aula` | un banco è un'aula? | no: l'aula **ha** dei banchi | **«ha un»**: rapporto di **contenimento** |\n\nIl **contenimento** («ha un», *has-a*) si realizza con un **campo**: `Aula` ha un campo con i suoi banchi. In UML è la composizione che hai visto in [[prg.cla.s10]].\n\n### L'errore che il test evita\n«Basarsi solo su attributi in comune porta a errori.» In un database universitario `Studente` e `Professore` hanno nome, cognome e data di nascita. Si potrebbe scrivere:\n\n```java\npublic class Studente {\n    public String nome;\n    public String cognome;\n    public String dataDiNascita;\n    public int numeroEsamiSostenuti;\n}\n\npublic class Professore extends Studente {\n    public String materia;\n}\n```\nCompila, ma è sbagliato: «un professore non è uno studente (e viceversa)». Ogni `Professore` avrebbe `numeroEsamiSostenuti`, e un metodo che accetta uno `Studente` (per esempio per iscriverlo a un esame) accetterebbe anche un professore. L'uso improprio «può sembrare inizialmente conveniente, ma genera problemi quando un \"professore\" verrebbe trattato come \"studente\". La regola \"is a\" ci protegge da questi casi.»\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.jered.x1\",\"titolo\":\"È un, ha un, o nessuna delle due?\",\"come_si_usa\":\"Leggi la coppia di classi e tocca la relazione giusta tra le due.\",\"cosa_osservare\":\"1. La domanda è una sola: «un oggetto di A è **anche** un oggetto di B?». Se sì, `A extends B`.\\n2. «Ha un» si realizza con un **campo**: la classe che contiene ha un riferimento all'altra.\\n3. Gli attributi in comune non decidono niente: al massimo dicono che c'è una **superclasse comune** da creare (generalizzazione, prossima sezione).\",\"categorie\":[\"È un: extends\",\"Ha un: contenimento\",\"Nessuna delle due\"],\"elementi\":[{\"testo\":\"`Gatto` e `Animale`.\",\"in\":\"È un: extends\",\"perche\":\"Ogni gatto è un animale: tutto quello che vale per un animale vale anche per lui. `Gatto extends Animale`.\"},{\"testo\":\"`Aereo` e `Ala`.\",\"in\":\"Ha un: contenimento\",\"perche\":\"Un'ala non è un aereo, e un aereo non è un'ala: l'aereo **ha** due ali, cioè un campo con le sue ali.\"},{\"testo\":\"`Medico` e `Paziente` di un ospedale: tutti e due hanno nome, cognome e codice fiscale.\",\"in\":\"Nessuna delle due\",\"perche\":\"Gli attributi in comune non bastano: un medico non è un paziente e non lo contiene (un medico **cura** dei pazienti, ma non li ha come parte di sé). Tutti e due **sono persone**: la soluzione è una superclasse comune.\",\"indizio\":\"Prova a dire ad alta voce: «un medico è un paziente». È vero sempre, per ogni medico?\"},{\"testo\":\"`ContoDeposito` e `ContoBancario`.\",\"in\":\"È un: extends\",\"perche\":\"Un conto deposito è un tipo particolare di conto bancario: `ContoDeposito extends ContoBancario`.\"},{\"testo\":\"`Motore` e `Automobile`.\",\"in\":\"Ha un: contenimento\",\"perche\":\"Un motore non è un'automobile: l'automobile **ha un** motore, un campo.\"},{\"testo\":\"`Pila` (la struttura dati LIFO) e `ArrayDiInteri`, che la pila usa per tenere gli elementi.\",\"in\":\"Ha un: contenimento\",\"perche\":\"La pila **usa** un array al suo interno: è un campo privato. Se `Pila extends ArrayDiInteri`, chiunque potrebbe leggere o scrivere un elemento in mezzo, cosa che una pila non deve permettere.\",\"indizio\":\"Una pila è un array, o tiene un array dentro di sé?\"},{\"testo\":\"`Cliente` e `Fornitore` di un'azienda: tutti e due hanno ragione sociale, partita IVA e indirizzo.\",\"in\":\"Nessuna delle due\",\"perche\":\"Stessi campi, ma un fornitore non è un cliente né lo contiene. Se servisse, si generalizzerebbe in una superclasse comune (per esempio `Azienda`).\",\"indizio\":\"Che cosa dice il test «is a»? Gli attributi in comune contano?\"},{\"testo\":\"`Chitarra` e `StrumentoMusicale`.\",\"in\":\"È un: extends\",\"perche\":\"Una chitarra è uno strumento musicale: `Chitarra extends StrumentoMusicale`.\"},{\"testo\":\"`Triangolo` e `Punto` (i suoi tre vertici).\",\"in\":\"Ha un: contenimento\",\"perche\":\"Un triangolo non è un punto: **ha** tre punti come campi.\"}]}\n```"
+    },
+    {
+      "id": "prg.jered.s3",
+      "livello": "definizione",
+      "titolo": "Generalizzazione, specializzazione, una sola superclasse",
+      "testo": "Il docente nomina **due processi concettuali** per costruire una gerarchia:\n- **generalizzazione**: «a partire da più classi simili, si crea una superclasse che raccoglie le caratteristiche comuni»;\n- **specializzazione**: «partendo da una classe più generale, si definiscono sottoclassi più specifiche».\n\nSono la stessa gerarchia costruita in due versi: dal basso verso l'alto, o dall'alto verso il basso.\n\n### Studente e Professore, generalizzati\nIl test «is a» fallisce tra loro, «ma entrambi \"sono\" persone». Si **generalizza**: i campi comuni salgono in `Persona`.\n\n```java\npublic class Persona {\n    public String nome;\n    public String cognome;\n    public String dataDiNascita;\n}\n\npublic class Studente extends Persona {\n    public int numeroEsamiSostenuti;\n}\n\npublic class Professore extends Persona {\n    public String materia;\n}\n```\n«Se avessimo iniziato da Persona, la creazione di Studente e Professore sarebbe stata specializzazione.» Si possono aggiungere altre sottoclassi (`Segretario`, `Direttore`, `Bibliotecario`) e altri livelli:\n\n```albero\n{\"titolo\":\"Una gerarchia a più livelli\",\"radice\":{\"t\":\"Persona\",\"nota\":\"nome, cognome, dataDiNascita\",\"figli\":[{\"t\":\"Studente\",\"nota\":\"numeroEsamiSostenuti\"},{\"t\":\"Professore\",\"nota\":\"materia\",\"figli\":[{\"t\":\"ProfessoreAssociato\"}]},{\"t\":\"Segretario\"},{\"t\":\"Bibliotecario\"}]}}\n```\n\nPer **transitività** `Persona` è superclasse anche di `ProfessoreAssociato`: un professore associato è un professore, che è una persona.\n\nUn esempio di specializzazione del docente: una classe `MioPulsante` che parte da `Button`, una classe già pronta del package `java.awt` (la vecchia libreria grafica di Java): «si riusa e personalizza invece di costruire tutto da zero».\n\n### Una sola superclasse diretta\n«Una classe può avere molte sottoclassi ma **solo una superclasse diretta**.» In C++ potevi scrivere `class D : public B, public C` ([[prg.ered.s14]]); in Java dopo `extends` c'è **un nome solo**:\n\n```java\npublic class Dottorando extends Studente, Professore { }\n```\n```text\nDottorando.java:1: error: '{' expected\n```\nIl compilatore non dice «ereditarietà multipla vietata»: per la grammatica di Java dopo `extends Studente` deve venire la `{` del corpo, e la virgola è un errore di sintassi. Perché Java ha fatto questa scelta e come la compensa: [[prg.jered.s16]]."
+    },
+    {
+      "id": "prg.jered.s4",
+      "livello": "definizione",
+      "titolo": "Object, la superclasse di tutte le classi",
+      "testo": "«La libreria standard include `Object` (`java.lang`), **superclasse di ogni classe**, che rappresenta l'idea di \"oggetto generico\". Qualsiasi classe definita senza `extends` esplicito estende implicitamente `Object`.» Queste due dichiarazioni sono, dopo la compilazione, la stessa cosa:\n\n```java\npublic class Arte {\n}\n```\n```java\npublic class Arte extends Object {\n}\n```\n`java.lang` è il package che Java rende visibile da solo: per questo `Object`, come `String`, si usa senza `import` ([[prg.java]]).\n\nIn C++ non c'è una radice comune: una classe senza base non ha base. In Java **ogni** gerarchia ha in cima `Object`:\n\n```albero\n{\"titolo\":\"Ogni classe discende da Object\",\"radice\":{\"t\":\"Object\",\"nota\":\"package java.lang\",\"figli\":[{\"t\":\"Arte\",\"nota\":\"scritta senza extends\"},{\"t\":\"Persona\",\"figli\":[{\"t\":\"Studente\"},{\"t\":\"Professore\"}]},{\"t\":\"Libro\",\"figli\":[{\"t\":\"LibroSuJava\"}]},{\"t\":\"String\",\"nota\":\"della libreria, final\"}]}}\n```\n\n«Ne consegue che ogni classe eredita i metodi di Object.» I quattro che incontrerai più spesso:\n\n| metodo di `Object` | che cosa fa, se la classe non lo ridefinisce |\n| --- | --- |\n| `toString()` | restituisce un testo: nome della classe, `@`, un numero esadecimale |\n| `equals(Object o)` | `true` solo se `o` è **lo stesso oggetto** (come `==` tra riferimenti) |\n| `hashCode()` | restituisce un `int` legato all'oggetto (lo usano le collezioni, [[prg.jgen]]) |\n| `getClass()` | restituisce la classe vera dell'oggetto, in esecuzione |\n\n```java\npublic class ProvaObject {\n    public static void main(String[] args) {\n        Arte a = new Arte();\n        Arte b = new Arte();\n        System.out.println(a.getClass().getSuperclass());\n        System.out.println(a.equals(b));\n        System.out.println(a.equals(a));\n        System.out.println(a.toString());\n    }\n}\n```\n- riga 5: `getClass()` dà la classe `Arte`, `getSuperclass()` la sua superclasse: `Object`, anche se `Arte` non ha `extends`;\n- righe 6-7: l'`equals` ereditato confronta l'**identità**: `a` e `b` sono due oggetti diversi, anche se uguali dentro; `a` con sé stesso sì;\n- riga 8: il `toString()` ereditato.\n\n```text\nclass java.lang.Object\nfalse\ntrue\nArte@2f92e0f4\n```\nIl numero dopo `@` cambia da un'esecuzione all'altra. Nota: `System.out.println(x)`, con `x` un oggetto, stampa `x.toString()`; scrivere `println(a)` o `println(a.toString())` dà la stessa riga. Le classi della libreria ridefiniscono questi metodi: `String`, per esempio, ridefinisce `equals` per confrontare i caratteri. Ridefinirli nelle tue classi è un override ([[prg.jpoli]]); `equals` e `hashCode` insieme servono alle collezioni ([[prg.jgen]])."
+    },
+    {
+      "id": "prg.jered.s5",
+      "livello": "ragionamento",
+      "titolo": "Che cosa eredita una sottoclasse: i campi privati",
+      "testo": "Domanda del docente: «Che cosa si eredita da una classe incapsulata?». La classe `Data` ha i campi `private` e i metodi `public` per leggerli e scriverli (set e get, [[prg.jinc]]). `Ricorrenza` la estende:\n\n```java\npublic class Data {\n    private int giorno, mese;\n    public void setGiorno(int g) { giorno = g; }\n    public void setMese(int m) { mese = m; }\n    public int getGiorno() { return giorno; }\n    public int getMese() { return mese; }\n}\n```\n```java\npublic class Ricorrenza extends Data {\n    private String nome;\n    public Ricorrenza(String nome) {\n        this.nome = nome;\n    }\n    public String descrivi() {\n        return nome + \": \" + getGiorno()\n            + \"/\" + getMese();\n    }\n}\n```\n```java\npublic class Prova {\n    public static void main(String[] args) {\n        Ricorrenza r = new Ricorrenza(\"Natale\");\n        r.setGiorno(25);\n        r.setMese(12);\n        System.out.println(r.descrivi());\n    }\n}\n```\n- `Ricorrenza`, righe 7-8: usa `getGiorno()` e `getMese()`, metodi `public` ereditati da `Data`;\n- `Prova`, righe 4-5: `setGiorno` e `setMese` si chiamano su una `Ricorrenza`: anche loro sono ereditati.\n\n(Chi costruisce la parte `Data`, visto che `Ricorrenza` ha un costruttore e `Data` no? Lo vedi nella prossima sezione.)\n\n```text\nNatale: 25/12\n```\nSe alla riga 7 di `Ricorrenza` scrivessi `giorno` al posto di `getGiorno()`:\n```text\nRicorrenza.java:7: error: giorno has private access in Data\n```\n### Il campo c'è, ma il codice della sottoclasse non lo vede\nLe frasi del docente vanno lette insieme: `private` rende i membri «inaccessibili (e quindi non ereditabili)» fuori dalla classe, e la sottoclasse, «pur non avendo accesso diretto ai campi privati, li utilizza tramite l'interfaccia pubblica».\n\n```text\n oggetto r (una Ricorrenza)\n ┌──────────────────────────────┐\n │ parte Data                   │\n │   giorno = 25    (private)   │◄─ li leggono e scrivono\n │   mese   = 12    (private)   │   solo i metodi di Data\n ├──────────────────────────────┤\n │ parte Ricorrenza             │\n │   nome = \"Natale\" (private)  │\n └──────────────────────────────┘\n```\nL'oggetto `r` **contiene** `giorno` e `mese`, come in C++ ([[prg.ered.s5]]): quando `descrivi()` chiama `getGiorno()`, è il codice di `Data` a leggere il campo. In Java si dice che i membri `private` **non sono ereditati**: vuol dire che il loro **nome** non si può usare nella sottoclasse, non che il campo manchi nell'oggetto.\n\n**Avvertenza del docente:** i principianti credono di dover rendere `protected` i campi per usarli nella sottoclasse. Non serve: bastano get e set. E in Java `protected` apre il membro anche a **tutto il package**, «spesso più del desiderato» ([[prg.jered.s9]])."
+    },
+    {
+      "id": "prg.jered.s6",
+      "livello": "definizione",
+      "titolo": "I costruttori non si ereditano",
+      "testo": "«I costruttori **non si ereditano**, anche se pubblici, perché il loro nome coincide con la classe.» Il docente ricorda quattro regole dei costruttori e ne aggiunge una quinta:\n\n1. il nome del costruttore coincide con il nome della classe;\n2. non ha tipo di ritorno;\n3. è invocato automaticamente alla creazione dell'oggetto della propria classe;\n4. ogni classe ha un costruttore: almeno quello **di default**, che il compilatore aggiunge se non ne scriviamo nessuno ([[prg.java]]);\n5. **ogni costruttore invoca, come prima istruzione, un costruttore della superclasse.**\n\nSe `LibroSuJava` ereditasse `Libro()`, avrebbe un costruttore chiamato `Libro`, che crea un `Libro`: per creare un `LibroSuJava` serve `LibroSuJava()`. Per questo i costruttori non si ereditano. La regola 5 garantisce però che la parte «superclasse» dell'oggetto venga costruita comunque:\n\n```java\npublic class Libro {\n    public Libro() {\n        System.out.println(\"Costruito un Libro!\");\n    }\n}\n```\n```java\npublic class LibroSuJava extends Libro {\n    public LibroSuJava() {\n        System.out.println(\"Costruito un Libro su Java!\");\n    }\n}\n```\nCon `new LibroSuJava();` nel `main`:\n```text\nCostruito un Libro!\nCostruito un Libro su Java!\n```\n`LibroSuJava()` non chiama niente in modo esplicito, eppure `Libro()` parte **prima**. È l'ordine del C++ ([[prg.ered.s7]]): la parte della superclasse deve essere pronta prima che il corpo della sottoclasse la possa usare. Java però non ha distruttori (gli oggetti li libera il garbage collector, [[prg.java]]): non c'è un ordine di distruzione da ricordare.\n\n### super(): la chiamata che il compilatore scrive per te\n«L'invocazione esplicita avviene con `super`.» Se la prima istruzione di un costruttore non è una chiamata a un altro costruttore, il compilatore inserisce **`super();`**, senza argomenti:\n\n```java\npublic class LibroSuJava extends Libro {\n    public LibroSuJava() {\n        super(); // inserito implicitamente se omesso\n        System.out.println(\"Costruito un Libro su Java!\");\n    }\n}\n```\nAnche `Libro()` ha il suo `super()` implicito, che chiama il costruttore di `Object`. La catena di `new LibroSuJava()` è `LibroSuJava()` → `Libro()` → `Object()`; i corpi finiscono in ordine inverso: prima `Object()` (che non stampa), poi `Libro()`, poi `LibroSuJava()`.\n\n| | C++ | Java |\n| --- | --- | --- |\n| chiamare il costruttore della base | lista di inizializzazione ([[prg.costr.s6]]): `LibroSuJava() : Libro() { }` | `super();` come **prima istruzione** del corpo |\n| se non lo scrivi | il compilatore chiama il costruttore di default della base | il compilatore inserisce `super();` |"
+    },
+    {
+      "id": "prg.jered.s7",
+      "livello": "ragionamento",
+      "titolo": "super(...) e this(...): solo come prima istruzione",
+      "testo": "Per il docente `super` è «un riferimento implicito alla \"porzione\" dell'oggetto corrente che appartiene alla superclasse». Nella forma `super(...)` chiama un costruttore della superclasse, scelto dagli argomenti come per l'overload.\n\n### Quando super(...) è obbligatorio\n«Se la superclasse ha solo un costruttore con parametri, la sottoclasse deve invocarlo esplicitamente.»\n\n```java\npublic class Libro {\n    public String titolo;\n    public Libro(String titolo) {\n        this.titolo = titolo;\n    }\n}\n```\n```java\npublic class LibroSuJava extends Libro {\n    public LibroSuJava(String titolo) {\n        super(titolo);\n    }\n}\n```\n- `Libro`, riga 3: c'è un costruttore scritto da noi. «Dal momento in cui viene inserito un costruttore esplicito nessun altro costruttore implicito viene aggiunto»: `Libro()` **non esiste**;\n- `LibroSuJava`, riga 3: `super(titolo)` sceglie `Libro(String)`. `new LibroSuJava(\"Il nuovo Java\").titolo` vale `Il nuovo Java`.\n\nSe al posto di `super(titolo);` scrivessi `this.titolo = titolo;`, il compilatore metterebbe `super();` prima di quella riga, e `super()` cerca `Libro()`:\n```text\nLibroSuJava.java:2: error: constructor Libro in class Libro\n  cannot be applied to given types;\n  required: String\n  found:    no arguments\n```\n### this(...): passare a un altro costruttore della stessa classe\nCon più costruttori nella superclasse si sceglie quello giusto (`super(titolo)` oppure `super(titolo, autore)`). Allo stesso modo un costruttore può passare il lavoro a un altro costruttore della **stessa** classe con **`this(...)`**. L'esempio del docente (set e get omessi; nel programma provato ci sono):\n\n```java\npublic class Carattere {\n    private String tipo;\n    private int dimensione;\n\n    public Carattere(String tipo) {\n        this(tipo, 12);\n    }\n\n    public Carattere(String tipo, int dimensione) {\n        // il compilatore inserisce super()\n        setTipo(tipo);\n        setDimensione(dimensione);\n    }\n}\n```\n- riga 6: `this(tipo, 12)` chiama il secondo costruttore, con dimensione 12;\n- riga 10: il secondo costruttore non comincia con `this(...)`, quindi il compilatore gli mette `super()` (qui il costruttore di `Object`).\n\n`new Carattere(\"Arial\")` crea un carattere di tipo `Arial` e dimensione `12`.\n\n### Le due regole\n«Le chiamate `super(...)` o `this(...)` possono comparire **solo come prima istruzione** di un costruttore, e **non possono coesistere** nello stesso costruttore.» Se c'è `this(...)`, il `super(...)` lo farà il costruttore chiamato: così la superclasse è costruita sempre, e una volta sola. E «non è consentito chiamare un costruttore tramite `super()` da un metodo che non sia un costruttore». Gli errori di javac per queste regole li metti alla prova nella classifica di [[prg.jered.s13]].\n\nGuarda la catena su un esempio nuovo, con un `this(...)` nel mezzo. Il `main` esegue `new Quadrato();`:\n\n```java\nclass Forma {\n    Forma() {\n        System.out.println(\"Forma()\");\n    }\n}\nclass Rettangolo extends Forma {\n    Rettangolo(int lato) {\n        this(lato, lato);\n        System.out.println(\"Rettangolo(int)\");\n    }\n    Rettangolo(int b, int h) {\n        System.out.println(\"Rettangolo(int,int)\");\n    }\n}\nclass Quadrato extends Rettangolo {\n    Quadrato() {\n        super(4);\n        System.out.println(\"Quadrato()\");\n    }\n}\n```\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.jered.x2\",\"titolo\":\"new Quadrato(): chi parte, chi stampa per primo\",\"come_si_usa\":\"Premi **Passo successivo**: in alcuni passi prima scegli che cosa succede. A sinistra la pila dei costruttori (la riga blu è quello attivo), sotto lo schermo.\",\"cosa_osservare\":\"1. Ogni costruttore, **prima** del suo corpo, chiama un altro costruttore: `super(...)` scritto da te, `this(...)`, oppure il `super()` che aggiunge il compilatore.\\n2. Un costruttore che comincia con `this(...)` non chiama la superclasse: lo fa quello che lui chiama. Così ogni superclasse si costruisce **una volta sola**.\\n3. Le stampe escono in ordine **inverso** rispetto alle chiamate: per prima la classe più in alto (`Forma`), per ultima quella creata con `new`.\",\"passi\":[{\"nota\":\"`new Quadrato()`: Java riserva la memoria per l'oggetto e chiama `Quadrato()`. La sua prima istruzione è `super(4)`.\",\"pannelli\":[{\"titolo\":\"Pila dei costruttori (in basso l'ultimo chiamato)\",\"intestazione\":[\"costruttore\",\"a che punto è\"],\"righe\":[[\"Quadrato()\",\"fermo su super(4)\"]],\"evidenzia\":[0]},{\"titolo\":\"Schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"`super(4)` cerca nella superclasse **diretta** (`Rettangolo`) un costruttore con un `int`: parte `Rettangolo(int lato)`, con `lato = 4`. La sua prima istruzione è `this(4, 4)`.\",\"prevedi\":{\"domanda\":\"`Quadrato()` è fermo su `super(4)`. Quale costruttore parte adesso?\",\"opzioni\":[{\"testo\":\"Rettangolo(int)\",\"giusta\":true,\"perche\":\"`super(4)` cerca nella superclasse diretta, `Rettangolo`, il costruttore che accetta un `int`.\"},{\"testo\":\"Forma()\",\"giusta\":false,\"perche\":\"`super` indica la superclasse **diretta** di `Quadrato`. `Forma` arriverà, ma non adesso.\"},{\"testo\":\"Rettangolo(int,int)\",\"giusta\":false,\"perche\":\"Gli argomenti sono uno solo, `4`: il costruttore si sceglie dagli argomenti, come per l'overload.\"},{\"testo\":\"Nessuno: prima Quadrato() stampa\",\"giusta\":false,\"perche\":\"Il corpo di `Quadrato()` viene **dopo** la costruzione della superclasse: la stampa aspetta.\"}]},\"pannelli\":[{\"titolo\":\"Pila dei costruttori (in basso l'ultimo chiamato)\",\"intestazione\":[\"costruttore\",\"a che punto è\"],\"righe\":[[\"Quadrato()\",\"fermo su super(4)\"],[\"Rettangolo(int) lato=4\",\"fermo su this(4, 4)\"]],\"evidenzia\":[1],\"celle\":[[1,0],[1,1]]},{\"titolo\":\"Schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"`this(4, 4)` passa a un altro costruttore della stessa classe: `Rettangolo(int,int)`. Lui **non** comincia con `this(...)`, quindi il compilatore gli ha messo `super();`.\",\"prevedi\":{\"domanda\":\"`Rettangolo(int)` comincia con `this(4, 4)`. Che cosa succede adesso?\",\"opzioni\":[{\"testo\":\"Parte Rettangolo(int,int); la superclasse la chiama lui\",\"giusta\":true,\"perche\":\"Un costruttore che comincia con `this(...)` non riceve il `super()` implicito: lo riceve il costruttore chiamato. Così `Forma` si costruisce una volta sola.\"},{\"testo\":\"Prima parte Forma(), poi Rettangolo(int,int)\",\"giusta\":false,\"perche\":\"Allora `Forma()` partirebbe due volte per lo stesso oggetto (una da qui, una da `Rettangolo(int,int)`): per questo `super(...)` e `this(...)` non stanno mai insieme.\"},{\"testo\":\"Stampa Rettangolo(int), poi chiama this(4, 4)\",\"giusta\":false,\"perche\":\"`this(...)` è la **prima** istruzione: niente del corpo viene eseguito prima.\"}]},\"pannelli\":[{\"titolo\":\"Pila dei costruttori (in basso l'ultimo chiamato)\",\"intestazione\":[\"costruttore\",\"a che punto è\"],\"righe\":[[\"Quadrato()\",\"fermo su super(4)\"],[\"Rettangolo(int) lato=4\",\"fermo su this(4, 4)\"],[\"Rettangolo(int,int) b=4 h=4\",\"fermo su super() (implicito)\"]],\"evidenzia\":[2],\"celle\":[[2,0],[2,1]]},{\"titolo\":\"Schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"`super()` di `Rettangolo(int,int)` fa partire `Forma()`; anche `Forma()` ha il suo `super()` implicito, che fa partire `Object()`, la cima di ogni gerarchia.\",\"pannelli\":[{\"titolo\":\"Pila dei costruttori (in basso l'ultimo chiamato)\",\"intestazione\":[\"costruttore\",\"a che punto è\"],\"righe\":[[\"Quadrato()\",\"fermo su super(4)\"],[\"Rettangolo(int) lato=4\",\"fermo su this(4, 4)\"],[\"Rettangolo(int,int) b=4 h=4\",\"fermo su super() (implicito)\"],[\"Forma()\",\"fermo su super() (implicito)\"],[\"Object()\",\"in esecuzione: non stampa niente\"]],\"evidenzia\":[4],\"celle\":[[3,0],[4,0]]},{\"titolo\":\"Schermo\",\"righe\":[\"(vuoto)\"]}]},{\"nota\":\"`Object()` finisce senza stampare. Si torna a `Forma()`, che esegue il suo corpo: **prima stampa**.\",\"prevedi\":{\"domanda\":\"`Object()` è finito. Qual è la **prima** riga sullo schermo?\",\"opzioni\":[{\"testo\":\"Forma()\",\"giusta\":true,\"perche\":\"Il primo corpo eseguito per intero è quello del costruttore più in alto che stampa: `Forma()`.\"},{\"testo\":\"Quadrato()\",\"giusta\":false,\"perche\":\"`Quadrato()` è il primo a **partire**, ma il suo corpo aspetta che finiscano tutte le superclassi: stampa per ultimo.\"},{\"testo\":\"Rettangolo(int)\",\"giusta\":false,\"perche\":\"`Rettangolo(int)` è ancora fermo su `this(4, 4)`: il resto del suo corpo viene dopo.\"},{\"testo\":\"Rettangolo(int,int)\",\"giusta\":false,\"perche\":\"È fermo sul suo `super()`: stampa solo quando `Forma()` ha finito.\"}]},\"pannelli\":[{\"titolo\":\"Pila dei costruttori (in basso l'ultimo chiamato)\",\"intestazione\":[\"costruttore\",\"a che punto è\"],\"righe\":[[\"Quadrato()\",\"fermo su super(4)\"],[\"Rettangolo(int) lato=4\",\"fermo su this(4, 4)\"],[\"Rettangolo(int,int) b=4 h=4\",\"fermo su super() (implicito)\"],[\"Forma()\",\"esegue il corpo: stampa\"]],\"evidenzia\":[3],\"celle\":[[3,1]]},{\"titolo\":\"Schermo\",\"righe\":[\"Forma()\"],\"cambiate\":[0]}]},{\"nota\":\"`Forma()` è finito. `Rettangolo(int,int)` riparte dopo il suo `super()` e stampa.\",\"pannelli\":[{\"titolo\":\"Pila dei costruttori (in basso l'ultimo chiamato)\",\"intestazione\":[\"costruttore\",\"a che punto è\"],\"righe\":[[\"Quadrato()\",\"fermo su super(4)\"],[\"Rettangolo(int) lato=4\",\"fermo su this(4, 4)\"],[\"Rettangolo(int,int) b=4 h=4\",\"esegue il corpo: stampa\"]],\"evidenzia\":[2],\"celle\":[[2,1]]},{\"titolo\":\"Schermo\",\"righe\":[\"Forma()\",\"Rettangolo(int,int)\"],\"cambiate\":[1]}]},{\"nota\":\"Si torna a `Rettangolo(int)`, che era fermo su `this(4, 4)`: ora esegue il resto del suo corpo.\",\"pannelli\":[{\"titolo\":\"Pila dei costruttori (in basso l'ultimo chiamato)\",\"intestazione\":[\"costruttore\",\"a che punto è\"],\"righe\":[[\"Quadrato()\",\"fermo su super(4)\"],[\"Rettangolo(int) lato=4\",\"esegue il corpo: stampa\"]],\"evidenzia\":[1],\"celle\":[[1,1]]},{\"titolo\":\"Schermo\",\"righe\":[\"Forma()\",\"Rettangolo(int,int)\",\"Rettangolo(int)\"],\"cambiate\":[2]}]},{\"nota\":\"Per ultimo `Quadrato()`. Ogni costruttore è partito **una volta**, e le stampe sono uscite dalla classe più in alto verso il basso.\",\"pannelli\":[{\"titolo\":\"Pila dei costruttori (in basso l'ultimo chiamato)\",\"intestazione\":[\"costruttore\",\"a che punto è\"],\"righe\":[[\"Quadrato()\",\"esegue il corpo: stampa\"]],\"evidenzia\":[0],\"celle\":[[0,1]]},{\"titolo\":\"Schermo\",\"righe\":[\"Forma()\",\"Rettangolo(int,int)\",\"Rettangolo(int)\",\"Quadrato()\"],\"cambiate\":[3]}]}]}\n```"
+    },
+    {
+      "id": "prg.jered.s8",
+      "livello": "definizione",
+      "titolo": "super.metodo(): la versione della superclasse",
+      "testo": "Fuori dai costruttori `super` serve a chiamare un **metodo** della superclasse: «per invocare un metodo della superclasse da una sottoclasse, si usa `super.metodo()`». Per un metodo della stessa classe, invece, `this.metodo()` è equivalente a `metodo()`.\n\n```java\npublic class Anagrafica {\n    private String nome, cognome;\n    public Anagrafica(String nome, String cognome) {\n        setNome(nome);\n        setCognome(cognome);\n    }\n    public void stampaAnagrafica() {\n        System.out.println(nome + \" \" + cognome);\n    }\n    // setNome, setCognome omessi\n}\n```\n```java\npublic class Cliente extends Anagrafica {\n    private String indirizzo, telefono;\n    public Cliente(String nome, String cognome,\n                   String indirizzo, String telefono) {\n        super(nome, cognome);\n        setIndirizzo(indirizzo);\n        setTelefono(telefono);\n    }\n    public void stampaAnagraficaCliente() {\n        super.stampaAnagrafica();\n        System.out.println(indirizzo + \"  Tel:\" + telefono);\n    }\n    // setIndirizzo, setTelefono omessi\n}\n```\n- `Cliente`, riga 5: `super(nome, cognome)` passa nome e cognome al codice di `Anagrafica`, l'unico che vede quei campi `private`;\n- `Cliente`, riga 10: `super.stampaAnagrafica()` esegue il metodo di `Anagrafica`, che stampa i campi che solo lui vede.\n\n```java\nCliente c = new Cliente(\"Vince\", \"Papa\",\n                        \"Via Gramsci\", \"666\");\nc.stampaAnagraficaCliente();\n```\n```text\nVince Papa\nVia Gramsci  Tel:666\n```\n(Due spazi prima di `Tel:`, come nella stringa della riga 11.)\n\nQui `super.` si potrebbe anche omettere: `Cliente` non ridefinisce `stampaAnagrafica()`, quindi `stampaAnagrafica()` da solo chiamerebbe comunque quello ereditato. `super.` diventa **indispensabile** quando la sottoclasse **ridefinisce** il metodo e vuole riusare la versione di partenza: dentro la ridefinizione, `stampaAnagrafica()` senza `super.` chiamerebbe sé stesso, all'infinito: finché la pila delle chiamate si esaurisce e il programma si ferma con `StackOverflowError`.\n\n| | C++ | Java |\n| --- | --- | --- |\n| metodo della base | `Anagrafica::stampaAnagrafica();` | `super.stampaAnagrafica();` |\n| quale base | la nomini tu (anche con più basi) | sempre l'unica superclasse diretta |"
+    },
+    {
+      "id": "prg.jered.s9",
+      "livello": "ragionamento",
+      "titolo": "protected e package attraverso l'ereditarietà",
+      "testo": "In [[prg.jinc]] hai visto i quattro livelli di visibilità e la classe `ProtectedInClasse` del docente, nel package `com.cdsc.test`, con due membri `protected`: il campo `int variabileProtected` e il metodo `void metodoProtected()`, che stampa `Invocato metodo protected`. Qui conta che cosa succede **attraverso l'ereditarietà**, soprattutto tra package diversi:\n- `private` rende i membri «inaccessibili (e quindi non ereditabili)» fuori dalla classe ([[prg.jered.s5]]);\n- `protected` «consente l'ereditarietà; una sottoclasse può usare membri `protected`», nello **stesso** package e anche in un **altro**.\n\n```java\npackage com.cdsc;\n\nimport com.cdsc.test.*;\n\npublic class ProtectedSottoclasseFuoriPackage extends ProtectedInClasse {\n    public void metodoCheUsaProtected() {\n        metodoProtected();\n        System.out.println(variabileProtected);\n    }\n}\n```\n- riga 1: la sottoclasse sta in un **altro package**, `com.cdsc`;\n- riga 3: `import com.cdsc.test.*;` rende visibili le classi `public` di quel package;\n- righe 7-8: il metodo e il campo `protected` ereditati si usano direttamente, come se fossero della classe.\n\n`metodoCheUsaProtected()` stampa:\n```text\nInvocato metodo protected\n0\n```\n(`0` è il valore di default di un campo `int`.) La stessa sottoclasse scritta nel package `com.cdsc.test` compila allo stesso modo.\n\n### Il limite: non tramite un oggetto della superclasse\n«Al di fuori del package, una sottoclasse eredita i membri `protected`, ma **non può accedervi tramite un'istanza della superclasse**.» Questo metodo, aggiunto a `ProtectedSottoclasseFuoriPackage`, non compila:\n```java\npublic void metodoInvalido() {\n    ProtectedInClasse pic = new ProtectedInClasse();\n    pic.metodoProtected(); // ERRORE: accesso protected da istanza\n}\n```\n```text\nerror: metodoProtected() has protected access in ProtectedInClasse\n```\nIl motivo: fuori dal package `protected` dà alla sottoclasse accesso alla **propria** parte ereditata (attraverso `this`, o un riferimento del tipo della sottoclasse), non a un `ProtectedInClasse` qualsiasi, che potrebbe appartenere a tutt'altra gerarchia. La stessa regola vale in C++ ([[prg.ered.s6]]); la differenza è che in Java `protected` vale **anche per tutto il package**, sottoclassi o no.\n\n### Visibilità di default: solo nello stesso package\n«La visibilità \"di default\" (nessun modificatore) permette l'ereditarietà solo all'interno dello stesso package. Una classe senza `public` è visibile/estendibile solo nel medesimo package.»\n\n```java\npackage com.cdsc.test;\n\n/* public */ class SuperclasseInPackage {\n}\n```\n| sottoclasse | nel package | risultato |\n| --- | --- | --- |\n| `SottoclasseInPackage extends SuperclasseInPackage` | `com.cdsc.test` (lo stesso) | **compila** |\n| `SottoclasseInPackageDiverso extends SuperclasseInPackage` | `com.cdsc` | **non compila** |"
+    },
+    {
+      "id": "prg.jered.s10",
+      "livello": "definizione",
+      "titolo": "static e final nelle gerarchie",
+      "testo": "### static\n«I membri statici \"appartengono\" alla classe» ([[prg.jinc]]). Nelle sottoclassi sono **visibili**: si chiamano senza nome davanti, e anche attraverso il nome della sottoclasse.\n\n```java\npublic class ClasseConMetodoStatico {\n    public static void metodoStatico() {\n        System.out.println(\"Questo è un metodo statico\");\n    }\n}\n```\n```java\npublic class SottoclasseConMetodoStatico\n        extends ClasseConMetodoStatico {\n    public void metodoQualsiasi() {\n        metodoStatico();\n    }\n}\n```\n```java\npublic class TestClasseConMetodoStatico {\n    public static void main(String[] args) {\n        SottoclasseConMetodoStatico.metodoStatico();\n    }\n}\n```\n```text\nQuesto è un metodo statico\n```\nIl docente parla, «impropriamente», di ereditarietà «tra classi»: il metodo resta **uno solo**, quello di `ClasseConMetodoStatico`; `SottoclasseConMetodoStatico.metodoStatico()` è solo un altro modo di nominarlo. Per questo il suo uso corretto «rimane legato al tipo dichiarante»: `ClasseConMetodoStatico.metodoStatico()`.\n\n### final: «definitivo», tre usi\n\n| `final` su... | significa | se lo violi, javac dice |\n| --- | --- | --- |\n| una variabile | **costante**: assegnata una volta sola ([[prg.jtipi]]) | `final parameter i may not be assigned` |\n| un metodo | **non può essere sovrascritto** in una sottoclasse | `f() in Figlia cannot override f() in Base` (`overridden method is final`) |\n| una classe | **non è estendibile** | `cannot inherit from final String` |\n\n«Esempi noti: `String`, `Math` sono classi `final`.» Nessuno può scrivere una sottoclasse di `String` che cambi il comportamento delle stringhe su cui conta tutta la libreria.\n\n«Dichiarare `final` parametri e variabili locali esprime l'intento di non modificarli»:\n```java\npublic class LocalVariables {\n    public static void main(String[] args) {\n        System.out.println(new LocalVariables()\n            .finalLocalVariablesMethod(5, 6));\n    }\n    public int finalLocalVariablesMethod(final int i,\n                                         final int j) {\n        final int k = i + j;\n        return k;\n    }\n}\n```\n- righe 6-7: `i` e `j` sono parametri `final`: nel corpo non si possono riassegnare;\n- riga 8: `k` è una variabile locale `final`, assegnata una volta sola.\n```text\n11\n```\nIn C++ (dal C++11) `final` esiste per classi e metodi virtuali; per le costanti si usa `const` ([[prg.cla.s15]])."
+    },
+    {
+      "id": "prg.jered.s11",
+      "livello": "definizione",
+      "titolo": "sealed: scegliere chi può estendere",
+      "testo": "`final` è tutto o niente: nessuna sottoclasse. **`sealed`** («sigillata») sta in mezzo: «si applica a classi e interfacce, limitandone le sottoclassi/sottointerfacce ammesse», che si elencano dopo **`permits`** («permette»).\n\n```java\npublic sealed class DiscoOttico permits CD, DVD {\n}\nnon-sealed class CD extends DiscoOttico {\n}\nfinal class DVD extends DiscoOttico {\n}\n```\n(Nella dispensa le tre classi sono `public`, ognuna nel suo file; qui stanno in un file solo, come nel programma provato.)\n\nI tre **vincoli principali** del docente:\n1. le sottoclassi di una classe `sealed` devono essere **`final`**, **`sealed`** o **`non-sealed`**: `final` chiude il ramo; `sealed` lo restringe ancora, con il suo `permits`; **`non-sealed`** lo **«riapre»**: da lì in giù chiunque può estendere, come con una classe normale;\n2. le sottoclassi devono stare nello **stesso package** della superclasse (o nello stesso **modulo**: un modulo è un gruppo di package con un nome, un livello sopra i package; il docente lo nomina soltanto);\n3. la clausola `permits` è obbligatoria, **tranne** quando le sottoclassi sono nello **stesso file**: allora il compilatore le considera ammesse da solo.\n\n```albero\n{\"titolo\":\"Chi può estendere DiscoOttico\",\"radice\":{\"t\":\"DiscoOttico\",\"nota\":\"sealed · permits CD, DVD\",\"figli\":[{\"t\":\"CD\",\"nota\":\"non-sealed: il ramo si riapre\",\"figli\":[{\"t\":\"CDRiscrivibile\",\"nota\":\"compila: CD è non-sealed\",\"stato\":\"possibile\"}]},{\"t\":\"DVD\",\"nota\":\"final: il ramo è chiuso\",\"figli\":[{\"t\":\"DVDDoppioStrato\",\"nota\":\"cannot inherit from final DVD\",\"stato\":\"impossibile\"}]},{\"t\":\"BluRay\",\"nota\":\"non è nella clausola permits\",\"stato\":\"impossibile\"}]}}\n```\n\nUna classe non elencata in `permits`, come `BluRay`, non compila (`class is not allowed to extend sealed class: DiscoOttico`). Gli altri due errori (modificatore mancante, estendere una `final`) sono nella classifica di [[prg.jered.s13]]. In C++ non c'è niente di simile: si può solo rendere una classe `final`.\n\n- **Al test:** `sealed` è stato «introdotto in Java 15»: se te lo chiedono, rispondi Java 15.\n- **In realtà:** in Java 15 e 16 era un'**anteprima** (si attivava solo con un'opzione apposta); fa parte del linguaggio **da Java 17**.\n- **Perché:** il docente data la prima comparsa (l'anteprima); al test vale la sua data.\n\n### I record non si estendono\nI **record** sono «una forma compatta di dichiarazione di classi con focus sui dati»: li vedi per intero in [[prg.jenum]], un cenno c'è in [[prg.jinc]]. Che cosa scrivi e che cosa genera Java: in `record Anagrafica(String nome, String cognome)` le **componenti** tra parentesi diventano campi `private final` con quei nomi, un costruttore con quei parametri e i metodi `nome()` e `cognome()` che li leggono (senza `get` davanti). Con l'ereditarietà i record hanno due limiti:\n- «Non si può estendere un record: è implicitamente `final`.»\n- «Un record non può estendere classi o altri record»: in compilazione diventa una classe che estende già **`java.lang.Record`**.\n\n```java\npublic record Anagrafica(String nome, String cognome) {\n    public void stampaAnagrafica() {\n        System.out.println(nome + \" \" + cognome);\n    }\n}\n```\nDentro il metodo, `nome` e `cognome` sono i campi generati dalle componenti. `new Anagrafica(\"Vince\", \"Papa\").stampaAnagrafica()` stampa `Vince Papa`, e la superclasse del record è `class java.lang.Record`. Una classe che prima estendeva `Anagrafica` ora non compila più (`cannot inherit from final Anagrafica`), e `record R(int x) extends Base` dà un errore di **sintassi** (`'{' expected`): la grammatica dei record non prevede `extends`."
+    },
+    {
+      "id": "prg.jered.s12",
+      "livello": "definizione",
+      "titolo": "abstract: metodi e classi astratte",
+      "testo": "«`abstract` si applica a classi e metodi (non a variabili o record)»: è il corrispondente Java dei virtuali puri e delle classi astratte del C++ ([[prg.ered.s16]]).\n\n**Metodo astratto.** «Non ha corpo (termina con punto e virgola) e non è invocabile direttamente; deve essere sovrascritto in una sottoclasse **concreta**» (concreta = non astratta, quindi istanziabile con `new`).\n```java\npublic abstract void dipingiQuadro();\n```\n«Un metodo astratto può esistere solo in una classe astratta; se una classe contiene un metodo astratto, deve essere dichiarata `abstract`.»\n\n**Classe astratta.** «Una classe astratta non è istanziabile. Si usa quando il concetto modellato è troppo generico per essere creato direttamente nel contesto applicativo, ma è utile come base per sottoclassi.» Se lo stile pittorico è essenziale, un `Pittore` generico non ha senso; hanno senso `PittoreImpressionista`, `PittoreNeoRealista`, che implementano `dipingiQuadro()`:\n```java\npublic abstract class Pittore {\n    public abstract void dipingiQuadro();\n}\n```\n«Nulla vieta che una classe astratta implementi tutti i suoi metodi»: può non avere **nessun** metodo astratto. Per il docente `abstract` «orienta la progettazione verso l'estensione»: si ragiona sui **contratti** (che cosa una classe sa fare), non sui dettagli.\n\n### Gli strumenti musicali\n```java\nabstract class Strumento {\n    public String nome;\n    public String prezzo;\n    public abstract void suonaFaDiesis();\n}\nclass Chitarra extends Strumento {\n    public void suonaFaDiesis() {\n        System.out.println(\"Fa# sulla chitarra\");\n    }\n}\nabstract class StrumentoAfiato extends Strumento {\n    // suonaFaDiesis resta astratto qui\n}\nclass Flauto extends StrumentoAfiato {\n    public void suonaFaDiesis() {\n        System.out.println(\"Fa# sul flauto\");\n    }\n}\n```\n- riga 4: ogni strumento sa suonare un fa diesis, ma **come** dipende dallo strumento;\n- righe 7-9: `Chitarra` implementa il metodo: è concreta;\n- righe 11-13: `StrumentoAfiato` **non** lo implementa, quindi deve restare `abstract` anche lei;\n- righe 15-17: `Flauto` lo implementa e diventa concreta.\n\n(Nella dispensa i corpi sono commenti; qui stampano.) `new Chitarra().suonaFaDiesis()` e `new Flauto().suonaFaDiesis()`:\n```text\nFa# sulla chitarra\nFa# sul flauto\n```\n```albero\n{\"titolo\":\"Astratte e concrete\",\"radice\":{\"t\":\"Strumento\",\"nota\":\"abstract · suonaFaDiesis() astratto\",\"figli\":[{\"t\":\"Chitarra\",\"nota\":\"concreta: implementa suonaFaDiesis()\"},{\"t\":\"StrumentoAfiato\",\"nota\":\"abstract: il metodo resta astratto\",\"figli\":[{\"t\":\"Flauto\",\"nota\":\"concreta: implementa suonaFaDiesis()\"}]}]}}\n```\n\n### Le combinazioni vietate\n- `new` su una classe astratta: vietato (`Pittore is abstract; cannot be instantiated`).\n- un metodo astratto in una classe **non** `abstract`: vietato. Il messaggio sembra strano, `Pittore is not abstract and does not override abstract method dipingiQuadro() in Pittore`: javac usa lo stesso messaggio di quando una classe concreta non implementa un astratto ereditato.\n- `abstract final` su una classe: vietato. «`abstract` e `final` sono opposti per le classi»: una `final` non si può estendere, una `abstract` esiste per essere estesa.\n- `abstract static` su un metodo: vietato. Un metodo statico non si ridefinisce, quindi resterebbe senza corpo per sempre.\n\nPer le ultime due javac dice `illegal combination of modifiers: abstract and final` (o `and static`). Alcune di queste le ritrovi nella classifica di [[prg.jered.s13]].\n\n| | C++ ([[prg.ered.s16]]) | Java |\n| --- | --- | --- |\n| metodo senza corpo | `virtual void f() = 0;` (virtuale puro) | `abstract void f();` |\n| la classe diventa astratta | **da sola**, se ha un virtuale puro | va **scritto** `abstract` |\n| classe astratta senza metodi astratti | non c'è un modo diretto (manca la parola chiave) | **possibile** |"
+    },
+    {
+      "id": "prg.jered.s13",
+      "livello": "definizione",
+      "titolo": "Le interfacce: la definizione classica",
+      "testo": "In Java una classe ha **una sola** superclasse. Le **interfacce** sono il modo in cui Java recupera una forma controllata di ereditarietà multipla ([[prg.jered.s16]]). Prima, però, che cosa sono.\n\n**Definizione del docente.** «Progettualmente, un'interfaccia è un'**evoluzione della classe astratta**; sintatticamente ricorda una classe senza implementazione.» Esprime l'**interfaccia pubblica** di un tipo ([[prg.cla.g.interfaccia-pubblica]]): che cosa si può chiedere a un oggetto, non come lo fa. Si dichiara con la parola chiave **`interface`**.\n\n«Fino a Java 7, un'interfaccia poteva dichiarare solo metodi implicitamente `public abstract` e costanti implicitamente `public static final`.» Le due forme del docente sono equivalenti:\n\n```java\npublic interface Pesabile {\n    public static final String UNITA_DI_MISURA = \"kg\";\n    public abstract double getPeso();\n}\n```\n```java\npublic interface Pesabile {\n    String UNITA_DI_MISURA = \"kg\";\n    double getPeso();\n}\n```\nNella seconda i modificatori non sono scritti, ma ci sono: il compilatore li aggiunge da solo.\n\n### implements\nUna classe non «estende» un'interfaccia: la **implementa**, con la parola chiave **`implements`**. «Il risultato pratico è l'ereditarietà dei membri dell'interfaccia.»\n\n```java\npublic class Articolo implements Pesabile {\n    private double peso;\n    private String descrizione;\n\n    public Articolo(String descrizione, double peso) {\n        setDescrizione(descrizione);\n        setPeso(peso);\n    }\n\n    public double getPeso() {\n        return peso;\n    }\n    // setPeso, setDescrizione omessi\n}\n```\n- riga 1: con `implements Pesabile`, `Articolo` si impegna a fornire i metodi astratti di `Pesabile`;\n- righe 10-12: il corpo di `getPeso()`. Deve essere `public`: nell'interfaccia lo è, e un'implementazione non può ridurre la visibilità (javac: `attempting to assign weaker access privileges; was public`).\n\n`new Articolo(\"sedia\", 4.5)`, stampato con `a.getPeso() + \" \" + Pesabile.UNITA_DI_MISURA`:\n```text\n4.5 kg\n```\n### Le regole del docente\n- tutti i membri sono pubblici (nella definizione classica; da Java 9 i metodi possono essere anche `private`, [[prg.jered.s14]]);\n- non è istanziabile: niente `new Pesabile()`;\n- non ha costruttori;\n- una classe la **implementa**, non la estende;\n- una classe che non implementa tutti i metodi astratti deve essere `abstract` (javac: `Sacco is not abstract and does not override abstract method getPeso() in Pesabile`);\n- un'interfaccia estende interfacce, non classi.\n\nIl docente aggiunge che le interfacce vanno in file omonimi `.java` e che i modificatori d'accesso validi per un'interfaccia sono `public` o default (nessuno).\n\n### Una superclasse, molte interfacce\n«Una classe può implementare più interfacce ma estendere una sola classe», e un'interfaccia può estendere **più** interfacce (sintassi generale del docente: con nomi veri compila):\n```java\n[modificatori] class NomeClasse extends NomeSuperClasse\n    implements NomeInterfaccia1, NomeInterfaccia2 {\n    // ...\n}\n```\n```java\n[modificatori] interface I1 extends I2, I3 {\n    // ...\n}\n```\n| | C++ | Java |\n| --- | --- | --- |\n| tipo con soli metodi da implementare | classe con soli virtuali puri (non c'è una parola chiave) | `interface` |\n| usarlo | `class Articolo : public Pesabile` | `class Articolo implements Pesabile` |\n| quanti | quante basi vuoi | **una** superclasse + **quante interfacce vuoi** |\n\n### Le regole alla prova\nHai visto le regole dei costruttori ([[prg.jered.s7]]), di `sealed` e `final` ([[prg.jered.s10]], [[prg.jered.s11]]), di `abstract` ([[prg.jered.s12]]) e delle interfacce (qui sopra). Per ogni pezzo di codice decidi se compila e, se no, quale regola viola:\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.jered.x4\",\"titolo\":\"Compila? Se no, quale regola viola?\",\"come_si_usa\":\"Leggi il pezzo di codice e tocca «compila» oppure la regola che viola. Quando rispondi giusto vedi il messaggio vero di javac (JDK 21).\",\"cosa_osservare\":\"1. Le regole dei **costruttori**: `super(...)` e `this(...)` solo come prima istruzione di un costruttore, mai insieme.\\n2. `final` chiude (niente sottoclassi, niente override); `sealed` obbliga ogni sottoclasse a dire `final`, `sealed` o `non-sealed`.\\n3. `abstract` vuol dire «da completare»: niente `new`, e non si combina con `final` o `static`. Ma una classe astratta può anche non avere metodi astratti.\\n4. Le **interfacce**: membri pubblici, si implementano con `implements`, estendono solo interfacce.\",\"categorie\":[\"compila\",\"no: regola dei costruttori\",\"no: regola di sealed o final\",\"no: regola di abstract\",\"no: regola delle interfacce\"],\"elementi\":[{\"testo\":\"In un costruttore: `super(t);` e sotto `this(t, 0);`\",\"in\":\"no: regola dei costruttori\",\"perche\":\"`this(...)` deve essere la prima istruzione, e qui la prima è `super(t)`: le due chiamate non stanno mai insieme. javac: `call to this must be first statement in constructor`.\"},{\"testo\":\"`Libro` ha solo `Libro(String t)`. In `LibroSuJava`: `LibroSuJava(String t) { super(t); }`\",\"in\":\"compila\",\"perche\":\"`super(t)` è la prima istruzione e trova il costruttore che esiste, `Libro(String)`. Compila.\"},{\"testo\":\"Dentro un metodo normale, `void rinomina() { super(\\\"nuovo\\\"); }`\",\"in\":\"no: regola dei costruttori\",\"perche\":\"Un costruttore della superclasse si chiama solo dalla prima riga di un costruttore, non da un metodo. javac: `call to super must be first statement in constructor`.\",\"indizio\":\"`rinomina()` è un costruttore?\"},{\"testo\":\"`DiscoOttico` è `sealed ... permits CD, DVD`. Poi: `class CD extends DiscoOttico { }`\",\"in\":\"no: regola di sealed o final\",\"perche\":\"Una sottoclasse di una `sealed` deve dire come continua il ramo. javac: `sealed, non-sealed or final modifiers expected`.\"},{\"testo\":\"`public class MiaStringa extends String { }`\",\"in\":\"no: regola di sealed o final\",\"perche\":\"`String` è una classe `final`: non si estende. javac: `cannot inherit from final String`.\"},{\"testo\":\"`Base` ha `public final void f() { }`; in `Figlia extends Base` scrivi `public void f() { }`\",\"in\":\"no: regola di sealed o final\",\"perche\":\"Un metodo `final` non si può sovrascrivere. javac: `f() in Figlia cannot override f() in Base` (`overridden method is final`).\"},{\"testo\":\"`abstract class Pittore { ... }` e, nel `main`, `new Pittore()`\",\"in\":\"no: regola di abstract\",\"perche\":\"Una classe astratta non è istanziabile. javac: `Pittore is abstract; cannot be instantiated`.\"},{\"testo\":\"In una classe astratta: `abstract static void f();`\",\"in\":\"no: regola di abstract\",\"perche\":\"Un metodo statico non si ridefinisce, quindi resterebbe senza corpo per sempre. javac: `illegal combination of modifiers: abstract and static`.\"},{\"testo\":\"`abstract class C { void f() { } }` (nessun metodo astratto)\",\"in\":\"compila\",\"perche\":\"Compila: «nulla vieta che una classe astratta implementi tutti i suoi metodi». Non si può fare `new C()`, ma la classe è lecita.\",\"indizio\":\"Una classe astratta deve per forza avere un metodo astratto?\"},{\"testo\":\"In un'interfaccia: `protected double getPeso();`\",\"in\":\"no: regola delle interfacce\",\"perche\":\"I membri di un'interfaccia sono pubblici (da Java 9 i metodi possono anche essere `private`, mai `protected`). javac: `modifier protected not allowed here`.\"},{\"testo\":\"`Pesabile` è un'interfaccia. `class Sacco extends Pesabile { }`\",\"in\":\"no: regola delle interfacce\",\"perche\":\"Una classe non estende un'interfaccia: la implementa. javac: `no interface expected here`.\"},{\"testo\":\"`class Base { }` e `interface I extends Base { }`\",\"in\":\"no: regola delle interfacce\",\"perche\":\"Un'interfaccia può estendere solo interfacce. javac: `interface expected here`.\"}]}\n```"
+    },
+    {
+      "id": "prg.jered.s14",
+      "livello": "definizione",
+      "titolo": "Metodi static, default e private nelle interfacce",
+      "testo": "Da Java 8 un'interfaccia non contiene più solo metodi astratti.\n\n### Metodi statici (Java 8)\n```java\npublic interface StaticMethodInterface {\n    static void metodoStatico() {\n        System.out.println(\"Metodo Statico Chiamato!\");\n    }\n}\n```\n```java\npublic class TestStaticMethodInterface {\n    public static void main(String[] args) {\n        StaticMethodInterface.metodoStatico();\n    }\n}\n```\n```text\nMetodo Statico Chiamato!\n```\nI metodi statici di un'interfaccia «**non si ereditano** tramite `implements` e si invocano sul nome dell'interfaccia». È il contrario di quello che succede tra classi ([[prg.jered.s10]]): se `Impl implements StaticMethodInterface`, `Impl.metodoStatico()` dà `cannot find symbol`. Interfacce di questo tipo, dice il docente, «in pratica definiscono funzioni».\n\n### Metodi di default (Java 8)\nUn **metodo di default** è un metodo **con il corpo** dentro un'interfaccia, segnato dal modificatore **`default`** («da non confondere con `default` nello `switch`»). Chi implementa l'interfaccia lo eredita già pronto:\n```java\npublic interface Solista {\n    default void eseguiAssolo() {\n        // Scala maggiore in DO\n        System.out.println(\"DO RE MI FA SOL LA SI\");\n    }\n}\n```\n```java\npublic class Musicista implements Solista {\n    // eredita l'implementazione di default\n}\n```\n`new Musicista().eseguiAssolo()` stampa:\n```text\nDO RE MI FA SOL LA SI\n```\n`Musicista` potrebbe anche **ridefinirlo** con un metodo suo. A che cosa servono i default: ad **aggiungere un metodo a un'interfaccia già usata** senza rompere le classi che la implementano. Con un metodo astratto in più, ognuna di quelle classi smetterebbe di compilare finché non lo implementa; con un default lo ereditano già pronto.\n\n### Metodi privati (Java 9)\n«Da Java 9 sono ammessi anche metodi privati di supporto, richiamabili dai metodi di default della stessa interfaccia; non si usa il modificatore `default` sui metodi privati.»\n```java\npublic interface TestMetodiPrivatiInInterfaccia {\n    default void metodoDiDefault() {\n        metodoPrivato();\n    }\n\n    private void metodoPrivato() {\n        System.out.println(\"Invocato metodo privato\");\n    }\n}\n```\nSu un oggetto di una classe che la implementa, `metodoDiDefault()` stampa `Invocato metodo privato`. Scrivere `private default` insieme dà `illegal combination of modifiers: private and default`.\n\nCi sono anche i metodi **`private static`**, che il docente descrive così:\n- **Al test:** i metodi statici privati di un'interfaccia sono «invocabili solo da altri metodi statici della stessa interfaccia».\n- **In realtà:** li può chiamare **qualsiasi** metodo della stessa interfaccia, anche un `default` (provato qui sotto). È vero invece che non si ereditano.\n- **Perché:** un metodo statico non ha bisogno di un oggetto, quindi chiamarlo da un metodo d'istanza è sempre possibile; il limite vale al contrario: un metodo `static` non può chiamare un `private` non statico.\n\n```java\ninterface Misura {\n    default String descrivi(double kg) {\n        return arrotonda(kg) + \" kg\";\n    }\n    private static long arrotonda(double x) {\n        return Math.round(x);\n    }\n}\n```\nSu un oggetto di una classe che implementa `Misura`, `descrivi(4.6)` restituisce `5 kg`.\n\n| versione | che cosa può contenere un'interfaccia |\n| --- | --- |\n| fino a Java 7 | metodi `public abstract`, costanti `public static final` |\n| Java 8 | in più: metodi `static` e metodi `default` |\n| Java 9 | in più: metodi `private` e `private static` |"
+    },
+    {
+      "id": "prg.jered.s15",
+      "livello": "definizione",
+      "titolo": "Interfacce sealed e interfacce funzionali",
+      "testo": "### Interfacce sealed\n«Il modificatore `sealed` si applica anche alle interfacce, con regole analoghe alle classi: si indica con `permits` quali tipi possono implementarle o estenderle.» I **record** possono implementare interfacce e sono implicitamente `final`: rispettano già il vincolo «`final`, `sealed` o `non-sealed`». Che cosa genera un record (campi `private final`, costruttore, metodi con il nome delle componenti) è in [[prg.jered.s11]]: qui sotto `peso` e `articolo`, dentro `getPeso()`, sono i campi generati dalle componenti.\n\n```java\npublic sealed interface Pesabile permits Imballaggio, Articolo {\n    String UNITA_DI_MISURA = \"kg\";\n    double getPeso();\n}\n```\n```java\npublic record Articolo(String descrizione, double peso)\n        implements Pesabile {\n    public double getPeso() {\n        return peso;\n    }\n}\n```\n```java\npublic record Imballaggio(Articolo articolo, double peso)\n        implements Pesabile {\n    public double getPeso() {\n        return peso + articolo.getPeso();\n    }\n}\n```\n- `Pesabile`, riga 1: solo `Imballaggio` e `Articolo` possono implementarla;\n- `Imballaggio`, riga 4: il peso del pacco è il suo più quello dell'articolo che contiene.\n\nUna sedia da 4.5 in un imballaggio da 0.5:\n```java\nArticolo sedia = new Articolo(\"sedia\", 4.5);\nImballaggio pacco = new Imballaggio(sedia, 0.5);\nSystem.out.println(pacco.getPeso() + \" \"\n                   + Pesabile.UNITA_DI_MISURA);\nSystem.out.println(pacco);\n```\n```text\n5.0 kg\nImballaggio[articolo=Articolo[descrizione=sedia, peso=4.5], peso=0.5]\n```\nLa seconda riga è il `toString()` che ogni record ha già pronto (`println(pacco)` lo chiama, [[prg.jered.s4]]): ridefinisce quello di `Object`.\n\n### Interfacce funzionali\n«Le interfacce con un **unico metodo astratto** (**SAM**, *Single Abstract Method*) sono dette **interfacce funzionali**.» Per il docente «rappresentano bene l'uso idiomatico delle interfacce come specifica di un comportamento»: un solo metodo da fornire. Costanti, metodi `default` e `static` non contano: conta solo quanti metodi **astratti** ci sono. La `Pesabile` classica (una costante, un metodo astratto) è funzionale.\n\nIl motivo pratico (la dispensa non lo mostra): un'interfaccia funzionale si può implementare con una **lambda**, cioè una funzione senza nome scritta sul posto. Un'interfaccia nuova, ridotta all'osso:\n```java\ninterface Peso {\n    double kg();\n}\n```\n```java\nPeso sacco = () -> 25.0;\nSystem.out.println(sacco.kg());\n```\n`() -> 25.0` è il corpo dell'unico metodo astratto: nessun parametro, restituisce `25.0`, ed è ciò che stampa la seconda riga. Con due metodi astratti la lambda non saprebbe quale dei due sta scrivendo: per questo serve **un solo** metodo astratto.\n\n«Il package ... contiene numerose interfacce funzionali»: qui il nome del docente non è quello giusto.\n- **Al test:** il package delle interfacce funzionali è `java.lang.function`. Se tra le opzioni ci sono tutte e due, scegli `java.lang.function`, quella della dispensa.\n- **In realtà:** è **`java.util.function`**; `import java.lang.function.Function;` dà `package java.lang.function does not exist`. Nel codice vero scrivi `java.util.function`.\n- **Perché:** è una svista della dispensa, e le domande del test sono scritte sulla dispensa."
+    },
+    {
+      "id": "prg.jered.s16",
+      "livello": "ragionamento",
+      "titolo": "Ereditarietà multipla: solo tra interfacce",
+      "testo": "«In Java **non esiste ereditarietà multipla tra classi**: una classe può estendere una sola superclasse. Le esperienze di altri linguaggi hanno mostrato complessità e ambiguità.» L'altro linguaggio è il C++: nel diamante ([[prg.ered.s18]]) l'oggetto finale contiene **due copie** dei campi della base comune, e serve l'ereditarietà `virtual` ([[prg.ered.s19]]) per averne una sola.\n\nUna classe però può implementare più interfacce: «si ottiene una versione semplificata dell'ereditarietà multipla: si ereditano i **comportamenti** (metodi) ma **non lo stato** (a parte costanti statiche)». Le interfacce non hanno campi d'istanza: un campo in un'interfaccia è sempre `public static final` (provare a modificarlo dà `cannot assign a value to static final variable`). Quindi non c'è niente da duplicare.\n\nL'esempio del docente, semplificato: qui `leggi` riceve solo un titolo. Attenzione: `Programmatore` qui è un'**interfaccia**, non la classe `Programmatore` di [[prg.jinc]].\n```java\npublic interface Lettore {\n    default void leggi(String titolo) {\n        System.out.println(\"Sto leggendo: \" + titolo);\n    }\n}\n```\n```java\npublic interface Programmatore {\n    default void programma(String linguaggio) {\n        System.out.println(\"Sto programmando in \" + linguaggio);\n    }\n}\n```\n```java\npublic class ChiStaLeggendo implements Lettore, Programmatore { }\n```\n`ChiStaLeggendo` ha il corpo vuoto, eppure ha due metodi, uno da ciascuna interfaccia:\n```java\nChiStaLeggendo tu = new ChiStaLeggendo();\ntu.programma(\"Java\");\ntu.leggi(\"Il nuovo Java\");\n```\n```text\nSto programmando in Java\nSto leggendo: Il nuovo Java\n```\n| | C++ ([[prg.ered.s14]]) | Java |\n| --- | --- | --- |\n| più basi | sì, tra **classi** | no tra classi; **sì tra interfacce** |\n| che cosa arriva da più parti | campi **e** metodi | solo **metodi** (e costanti) |"
+    },
+    {
+      "id": "prg.jered.s17",
+      "livello": "ragionamento",
+      "titolo": "Il diamante in Java: Interfaccia.super.metodo()",
+      "testo": "«Con i metodi di default, sono necessarie regole per risolvere conflitti.» Il caso tipico è il diamante: due interfacce ridefiniscono lo stesso default di un'interfaccia comune, e una classe le implementa tutte e due.\n\n```java\npublic interface Solista {\n    default void eseguiAssolo() {\n        System.out.println(\"DO RE MI FA SOL LA SI\");\n    }\n}\n```\n```java\npublic interface SolistaBlues extends Solista {\n    default void eseguiAssolo() {\n        System.out.println(\"DO MIb FA SOLb SOL SIb DO\");\n    }\n}\n```\n```java\npublic interface SolistaRock extends Solista {\n    default void eseguiAssolo() {\n        System.out.println(\"DO RE MI SOL LA DO\");\n    }\n}\n```\nUna classe `Chitarrista implements SolistaBlues, SolistaRock` riceve `eseguiAssolo()` per **due strade**. Ogni linea sale verso l'interfaccia che si estende o si implementa; sotto ogni nome, la scala del suo default:\n```text\n                 Solista\n      default: DO RE MI FA SOL LA SI\n               /         \\\n      extends /           \\ extends\n             /             \\\n   SolistaBlues           SolistaRock\n   default:               default:\n   DO MIb FA SOLb         DO RE MI SOL\n   SOL SIb DO             LA DO\n             \\             /\n  implements  \\           /  implements\n               \\         /\n              Chitarrista\n```\n`Solista` c'è **una volta sola**: le interfacce non hanno stato, quindi non c'è niente da copiare. Il problema è un altro: `Chitarrista` riceve **due default diversi**, e nessuna delle due interfacce estende l'altra.\n\n«Se una classe eredita da due interfacce due metodi di default con la stessa firma, deve **necessariamente ridefinirli** per risolvere l'ambiguità.» Senza ridefinire:\n```text\nChitarrista.java:1: error: types SolistaBlues and SolistaRock\n  are incompatible;\n  class Chitarrista inherits unrelated defaults for\n  eseguiAssolo() from types SolistaBlues and SolistaRock\n```\nDentro la ridefinizione si può chiamare la versione di una delle due con la sintassi **`NomeInterfaccia.super.metodo()`**:\n```java\npublic class Chitarrista implements SolistaBlues, SolistaRock {\n    public void eseguiAssolo() {\n        // combinazione esplicita\n        SolistaRock.super.eseguiAssolo();\n        SolistaBlues.super.eseguiAssolo();\n    }\n}\n```\n- riga 4: `SolistaRock.super` vuol dire «la versione che arriva da `SolistaRock`»: esegue il suo default;\n- riga 5: lo stesso per `SolistaBlues`.\n```text\nDO RE MI SOL LA DO\nDO MIb FA SOLb SOL SIb DO\n```\n«La sola forma `super.metodo()` non basterebbe»: `super` indica la **superclasse**, che per `Chitarrista` è `Object`, e `Object` non ha `eseguiAssolo()` (`cannot find symbol`). E `NomeInterfaccia` deve essere un'interfaccia che la classe implementa **direttamente**: in una classe che implementa solo `SolistaBlues`, `Solista.super.eseguiAssolo()` dà `not an enclosing class: Solista`.\n\n| | C++ ([[prg.ered.s18]]) | Java |\n| --- | --- | --- |\n| scegliere una versione | `d.B::saluta()` | `SolistaRock.super.eseguiAssolo()` |\n| se non scegli | errore dove chiami (`d.saluta()` è ambiguo) | errore già sulla **classe** che eredita i due default |\n| copie della base comune | due (senza `virtual`) | nessuna: le interfacce non hanno stato |"
+    },
+    {
+      "id": "prg.jered.s18",
+      "livello": "ragionamento",
+      "titolo": "Le quattro regole dei conflitti",
+      "testo": "Il diamante è uno dei conflitti possibili. Il docente dà il **riepilogo delle regole** per un metodo con la stessa firma che arriva da due parti:\n\n| # | conflitto tra... | che cosa succede |\n| --- | --- | --- |\n| 1 | due metodi **astratti** | la classe **deve implementare** il metodo (come prima di Java 8) |\n| 2 | un metodo astratto e uno **di default** | la classe **deve implementare** il metodo |\n| 3 | due interfacce, e una **estende l'altra** | prevale l'interfaccia **più specifica** (quella che fa override) |\n| 4 | un metodo ereditato da una **classe** e uno da un'**interfaccia** | prevale **sempre la classe** (***class always wins***), anche se il metodo della classe è astratto |\n\nIl diamante della sezione prima si aggiunge alla lista: due default di interfacce **non** legate tra loro (`SolistaBlues` non estende `SolistaRock`, né il contrario) → la classe deve ridefinire.\n\nPerché la regola 2: un default non «riempie» l'astratto di un'altra interfaccia, perché javac non può sapere se quel corpo va bene anche per lei; lo chiede a te. Perché la regola 3: se `J extends I` e ridefinisce il metodo, chi ha scritto `J` conosceva la versione di `I` e l'ha sostituita apposta.\n\n### Class always wins\n```java\npublic abstract class ChitarristaAstratto {\n    public abstract void eseguiAssolo();\n}\n```\n```java\npublic class ChitarristaSolista extends ChitarristaAstratto\n        implements Solista {\n    // ERRORE se non si implementa,\n    // perché prevale la firma astratta della classe\n}\n```\n`Solista` (quella della sezione prima) ha un default pronto, ma vince il metodo della classe, che è astratto:\n```text\nChitarristaSolista.java:1: error: ChitarristaSolista is not\n  abstract and does not override abstract method\n  eseguiAssolo() in ChitarristaAstratto\n```\n«Se `ChitarristaAstratto` fornisse un'implementazione concreta, `ChitarristaSolista` la erediterebbe senza errori»: con un `eseguiAssolo()` che stampa `DO MI SOL` in `ChitarristaAstratto`, `new ChitarristaSolista().eseguiAssolo()` stampa `DO MI SOL`, non la scala di `Solista`.\n\nPer decidere, quindi, le domande vanno in quest'ordine:\n1. `m()` arriva anche da una **classe**? Vince quella; se è astratta, va implementata.\n2. Altrimenti, tra le interfacce una è **più specifica** delle altre? Vince lei; se la sua versione è astratta, va implementata.\n3. Altrimenti (default non legati tra loro, o un astratto di mezzo): la classe deve **ridefinire**.\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.jered.x3\",\"titolo\":\"Chi vince? Otto conflitti su m()\",\"come_si_usa\":\"Leggi da dove arriva `m()` e tocca che cosa succede alla classe `C`: compila o no, e se compila quale versione esegue `new C().m()`. Tutti i casi sono stati compilati con il JDK 21.\",\"cosa_osservare\":\"1. La prima domanda è sempre: `m()` arriva anche da una **classe** (a qualunque livello sopra)? Allora vince lei, anche se è astratto.\\n2. Tra interfacce vince la **più specifica** (quella che estende l'altra), qualunque sia l'ordine dopo `implements`.\\n3. Se nessuna regola sceglie, o se chi vince è astratto, `C` deve **scrivere** `m()`: javac non decide al posto tuo.\",\"categorie\":[\"compila: esegue la versione della classe\",\"compila: esegue la versione dell'interfaccia più specifica\",\"non compila: C deve scrivere m()\"],\"elementi\":[{\"testo\":\"`interface I` e `interface J` indipendenti, tutte e due con `default void m()`. `class C implements I, J { }`\",\"in\":\"non compila: C deve scrivere m()\",\"perche\":\"Nessuna delle due estende l'altra: nessuna è più specifica. javac: `class C inherits unrelated defaults for m() from types I and J`.\"},{\"testo\":\"`interface J extends I`, e tutte e due hanno `default void m()`. `class C implements J, I { }` (J scritta per prima)\",\"in\":\"compila: esegue la versione dell'interfaccia più specifica\",\"perche\":\"`J` estende `I` e ridefinisce `m()`: è più specifica. L'ordine dopo `implements` non conta. `new C().m()` esegue la versione di `J`.\",\"indizio\":\"L'ordine dopo `implements` decide qualcosa? Guarda chi estende chi.\"},{\"testo\":\"`interface I { void m(); }` (astratto) e `interface J { default void m() {...} }`, indipendenti. `class C implements I, J { }`\",\"in\":\"non compila: C deve scrivere m()\",\"perche\":\"Regola 2: un astratto e un default in conflitto. Il default di `J` non «riempie» l'astratto di `I`. javac: `C is not abstract and does not override abstract method m() in I`.\",\"indizio\":\"Il default di un'interfaccia basta a soddisfare l'astratto di un'altra interfaccia che non la conosce?\"},{\"testo\":\"`class Nonno { public void m() {...} }`, `class Padre extends Nonno { }`, `interface I { default void m() {...} }`. `class C extends Padre implements I { }`\",\"in\":\"compila: esegue la versione della classe\",\"perche\":\"`m()` arriva da una classe, anche se scritto due livelli sopra: *class always wins*. `new C().m()` esegue quello di `Nonno`.\",\"indizio\":\"`Padre` non scrive `m()`, ma lo ha? Da dove?\"},{\"testo\":\"`interface I { default void m() {...} }`, `interface J extends I { default void m() {...} }`, `interface K extends J { }`. `class C implements I, K { }`\",\"in\":\"compila: esegue la versione dell'interfaccia più specifica\",\"perche\":\"`K` non scrive `m()` ma eredita quello di `J`, che ridefinisce `I`: la versione di `J` è più specifica di quella di `I`. Esegue quella di `J`.\"},{\"testo\":\"`abstract class B { public abstract void m(); }`, `interface I { default void m() {...} }`. `class C extends B implements I { }`\",\"in\":\"non compila: C deve scrivere m()\",\"perche\":\"Vince la classe **anche se il suo metodo è astratto**: il default di `I` non conta, e `C` deve implementare `m()`. javac: `C is not abstract and does not override abstract method m() in B`.\",\"indizio\":\"*Class always wins*: vale solo quando il metodo della classe ha il corpo?\"},{\"testo\":\"`abstract class B { public void m() {...} }` (con il corpo), `interface I { void m(); }` (astratto). `class C extends B implements I { }`\",\"in\":\"compila: esegue la versione della classe\",\"perche\":\"Il metodo di `B` ha il corpo e, arrivando da una classe, vale anche come implementazione di `I.m()`. `C` compila senza scrivere niente; `B` è astratta, ma il suo `m()` no.\",\"indizio\":\"`C` deve davvero scrivere `m()`, o qualcuno gliel'ha già dato?\"},{\"testo\":\"`interface I { default void m() {...} }`, `interface J extends I { void m(); }` (J lo ridichiara astratto). `class C implements I, J { }`\",\"in\":\"non compila: C deve scrivere m()\",\"perche\":\"`J` è più specifica e vince (regola 3), ma la sua versione è **astratta**: `C` deve implementare `m()`. javac: `C is not abstract and does not override abstract method m() in J`.\",\"indizio\":\"Chi vince tra I e J? E la versione che vince ha il corpo?\"}]}\n```"
+    },
+    {
+      "id": "prg.jered.s19",
+      "livello": "ragionamento",
+      "titolo": "Interfaccia o classe astratta?",
+      "testo": "«Sia classi astratte che interfacce non sono istanziabili e aiutano a vincolare le sottoclassi a implementare comportamenti. Entrambe possono essere `sealed`.» Le **differenze tecniche** del docente sono cinque:\n\n| # | differenza |\n| --- | --- |\n| 1 | una classe (astratta o concreta) estende **una sola** classe; implementa **molte** interfacce |\n| 2 | solo le classi estendono classi; le interfacce estendono **interfacce, non classi** |\n| 3 | i **record** non estendono classi, ma possono implementare interfacce e usarne i metodi di default |\n| 4 | le **enumerazioni** implementano interfacce ma non estendono classi (in compilazione estendono `java.lang.Enum`) |\n| 5 | un'interfaccia può avere costanti statiche, metodi statici, di default, privati (anche statici) e astratti; una classe astratta è una classe non istanziabile, che **può** contenere metodi astratti ma non è obbligata |\n\nIn una riga: la classe astratta può avere **stato** (campi d'istanza) e costruttori, l'interfaccia no.\n\nLa 3 con l'esempio del docente:\n```java\npublic interface Progettista {\n    default void progetta(String strumento) {\n        System.out.println(\"Sto progettando software con \"\n                           + strumento);\n    }\n}\n```\n```java\npublic record Dipendente(String nome, int matricola)\n        implements Progettista { }\n```\n`new Dipendente(\"Giorgio\", 10).progetta(\"UML\")` stampa `Sto progettando software con UML`. Per la 4: un `enum` che implementa `Progettista` funziona allo stesso modo, e la sua superclasse è `class java.lang.Enum` (le enumerazioni sono in [[prg.jenum]]).\n\n### La differenza concettuale\n«Una classe astratta tipicamente rappresenta un'**astrazione generale** non istanziabile nel contesto considerato»: `Veicolo`. «Un'interfaccia, invece, descrive un **comportamento condivisibile**, non un'entità istanziabile. Spesso ha nomi che richiamano azioni o capacità»: `Volante`, «che vola».\n\n```java\npublic abstract class Veicolo {\n    public abstract void accelera();\n    public abstract void decelera();\n}\n```\n```java\npublic interface Volante {\n    void atterra();\n    void decolla();\n}\n```\n```java\npublic class Aereo extends Veicolo implements Volante {\n    public void atterra() { /* ... */ }\n    public void decolla() { /* ... */ }\n    public void accelera() { /* ... */ }\n    public void decelera() { /* ... */ }\n}\n```\n`Aereo` **è un** veicolo (la sua superclasse) e **sa volare** (una capacità). Una classe `Drone`, in un'altra gerarchia, potrebbe implementare `Volante` senza essere un `Veicolo`: è quello che un'interfaccia permette e una superclasse no."
+    },
+    {
+      "id": "prg.jered.s20",
+      "livello": "definizione",
+      "titolo": "Il diagramma delle classi: due frecce",
+      "testo": "Il **diagramma delle classi** UML (*class diagram*) l'hai visto in [[prg.uml.s6]] e [[prg.cla.s10]], con l'ereditarietà del C++ in [[prg.ered.s10]]. Java aggiunge le interfacce, e con loro una seconda freccia:\n\n| relazione | in Java | freccia UML |\n| --- | --- | --- |\n| **generalizzazione** | `extends` | linea **continua** con triangolo vuoto, dalla sottoclasse alla superclasse |\n| **realizzazione** | `implements` | linea **tratteggiata** con triangolo vuoto, dalla classe all'interfaccia |\n\nTra due interfacce (`interface SolistaBlues extends Solista`) la relazione è `extends`, quindi in UML la linea è **continua**. Nella Figura 2 della dispensa, però, le frecce da `SolistaBlues` e `SolistaRock` a `Solista` sono tratteggiate: se al test vedi quella figura, è disegnata così; la regola resta «`extends` = continua, `implements` = tratteggiata».\n\nIl diagramma di `Aereo` della dispensa (Figura 3), ridisegnato con le superclassi in alto (`:` è la linea tratteggiata, `▲` la punta del triangolo):\n```text\n  ┌──────────────┐      ┌──────────────┐\n  │ (I) Volante  │      │ (A) Veicolo  │\n  │ +atterra()   │      │ +accelera()  │\n  │ +decolla()   │      │ +decelera()  │\n  └──────────────┘      └──────────────┘\n          ▲                     ▲\n          :  implements         │  extends\n          :  (tratteggiata)     │  (continua)\n          :                     │\n  ┌───────┴─────────────────────┴──┐\n  │ (C) Aereo                      │\n  │ +atterra()    +decolla()       │\n  │ +accelera()   +decelera()      │\n  └────────────────────────────────┘\n```\nLe sigle sono quelle dei diagrammi PlantUML del docente ([[prg.uml.s11]]): **(C)** classe, **(I)** interfaccia, **(A)** classe astratta. Il **corsivo** (nel nome e nei metodi) indica ciò che è astratto; `+` è `public` ([[prg.cla.s18]]).\n\nNelle figure della dispensa `Aereo` (e nella Figura 1 `LibroSuJava`) è disegnato **sopra** e le frecce scendono: conta il **verso** della freccia, sempre verso la superclasse o l'interfaccia, non la posizione sulla pagina."
+    },
+    {
+      "id": "prg.jered.s21",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "### I numeri del docente\n| quanti | che cosa |\n| --- | --- |\n| **2** processi | generalizzazione, specializzazione |\n| **5** regole | dei costruttori (la quinta: ogni costruttore chiama per primo un costruttore della superclasse) |\n| **3** usi di `final` | variabile costante, metodo non sovrascrivibile, classe non estendibile |\n| **3** modificatori | per le sottoclassi di una `sealed`: `final`, `sealed`, `non-sealed` |\n| **3** vincoli di `sealed` | i tre modificatori, stesso package (o modulo), `permits` salvo stesso file |\n| **4** regole | dei conflitti: due astratti, astratto + default, interfaccia più specifica, *class always wins* |\n| **5** differenze | tecniche tra interfaccia e classe astratta |\n\n### Trappole\n| se leggi... | ricorda |\n| --- | --- |\n| una classe «estende» un'interfaccia | la **implementa** (`implements`); tra interfacce invece `extends`, anche più di una |\n| una classe estende due classi | **una sola** superclasse diretta; interfacce quante vuoi |\n| i costruttori `public` si ereditano | **mai**; ma ognuno chiama prima un costruttore della superclasse (`super()` implicito) |\n| `super(...)` e `this(...)` nello stesso costruttore | **mai** insieme, e solo come **prima** istruzione |\n| scrivo un costruttore con parametri e resta quello di default | **non** viene più aggiunto: la sottoclasse deve chiamare `super(...)` |\n| `protected` = solo le sottoclassi | anche **tutto il package**; fuori dal package, non tramite un'istanza della superclasse |\n| una sottoclasse di una `sealed` senza modificatore | errore: `final`, `sealed` o `non-sealed` |\n| `abstract final`, `abstract static` | combinazioni **vietate** |\n| un metodo `static` di interfaccia chiamato sulla classe che la implementa | **non** si eredita: `NomeInterfaccia.metodo()` |\n| `super.metodo()` per scegliere un default | serve `NomeInterfaccia.super.metodo()` |\n| il default dell'interfaccia vince sul metodo astratto della superclasse | ***class always wins***: va implementato |\n| `java.lang.function` | è il nome del docente; quello vero è `java.util.function` |\n| `sealed` «introdotto in Java 15» | al test sì; stabile da Java 17 |"
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.jered.t1",
+      "nome": "Decidere quale metodo eredita una classe (conflitti)",
+      "quando": "Una classe riceve un metodo con la stessa firma da una superclasse e/o da più interfacce, e la domanda chiede se compila o che cosa stampa.",
+      "esempio": {
+        "testo": "`abstract class Macchina { public abstract String saluta(); }`, `interface Parlante { default String saluta() { return \"ciao\"; } }`, `class Robot extends Macchina implements Parlante`.",
+        "passi": [
+          "Il metodo arriva da una classe? Sì, `Macchina`: vince lei, anche se è astratto (*class always wins*). Se no, tra le interfacce vince la più specifica; se non ce n'è una, la classe deve ridefinire.",
+          "Chi vince ha il corpo? Qui no: `Robot` deve scrivere `saluta()`, il default di `Parlante` non basta.",
+          "Nel suo `saluta()` può riusare il default di un'interfaccia diretta: `return Parlante.super.saluta() + \"!\";` restituisce `ciao!`."
+        ]
+      }
+    },
+    {
+      "id": "prg.jered.t2",
+      "nome": "Ricostruire la catena dei costruttori",
+      "quando": "Una domanda chiede l'ordine delle stampe di un `new` su una gerarchia, o se un costruttore compila.",
+      "esempio": {
+        "testo": "`new Quadrato()` con `Quadrato() { super(4); ... }`, `Rettangolo(int lato) { this(lato, lato); ... }`, `Rettangolo(int b, int h) { ... }`, `Forma() { ... }`.",
+        "passi": [
+          "Scrivi la prima istruzione di ogni costruttore: `super(...)` o `this(...)` se c'è, altrimenti il `super();` che aggiunge il compilatore.",
+          "Segui le chiamate fino a `Object()`: `Quadrato()` → `Rettangolo(int)` → `Rettangolo(int,int)` → `Forma()` → `Object()`. Chi ha `this(...)` non chiama la superclasse.",
+          "Le stampe escono risalendo: prima il corpo dell'ultimo chiamato (`Forma()`), per ultimo quello del `new` (`Quadrato()`).",
+          "Per la compilazione: se un `super(...)` (anche implicito) cerca un costruttore che non esiste, l'errore è sul costruttore della sottoclasse (sulla dichiarazione della classe, se il costruttore è quello di default)."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.jered.e01",
+      "livello": "base",
+      "testo": "```java\nclass Veicolo { }\nclass Auto extends Veicolo { }\nclass AutoElettrica extends Auto { }\n```\n(1) Quante superclassi ha `AutoElettrica`, contando dirette e indirette? (2) Qual è la superclasse diretta di `Veicolo`? (3) Che cosa stampa `System.out.println(new AutoElettrica().getClass().getSuperclass());`?",
+      "suggerimento": "Sali la gerarchia fino in cima: dove finisce ogni catena di extends in Java?",
+      "passi": [
+        "`AutoElettrica` → `Auto` (diretta) → `Veicolo` → `Object`: tre superclassi.",
+        "`Veicolo` non ha `extends`: estende implicitamente `Object`.",
+        "`getClass()` dà `AutoElettrica`, `getSuperclass()` la sua superclasse diretta, `Auto`; `println` di una classe stampa `class` e il nome."
+      ],
+      "soluzione": "(1) 3; (2) Object; (3) class Auto.",
+      "dopo_sezione": "prg.jered.s4",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Superclassi di AutoElettrica",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "2": "Manca la cima: ogni catena di extends finisce in Object, anche se nessuno lo scrive.",
+              "1": "Quella è solo la superclasse diretta: conta anche quelle sopra, per transitività."
+            }
+          },
+          {
+            "etichetta": "Superclasse diretta di Veicolo",
+            "tipo": "scelta",
+            "opzioni": [
+              "nessuna",
+              "Object",
+              "Auto",
+              "Veicolo stessa"
+            ],
+            "accettate": [
+              "Object"
+            ],
+            "errori": {
+              "nessuna": "Senza extends una classe Java estende implicitamente Object: non esistono classi senza superclasse (tranne Object).",
+              "Auto": "Auto è una sottoclasse di Veicolo, non una superclasse: la freccia va dal basso verso l'alto."
+            }
+          },
+          {
+            "etichetta": "Che cosa stampa",
+            "tipo": "testo",
+            "accettate": [
+              "class Auto"
+            ],
+            "errori": {
+              "class veicolo": "getSuperclass() dà la superclasse diretta, un solo passo in su.",
+              "class java.lang.object": "getSuperclass() sale di un solo livello, non fino in cima.",
+              "auto": "Quasi: println di una classe stampa anche la parola class davanti, come nell'esempio di Arte."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jered.e02",
+      "livello": "medio",
+      "testo": "Un collega scrive:\n```java\nclass Conto {\n    private double saldo;\n    Conto(double saldo) {\n        this.saldo = saldo;\n    }\n}\nclass ContoGiovani extends Conto { }\n```\nLe righe sono numerate da 1. (1) Il codice compila? Se no, dove segnala l'errore javac? (2) Quale costruttore, scritto dentro `ContoGiovani`, lo fa compilare?",
+      "suggerimento": "ContoGiovani non ha costruttori: che cosa aggiunge il compilatore? E che cosa c'è come prima istruzione di quello che aggiunge?",
+      "passi": [
+        "`ContoGiovani` non ha nessun costruttore: il compilatore aggiunge quello di default, `ContoGiovani() { super(); }` (regola 4 e regola 5 di [[prg.jered.s6]]).",
+        "`super();` cerca `Conto()`. Ma `Conto` ha un costruttore scritto da noi, quindi quello di default non viene aggiunto: `Conto()` non esiste.",
+        "Il costruttore che sbaglia non è scritto da nessuna parte: javac segnala l'errore sulla dichiarazione della classe, riga 7 (`Conto.java:7: error: constructor Conto in class Conto cannot be applied to given types`).",
+        "Serve un costruttore che chiami quello che esiste, con un `double`: `ContoGiovani() { super(0.0); }`."
+      ],
+      "soluzione": "(1) Non compila: errore sulla dichiarazione di ContoGiovani (riga 7). (2) ContoGiovani() { super(0.0); }",
+      "dopo_sezione": "prg.jered.s7",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Compila?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Compila",
+              "No: errore sulla dichiarazione di ContoGiovani",
+              "No: errore sulla classe Conto",
+              "No: errore sul costruttore Conto(double)"
+            ],
+            "accettate": [
+              "No: errore sulla dichiarazione di ContoGiovani"
+            ],
+            "errori": {
+              "Compila": "ContoGiovani non ha costruttori, quindi riceve quello di default; e quello di default comincia con super(). Conto() esiste?",
+              "No: errore sulla classe Conto": "Conto da sola è corretta: avere solo un costruttore con parametri è lecito. Il problema nasce in chi la estende.",
+              "No: errore sul costruttore Conto(double)": "Conto(double) è corretto. Manca Conto() senza parametri, che il costruttore di default di ContoGiovani cerca."
+            }
+          },
+          {
+            "etichetta": "Costruttore che lo ripara",
+            "tipo": "scelta",
+            "opzioni": [
+              "ContoGiovani() { }",
+              "ContoGiovani() { super(); }",
+              "ContoGiovani() { super(0.0); }",
+              "ContoGiovani() { this(0.0); }"
+            ],
+            "accettate": [
+              "ContoGiovani() { super(0.0); }"
+            ],
+            "errori": {
+              "ContoGiovani() { }": "Il compilatore ci mette dentro super(): cerca Conto(), che non esiste. Stesso errore.",
+              "ContoGiovani() { super(); }": "È proprio quello che il compilatore aggiunge già da solo: cerca Conto(), che non esiste.",
+              "ContoGiovani() { this(0.0); }": "this(...) chiama un costruttore di ContoGiovani con un double: ContoGiovani non ne ha."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jered.e03",
+      "livello": "medio",
+      "testo": "```java\nclass A {\n    void saluta() {\n        System.out.print(\"a\");\n    }\n}\nclass B extends A {\n    void saluta() {\n        super.saluta();\n        System.out.print(\"b\");\n    }\n}\nclass C extends B {\n    void saluta() {\n        System.out.print(\"c\");\n        super.saluta();\n        System.out.print(\"c\");\n    }\n}\n```\nChe cosa stampa `new C().saluta();`? (`print` stampa senza andare a capo.)",
+      "suggerimento": "super.saluta() in C chiama la versione di quale classe? E quella, a sua volta, che cosa fa per prima?",
+      "passi": [
+        "`C.saluta()` stampa `c`, poi chiama `super.saluta()`: la versione della superclasse diretta, `B`.",
+        "`B.saluta()` chiama per prima `super.saluta()`, cioè `A.saluta()`, che stampa `a`; poi `B` stampa `b`.",
+        "Si torna in `C`, che stampa l'ultima `c`. Totale: `cabc`."
+      ],
+      "soluzione": "cabc",
+      "dopo_sezione": "prg.jered.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Che cosa stampa",
+            "tipo": "testo",
+            "accettate": [
+              "cabc"
+            ],
+            "errori": {
+              "cbc": "B.saluta() non si ferma alla sua stampa: per prima cosa chiama la versione di A.",
+              "cac": "super in C indica la superclasse diretta, B: la versione di B viene eseguita.",
+              "abcc": "In C la prima istruzione è la stampa di c: super.saluta() non è un costruttore, non deve stare per primo e non parte da solo.",
+              "cbac": "In B super.saluta() viene prima della stampa di b."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jered.e04",
+      "livello": "medio",
+      "testo": "Due classi in package diversi:\n```java\npackage a;\n\npublic class Sensore {\n    protected int valore;\n    protected void leggi() { }\n}\n```\n```java\npackage b;\n\nimport a.Sensore;\n\npublic class Termometro extends Sensore {\n    void prova(Sensore s, Termometro t) {\n        valore = 1;     // A\n        leggi();        // B\n        t.leggi();      // C\n        s.leggi();      // D\n    }\n}\n```\n(1) Quale riga **non** compila? (2) E se `Termometro` fosse nel package `a`, con `Sensore`?",
+      "suggerimento": "Fuori dal package, protected vale per la parte ereditata della sottoclasse. Di che tipo è il riferimento in ogni riga?",
+      "passi": [
+        "A e B usano la parte ereditata di `this`: lecito anche fuori dal package.",
+        "C usa un riferimento di tipo `Termometro`, cioè della sottoclasse stessa: lecito.",
+        "D usa un riferimento di tipo `Sensore`: fuori dal package `protected` non si raggiunge tramite un'istanza della superclasse (`leggi() has protected access in Sensore`).",
+        "Nello stesso package `protected` vale per **tutto** il package: compilano tutte e quattro."
+      ],
+      "soluzione": "(1) D; (2) compilano tutte.",
+      "dopo_sezione": "prg.jered.s9",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Riga che non compila",
+            "tipo": "scelta",
+            "opzioni": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            "accettate": [
+              "D"
+            ],
+            "errori": {
+              "A": "valore è protected ed ereditato: dentro la sottoclasse si usa direttamente, anche da un altro package.",
+              "B": "leggi() è protected ed ereditato: chiamarlo su this è proprio l'uso previsto.",
+              "C": "t è un Termometro, il tipo della sottoclasse stessa: per protected è come usare la propria parte ereditata."
+            }
+          },
+          {
+            "etichetta": "Nel package a",
+            "tipo": "scelta",
+            "opzioni": [
+              "compilano tutte",
+              "D continua a non compilare",
+              "non compila nessuna"
+            ],
+            "accettate": [
+              "compilano tutte"
+            ],
+            "errori": {
+              "D continua a non compilare": "In Java protected include anche tutto il package: nello stesso package il limite sull'istanza non c'è.",
+              "non compila nessuna": "Nello stesso package si vede anche di più, non di meno."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jered.e05",
+      "livello": "medio",
+      "testo": "```java\npublic sealed class Veicolo permits Auto, Moto, Camion { }\nfinal class Auto extends Veicolo { }\nnon-sealed class Moto extends Veicolo { }\nclass Camion extends Veicolo { }\nclass Scooter extends Moto { }\nfinal class Furgone extends Auto { }\n```\nLe righe sono numerate da 1. (1) Quante righe hanno un errore? (2) Quale sbaglia perché **manca un modificatore**?",
+      "suggerimento": "Per ogni classe: che cosa estende, e quella classe è sealed, non-sealed o final?",
+      "passi": [
+        "Riga 2: `Auto` è `final` e in `permits`: corretta.",
+        "Riga 3: `Moto` è `non-sealed`: corretta, e riapre il ramo.",
+        "Riga 4: `Camion` estende una classe `sealed` senza modificatore: `sealed, non-sealed or final modifiers expected`.",
+        "Riga 5: `Scooter` estende `Moto`, che è `non-sealed`: nessun obbligo, compila.",
+        "Riga 6: `Furgone` estende `Auto`, che è `final`: `cannot inherit from final Auto`.",
+        "Errori: righe 4 e 6."
+      ],
+      "soluzione": "(1) 2; (2) riga 4 (Camion).",
+      "dopo_sezione": "prg.jered.s11",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Righe con un errore",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Ne hai trovata una sola: controlla anche le classi che estendono le sottoclassi, non solo quelle che estendono Veicolo.",
+              "3": "Scooter estende Moto, che è non-sealed: da lì in giù l'estensione è libera."
+            }
+          },
+          {
+            "etichetta": "Manca un modificatore",
+            "tipo": "scelta",
+            "opzioni": [
+              "riga 3 (Moto)",
+              "riga 4 (Camion)",
+              "riga 5 (Scooter)",
+              "riga 6 (Furgone)"
+            ],
+            "accettate": [
+              "riga 4 (Camion)"
+            ],
+            "errori": {
+              "riga 5 (Scooter)": "Scooter non estende una classe sealed: estende Moto, che è non-sealed, quindi non ha obblighi.",
+              "riga 6 (Furgone)": "Furgone il modificatore ce l'ha (final); il suo errore è un altro: estende Auto, che è final.",
+              "riga 3 (Moto)": "non-sealed è uno dei tre modificatori ammessi."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jered.e06",
+      "livello": "medio",
+      "testo": "```java\nabstract class Forma {\n    abstract double area();\n    abstract double perimetro();\n}\nabstract class Poligono extends Forma {\n    double perimetro() { return 0; }\n}\nclass Quadrato extends Poligono {\n    double lato = 2;\n    double area() { return lato * lato; }\n}\nclass Cerchio extends Forma {\n    double r = 1;\n    double area() { return 3.14 * r * r; }\n}\n```\n(1) Quale classe non compila? (2) Dopo averla dichiarata `abstract`, quante delle quattro classi si possono creare con `new`?",
+      "suggerimento": "Per ogni classe concreta: ha un corpo, suo o ereditato, per ogni metodo astratto che riceve?",
+      "passi": [
+        "`Poligono` implementa `perimetro()` ma non `area()`: è `abstract`, quindi può.",
+        "`Quadrato` implementa `area()` ed eredita `perimetro()` da `Poligono`: è concreta e compila.",
+        "`Cerchio` implementa `area()` ma non `perimetro()`, e non è `abstract`: `Cerchio is not abstract and does not override abstract method perimetro() in Forma`.",
+        "Con `abstract class Cerchio` restano tre classi astratte (`Forma`, `Poligono`, `Cerchio`) e una concreta: `Quadrato`."
+      ],
+      "soluzione": "(1) Cerchio; (2) 1.",
+      "dopo_sezione": "prg.jered.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Non compila",
+            "tipo": "scelta",
+            "opzioni": [
+              "Forma",
+              "Poligono",
+              "Quadrato",
+              "Cerchio"
+            ],
+            "accettate": [
+              "Cerchio"
+            ],
+            "errori": {
+              "Quadrato": "Quadrato implementa area(); perimetro() l'ha già implementato Poligono, e Quadrato lo eredita.",
+              "Poligono": "Poligono non implementa area(), ma è abstract: può lasciarlo astratto, come StrumentoAfiato.",
+              "Forma": "Una classe astratta può avere tutti i metodi astratti: è lecito."
+            }
+          },
+          {
+            "etichetta": "Classi istanziabili",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "2": "Poligono implementa perimetro(), ma è dichiarata abstract: resta non istanziabile, qualunque cosa contenga.",
+              "0": "Quadrato ha un corpo per area() e, ereditato, per perimetro(): è concreta."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jered.e07",
+      "livello": "base",
+      "testo": "```java\ninterface Saluto {\n    static String forte() { return \"EHI\"; }\n    default String piano() { return \"ciao\"; }\n}\nclass Italiano implements Saluto { }\n```\nIn un `main` c'è `Italiano i = new Italiano();`. (1) Quante di queste cinque chiamate **non** compilano: `Saluto.forte()`, `i.piano()`, `Italiano.forte()`, `new Italiano().piano()`, `i.forte()`? (2) Che cosa stampa `System.out.println(i.piano() + Saluto.forte());`?",
+      "suggerimento": "Quale dei due metodi si eredita con implements, e su che cosa si chiama l'altro?",
+      "passi": [
+        "`piano()` è un default: `Italiano` lo eredita e si chiama su un oggetto (`i.piano()`, `new Italiano().piano()`).",
+        "`forte()` è statico: si chiama solo sul nome dell'interfaccia, `Saluto.forte()`. Non si eredita: `Italiano.forte()` e `i.forte()` danno tutte e due `cannot find symbol`.",
+        "Non compilano quindi due chiamate.",
+        "`i.piano() + Saluto.forte()` concatena `ciao` e `EHI`: `ciaoEHI`."
+      ],
+      "soluzione": "(1) 2: Italiano.forte() e i.forte(); (2) ciaoEHI.",
+      "dopo_sezione": "prg.jered.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Chiamate che non compilano",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Ne hai trovata una. Un metodo statico di interfaccia non si eredita: né sul nome della classe né su un suo oggetto.",
+              "3": "Saluto.forte() è il modo giusto di chiamare un metodo statico di interfaccia; i default (piano()) si chiamano su un oggetto.",
+              "0": "forte() è statico in un'interfaccia: con implements non arriva a Italiano."
+            }
+          },
+          {
+            "etichetta": "Che cosa stampa",
+            "tipo": "testo",
+            "accettate": [
+              "ciaoEHI"
+            ],
+            "errori": {
+              "ehiciao": "Conta l'ordine della concatenazione: prima il valore a sinistra del +."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jered.e08",
+      "livello": "medio",
+      "testo": "```java\ninterface Misurabile {\n    String unita();\n    default String descrivi() { return \"in \" + unita(); }\n}\nabstract class Strumento {\n    public String unita() { return \"cm\"; }\n}\nclass Righello extends Strumento implements Misurabile {\n    public String descrivi() {\n        return \"righello \" + Misurabile.super.descrivi();\n    }\n}\n```\n(1) `Righello` non scrive `unita()`, che in `Misurabile` è astratto: compila? (2) Che cosa restituisce `new Righello().descrivi()`? (3) Se in `Strumento` togli `public` davanti a `unita()` (tutto il resto uguale), che cosa succede?",
+      "suggerimento": "Un metodo ereditato da una classe può fare da implementazione di un metodo astratto di un'interfaccia? E con quale visibilità devono essere i metodi di un'interfaccia?",
+      "passi": [
+        "`Righello` riceve `unita()` da due parti: con il corpo dalla classe `Strumento`, astratto da `Misurabile`. Vince la classe, e il suo metodo ha il corpo: vale come implementazione. Compila (è il caso 7 della classifica di [[prg.jered.s18]]).",
+        "`descrivi()` di `Righello` restituisce `\"righello \"` più il default di `Misurabile`, chiamato con `Misurabile.super.descrivi()`.",
+        "Il default restituisce `\"in \" + unita()`; `unita()` è quello di `Strumento`, `\"cm\"`. Totale: `righello in cm`.",
+        "Senza `public`, `unita()` di `Strumento` ha la visibilità di package: non può fare da implementazione di un metodo d'interfaccia, che è `public`. javac, sulla riga di `Righello`: `unita() in Strumento cannot implement unita() in Misurabile` (`attempting to assign weaker access privileges; was public`)."
+      ],
+      "soluzione": "(1) Sì; (2) righello in cm; (3) non compila: unita() deve essere public.",
+      "dopo_sezione": "prg.jered.s18",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Compila?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No: Righello deve scrivere unita()",
+              "No: Strumento deve implementare Misurabile"
+            ],
+            "accettate": [
+              "Sì"
+            ],
+            "errori": {
+              "No: Righello deve scrivere unita()": "Righello eredita da Strumento un unita() con il corpo e public: arrivando da una classe, vale anche come implementazione di Misurabile.",
+              "No: Strumento deve implementare Misurabile": "Non serve: basta che Righello, che implementa Misurabile, abbia un unita() public. Lo ha, ereditato."
+            }
+          },
+          {
+            "etichetta": "new Righello().descrivi()",
+            "tipo": "testo",
+            "accettate": [
+              "righello in cm"
+            ],
+            "errori": {
+              "in cm": "Righello ridefinisce descrivi(): prima mette righello, poi chiama il default.",
+              "righello": "Misurabile.super.descrivi() esegue il default dell'interfaccia, che aggiunge in e l'unità.",
+              "righello in": "Nel default, unita() è il metodo di Strumento: restituisce cm."
+            }
+          },
+          {
+            "etichetta": "Senza public in Strumento",
+            "tipo": "scelta",
+            "opzioni": [
+              "Compila uguale",
+              "Non compila: unita() deve essere public",
+              "Compila, ma unita() resta astratto",
+              "Non compila: Strumento deve diventare concreta"
+            ],
+            "accettate": [
+              "Non compila: unita() deve essere public"
+            ],
+            "errori": {
+              "Compila uguale": "I metodi di un'interfaccia sono public: chi li implementa non può ridurre la visibilità, nemmeno con un metodo ereditato.",
+              "Compila, ma unita() resta astratto": "Una classe concreta non può avere metodi astratti: se unita() non fosse implementato, Righello non compilerebbe.",
+              "Non compila: Strumento deve diventare concreta": "Strumento può restare astratta: il problema è la visibilità di unita()."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jered.f01",
+      "livello": "difficile",
+      "titolo": "Una catena con due this(...)",
+      "testo": "Che cosa stampa `new PuntoColorato();`?\n```java\nclass Punto {\n    int x;\n    Punto() {\n        this(1);\n        System.out.println(\"P0 x=\" + x);\n    }\n    Punto(int x) {\n        this.x = x;\n        System.out.println(\"P1 x=\" + x);\n    }\n}\nclass Punto3D extends Punto {\n    int z;\n    Punto3D() {\n        this(5);\n        System.out.println(\"Q0 z=\" + z);\n    }\n    Punto3D(int z) {\n        this.z = z;\n        x = x * 10;\n        System.out.println(\"Q1 x=\" + x);\n    }\n}\nclass PuntoColorato extends Punto3D {\n    PuntoColorato() {\n        super();\n        System.out.println(\"C x=\" + x + \" z=\" + z);\n    }\n}\n```\nScrivi quante righe stampa, la prima e l'ultima. (In `Punto(int x)`, `x` da solo è il parametro, `this.x` il campo.)",
+      "suggerimento": "Scrivi per ogni costruttore la sua prima istruzione, anche quella che aggiunge il compilatore; poi segui le chiamate fino a Object e risali.",
+      "passi": [
+        "`PuntoColorato()` → `super()` → `Punto3D()` → `this(5)` → `Punto3D(int z)`, che non ha `this(...)`: il compilatore gli mette `super()` → `Punto()` → `this(1)` → `Punto(int x)` → `super()` → `Object()`.",
+        "Si risale. `Punto(int)`: `x = 1`, stampa `P1 x=1`.",
+        "`Punto()` riprende dopo `this(1)`: stampa `P0 x=1`.",
+        "`Punto3D(int)` riprende dopo il suo `super()`: `z = 5`, `x = 1 * 10 = 10`, stampa `Q1 x=10`.",
+        "`Punto3D()` riprende dopo `this(5)`: stampa `Q0 z=5`.",
+        "`PuntoColorato()` stampa `C x=10 z=5`. Cinque righe; ogni costruttore è partito una volta (tecnica [[prg.jered.t2]])."
+      ],
+      "soluzione": "5 righe: P1 x=1, P0 x=1, Q1 x=10, Q0 z=5, C x=10 z=5.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Righe stampate",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "4": "Conta anche Punto(): comincia con this(1), ma dopo il suo corpo stampa comunque.",
+              "6": "Ogni costruttore parte una volta sola: chi comincia con this(...) non chiama anche la superclasse.",
+              "3": "Anche i costruttori raggiunti con this(...) eseguono il loro corpo."
+            }
+          },
+          {
+            "etichetta": "Prima riga",
+            "tipo": "testo",
+            "accettate": [
+              "P1 x=1"
+            ],
+            "errori": {
+              "c x=10 z=5": "Hai seguito l'ordine delle chiamate, non quello delle stampe: il primo a stampare è l'ultimo chiamato.",
+              "p0 x=1": "Punto() comincia con this(1): il corpo di Punto(int) viene eseguito prima della stampa di Punto().",
+              "q1 x=10": "Prima di Punto3D(int) deve essere costruita la parte Punto: il suo super() parte prima del corpo."
+            }
+          },
+          {
+            "etichetta": "Ultima riga",
+            "tipo": "testo",
+            "accettate": [
+              "C x=10 z=5"
+            ],
+            "errori": {
+              "c x=1 z=5": "Quando PuntoColorato() stampa, Punto3D(int) ha già moltiplicato x per 10.",
+              "c x=10 z=0": "z vale 5: Punto3D() ha chiamato this(5) prima di finire.",
+              "q0 z=5": "PuntoColorato() è il primo a partire, quindi l'ultimo a finire: la sua stampa chiude."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jered.f02",
+      "livello": "difficile",
+      "titolo": "Dove sbaglia il collega",
+      "testo": "```java\nabstract class Strumento {\n    public abstract String accorda();\n}\ninterface Elettrico {\n    default String accorda() { return \"elettronico\"; }\n}\ninterface Digitale extends Elettrico {\n    default String accorda() { return \"digitale\"; }\n}\nclass Tastiera extends Strumento implements Elettrico, Digitale { }\n```\nUn collega ragiona così:\n1. `Tastiera` eredita `accorda()` da tre parti: `Strumento`, `Elettrico` e `Digitale`.\n2. `Digitale` estende `Elettrico`, quindi tra le due interfacce prevale `Digitale`.\n3. Il metodo di `Strumento` è astratto, quindi non conta: un metodo senza corpo non può prevalere su uno che il corpo ce l'ha.\n4. Resta il default di `Digitale`: `Tastiera` compila senza scrivere niente.\n5. `new Tastiera().accorda()` restituisce `\"digitale\"`.\n\n(1) Qual è il primo passo sbagliato? (2) `Tastiera`, così com'è, compila? (3) Se `Strumento.accorda()` avesse il corpo `return \"acustico\";` (con `Strumento` sempre astratta), che cosa restituirebbe `new Tastiera().accorda()`?",
+      "suggerimento": "Ripassa la regola 4 del docente: vale solo per i metodi della classe che hanno il corpo?",
+      "passi": [
+        "Passo 1 e passo 2 sono giusti: `Digitale` è più specifica di `Elettrico` (regola 3).",
+        "Il passo 3 è sbagliato: *class always wins* vale «anche se il metodo in classe è astratto». La versione che conta è quella astratta di `Strumento`.",
+        "Quindi `Tastiera` deve implementare `accorda()`: così com'è non compila (`Tastiera is not abstract and does not override abstract method accorda() in Strumento`). I passi 4 e 5 cadono di conseguenza.",
+        "Con `return \"acustico\";` in `Strumento` il metodo della classe ha il corpo e vince ancora: `new Tastiera().accorda()` restituisce `acustico`, non `digitale`."
+      ],
+      "soluzione": "(1) passo 3; (2) no; (3) acustico.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Primo passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "passo 1",
+              "passo 2",
+              "passo 3",
+              "passo 4",
+              "passo 5"
+            ],
+            "accettate": [
+              "passo 3"
+            ],
+            "errori": {
+              "passo 2": "Il passo 2 è giusto: Digitale estende Elettrico, quindi è più specifica (regola 3). Il problema è che le interfacce qui non decidono.",
+              "passo 4": "Il passo 4 è sbagliato, ma solo perché si appoggia a un passo precedente: trova quello da cui parte l'errore.",
+              "passo 1": "Il passo 1 è giusto: accorda() arriva davvero da tre parti."
+            }
+          },
+          {
+            "etichetta": "Tastiera compila?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì, restituisce digitale",
+              "Sì, restituisce elettronico",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "Sì, restituisce digitale": "Vince la classe anche quando il suo metodo è astratto: il default di Digitale non basta.",
+              "Sì, restituisce elettronico": "Tra le interfacce Elettrico perderebbe comunque contro Digitale; ma qui vince la classe, che è astratta."
+            }
+          },
+          {
+            "etichetta": "Con il corpo in Strumento",
+            "tipo": "testo",
+            "accettate": [
+              "acustico"
+            ],
+            "errori": {
+              "digitale": "Il metodo arriva da una classe: class always wins, anche contro l'interfaccia più specifica.",
+              "elettronico": "Elettrico perde sia contro Digitale sia, soprattutto, contro la classe."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jered.f03",
+      "livello": "difficile",
+      "titolo": "I pagamenti sigillati",
+      "testo": "Un sistema di pagamenti. Un record `Carta(double importo)` ha già il metodo `importo()` che restituisce il suo componente ([[prg.jenum]]): è lui a implementare `Pagamento.importo()`.\n```java\nsealed interface Pagamento\n        permits Carta, Bonifico, Contanti {\n    double importo();\n    default double commissione() { return 0; }\n}\nrecord Carta(double importo) implements Pagamento {\n    public double commissione() {\n        return importo * 0.02;\n    }\n}\nfinal class Bonifico implements Pagamento {\n    public double importo() { return 100; }\n    public double commissione() { return 1.5; }\n}\nclass Contanti implements Pagamento {\n    public double importo() { return 20; }\n}\nclass Mancia extends Bonifico { }\n```\n(1) Quante dichiarazioni di classi o record non compilano? (2) Quale parola, messa davanti a `class Contanti`, la fa compilare senza toccare altro? (3) Tolta `Mancia` e sistemata `Contanti`, quanto vale la somma di `commissione()` per `new Carta(50)`, `new Bonifico()` e `new Contanti()`?",
+      "suggerimento": "Per ogni tipo che implementa o estende qualcosa: chi è il genitore, è sealed o final? Per la somma: chi ridefinisce commissione() e chi eredita il default?",
+      "passi": [
+        "`Carta` è un record, quindi implicitamente `final`: va bene come tipo ammesso di un'interfaccia `sealed`.",
+        "`Bonifico` è `final`: va bene.",
+        "`Contanti` non ha modificatore: `sealed, non-sealed or final modifiers expected`.",
+        "`Mancia` estende `Bonifico`, che è `final`: `cannot inherit from final Bonifico`. Due errori.",
+        "Per `Contanti` vanno bene `final` o `non-sealed`. `sealed` no: una classe `sealed` deve avere sottoclassi (`sealed class must have subclasses`); `abstract` non è uno dei tre modificatori, e `new Contanti()` non sarebbe più possibile.",
+        "Somma: `Carta` ridefinisce, 2% di 50 = 1.0; `Bonifico` ridefinisce, 1.5; `Contanti` eredita il default, 0. Totale 2.5 (il programma stampa `2.5`)."
+      ],
+      "soluzione": "(1) 2; (2) final oppure non-sealed; (3) 2.5.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Dichiarazioni che non compilano",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Hai trovato solo uno dei due problemi: guarda anche chi estende le classi, non solo chi implementa Pagamento.",
+              "3": "Carta è un record: è implicitamente final, quindi rispetta già il vincolo di sealed."
+            }
+          },
+          {
+            "etichetta": "Parola davanti a class Contanti",
+            "tipo": "scelta",
+            "opzioni": [
+              "final",
+              "non-sealed",
+              "sealed",
+              "abstract"
+            ],
+            "accettate": [
+              "final",
+              "non-sealed"
+            ],
+            "errori": {
+              "sealed": "Una classe sealed deve avere sottoclassi (e il suo permits): Contanti non ne ha. javac: sealed class must have subclasses.",
+              "abstract": "abstract non è uno dei tre modificatori richiesti, e Contanti non si potrebbe più creare con new."
+            }
+          },
+          {
+            "etichetta": "Somma delle commissioni",
+            "tipo": "numero",
+            "accettate": [
+              2.5
+            ],
+            "tolleranza": 0.001,
+            "errori": {
+              "1.5": "Hai contato solo il Bonifico: anche Carta ha la sua commissione, il 2% di 50.",
+              "2.9": "Contanti non ridefinisce commissione(): eredita il default dell'interfaccia, che restituisce 0, non il 2%.",
+              "1": "Manca il Bonifico, che ridefinisce commissione() con 1.5."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jered.f04",
+      "livello": "difficile",
+      "titolo": "Chi chiama chi",
+      "testo": "```java\ninterface Saluto {\n    default String ciao() { return \"I\"; }\n}\nclass A {\n    public String ciao() { return \"A\"; }\n}\nclass B extends A implements Saluto {\n    public String ciao() {\n        return \"B\" + super.ciao() + Saluto.super.ciao();\n    }\n}\nclass C extends B {\n    public String ciao() { return \"C\" + super.ciao(); }\n}\n```\n(1) Che cosa restituisce `new C().ciao()`? (2) Se da `B` togli il suo metodo `ciao()` (tutto il resto uguale), che cosa restituisce `new C().ciao()`? (3) Nel codice di partenza, `C` potrebbe scrivere `Saluto.super.ciao()`?",
+      "suggerimento": "super porta alla superclasse diretta; NomeInterfaccia.super a un'interfaccia implementata direttamente. Senza il metodo di B, che cosa eredita B?",
+      "passi": [
+        "`C.ciao()` = `\"C\"` + `super.ciao()`, cioè `B.ciao()`.",
+        "`B.ciao()` = `\"B\"` + `super.ciao()` (cioè `A.ciao()` = `\"A\"`) + `Saluto.super.ciao()` (il default, `\"I\"`). Totale `CBAI`.",
+        "Senza il metodo di `B`, `B` eredita `ciao()` dalla classe `A` e dal default di `Saluto`: *class always wins*, quindi quello di `A`. `C` restituisce `\"C\" + \"A\"` = `CA`.",
+        "`C` non implementa `Saluto` **direttamente** (lo fa `B`): `Saluto.super.ciao()` in `C` dà `not an enclosing class: Saluto`."
+      ],
+      "soluzione": "(1) CBAI; (2) CA; (3) no, Saluto non è un'interfaccia diretta di C.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "new C().ciao()",
+            "tipo": "testo",
+            "accettate": [
+              "CBAI"
+            ],
+            "errori": {
+              "cbi": "In B super.ciao() porta ad A, che restituisce A: manca un pezzo.",
+              "cbia": "Conta l'ordine della concatenazione in B: prima super.ciao(), poi il default.",
+              "cai": "C chiama super.ciao(), cioè la versione di B, che aggiunge la sua B."
+            }
+          },
+          {
+            "etichetta": "Senza il metodo di B",
+            "tipo": "testo",
+            "accettate": [
+              "CA"
+            ],
+            "errori": {
+              "ci": "B eredita ciao() sia da A (classe) sia da Saluto (default): tra classe e interfaccia vince la classe.",
+              "cbai": "Il metodo di B non c'è più: B non aggiunge niente."
+            }
+          },
+          {
+            "etichetta": "Saluto.super.ciao() in C?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì, restituisce I",
+              "No: Saluto non è un'interfaccia diretta di C",
+              "No: super non si usa nei metodi"
+            ],
+            "accettate": [
+              "No: Saluto non è un'interfaccia diretta di C"
+            ],
+            "errori": {
+              "Sì, restituisce I": "NomeInterfaccia.super vale solo per le interfacce scritte nell'implements della classe stessa: C non ne ha.",
+              "No: super non si usa nei metodi": "super si usa nei metodi (super.metodo()); il problema qui è quale interfaccia si nomina."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega perché in Java una classe può implementare due interfacce con metodi di default ma non può estendere due classi: che cosa evita Java rispetto al diamante del C++, e che cosa resta da risolvere?",
+      "Spiega con parole tue la differenza tra `final`, `sealed` e `non-sealed` su una classe, e perché un record va bene come sottotipo di un'interfaccia `sealed`."
+    ],
+    "quiz": [
+      {
+        "id": "prg.jered.q1",
+        "domanda": "Una classe Java può:",
+        "opzioni": [
+          "estendere più classi e un'interfaccia",
+          "implementare una classe ed estendere più interfacce",
+          "implementare più classi e un'interfaccia",
+          "estendere una classe e implementare più interfacce"
+        ],
+        "corretta": 3,
+        "spiegazione": "Una sola superclasse con `extends`, quante interfacce si vuole con `implements`. Le classi non «implementano» classi e non «estendono» interfacce (B sbaglia tutte e due le parole, C la prima); più superclassi (A) non sono ammesse."
+      },
+      {
+        "id": "prg.jered.q2",
+        "domanda": "Secondo il docente, tra `Aula` e `Banco` c'è un rapporto:",
+        "opzioni": [
+          "di estensione",
+          "di contenimento",
+          "di specializzazione",
+          "di generalizzazione"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il test «is a» fallisce (un banco non è un'aula): l'aula **ha** dei banchi, «ha un», cioè contenimento. Estensione, specializzazione e generalizzazione sono tutte forme di ereditarietà."
+      },
+      {
+        "id": "prg.jered.q3",
+        "domanda": "Da più classi simili (`Studente`, `Professore`) si crea una superclasse comune (`Persona`) con le loro caratteristiche comuni. Il docente lo chiama:",
+        "opzioni": [
+          "specializzazione",
+          "generalizzazione",
+          "contenimento",
+          "realizzazione"
+        ],
+        "corretta": 1,
+        "spiegazione": "Generalizzazione: si sale dalle classi simili alla superclasse comune. La specializzazione va nel verso opposto (da `Persona` alle sottoclassi); il contenimento è «ha un»; la realizzazione è la freccia UML di `implements`."
+      },
+      {
+        "id": "prg.jered.q4",
+        "domanda": "I costruttori di una superclasse:",
+        "opzioni": [
+          "si ereditano se sono `public`",
+          "si ereditano se senza parametri",
+          "non si ereditano",
+          "si ereditano tramite `this(...)`"
+        ],
+        "corretta": 2,
+        "spiegazione": "Non si ereditano mai, nemmeno se pubblici: il loro nome coincide con la classe. Ogni costruttore però chiama come prima istruzione un costruttore della superclasse (`super(...)`). `this(...)` chiama un costruttore della stessa classe."
+      },
+      {
+        "id": "prg.jered.q5",
+        "domanda": "Un'interfaccia si dice **funzionale** quando ha:",
+        "opzioni": [
+          "un solo metodo astratto",
+          "solo metodi di default",
+          "almeno un metodo statico",
+          "nessuna costante"
+        ],
+        "corretta": 0,
+        "spiegazione": "Interfaccia funzionale = **SAM**, *Single Abstract Method*: un unico metodo astratto. Costanti, metodi `default` e `static` non contano."
+      },
+      {
+        "id": "prg.jered.q6",
+        "domanda": "I metodi `private` dentro un'interfaccia sono ammessi:",
+        "opzioni": [
+          "da Java 7",
+          "da Java 8",
+          "da Java 9",
+          "mai"
+        ],
+        "corretta": 2,
+        "spiegazione": "Fino a Java 7 solo metodi `public abstract`; Java 8 porta i metodi `static` e `default`; Java 9 i metodi `private` (anche `private static`), di supporto agli altri metodi dell'interfaccia."
+      },
+      {
+        "id": "prg.jered.q7",
+        "domanda": "Le sottoclassi dirette di una classe `sealed` devono essere:",
+        "opzioni": [
+          "`final`, `abstract` o `static`",
+          "`public`, `protected` o `private`",
+          "`abstract`, `sealed` o `default`",
+          "`final`, `sealed` o `non-sealed`"
+        ],
+        "corretta": 3,
+        "spiegazione": "I tre modificatori ammessi: `final` chiude il ramo, `sealed` lo restringe con un altro `permits`, `non-sealed` lo riapre. Le altre terne mescolano modificatori d'accesso o parole che qui non c'entrano."
+      },
+      {
+        "id": "prg.jered.q8",
+        "domanda": "Fino a Java 7, i metodi di un'interfaccia sono implicitamente:",
+        "opzioni": [
+          "`public static`",
+          "`protected abstract`",
+          "`public abstract`",
+          "`public final`"
+        ],
+        "corretta": 2,
+        "spiegazione": "Metodi `public abstract`, costanti `public static final`. `protected` in un'interfaccia è un errore; i metodi statici arrivano con Java 8; un metodo `final` non si potrebbe implementare."
+      },
+      {
+        "id": "prg.jered.q9",
+        "domanda": "Un metodo `static` dichiarato in un'interfaccia si invoca:",
+        "opzioni": [
+          "sul nome dell'interfaccia",
+          "sul nome della classe che la implementa",
+          "su un oggetto della classe che la implementa",
+          "con `NomeInterfaccia.super`"
+        ],
+        "corretta": 0,
+        "spiegazione": "I metodi statici di un'interfaccia «non si ereditano tramite `implements` e si invocano sul nome dell'interfaccia»: né sulla classe né su un suo oggetto (`cannot find symbol`). `NomeInterfaccia.super` serve per i metodi di default."
+      },
+      {
+        "id": "prg.jered.q10",
+        "domanda": "Se un metodo arriva sia da una classe sia da un'interfaccia:",
+        "opzioni": [
+          "prevale l'interfaccia più specifica",
+          "prevale sempre la classe",
+          "la classe deve sempre ridefinirlo",
+          "prevale il primo dichiarato"
+        ],
+        "corretta": 1,
+        "spiegazione": "*Class always wins*: prevale il metodo della classe, anche se è astratto (allora va implementato). L'interfaccia più specifica conta solo tra interfacce; l'ordine delle dichiarazioni non conta mai."
+      }
+    ]
+  }
+}

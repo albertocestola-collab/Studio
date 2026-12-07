@@ -1,0 +1,1228 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.jinc",
+  "titolo": "Java: incapsulamento e visibilità",
+  "fonte": "Dispensa M6 L05 (prof. R. Pietrini), «Incapsulamento e visibilità», paragrafi 1 (1.1–1.3), 2 (2.1–2.3), 3 (3.1–3.4) e 4 (4.1–4.6); la Tabella 1.1 (p. 15). Bibliografia del docente: C. De Sio Cesari, «Il nuovo Java», Hoepli 2020.",
+  "incerto": [
+    "p. 8, «Evoluzione del software»: `setGiorno` con `&& mese != 4` rifiuta ogni giorno di aprile se il mese è già 4 e accetta il 31 aprile se il giorno viene impostato prima del mese (come nell'uso del docente). Verificato con JDK 21; riquadro e strumento nella sezione 6.",
+    "p. 11, record «da Java in versione 14»: standard da Java 16 (verificato: `javac --release 15` rifiuta i record, `--release 16` li accetta). Che in Java 14 e 15 fossero un'anteprima (preview) è scritto a memoria, non verificato qui.",
+    "p. 11, «il compilatore genera … getter»: i metodi generati si chiamano `x()` e `y()`; `p.getX()` non compila (verificato). Riquadro nella sezione 8.",
+    "p. 14, i membri protetti «ereditati come fossero pubblici anche nelle sottoclassi esterne al package»: fuori dal package valgono su se stessa o tramite un riferimento del tipo della sottoclasse (verificato: `altro.notifica(...)` compila con `altro` di tipo `ContoWeb`, non compila con `altro` di tipo `Conto`). Riquadro nella sezione 10.",
+    "p. 12-13, §3.2 «Modificatore protected»: l'esempio `Dipendente`/`Programmatore` non usa `protected` (campi `private`, setter pubblici) e introduce `extends` prima che sia spiegato.",
+    "p. 15, Tabella 1.1: la colonna «SOTTOCLASSE» va letta come sottoclasse in un altro package (una sottoclasse nello stesso package vede anche i membri senza modificatore). Spiegato nella sezione 11.",
+    "p. 12, 14 e 15: «protected non si applica alle classi», «private non si applica alle classi top-level»: vale per le top-level; le classi annidate possono essere `private` e `protected` (verificato con JDK 21). Nel testo solo un cenno.",
+    "p. 10, `this(...)` come prima istruzione: vero in Java 21 (verificato: `call to this must be first statement in constructor`). Da Java 25 (JEP 513, «Flexible Constructor Bodies») si possono scrivere istruzioni prima di `this(...)` se non usano l'oggetto: non verificato qui. Al test vale la regola del docente.",
+    "p. 18, inizializzatore statico «eseguito al caricamento della classe»: più precisamente all'inizializzazione, al primo uso (verificato: `valore statico = 10` compare dopo `inizio main`, una sola volta).",
+    "p. 6-8: `interfaccia.dammiGiornoInserito()` usa un oggetto mai definito: è pseudocodice, detto nella sezione 4.",
+    "p. 20: il Singleton con inizializzazione pigra non è sicuro con più thread; il docente non lo dice (cenno nella sezione 16).",
+    "I frammenti C++ dei confronti (sezioni 4 e 7) sono stati compilati ed eseguiti con clang (`python -m ziglang c++ -std=c++20`), costruttore delegante compreso. L'avviso su `nome = nome;` è di clang con `-Wall` (`-Wself-assign-overloaded`); g++ non è stato provato."
+  ],
+  "prossimo_passo": "Leggi le sezioni 4-6 (il caso Data) e prova lo strumento sul 31 aprile; poi le sezioni 9-11 con la classifica dei modificatori, la parte più chiesta al test; infine e06 ed e07.",
+  "mappa": "**Dove siamo:** lezione 55, la terza del modulo Java. L'OOP l'hai vista in C++ ([[prg.cla]]); qui il docente la riprende in Java e aggiunge **paradigmi**, **astrazione** e **riuso**. Nuovo rispetto al C++: il livello d'accesso **di package**, i modificatori sulle **classi**, `this(...)`, gli **inizializzatori**, lo **static import**.\n\n```albero\n{\"titolo\":\"Lezione 55\",\"radice\":{\"t\":\"Incapsulamento e visibilità\",\"figli\":[{\"t\":\"OOP\",\"nota\":\"3 paradigmi; astrazione e riuso (3 livelli ciascuno)\"},{\"t\":\"Incapsulamento\",\"nota\":\"private + set/get; interfaccia pubblica; evoluzione; this; classi immutabili\"},{\"t\":\"Modificatori d'accesso\",\"nota\":\"public, protected, nessuno (package), private: 4 livelli, Tabella 1.1\"},{\"t\":\"static\",\"nota\":\"variabili e metodi di classe; inizializzatori; static import; Singleton\"}]}}\n```\n\n**Una parola, più significati.**\n- **interfaccia**: (1) l'interfaccia **pubblica** di una classe, i suoi metodi pubblici (quasi sempre, qui); (2) l'interfaccia **di un metodo**: nome, input, output (sezione 2); (3) il costrutto `interface` di Java ([[prg.jered]]); (4) l'interfaccia **utente**, come la GUI (sezione 4).\n- **`this`**: in C++ un puntatore, in Java un riferimento; in Java c'è anche la forma `this(...)`.\n- **`static`**: in C una variabile locale che ricorda il valore ([[prg.lib.s17]]); in una classe, «della classe» (qui).",
+  "prerequisiti": [
+    {
+      "rif": "prg.java",
+      "perche": "Classi, oggetti, `new`, riferimenti, costruttori, valori di default, `package` e `import` in Java: qui si danno per noti."
+    },
+    {
+      "rif": "prg.jtipi",
+      "perche": "`String`, `var` e la costante `final`."
+    },
+    {
+      "rif": "prg.cla.s11",
+      "perche": "La definizione di incapsulamento del modulo 4: qui si vede che cosa cambia in Java."
+    },
+    {
+      "rif": "prg.cla.s13",
+      "perche": "`private`, `public`, `protected` in C++: Java aggiunge un quarto livello."
+    },
+    {
+      "rif": "prg.cla.s7",
+      "perche": "`this` in C++ è un puntatore; in Java è un riferimento."
+    },
+    {
+      "rif": "prg.cla.s16",
+      "perche": "Costruttore privato e metodi `static` in C++: la base del Singleton."
+    },
+    {
+      "rif": "prg.ered.s6",
+      "perche": "In C++ `protected` vale per le derivate; in Java anche per il package."
+    },
+    {
+      "rif": "prg.din.s6",
+      "perche": "Stack e heap (sezioni 5 e 6): dove stanno variabili locali e oggetti."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.jinc.g.astrazione",
+      "termine": "astrazione",
+      "inglese": "abstraction",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "funzionale: quando si scrive un metodo",
+        "dei dati: quando si scrive una classe",
+        "del sistema: quando si descrive un'applicazione"
+      ],
+      "docente": "L'arte di sapersi concentrare solo sui dettagli veramente essenziali nella descrizione di un'entità.",
+      "spiegato_in": "prg.jinc.s2"
+    },
+    {
+      "id": "prg.jinc.g.riuso",
+      "termine": "riuso",
+      "inglese": "reuse",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "funzionale: un metodo invocato in più punti",
+        "dei dati: una classe con interfaccia pubblica usata in più punti",
+        "concettuale: una tecnica o soluzione già nota"
+      ],
+      "docente": "Riutilizzare elementi di programmazione come classi e metodi; implica soprattutto non duplicare codice.",
+      "spiegato_in": "prg.jinc.s3"
+    },
+    {
+      "id": "prg.jinc.g.componente-software",
+      "termine": "componente software",
+      "inglese": "software component",
+      "tipo": "ufficiale",
+      "docente": "Un insieme di classi con un'interfaccia ben definita che mette a disposizione funzionalità eseguibili indipendentemente dal contesto.",
+      "spiegato_in": "prg.jinc.s3"
+    },
+    {
+      "id": "prg.jinc.g.incapsulamento",
+      "termine": "incapsulamento (in Java)",
+      "inglese": "encapsulation",
+      "tipo": "ufficiale",
+      "docente": "La chiave della programmazione orientata agli oggetti: accesso controllato ai dati tramite metodi; attributi private e metodi public che li controllano.",
+      "nota": "La definizione del modulo 4 (C++) è in [[prg.cla.g.incapsulamento]].",
+      "spiegato_in": "prg.jinc.s4"
+    },
+    {
+      "id": "prg.jinc.g.interfaccia-pubblica",
+      "termine": "interfaccia pubblica",
+      "inglese": "public interface",
+      "tipo": "uso_comune",
+      "accezioni": [
+        "interfaccia pubblica: i metodi pubblici di una classe (qui)",
+        "interfaccia di un metodo: nome, input e output",
+        "il costrutto interface di Java (prg.jered)",
+        "interfaccia utente, per esempio la GUI"
+      ],
+      "docente": "I metodi pubblici della classe: un'interfaccia chiara e indipendente dall'implementazione interna.",
+      "spiegato_in": "prg.jinc.s5"
+    },
+    {
+      "id": "prg.jinc.g.implementazione-interna",
+      "termine": "implementazione interna",
+      "inglese": "implementation",
+      "tipo": "ufficiale",
+      "docente": "I dati della classe e l'implementazione dei metodi, anche di quelli pubblici.",
+      "spiegato_in": "prg.jinc.s5"
+    },
+    {
+      "id": "prg.jinc.g.setter",
+      "termine": "setter (mutator method)",
+      "inglese": "mutator method",
+      "tipo": "ufficiale",
+      "docente": "Metodo set: scrive un attributo privato in modo controllato; si chiama setNomeVariabile.",
+      "spiegato_in": "prg.jinc.s5"
+    },
+    {
+      "id": "prg.jinc.g.getter",
+      "termine": "getter (accessor method)",
+      "inglese": "accessor method",
+      "tipo": "ufficiale",
+      "docente": "Metodo get: legge un attributo privato; si chiama getNomeVariabile, isNomeVariabile per i boolean.",
+      "spiegato_in": "prg.jinc.s5"
+    },
+    {
+      "id": "prg.jinc.g.this",
+      "termine": "this (in Java)",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "this.membro: campo o metodo dell'oggetto corrente",
+        "this(...): chiamata a un altro costruttore della stessa classe, come prima istruzione"
+      ],
+      "docente": "Riferimento all'oggetto corrente; il compilatore lo aggiunge davanti alle variabili d'istanza non qualificate.",
+      "nota": "In C++ this è un puntatore: [[prg.cla.g.this]].",
+      "spiegato_in": "prg.jinc.s7"
+    },
+    {
+      "id": "prg.jinc.g.classe-immutabile",
+      "termine": "classe immutabile",
+      "inglese": "immutable class",
+      "tipo": "ufficiale",
+      "docente": "Classe con lo stato impostato una sola volta.",
+      "spiegato_in": "prg.jinc.s8"
+    },
+    {
+      "id": "prg.jinc.g.modificatore",
+      "termine": "modificatore",
+      "inglese": "modifier",
+      "tipo": "ufficiale",
+      "docente": "Una parola chiave che cambia il significato di un componente Java (per esempio public, private, final, static).",
+      "spiegato_in": "prg.jinc.s9"
+    },
+    {
+      "id": "prg.jinc.g.modificatori-accesso",
+      "termine": "modificatori d'accesso",
+      "inglese": "access modifiers",
+      "tipo": "ufficiale",
+      "docente": "Regolano visibilità e accesso: public, protected, private, oppure nessuno (visibilità di package). Quattro livelli.",
+      "nota": "In C++ i livelli sono tre: [[prg.cla.g.modificatori-di-accesso]].",
+      "spiegato_in": "prg.jinc.s9"
+    },
+    {
+      "id": "prg.jinc.g.visibilita-package",
+      "termine": "visibilità di package (di default)",
+      "inglese": "package-private, default access",
+      "tipo": "ufficiale",
+      "docente": "Classe o membro senza modificatore d'accesso: visibile solo dalle classi dello stesso package.",
+      "spiegato_in": "prg.jinc.s10"
+    },
+    {
+      "id": "prg.jinc.g.classe-top-level",
+      "termine": "classe top-level",
+      "inglese": "top-level class",
+      "tipo": "ufficiale",
+      "docente": "Il docente usa il termine senza definirlo: dice che private e protected non si applicano alle classi top-level.",
+      "nota": "Una classe non contenuta in un'altra classe; può essere solo public o senza modificatore.",
+      "spiegato_in": "prg.jinc.s9"
+    },
+    {
+      "id": "prg.jinc.g.static",
+      "termine": "static (in Java)",
+      "inglese": "static",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "in C: variabile locale che conserva il valore tra le chiamate (prg.lib)",
+        "in una classe: membro della classe, non dell'oggetto (qui)"
+      ],
+      "docente": "Condiviso da tutte le istanze della classe, ovvero «della classe»; si usa con NomeClasse.nomeMembro.",
+      "spiegato_in": "prg.jinc.s12"
+    },
+    {
+      "id": "prg.jinc.g.metodo-statico",
+      "termine": "metodo statico",
+      "inglese": "static method",
+      "tipo": "ufficiale",
+      "docente": "Metodo condiviso da tutte le istanze, che appartiene alla classe; assimilabile a una funzione; non può usare variabili d'istanza senza un oggetto.",
+      "spiegato_in": "prg.jinc.s12"
+    },
+    {
+      "id": "prg.jinc.g.variabile-statica",
+      "termine": "variabile statica (di classe)",
+      "inglese": "class variable",
+      "tipo": "ufficiale",
+      "docente": "Variabile condivisa da tutte le istanze, con lo stesso valore per ogni oggetto; inizializzata al caricamento della classe.",
+      "spiegato_in": "prg.jinc.s13"
+    },
+    {
+      "id": "prg.jinc.g.inizializzatore-statico",
+      "termine": "inizializzatore statico",
+      "inglese": "static initializer",
+      "tipo": "ufficiale",
+      "docente": "Blocco static { } nella classe, fuori dai metodi, eseguito al caricamento della classe e prima del costruttore.",
+      "spiegato_in": "prg.jinc.s14"
+    },
+    {
+      "id": "prg.jinc.g.inizializzatore-istanza",
+      "termine": "inizializzatore d'istanza",
+      "inglese": "instance initializer",
+      "tipo": "ufficiale",
+      "docente": "Blocco tra graffe nella classe, eseguito prima del costruttore ogni volta che si istanzia un oggetto.",
+      "spiegato_in": "prg.jinc.s14"
+    },
+    {
+      "id": "prg.jinc.g.static-import",
+      "termine": "static import",
+      "inglese": "static import",
+      "tipo": "ufficiale",
+      "docente": "Importa i membri statici di una classe per usarli senza qualificatore (import static java.lang.Math.*;).",
+      "spiegato_in": "prg.jinc.s15"
+    },
+    {
+      "id": "prg.jinc.g.design-pattern",
+      "termine": "design pattern",
+      "inglese": "design pattern",
+      "tipo": "ufficiale",
+      "docente": "Soluzioni progettuali standard; sono riuso concettuale.",
+      "spiegato_in": "prg.jinc.s16"
+    },
+    {
+      "id": "prg.jinc.g.singleton",
+      "termine": "Singleton",
+      "inglese": "singleton",
+      "tipo": "ufficiale",
+      "docente": "Design pattern che assicura che di una classe esista una sola istanza: costruttore privato, variabile private static, metodo public static getInstance().",
+      "spiegato_in": "prg.jinc.s16"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.jinc.s1",
+      "livello": "definizione",
+      "titolo": "I paradigmi dell'OOP secondo il docente",
+      "testo": "Il docente apre con una definizione larga: la **programmazione orientata agli oggetti** (OOP, *Object-Oriented Programming*) è «una scienza, o meglio una filosofia adattabile alla programmazione». Classe e oggetto li conosci da [[prg.cpp.s5]] e [[prg.cla.s4]]; in Java sono gli stessi concetti ([[prg.java]]).\n\n**Definizione del docente.** Un linguaggio si dice **orientato agli oggetti** quando supporta tre **paradigmi**:\n1. **incapsulamento** (questa lezione);\n2. **ereditarietà** ([[prg.jered]]);\n3. **polimorfismo** ([[prg.jpoli]]).\n\n**«Paradigma» qui** vuol dire una caratteristica che il linguaggio deve offrire, non uno stile di programmazione come il *paradigma imperativo* di [[prg.cpp.s1]].\n\n«Non esistono solo questi tre»: per il docente andrebbero considerati paradigmi anche l'**astrazione** e il **riuso**, «concetti che appartengono anche alla programmazione funzionale» (la **programmazione funzionale** è uno stile in cui il programma è fatto di funzioni che trasformano dati; qui non serve altro).\n\nAl test: **tre** paradigmi, più astrazione e riuso. L'incapsulamento è «ispirato dall'astrazione» e «favorisce il riuso»: per questo le due sezioni che seguono spiegano queste due parole, ognuna con **tre livelli**."
+    },
+    {
+      "id": "prg.jinc.s2",
+      "livello": "definizione",
+      "titolo": "Astrazione: tre livelli",
+      "testo": "**Definizione del docente.** L'**astrazione** (*abstraction*) è «l'arte di sapersi concentrare solo sui dettagli veramente essenziali nella descrizione di un'entità».\n\nTre livelli, ognuno **contiene** il precedente:\n\n| livello | quando la usi | che cosa scegli |\n| --- | --- | --- |\n| **funzionale** | ogni volta che scrivi un **metodo** | nome, input, output; poi solo le istruzioni essenziali |\n| **dei dati** | ogni volta che scrivi una **classe** | solo caratteristiche e funzionalità essenziali **nel contesto** |\n| **del sistema** | quando descrivi un'**applicazione** | le classi essenziali per i suoi scopi |\n\nIl contenimento: sistema ⊃ dati ⊃ funzionale («per la proprietà transitiva»), perché una classe è fatta anche di metodi e un'applicazione è fatta di classi. Per il docente anche dichiarare una **variabile** è astrazione dei dati.\n\n### L'interfaccia di un metodo\nIl **nome**, l'**input** e l'**output** di un metodo formano la sua **interfaccia** (uno dei significati della parola: vedi la mappa). Chi chiama un metodo **ignora l'implementazione**: gli basta l'interfaccia. Per usare `Math.sqrt(16)`, che vale `4.0`, ti servono il nome (`sqrt`), l'input (un numero `double`) e l'output (un `double`), non l'algoritmo.\n\n### Il criterio: il nome giusto\n«Implementare l'astrazione in Java significa fondamentalmente saper trovare un nome appropriato alle entità.» Gli esempi del docente:\n\n| | astrazione corretta | cattiva astrazione |\n| --- | --- | --- |\n| **classe** | `Poeta` con `scriviPoesia` | `Poeta` che ha anche `stampaRisultato` |\n| **metodo** | `stampaRisultato` che stampa | `stampaRisultato` che prima esegue un algoritmo complicato |\n| **package** | `cinema.genere` con `Drammatico`, `Fantasy`, `Thriller`, `Commedia` | `cinema.genere` che contiene anche `Sceneggiatura` |\n\nIn ogni caso cattivo c'è qualcosa **fuori posto rispetto al nome**: un poeta non stampa risultati, una sceneggiatura non è un genere. Nel caso del metodo il docente consiglia di separare le due cose (un metodo calcola, un altro stampa)."
+    },
+    {
+      "id": "prg.jinc.s3",
+      "livello": "definizione",
+      "titolo": "Riuso: tre livelli",
+      "testo": "In Java classi e metodi si riutilizzano «un numero infinito di volte». Il **riuso** (*reuse*) è sostenuto dall'astrazione e dagli altri tre paradigmi, che lo favoriscono «intrinsecamente». Anche qui **tre livelli**:\n\n| livello | quando c'è | esempio del docente |\n| --- | --- | --- |\n| **funzionale** | un metodo ben astratto è **invocato in più punti** | i metodi della libreria standard, come quelli di `String` |\n| **dei dati** | una **classe** con un'interfaccia di metodi pubblici è usata in più punti | un **componente software** |\n| **concettuale** | riusi una **tecnica**, un algoritmo, una soluzione progettuale o architetturale già nota | i **design pattern** ([[prg.jinc.s16]]) |\n\n**Definizione del docente.** Un **componente software** è «un insieme di classi con un'interfaccia ben definita che mette a disposizione funzionalità eseguibili indipendentemente dal contesto».\n\n### Perché non copiare e incollare\n«Riutilizzare codice implica soprattutto **non duplicare** codice.» Il ragionamento del docente:\n1. `metodo1` e `metodo2` contengono le stesse istruzioni, copiate dall'uno all'altro;\n2. trovi un errore nella copia dentro `metodo2` e lo correggi lì;\n3. la copia in `metodo1` resta sbagliata, e probabilmente non te ne accorgi;\n4. se tutti e due chiamassero un **metodo ausiliario** `metodo3` con il codice comune, una sola modifica in `metodo3` correggerebbe l'errore in tutti e due."
+    },
+    {
+      "id": "prg.jinc.s4",
+      "livello": "ragionamento",
+      "titolo": "Il caso Data: perché incapsulare",
+      "testo": "Il **caso di studio** del docente: una classe `Data` con i campi **pubblici**.\n\n```java\npublic class Data {\n    public int giorno;\n    public int mese;\n    public int anno;\n}\n```\nChi la usa scrive direttamente nei campi:\n```java\nData unaData = new Data();\nunaData.giorno = 14;\nunaData.mese = 4;\nunaData.anno = 2004;\n```\nFinché i valori sono scritti nel codice, va bene. Ma se arrivano dall'utente, l'utente può inserire **32, 13 e 1800** e l'oggetto li accetta: nessuno controlla. (Il docente scrive `unaData.giorno = interfaccia.dammiGiornoInserito();`: `interfaccia` sta per un oggetto qualsiasi che legge i valori dall'utente. È pseudocodice: da solo non compila.)\n\nLe tre soluzioni possibili, secondo il docente:\n1. **limitare gli inserimenti nella GUI** (*Graphical User Interface*, l'interfaccia grafica): soluzione **parziale**, legata a quel contesto, **non riusabile** altrove;\n2. **delegare i controlli ai metodi dell'interfaccia** (l'oggetto `interfaccia`): stesse limitazioni;\n3. **adottare l'incapsulamento**: il controllo sta **dentro la classe** e vale ovunque la si usi.\n\nLe prime due non sono riusabili perché il controllo sta **fuori** da `Data`: se un altro programma usa `Data` leggendo i valori da un file, quel controllo non c'è.\n\n### La definizione e i due passi\n**Definizione del docente.** L'**incapsulamento** «è la chiave della programmazione orientata agli oggetti»: dà alla classe «robustezza, indipendenza e riusabilità» e semplifica la manutenzione. Si basa sull'**accesso controllato ai dati tramite metodi**, «prevenendo usi non autorizzati ed errori», in **due passi**:\n1. dichiarare **privati** gli attributi (`private`), inaccessibili dall'esterno;\n2. creare **metodi pubblici** (`public`) che vi accedono in modo controllato, con i controlli prima di confermare.\n\nL'idea è quella di [[prg.cla.s11]]. Che cosa cambia in Java, sullo stesso esempio ridotto:\n\n```cpp\nclass Data {\nprivate:\n    int giorno;\npublic:\n    void setGiorno(int g) {\n        if (g > 0 && g <= 31) giorno = g;\n    }\n    int getGiorno() const { return giorno; }\n};\n```\n```java\npublic class Data {\n    private int giorno;\n\n    public void setGiorno(int g) {\n        if (g > 0 && g <= 31) giorno = g;\n    }\n    public int getGiorno() { return giorno; }\n}\n```\n| | C++ | Java |\n| --- | --- | --- |\n| dove va il modificatore | **sezioni** `private:` e `public:` | **davanti a ogni membro** |\n| getter che «non modifica» | metodo **`const`** | non esiste |\n| fine della classe | `};` | `}` |\n\nLe altre differenze (che cosa vuol dire non scrivere il modificatore, i modificatori sulle classi) sono nella tabella di [[prg.jinc.s11]]."
+    },
+    {
+      "id": "prg.jinc.s5",
+      "livello": "definizione",
+      "titolo": "Data incapsulata: set, get, interfaccia pubblica",
+      "testo": "La versione completa del docente: tre campi privati, un `set` e un `get` per ciascuno. `setGiorno` accetta 1–31, `setMese` 1–12, `setAnno` tutto. In Java ogni classe `public` sta in un file con il suo nome: `Data.java` e, per provarla, `Prova.java`.\n\n```java\npublic class Data {\n    private int giorno;\n    private int mese;\n    private int anno;\n\n    public void setGiorno(int g) {\n        if (g > 0 && g <= 31) {\n            giorno = g;\n        } else {\n            System.out.println(\"Giorno non valido\");\n        }\n    }\n\n    public int getGiorno() {\n        return giorno;\n    }\n\n    public void setMese(int m) {\n        if (m > 0 && m <= 12) {\n            mese = m;\n        } else {\n            System.out.println(\"Mese non valido\");\n        }\n    }\n\n    public int getMese() {\n        return mese;\n    }\n\n    public void setAnno(int a) {\n        anno = a;\n    }\n\n    public int getAnno() {\n        return anno;\n    }\n}\n```\n```java\npublic class Prova {\n    public static void main(String[] args) {\n        Data d = new Data();\n        d.setGiorno(14);\n        d.setMese(4);\n        d.setAnno(2004);\n        System.out.println(d.getGiorno() + \"/\"\n            + d.getMese() + \"/\" + d.getAnno());\n        Data e = new Data();\n        e.setGiorno(32);\n        e.setMese(13);\n        e.setAnno(1800);\n        System.out.println(e.getGiorno() + \"/\"\n            + e.getMese() + \"/\" + e.getAnno());\n    }\n}\n```\nIn `Data`:\n1. righe 2-4: i campi sono **privati**: da fuori non si leggono né si scrivono;\n2. righe 6-12: `setGiorno` scrive `giorno` **solo** se `g` è tra 1 e 31; altrimenti stampa un messaggio e lascia il campo com'è;\n3. righe 14-16: `getGiorno` restituisce il valore;\n4. righe 18-28: lo stesso per il mese, con 1–12; righe 30-36: l'anno, senza controlli.\n\nIn `Prova`: righe 3-8, i valori del docente, passano tutti; righe 9-14, con 32, 13 e 1800 i due `set` rifiutano e stampano, l'anno passa. I campi rifiutati restano a **0**, il valore di default di un `int` ([[prg.java]]).\n```text\n14/4/2004\nGiorno non valido\nMese non valido\n0/0/1800\n```\n### Interfaccia pubblica e implementazione\nI metodi pubblici formano l'**interfaccia pubblica** della classe, «chiara e indipendente dall'implementazione interna». L'**implementazione interna** è tutto il resto: i **dati** e il **corpo dei metodi**, anche di quelli pubblici. Chi usa `Data` conosce `setGiorno(int)`; non sa, e non deve sapere, che dentro c'è un `if`.\n\n### Set e get\n- **Convenzione dei nomi:** `setNomeVariabile` e `getNomeVariabile`; per i `boolean` il get si chiama **`isNomeVariabile`** (per esempio `isBisestile()`).\n- I metodi **set** si chiamano **mutator methods** (cambiano lo stato); i **get** **accessor methods** (lo leggono).\n- Per sapere che cosa contiene un campo privato si usa il get: `System.out.println(unaData.getGiorno());`. Il set non serve, perché **restituisce `void`**.\n\n### Se scrivi il campo da fuori\nCon i campi privati, `d.giorno = 14;` in `Prova` non compila: il programma non viene nemmeno prodotto.\n```text\nProva.java:4: error: giorno has private access in Data\n```\nCome in C++ ([[prg.cpp.s7]]), il controllo lo fa il **compilatore**. «L'uso dei metodi set/get forza l'accesso controllato», e ogni valore passa dai controlli."
+    },
+    {
+      "id": "prg.jinc.s6",
+      "livello": "ragionamento",
+      "titolo": "Evoluzione del software: cambia solo l'implementazione",
+      "testo": "La `Data` della sezione 5 risolve i problemi solo in parte: accetta il **31 aprile** e non tratta febbraio e gli anni bisestili. Il punto del docente: si può **evolvere** la classe cambiando **solo l'implementazione interna**, senza toccare il **codice cliente** (il codice che usa la classe attraverso la sua interfaccia pubblica). «Ricompiliamo solo `Data`; il codice che la usa resta inalterato.»\n\nIl docente aggiunge una condizione a `setGiorno`; il resto della classe non cambia:\n```java\npublic void setGiorno(int g) {\n    if (g > 0 && g <= 31 && mese != 4) {\n        giorno = g;\n    } else {\n        System.out.println(\"Giorno non valido\");\n    }\n}\n```\nL'intenzione è rifiutare il 31 aprile. Ci riesce? Provalo con due oggetti e due ordini di chiamata.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.jinc.x1\",\"titolo\":\"La nuova condizione rifiuta il 31 aprile?\",\"come_si_usa\":\"Premi **Passo successivo**: due oggetti `Data`, due ordini di chiamata. Nei passi chiave prima prevedi, poi guarda la tabella.\",\"cosa_osservare\":\"1. `setGiorno` legge `mese` com'è **in quel momento**: il risultato dipende dall'ordine delle chiamate.\\n2. `mese != 4` esclude **tutto** aprile, non solo il 31.\\n3. `setMese` non ricontrolla il giorno già scritto.\",\"passi\":[{\"nota\":\"Due oggetti appena creati con `new Data()`: i campi valgono **0**, il valore di default di un `int`. Prima dei passi chiave ti chiedo che cosa succederà.\",\"pannelli\":[{\"titolo\":\"Data (solo i due set)\",\"righe\":[\"public void setGiorno(int g) {\",\"    if (g > 0 && g <= 31 && mese != 4) {\",\"        giorno = g;\",\"    } else {\",\"        System.out.println(\\\"Giorno non valido\\\");\",\"    }\",\"}\",\"public void setMese(int m) {\",\"    if (m > 0 && m <= 12) {\",\"        mese = m;\",\"    } else {\",\"        System.out.println(\\\"Mese non valido\\\");\",\"    }\",\"}\"]},{\"titolo\":\"i due oggetti\",\"intestazione\":[\"oggetto\",\"giorno\",\"mese\",\"ultima chiamata\",\"esito\"],\"righe\":[[\"d1\",\"0\",\"0\",\"–\",\"–\"],[\"d2\",\"0\",\"0\",\"–\",\"–\"]],\"toni\":{\"accettata\":\"verde\",\"Giorno non valido\":\"rosso\"}}]},{\"nota\":\"`d1.setMese(4);` 4 è tra 1 e 12: il mese di d1 diventa **4**.\",\"pannelli\":[{\"titolo\":\"Data (solo i due set)\",\"righe\":[\"public void setGiorno(int g) {\",\"    if (g > 0 && g <= 31 && mese != 4) {\",\"        giorno = g;\",\"    } else {\",\"        System.out.println(\\\"Giorno non valido\\\");\",\"    }\",\"}\",\"public void setMese(int m) {\",\"    if (m > 0 && m <= 12) {\",\"        mese = m;\",\"    } else {\",\"        System.out.println(\\\"Mese non valido\\\");\",\"    }\",\"}\"],\"evidenzia\":[7,8,9]},{\"titolo\":\"i due oggetti\",\"intestazione\":[\"oggetto\",\"giorno\",\"mese\",\"ultima chiamata\",\"esito\"],\"righe\":[[\"d1\",\"0\",\"4\",\"setMese(4)\",\"accettata\"],[\"d2\",\"0\",\"0\",\"–\",\"–\"]],\"toni\":{\"accettata\":\"verde\",\"Giorno non valido\":\"rosso\"},\"evidenzia\":[0],\"celle\":[[0,2],[0,3],[0,4]]}]},{\"nota\":\"`d1.setGiorno(14);` 14 > 0 e 14 <= 31 sono veri, ma `mese != 4` è **falso** (il mese è 4): tutta la condizione è falsa. Stampa «Giorno non valido» e il giorno resta **0**. Il 14 aprile esiste, eppure è rifiutato.\",\"pannelli\":[{\"titolo\":\"Data (solo i due set)\",\"righe\":[\"public void setGiorno(int g) {\",\"    if (g > 0 && g <= 31 && mese != 4) {\",\"        giorno = g;\",\"    } else {\",\"        System.out.println(\\\"Giorno non valido\\\");\",\"    }\",\"}\",\"public void setMese(int m) {\",\"    if (m > 0 && m <= 12) {\",\"        mese = m;\",\"    } else {\",\"        System.out.println(\\\"Mese non valido\\\");\",\"    }\",\"}\"],\"evidenzia\":[1,3,4]},{\"titolo\":\"i due oggetti\",\"intestazione\":[\"oggetto\",\"giorno\",\"mese\",\"ultima chiamata\",\"esito\"],\"righe\":[[\"d1\",\"0\",\"4\",\"setGiorno(14)\",\"Giorno non valido\"],[\"d2\",\"0\",\"0\",\"–\",\"–\"]],\"toni\":{\"accettata\":\"verde\",\"Giorno non valido\":\"rosso\"},\"evidenzia\":[0],\"celle\":[[0,3],[0,4]]}],\"prevedi\":{\"domanda\":\"d1 ha già il mese a **4**. Che cosa fa `d1.setGiorno(14);`?\",\"opzioni\":[{\"testo\":\"Stampa «Giorno non valido»: il giorno resta 0\",\"giusta\":true,\"perche\":\"La condizione ha tre pezzi in `&&`: con il mese a 4, `mese != 4` è falso, e basta un pezzo falso. Il controllo rifiuta **tutto** aprile, non solo il 31.\"},{\"testo\":\"Accetta: il giorno diventa 14\",\"giusta\":false,\"perche\":\"14 è tra 1 e 31, ma la condizione ha un terzo pezzo. Quanto vale `mese != 4` per d1, adesso?\"},{\"testo\":\"Accetta il 14 e rimette il mese a 0\",\"giusta\":false,\"perche\":\"`setGiorno` non scrive mai il campo `mese`: lo legge soltanto.\"}]}},{\"nota\":\"`d2.setGiorno(31);` il mese di d2 vale ancora **0**, quindi `mese != 4` è vero: il giorno diventa **31**. È l'ordine dell'uso del docente: prima il giorno, poi il mese.\",\"pannelli\":[{\"titolo\":\"Data (solo i due set)\",\"righe\":[\"public void setGiorno(int g) {\",\"    if (g > 0 && g <= 31 && mese != 4) {\",\"        giorno = g;\",\"    } else {\",\"        System.out.println(\\\"Giorno non valido\\\");\",\"    }\",\"}\",\"public void setMese(int m) {\",\"    if (m > 0 && m <= 12) {\",\"        mese = m;\",\"    } else {\",\"        System.out.println(\\\"Mese non valido\\\");\",\"    }\",\"}\"],\"evidenzia\":[1,2]},{\"titolo\":\"i due oggetti\",\"intestazione\":[\"oggetto\",\"giorno\",\"mese\",\"ultima chiamata\",\"esito\"],\"righe\":[[\"d1\",\"0\",\"4\",\"setGiorno(14)\",\"Giorno non valido\"],[\"d2\",\"31\",\"0\",\"setGiorno(31)\",\"accettata\"]],\"toni\":{\"accettata\":\"verde\",\"Giorno non valido\":\"rosso\"},\"evidenzia\":[1],\"celle\":[[1,1],[1,3],[1,4]]}],\"prevedi\":{\"domanda\":\"d2 è nuovo: mese **0**. Che cosa fa `d2.setGiorno(31);`?\",\"opzioni\":[{\"testo\":\"Accetta: il giorno diventa 31\",\"giusta\":true,\"perche\":\"Il mese, adesso, è 0: `mese != 4` è vero, e 31 è tra 1 e 31. Il metodo non può sapere quale mese arriverà dopo.\"},{\"testo\":\"Stampa «Giorno non valido»: il 31 aprile non esiste\",\"giusta\":false,\"perche\":\"Che il mese sarà aprile lo sai tu, non il metodo: `setGiorno` guarda il valore di `mese` **in questo momento**.\"},{\"testo\":\"Stampa «Giorno non valido»: 31 supera il limite\",\"giusta\":false,\"perche\":\"Il limite è `g <= 31`: 31 è compreso.\"}]}},{\"nota\":\"`d2.setMese(4);` 4 è un mese valido e `setMese` non guarda il giorno: d2 contiene **31/4**. Risultato: il 14 aprile è rifiutato e il 31 aprile accettato, il contrario dell'intenzione.\",\"pannelli\":[{\"titolo\":\"Data (solo i due set)\",\"righe\":[\"public void setGiorno(int g) {\",\"    if (g > 0 && g <= 31 && mese != 4) {\",\"        giorno = g;\",\"    } else {\",\"        System.out.println(\\\"Giorno non valido\\\");\",\"    }\",\"}\",\"public void setMese(int m) {\",\"    if (m > 0 && m <= 12) {\",\"        mese = m;\",\"    } else {\",\"        System.out.println(\\\"Mese non valido\\\");\",\"    }\",\"}\"],\"evidenzia\":[7,8,9]},{\"titolo\":\"i due oggetti\",\"intestazione\":[\"oggetto\",\"giorno\",\"mese\",\"ultima chiamata\",\"esito\"],\"righe\":[[\"d1\",\"0\",\"4\",\"setGiorno(14)\",\"Giorno non valido\"],[\"d2\",\"31\",\"4\",\"setMese(4)\",\"accettata\"]],\"toni\":{\"accettata\":\"verde\",\"Giorno non valido\":\"rosso\"},\"evidenzia\":[1],\"celle\":[[1,2],[1,3],[1,4]]}],\"prevedi\":{\"domanda\":\"Ora `d2.setMese(4);`. Che data contiene d2 alla fine?\",\"opzioni\":[{\"testo\":\"31/4\",\"giusta\":true,\"perche\":\"`setMese` controlla solo che il mese sia tra 1 e 12; il giorno già scritto non viene ricontrollato.\"},{\"testo\":\"31/0, con «Mese non valido»\",\"giusta\":false,\"perche\":\"4 è tra 1 e 12: per `setMese` è un mese come gli altri.\"},{\"testo\":\"0/4: il giorno viene annullato\",\"giusta\":false,\"perche\":\"Nessuna riga di `setMese` scrive il campo `giorno`.\"}]}}]}\n```\n\n**Al test:** con `&& mese != 4` la `Data` del docente non accetta più il 31 aprile; cambia solo l'implementazione e si ricompila solo `Data`, il codice cliente resta uguale.\n**In realtà:** questa condizione rifiuta **ogni** giorno di aprile quando il mese è già 4, e accetta il 31 aprile quando il giorno arriva **prima** del mese, che è l'ordine dell'uso del docente (prima `setGiorno`, poi `setMese`).\n**Perché:** `setGiorno` guarda il valore di `mese` **in quel momento**, che dipende dall'ordine delle chiamate.\n\nUn controllo che riguarda giorno **e** mese deve vederli **insieme**: in un metodo che li riceve tutti e due, per esempio `setData(g, m, a)`, oppure nel costruttore."
+    },
+    {
+      "id": "prg.jinc.s7",
+      "livello": "definizione",
+      "titolo": "this: il riferimento all'oggetto corrente",
+      "testo": "**Definizione del docente.** `this` è il «riferimento all'oggetto corrente», cioè all'oggetto su cui è stato chiamato il metodo. Un **riferimento** è la variabile Java che indica un oggetto ([[prg.java]]): in C++ `this` è un **puntatore** e si scrive `this->giorno` ([[prg.cla.s7]]), in Java si scrive **`this.giorno`**.\n\nIl compilatore lo **aggiunge da solo** davanti alle variabili d'istanza scritte senza niente davanti:\n```java\npublic int getGiorno() {\n    return this.giorno; // il this lo aggiunge il compilatore\n}\n```\nIl docente ne mostra tre usi.\n\n### 1. Con le variabili: parametro e campo con lo stesso nome\nUn parametro può avere lo stesso nome di un campo: hanno **scope** diversi, e dentro il metodo il parametro **nasconde** il campo, come in C una variabile locale nasconde una globale ([[prg.lib.s15]]). `this` raggiunge il campo:\n```java\npublic void setNome(String nome) {\n    this.nome = nome;\n}\n```\n`this.nome` è il campo dell'oggetto, `nome` il parametro. Senza `this` (`nome = nome;`) tutti e due i nomi indicano il **parametro**: il campo non cambia. Il compilatore C++ clang, con `-Wall`, avvisa ([[prg.cla.s7]]); **`javac` no**, nemmeno con tutti gli avvisi accesi (`-Xlint:all`).\n\nIl docente ricorda anche dove stanno: le variabili locali (parametri compresi) nello **stack**, quelle d'istanza nello **heap**, dentro l'oggetto ([[prg.din.s5]], [[prg.din.s6]]).\n\n### 2. Con i metodi\n`this.setNome(nome)` chiama un metodo dell'oggetto corrente. Qui `this` è **facoltativo**: il compilatore lo sottintende.\n\n### 3. Con i costruttori: this(...)\n`this(...)` chiama **un altro costruttore della stessa classe** e deve essere la **prima istruzione**. Il costruttore a due parametri riusa quello a tre:\n```java\npublic class Cliente {\n    private String nome;\n    private String indirizzo;\n    private String numeroDiTelefono;\n\n    public Cliente(String nome, String indirizzo) {\n        this(nome, indirizzo, \"sconosciuto\");\n    }\n\n    public Cliente(String nome, String indirizzo,\n                   String numeroDiTelefono) {\n        this.setNome(nome);\n        this.setIndirizzo(indirizzo);\n        this.setNumeroDiTelefono(numeroDiTelefono);\n    }\n\n    public void setNome(String nome) {\n        this.nome = nome;\n    }\n    public void setIndirizzo(String indirizzo) {\n        this.indirizzo = indirizzo;\n    }\n    public void setNumeroDiTelefono(String numeroDiTelefono) {\n        this.numeroDiTelefono = numeroDiTelefono;\n    }\n    public String getNumeroDiTelefono() {\n        return numeroDiTelefono;\n    }\n}\n```\n1. righe 6-8: `new Cliente(\"Mario\", \"Via Roma\")` entra qui e passa subito al costruttore di riga 10, con `\"sconosciuto\"` come telefono;\n2. righe 10-15: il costruttore completo chiama i tre `set` (uso 2);\n3. righe 17-25: i `set` usano l'uso 1; righe 26-28: il get.\n\nCon `System.out.println(c.getNumeroDiTelefono());` l'uscita è:\n```text\nsconosciuto\n```\nPer il docente `this(...)` «favorisce il riuso del codice costruttore». Un'istruzione scritta prima di `this(...)` non compila:\n```text\nerror: call to this must be first statement in constructor\n```\n| | C++ | Java |\n| --- | --- | --- |\n| che cos'è `this` | **puntatore** | **riferimento** |\n| il campo | `this->nome` | `this.nome` |\n| chiamare un altro costruttore | **costruttore delegante** (dal C++11, non visto in [[prg.costr]]), nella lista di inizializzazione: `Cliente(n, i) : Cliente(n, i, \"sconosciuto\") {}` | **`this(n, i, \"sconosciuto\");`** come prima istruzione del corpo |\n| `nome = nome;` | clang con `-Wall` avvisa | **nessun avviso** |"
+    },
+    {
+      "id": "prg.jinc.s8",
+      "livello": "definizione",
+      "titolo": "Sola lettura, classi immutabili, record",
+      "testo": "La regola generale del docente: attributi `private` più set e get. Ma «non è sempre indispensabile dichiarare entrambi»:\n\n| che cosa ometti | effetto verso l'esterno |\n| --- | --- |\n| il **set** | il campo è **di sola lettura** |\n| il **get** | la lettura è **nascosta** |\n| **tutti e due** | il campo è solo **per uso interno** |\n\n«Sola lettura» non vuol dire immutabile: senza set il campo non si scrive **da fuori**, ma un metodo della classe può ancora cambiarlo. Con i campi `final` non può nessuno.\n\n**Definizione del docente.** «Le classi con stato impostato una sola volta sono dette **immutabili**.» Lo **stato** è l'insieme dei valori dei campi. L'esempio:\n```java\npublic class PuntoFisso {\n    private final int x, y;\n\n    public PuntoFisso(int x, int y) {\n        this.x = x;\n        this.y = y;\n    }\n\n    public int getX() { return x; }\n    public int getY() { return y; }\n}\n```\n1. riga 2: **`final`** davanti a un campo vuol dire che riceve un valore **una volta sola**, al più tardi nel costruttore (la costante `final` è in [[prg.jtipi]]); la riga dichiara due campi così;\n2. righe 4-7: il costruttore li fissa; righe 9-10: solo i get, nessun set.\n\nUn metodo che prova a riassegnare un campo `final` non compila:\n```text\nerror: cannot assign a value to final variable x\n```\nÈ l'equivalente Java di un attributo `const` in C++ ([[prg.cla.s15]]); i metodi `const` invece in Java **non esistono**.\n\n### Record (solo un cenno)\nPer le classi che contengono solo dati il docente cita i **record**, spiegati per intero in [[prg.jenum]]: «un tipo di classe con sintassi minimale pensato per dati immutabili».\n```java\npublic record PuntoRecord(int x, int y) { }\n```\nIl compilatore genera da solo i campi `private final`, il costruttore, i metodi per leggerli e `equals`, `hashCode`, `toString` (tre metodi che ogni oggetto Java ha: confronto del contenuto, un codice numerico calcolato dal contenuto, il testo da stampare; [[prg.jered]]). `System.out.println(new PuntoRecord(3, 4));` stampa:\n```text\nPuntoRecord[x=3, y=4]\n```\n**Al test:** «da Java in versione 14 sono stati introdotti i record»; il compilatore genera i «getter».\n**In realtà:** in Java 14 e 15 i record erano solo un'**anteprima** (*preview*, da attivare a parte); sono standard da **Java 16**. I metodi generati si chiamano `x()` e `y()`, non `getX()`: `p.getX()` dà `error: cannot find symbol`.\n**Perché:** Java 14 è la prima versione in cui i record compaiono, ancora in prova; «getter» è il nome generico dei metodi che leggono un campo."
+    },
+    {
+      "id": "prg.jinc.s9",
+      "livello": "definizione",
+      "titolo": "Modificatori, package e public",
+      "testo": "**Definizione del docente.** Un **modificatore** (*modifier*) è «una parola chiave che cambia il significato di un componente Java». Ne hai già visti quattro: `public`, `private`, `final`, `static`.\n\nI **modificatori d'accesso** (*access modifiers*) «regolano visibilità e accesso»: `public`, `protected`, `private`, più la possibilità di **non metterne nessuno**, che dà la **visibilità di package**. Quindi **tre parole chiave e quattro livelli**: è la differenza principale dal C++, che di livelli ne ha tre ([[prg.cla.s13]]).\n\nIl quarto livello si capisce con i **package**: un package è un gruppo di classi con un nome (come `com.cdsc.test`), dichiarato con `package` in cima al file, che corrisponde a una cartella; le classi di un altro package si usano con `import` ([[prg.java]]). Gli esempi del docente usano due package:\n\n```albero\n{\"titolo\":\"Le cartelle degli esempi\",\"radice\":{\"t\":\"com\",\"figli\":[{\"t\":\"cdsc\",\"nota\":\"package `com.cdsc`\",\"figli\":[{\"t\":\"PublicClasseFuoriPackage\"},{\"t\":\"ProtectedClasseFuoriPackage\"},{\"t\":\"TestClasseSenzaModificatore\"},{\"t\":\"test\",\"nota\":\"cartella dentro `cdsc`, ma package indipendente: `com.cdsc.test`\",\"figli\":[{\"t\":\"PublicInClasse\",\"nota\":\"membri `public`\"},{\"t\":\"ProtectedInClasse\",\"nota\":\"membri `protected`\"},{\"t\":\"ProtectedClasseInPackage\"},{\"t\":\"ClasseSenzaModificatore\",\"nota\":\"classe senza `public`\"}]}]}]}}\n```\n\n`com.cdsc` e `com.cdsc.test` sono **due package diversi**: che un nome stia «dentro» l'altro non conta, per Java non hanno nessun legame.\n\nI modificatori d'accesso si applicano ai **membri** (attributi e metodi) e alle **classi top-level**. Una **classe top-level** è una classe non contenuta in un'altra: tutte quelle viste finora. (Esistono anche classi dentro altre classi, le *annidate*: qui non servono.)\n\n### public\nUn membro `public` è accessibile **da qualsiasi classe in qualsiasi package**; per l'incapsulamento le variabili d'istanza non dovrebbero essere pubbliche. Una classe `public` è visibile ovunque, «a meno di dichiarazione di **moduli**» (un modulo è un gruppo di package che dichiara quali rende visibili all'esterno; qui non si usano).\n```java\npackage com.cdsc.test;\n\npublic class PublicInClasse {\n    public int variabilePublic;\n\n    public void metodoPublic() {\n        System.out.println(\"Invocato metodo public\");\n    }\n}\n```\n```java\npackage com.cdsc;\n\nimport com.cdsc.test.*;\n\npublic class PublicClasseFuoriPackage {\n    public void metodoCheUsaPublic() {\n        var publicInClasse = new PublicInClasse();\n        publicInClasse.metodoPublic();\n        System.out.println(publicInClasse.variabilePublic);\n    }\n}\n```\n1. riga 1: le due classi stanno in package diversi;\n2. riga 3 della seconda: `import com.cdsc.test.*;` rende usabili le classi `public` di quel package;\n3. riga 7: `var` lascia dedurre il tipo al compilatore ([[prg.jtipi]]).\n\nCompila; `metodoCheUsaPublic()` stampa:\n```text\nInvocato metodo public\n0\n```"
+    },
+    {
+      "id": "prg.jinc.s10",
+      "livello": "definizione",
+      "titolo": "protected e nessun modificatore",
+      "testo": "### protected\nIl docente lo introduce con l'**ereditarietà**: una **sottoclasse** «estende un'altra classe ereditandone caratteristiche». In Java si scrive `class Programmatore extends Dipendente` (in C++ `class Programmatore : public Dipendente`); tutto in [[prg.jered]]. Nel suo esempio `Dipendente` ha `matricola` e `annoDiAssunzione`, e `Programmatore` aggiunge le certificazioni senza ridichiarare il resto, che eredita.\n\n**Definizione del docente.** «`protected` dà accesso nel medesimo package e nelle sottoclassi anche fuori package.» E «`protected` non si applica alle classi».\n```java\npackage com.cdsc.test;\n\npublic class ProtectedInClasse {\n    protected int variabileProtected;\n\n    protected void metodoProtected() {\n        System.out.println(\"Invocato metodo protected\");\n    }\n}\n```\n```java\npackage com.cdsc.test;\n\npublic class ProtectedClasseInPackage {\n    public void metodoCheUsaProtected() {\n        var protectedInClasse = new ProtectedInClasse();\n        protectedInClasse.metodoProtected();\n        System.out.println(protectedInClasse.variabileProtected);\n    }\n}\n```\n`ProtectedClasseInPackage` sta nello **stesso package** e non è una sottoclasse: compila («nel medesimo package funziona») e stampa `Invocato metodo protected` e `0`. La stessa classe scritta in `com.cdsc` (altro package, non sottoclasse), `ProtectedClasseFuoriPackage`, non compila:\n```text\nerror: metodoProtected() has protected access in ProtectedInClasse\nerror: variabileProtected has protected access in ProtectedInClasse\n```\n\n### Nessun modificatore: visibilità di package\nUn **membro** senza modificatore è accessibile **solo dalle classi del suo package**. Una **classe** senza `public` è visibile solo nel suo package: il docente la chiama **visibilità di package (o visibilità di default)**; in inglese *package-private*.\n```java\npackage com.cdsc.test;\n\nclass ClasseSenzaModificatore {\n}\n```\nDa `com.cdsc`, `new ClasseSenzaModificatore()` non compila: `import com.cdsc.test.*;` importa solo le classi pubbliche, e il compilatore non la trova.\n```text\nerror: cannot find symbol\n  symbol:   class ClasseSenzaModificatore\n```\nPer il docente c'è «un'unica differenza» tra nessun modificatore e `protected`: i membri protetti sono ereditati anche dalle sottoclassi **fuori dal package**. Quindi in Java `protected` è **più largo** di nessun modificatore.\n\n**Al test:** i membri protetti «saranno ereditati come fossero pubblici anche nelle sottoclassi esterne al package».\n**In realtà:** nella sottoclasse fuori package un membro `protected` si usa su se stessa (`metodo()`, `this.metodo()`) o tramite un riferimento **del tipo della sottoclasse**; tramite un riferimento **del tipo della superclasse** (`Superclasse altro; altro.metodo()`) non compila. Per le altre classi del package della sottoclasse resta invisibile.\n**Perché:** `protected` dà alla sottoclasse l'accesso alla **sua** parte ereditata; un riferimento del tipo della superclasse può indicare un oggetto di un'altra sottoclasse, che non la riguarda. Al test rispondi come il docente: i membri `protected` sono ereditati dalle sottoclassi anche fuori dal package."
+    },
+    {
+      "id": "prg.jinc.s11",
+      "livello": "ragionamento",
+      "titolo": "private e la Tabella 1.1",
+      "testo": "**Definizione del docente.** `private` restringe la visibilità **alla classe stessa** ed è fondamentale per l'incapsulamento. Si usano spesso anche **metodi privati**, di servizio per gli altri metodi. `private` **non si applica alle classi top-level**: `private class X` dà `error: modifier private not allowed here`.\n\nLa Tabella 1.1 del docente, «Visibilità dei membri in base al modificatore di accesso»:\n\n| modificatore | stessa classe | stesso package | sottoclasse | ovunque |\n| --- | --- | --- | --- | --- |\n| **public** | SÌ | SÌ | SÌ | SÌ |\n| **protected** | SÌ | SÌ | SÌ | NO |\n| *nessuno* | SÌ | SÌ | NO | NO |\n| **private** | SÌ | NO | NO | NO |\n\nLa colonna «sottoclasse» vuol dire sottoclasse **in un altro package**: una sottoclasse nello stesso package è già nella colonna «stesso package». Ogni riga ha un SÌ in meno della precedente: 4, 3, 2, 1.\n\nPer decidere se un accesso compila, quattro domande, in ordine:\n1. l'accesso è **nella stessa classe**? Compila sempre;\n2. è **nello stesso package**? Compila tutto tranne `private`;\n3. è in una **sottoclasse di un altro package**, su se stessa o tramite un riferimento del tipo della sottoclasse? Compilano `public` e `protected`;\n4. altrimenti compila solo `public`.\n\nPer le **classi top-level** le scelte sono solo due: `public` (visibile ovunque) o niente (solo il package).\n\n| | C++ | Java |\n| --- | --- | --- |\n| livelli | 3 | **4** (in più: package) |\n| membro senza modificatore | `private` (in una `class`) | **package** |\n| `protected` | classe e derivate | classe, derivate **e package** |\n| sulle classi | non si usa | **`public`** o niente |\n\n### Prova tu: quale modificatore serve?\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.jinc.x2\",\"titolo\":\"Qual è il modificatore più restrittivo che basta?\",\"come_si_usa\":\"Package `banca` (`Conto`, `Filiale`, `ContoRisparmio`, `Tasso`), `web`, `estero`, `app`. Per ogni caso tocca il modificatore **più restrittivo** che fa compilare l'uso descritto.\",\"categorie\":[\"private\",\"nessun modificatore\",\"protected\",\"public\"],\"cosa_osservare\":\"1. Prima domanda: **chi** usa il membro? La classe stessa, il package, una sottoclasse di un altro package, chiunque.\\n2. Una sottoclasse nello **stesso package** non ha bisogno di `protected`: basta il package.\\n3. Fuori dal package `protected` funziona su se stessa o tramite un riferimento del tipo della sottoclasse; tramite il tipo della superclasse serve `public`.\\n4. Le classi top-level sono `public` o senza modificatore: niente `private` né `protected`.\",\"elementi\":[{\"testo\":\"`pin` di `Conto` non deve leggerlo nessun'altra classe, nemmeno quelle del package `banca`.\",\"in\":\"private\",\"perche\":\"Lo usa solo la classe stessa: `private` è il livello più stretto e basta.\"},{\"testo\":\"`getSaldo()` di `Conto` è chiamato da `app.Main`, che non estende `Conto`.\",\"in\":\"public\",\"perche\":\"Un altro package e nessuna ereditarietà: è la colonna «ovunque», dove solo `public` ha SÌ.\"},{\"testo\":\"`saldo` di `Conto` è letto da `banca.Filiale`, che non estende `Conto`.\",\"in\":\"nessun modificatore\",\"perche\":\"Stesso package: basta la visibilità di package. Con `private` javac dice `saldo has private access in Conto`.\"},{\"testo\":\"`calcolaInteressi()` è chiamato solo da `getSaldo()`, dentro `Conto`.\",\"in\":\"private\",\"perche\":\"Anche un metodo può essere privato: è un metodo di servizio, usato solo dagli altri metodi della classe.\",\"indizio\":\"Chi chiama questo metodo, oltre a `Conto`?\"},{\"testo\":\"`registra(String)` di `Conto` è chiamato da `web.ContoWeb extends Conto`, in un suo metodo, su se stesso: `registra(\\\"web\\\");`.\",\"in\":\"protected\",\"perche\":\"Sottoclasse di un altro package che usa il membro su se stessa: è il caso di `protected`. Senza modificatore il metodo fuori dal package non è nemmeno ereditato: `cannot find symbol`.\"},{\"testo\":\"`tasso` di `Conto` è letto da `banca.ContoRisparmio extends Conto`.\",\"in\":\"nessun modificatore\",\"perche\":\"La parola `extends` spinge verso `protected`, ma `ContoRisparmio` sta nello **stesso package**: basta la visibilità di package, che è più restrittiva.\",\"indizio\":\"In quale package sta la sottoclasse?\"},{\"testo\":\"La classe `Conto` è usata da `app.Main`.\",\"in\":\"public\",\"perche\":\"Una classe usata da un altro package deve essere `public`: per le classi top-level non ci sono vie di mezzo.\"},{\"testo\":\"La classe `Tasso` serve solo alle classi del package `banca`.\",\"in\":\"nessun modificatore\",\"perche\":\"Per una classe top-level le scelte sono due: `public` o niente. `private class Tasso` dà `modifier private not allowed here`.\",\"indizio\":\"Una classe top-level può essere `private`?\"},{\"testo\":\"`verificaLimite(int)` di `Conto` è chiamato solo da `estero.ContoEstero extends Conto`, su se stesso.\",\"in\":\"protected\",\"perche\":\"Una sottoclasse di un altro package, su se stessa: `protected`. Senza modificatore, `cannot find symbol`.\"},{\"testo\":\"`notifica(String)` di `Conto` è chiamato da `web.ContoWeb extends Conto` su un **altro** conto, ricevuto come parametro di tipo `Conto`: `altro.notifica(\\\"web\\\");`.\",\"in\":\"public\",\"perche\":\"Fuori dal package `protected` vale su se stessa o tramite un riferimento di tipo `ContoWeb`, non tramite un riferimento di tipo `Conto`: con `protected` javac dice `notifica(String) has protected access in Conto`. Serve `public`.\",\"indizio\":\"Di che tipo è il riferimento su cui viene chiamato il metodo: la sottoclasse o la superclasse?\"}]}\n```"
+    },
+    {
+      "id": "prg.jinc.s12",
+      "livello": "definizione",
+      "titolo": "static: della classe, non dell'oggetto",
+      "testo": "**Definizione del docente.** `static` significa «condiviso da tutte le istanze della classe», ovvero «**della classe**». Con `static` «la programmazione ad oggetti incontra quella funzionale»: va usato con misura. In [[prg.java]] l'hai visto in `main`; qui per intero.\n\nUn membro statico si usa con il **nome della classe**: `NomeClasse.nomeMembro` invece di `nomeOggetto.nomeMembro` (in C++ `NomeClasse::nomeMembro`, [[prg.cla.s16]]). «Le regole dell'incapsulamento **cambiano** per gli elementi statici: tecnicamente si può incapsulare, ma il valore è condiviso da tutte le istanze.» Cioè: un campo statico può essere `private` con il suo get e set, ma quello che proteggi è **uno solo per tutta la classe**, non lo stato di un oggetto.\n\n| `static` si applica a | `static` non si applica a |\n| --- | --- |\n| **metodi** | variabili **locali** |\n| **attributi** | **parametri** |\n| **inizializzatori** ([[prg.jinc.s14]]) | **costruttori** |\n| | **classi top-level** |\n\nA differenza del C ([[prg.lib.s17]]) in Java **non esistono variabili locali `static`**: per un valore che sopravvive tra le chiamate si usa un campo `static` della classe.\n\n«L'uso di un membro statico **carica la classe in memoria**»: la JVM prepara la classe la prima volta che serve ([[prg.jinc.s14]]).\n\n### Metodi statici\nUn metodo statico «appartiene alla classe». L'esempio del docente è `Math.sqrt(numero)`: la classe `Math` non ha uno stato, i suoi metodi dipendono **solo dall'input**. «Un metodo static public è assimilabile a una **funzione**»: si usa quando l'esecuzione **non dipende dallo stato** dell'oggetto.\n```java\npublic class StringUtils {\n    public static int contaOccorrenze(String string,\n                                      char character) {\n        var count = 0;\n        for (var i = 0; i < string.length(); i++) {\n            if (string.charAt(i) == character) {\n                count++;\n            }\n        }\n        return count;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(contaOccorrenze(\"banana\", 'a'));\n        System.out.println(Math.sqrt(16));\n    }\n}\n```\n1. righe 2-3: `public static`: si chiama `StringUtils.contaOccorrenze(...)` senza creare oggetti;\n2. righe 4-10: scorre la stringa con `length()` e `charAt(i)` e conta i caratteri uguali a `character`;\n3. righe 14-15: dentro la stessa classe il nome della classe si può omettere; `Math.sqrt(16)` è un altro metodo statico.\n```text\n3\n4.0\n```\nIn C++ queste sarebbero **funzioni libere**, fuori da ogni classe; in Java ogni metodo sta in una classe, e per le funzioni di utilità si usano i metodi `static`."
+    },
+    {
+      "id": "prg.jinc.s13",
+      "livello": "ragionamento",
+      "titolo": "Variabili statiche: una copia sola",
+      "testo": "**Definizione del docente.** Una **variabile statica** (o **di classe**) è «condivisa da tutte le istanze e ha lo stesso valore per ogni oggetto». Esiste **una volta sola**, legata alla classe; ogni oggetto ha invece la sua copia delle variabili d'istanza.\n```java\npublic class ClasseDiEsempio {\n    public static int a = 0;\n}\n```\n```java\npublic class ClasseDiEsempioPrincipale {\n    public static void main(String args[]) {\n        System.out.println(\"a = \" + ClasseDiEsempio.a);\n        var ogg1 = new ClasseDiEsempio();\n        var ogg2 = new ClasseDiEsempio();\n        ogg1.a = 10;\n        System.out.println(\"ogg1.a = \" + ogg1.a);\n        System.out.println(\"ogg2.a = \" + ogg2.a);\n        ogg2.a = 20;\n        System.out.println(\"ogg1.a = \" + ogg1.a);\n        System.out.println(\"ogg2.a = \" + ogg2.a);\n    }\n}\n```\n```text\na = 0\nogg1.a = 10\nogg2.a = 10\nogg1.a = 20\nogg2.a = 20\n```\nNella seconda classe, righe 6 e 9: si scrive **tramite un oggetto** (`ogg1.a`, `ogg2.a`), ma la variabile è sempre la stessa: «le assegnazioni tramite un'istanza modificano il valore condiviso». Java lo permette, ma è fuorviante: la forma chiara è `ClasseDiEsempio.a` (con l'opzione `-Xlint:static` javac avvisa proprio di questo).\n\n### Il contatore di istanze\nL'uso tipico: contare gli oggetti creati e dare a ognuno un **numero seriale**.\n```java\npublic class Counter {\n    private static int counter = 0;\n    private int number;\n\n    public Counter() {\n        counter++;\n        setNumber(counter);\n    }\n\n    public void setNumber(int number) {\n        this.number = number;\n    }\n\n    public int getNumber() {\n        return number;\n    }\n}\n```\nDopo `Counter c1 = new Counter();` `counter` vale 1 e il `number` di c1 vale 1. Dopo `Counter c2 = new Counter();` `counter` vale **2** (non viene azzerata a ogni istanza), il `number` di c1 resta **1**, quello di c2 vale **2**.\n\nIl motivo: «le variabili statiche sono inizializzate al valore nullo del tipo al caricamento della classe, non all'istanza dell'oggetto». Il **valore nullo del tipo** è il valore di default (0, `false`, `null`); l'eventuale `= 0` della dichiarazione lo sostituisce, una volta sola.\n\n### Un metodo statico non vede le variabili d'istanza\n«Un metodo statico non può usare variabili d'istanza senza un riferimento esplicito a un oggetto»: le variabili d'istanza non esistono finché non si crea un oggetto, e un metodo statico non ha `this`.\n```java\npublic class StaticMethod {\n    private int variabileDiIstanza;\n    private static int variabileDiClasse;\n\n    public static void main(String args[]) {\n        System.out.println(variabileDiIstanza); // Errore!\n        System.out.println(variabileDiClasse);\n        StaticMethod staticMethod = new StaticMethod();\n        System.out.println(staticMethod.variabileDiIstanza);\n    }\n}\n```\njavac si ferma alla riga 6: `error: non-static variable variabileDiIstanza cannot be referenced from a static context`.\n\nTolta la riga 6 compila e stampa `0` e `0`: la riga 7 legge una variabile statica, la riga 9 passa da un oggetto.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.jinc.x3\",\"titolo\":\"Una variabile per la classe, una per ogni oggetto\",\"come_si_usa\":\"Premi **Passo successivo**: a sinistra la riga eseguita, a destra la memoria. Nei passi chiave prima prevedi il valore.\",\"cosa_osservare\":\"1. `emessi` esiste **prima** di ogni oggetto e una volta sola; `numero` ce l'ha ogni oggetto.\\n2. Scrivere `t1.emessi` o `Ticket.emessi` è la stessa cosa: la forma chiara è la seconda.\\n3. I `numero` già assegnati non cambiano quando cambia `emessi`.\",\"passi\":[{\"nota\":\"Al primo uso la classe `Ticket` viene caricata: `emessi` esiste già e vale **0**, anche se non c'è ancora nessun oggetto. I campi `numero` arriveranno con gli oggetti.\",\"pannelli\":[{\"titolo\":\"Ticket\",\"righe\":[\"class Ticket {\",\"    static int emessi = 0;\",\"    int numero;\",\"    Ticket() {\",\"        emessi++;\",\"        numero = emessi;\",\"    }\",\"}\",\"// nel main:\",\"Ticket t1 = new Ticket();\",\"Ticket t2 = new Ticket();\",\"t1.emessi = 10;\",\"Ticket t3 = new Ticket();\"],\"evidenzia\":[1]},{\"titolo\":\"memoria\",\"intestazione\":[\"variabile\",\"di chi è\",\"valore\"],\"righe\":[[\"`Ticket.emessi`\",\"della classe (una sola)\",\"0\"],[\"`t1.numero`\",\"dell'oggetto t1\",\"–\"],[\"`t2.numero`\",\"dell'oggetto t2\",\"–\"],[\"`t3.numero`\",\"dell'oggetto t3\",\"–\"]]}]},{\"nota\":\"`t1` e `t2` nascono: ogni costruttore fa `emessi++` e copia il valore nel **suo** `numero`. `emessi` arriva a **2** (si inizializza una volta sola, non riparte da 0); `t1.numero` = 1, `t2.numero` = 2.\",\"pannelli\":[{\"titolo\":\"Ticket\",\"righe\":[\"class Ticket {\",\"    static int emessi = 0;\",\"    int numero;\",\"    Ticket() {\",\"        emessi++;\",\"        numero = emessi;\",\"    }\",\"}\",\"// nel main:\",\"Ticket t1 = new Ticket();\",\"Ticket t2 = new Ticket();\",\"t1.emessi = 10;\",\"Ticket t3 = new Ticket();\"],\"evidenzia\":[9,10,4,5]},{\"titolo\":\"memoria\",\"intestazione\":[\"variabile\",\"di chi è\",\"valore\"],\"righe\":[[\"`Ticket.emessi`\",\"della classe (una sola)\",\"2\"],[\"`t1.numero`\",\"dell'oggetto t1\",\"1\"],[\"`t2.numero`\",\"dell'oggetto t2\",\"2\"],[\"`t3.numero`\",\"dell'oggetto t3\",\"–\"]],\"celle\":[[0,2],[1,2],[2,2]],\"evidenzia\":[1,2]}]},{\"nota\":\"`t1.emessi = 10;` passa **tramite t1**, ma scrive l'unica variabile `emessi`, quella della classe. Anche `t2.emessi` e `Ticket.emessi` valgono **10**. I `numero` non cambiano.\",\"pannelli\":[{\"titolo\":\"Ticket\",\"righe\":[\"class Ticket {\",\"    static int emessi = 0;\",\"    int numero;\",\"    Ticket() {\",\"        emessi++;\",\"        numero = emessi;\",\"    }\",\"}\",\"// nel main:\",\"Ticket t1 = new Ticket();\",\"Ticket t2 = new Ticket();\",\"t1.emessi = 10;\",\"Ticket t3 = new Ticket();\"],\"evidenzia\":[11]},{\"titolo\":\"memoria\",\"intestazione\":[\"variabile\",\"di chi è\",\"valore\"],\"righe\":[[\"`Ticket.emessi`\",\"della classe (una sola)\",\"10\"],[\"`t1.numero`\",\"dell'oggetto t1\",\"1\"],[\"`t2.numero`\",\"dell'oggetto t2\",\"2\"],[\"`t3.numero`\",\"dell'oggetto t3\",\"–\"]],\"celle\":[[0,2]],\"evidenzia\":[0]}],\"prevedi\":{\"domanda\":\"`t1.emessi = 10;` cambia il contatore. Subito dopo, quanto vale `t1.numero`?\",\"opzioni\":[{\"testo\":\"1\",\"giusta\":true,\"perche\":\"`numero = emessi;` ha copiato il **valore** di `emessi` quando t1 è nato (1). Cambiare `emessi` dopo non tocca `numero`: non c'è un legame tra le due variabili.\"},{\"testo\":\"10\",\"giusta\":false,\"perche\":\"`numero = emessi;` copia un valore, una volta, nel costruttore: non lega `numero` a `emessi` per sempre.\"},{\"testo\":\"2\",\"giusta\":false,\"perche\":\"`t1.numero` è stato assegnato alla nascita di t1, quando `emessi` valeva 1; il secondo `new` ha scritto `t2.numero`.\"}]}},{\"nota\":\"`t3 = new Ticket();` `emessi++` parte da 10: **11**, e `t3.numero` = 11. Il programma vero stampa poi `t1.numero`, `t2.numero`, `t3.numero` e `Ticket.emessi`: **1 2 11 11**.\",\"pannelli\":[{\"titolo\":\"Ticket\",\"righe\":[\"class Ticket {\",\"    static int emessi = 0;\",\"    int numero;\",\"    Ticket() {\",\"        emessi++;\",\"        numero = emessi;\",\"    }\",\"}\",\"// nel main:\",\"Ticket t1 = new Ticket();\",\"Ticket t2 = new Ticket();\",\"t1.emessi = 10;\",\"Ticket t3 = new Ticket();\"],\"evidenzia\":[12,4,5]},{\"titolo\":\"memoria\",\"intestazione\":[\"variabile\",\"di chi è\",\"valore\"],\"righe\":[[\"`Ticket.emessi`\",\"della classe (una sola)\",\"11\"],[\"`t1.numero`\",\"dell'oggetto t1\",\"1\"],[\"`t2.numero`\",\"dell'oggetto t2\",\"2\"],[\"`t3.numero`\",\"dell'oggetto t3\",\"11\"]],\"celle\":[[0,2],[3,2]],\"evidenzia\":[3]}],\"prevedi\":{\"domanda\":\"Ora `Ticket t3 = new Ticket();`. Quanto vale `t3.numero`?\",\"opzioni\":[{\"testo\":\"11\",\"giusta\":true,\"perche\":\"Il costruttore incrementa l'unico `emessi`, che valeva 10: 11, e lo copia in `t3.numero`.\"},{\"testo\":\"3\",\"giusta\":false,\"perche\":\"Sarebbe 3 se `emessi` contasse davvero gli oggetti. Ma qualcuno l'ha riscritto: quanto valeva prima di questo `new`?\"},{\"testo\":\"1\",\"giusta\":false,\"perche\":\"Il costruttore non azzera `emessi`: una variabile statica si inizializza una volta sola, al caricamento della classe.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.jinc.s14",
+      "livello": "definizione",
+      "titolo": "Inizializzatori statici e d'istanza",
+      "testo": "`static` può marcare anche un **blocco di codice** scritto nella classe, fuori dai metodi:\n- **inizializzatore statico** (*static initializer*): `static { ... }`, eseguito **al caricamento della classe**, prima del costruttore. Ce ne possono essere più d'uno: girano **nell'ordine in cui sono scritti**. Per il docente sono «raramente necessari»;\n- **inizializzatore d'istanza** (*instance initializer*): un blocco `{ ... }` tra graffe nella classe, eseguito **prima del costruttore** ogni volta che si crea un oggetto.\n\nGli statici «hanno precedenza», perché girano al caricamento.\n```java\npublic class EsempioStatico {\n    private static int a = 10;\n\n    public EsempioStatico() {\n        a += 10;\n    }\n\n    static {\n        System.out.println(\"valore statico = \" + a);\n    }\n}\n```\n```java\npublic class InstanceInitializer {\n\n    public InstanceInitializer() {\n        System.out.println(\"Costruttore\");\n    }\n\n    {\n        System.out.println(\"Inizializzatore\");\n    }\n}\n```\nCon questo `main`:\n```java\npublic class Prova {\n    public static void main(String[] args) {\n        System.out.println(\"inizio main\");\n        new EsempioStatico();\n        new EsempioStatico();\n        new InstanceInitializer();\n        new InstanceInitializer();\n    }\n}\n```\n```text\ninizio main\nvalore statico = 10\nInizializzatore\nCostruttore\nInizializzatore\nCostruttore\n```\n1. `valore statico = 10` compare **una volta sola** e **dopo** `inizio main`: la classe `EsempioStatico` viene caricata e inizializzata al **primo uso** (il primo `new`), non all'avvio del programma;\n2. nel blocco `a` vale già 10: la dichiarazione con `= 10` (riga 2) e il blocco (riga 8) girano nell'ordine in cui sono scritti;\n3. per ogni `InstanceInitializer` prima il blocco, poi il corpo del costruttore, anche se nel file il blocco è scritto **dopo**.\n\n**L'ordine dentro una classe**, in sintesi: al primo uso, una volta sola, i campi statici e i blocchi `static` (nell'ordine in cui sono scritti); poi a ogni `new` i campi d'istanza e i blocchi `{ }`, poi il corpo del costruttore.\n\n**E se un costruttore comincia con `this(...)`?** I blocchi d'istanza girano **una volta sola** per oggetto, nel costruttore chiamato, prima del suo corpo:\n```java\npublic class Nodo {\n    {\n        System.out.print(\"I \");\n    }\n    Nodo() {\n        this(1);\n        System.out.print(\"A \");\n    }\n    Nodo(int x) {\n        System.out.print(\"B \");\n    }\n}\n```\n`new Nodo()` stampa `I B A`: entra in `Nodo()`, che passa subito a `Nodo(int)`; lì gira il blocco (`I`), poi il corpo (`B`); si torna in `Nodo()` (`A`). Il blocco non gira una seconda volta.\n\nIn C++ blocchi del genere **non esistono**: si usano i costruttori e le liste di inizializzazione ([[prg.costr.s6]])."
+    },
+    {
+      "id": "prg.jinc.s15",
+      "livello": "definizione",
+      "titolo": "Static import e quando usare static",
+      "testo": "Lo **static import** importa i **membri statici** di una classe, per usarli **senza** il nome della classe davanti:\n```java\nimport static java.lang.Math.*;\n\npublic class Prova {\n    public static void main(String[] args) {\n        double d = sqrt(4);\n        System.out.println(d);\n    }\n}\n```\n```text\n2.0\n```\n`import static java.lang.Math.*;` importa tutti i membri statici di `Math`: `sqrt(4)` vale `Math.sqrt(4)`. Il docente consiglia di importare **solo i membri necessari**:\n```java\nimport static java.lang.Math.PI;\nimport static java.lang.Math.random;\nimport static java.sql.DriverManager.getConnection;\nimport static java.lang.System.out;\n```\n(`java.sql` è il package di Java per i database: qui è solo un esempio.) Dopo l'ultima riga si può scrivere `out.println(...)` invece di `System.out.println(...)`. È l'equivalente di `using std::cout;` in C++, che toglie il prefisso `std::` (il `::` di [[prg.cla.s3]]).\n\n### Quando usare static (i consigli del docente)\n- Va **dosato**: evitare **variabili globali** (campi statici che tutti possono cambiare), **funzioni al posto di oggetti** (metodi `static` usati invece di progettare classi con il loro stato) e abusi di static import.\n- Dichiarare `static` i metodi che **non dipendono dallo stato** dell'oggetto, e usare variabili statiche per **contare le istanze**.\n- Le **costanti statiche** (`public final static`) sono comuni: se un campo d'istanza è `final` e inizializzato **nella dichiarazione**, conviene renderlo anche `static`, per non ricrearlo a ogni oggetto. Per esempio `public static final double IVA = 0.22;` esiste una volta sola invece che in ogni oggetto. (L'ordine dei modificatori è libero: `public final static` e `public static final` sono la stessa cosa.)"
+    },
+    {
+      "id": "prg.jinc.s16",
+      "livello": "definizione",
+      "titolo": "Design pattern e Singleton",
+      "testo": "**Definizione del docente.** I **design pattern** sono «soluzioni progettuali standard» a problemi che si ripresentano: sono il **riuso concettuale** di [[prg.jinc.s3]] (si riusa la soluzione, non il codice).\n\nIl **Singleton** «assicura che di una classe esista una **sola istanza**». L'implementazione classica ha **tre ingredienti**:\n1. un **costruttore privato**: da fuori nessuno può fare `new`;\n2. una **variabile privata e statica** del tipo della classe (`instance`), che tiene l'unica istanza;\n3. un metodo **`public static getInstance()`** che la crea la prima volta e poi restituisce sempre quella.\n```java\npublic class SingletonExample {\n\n    private static SingletonExample instance;\n\n    private SingletonExample() { }\n\n    public static SingletonExample getInstance() {\n        if (instance == null) {\n            instance = new SingletonExample();\n        }\n        return instance;\n    }\n}\n```\n1. riga 3: all'inizio `instance` vale `null`, il valore di default di un riferimento;\n2. riga 5: il costruttore privato;\n3. righe 7-12: alla prima chiamata `instance` è `null` e si crea l'oggetto; dalle successive si restituisce lo stesso.\n\nL'uso:\n```java\nSingletonExample unicaIstanza =\n    SingletonExample.getInstance();\n```\nDue chiamate a `getInstance()` danno **lo stesso oggetto**: `==` tra i due riferimenti dà `true` (`==` tra riferimenti confronta **quale oggetto** indicano, non il contenuto). Da fuori, `new SingletonExample()` non compila:\n```text\nerror: SingletonExample() has private access in SingletonExample\n```\nÈ la stessa idea del costruttore privato con il metodo `static` di [[prg.cla.s16]]. Questa versione **non è sicura con più thread**: due thread che chiamano `getInstance()` nello stesso momento possono creare due istanze ([[prg.thr]])."
+    },
+    {
+      "id": "prg.jinc.s17",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "### Trappole\n- **Paradigmi:** sono **tre** (incapsulamento, ereditarietà, polimorfismo); astrazione e riuso il docente li aggiunge a parte.\n- **Livelli:** astrazione funzionale / dei dati / **del sistema**; riuso funzionale / dei dati / **concettuale**. Non scambiare «sistema» e «concettuale».\n- **get = accessor**, **set = mutator**; per i `boolean` il get è `isNome`.\n- **Campo privato scritto da fuori:** errore **di compilazione**, non a runtime.\n- **`nome = nome;`** compila senza avvisi e non scrive il campo.\n- **`this(...)`**: solo come **prima** istruzione di un costruttore.\n- **Senza modificatore** in Java non vuol dire `private`: vuol dire **package**.\n- **`protected`** in Java include **il package**; fuori dal package vale per le sottoclassi, su se stesse o tramite un riferimento del tipo della sottoclasse (non della superclasse).\n- **Classi top-level:** solo `public` o niente; `protected` e `private` no.\n- **`static` non si applica** a variabili locali, parametri, costruttori, classi top-level.\n- **Variabile statica:** una sola, anche se la scrivi tramite un oggetto; si inizializza al caricamento della classe, non a ogni `new`.\n- **Inizializzatore statico:** una volta, al primo uso della classe; quello d'istanza a ogni `new`, prima del corpo del costruttore.\n\n### Riepilogo\n- **Incapsulamento:** attributi `private` + metodi `public` di accesso controllato; l'interfaccia pubblica resta, l'implementazione può evolvere (si ricompila solo la classe).\n- **`this`**: riferimento all'oggetto corrente; `this.campo`, `this.metodo()`, `this(...)`.\n- **Immutabile:** stato fissato una volta (campi `final`, niente set); record = classe minimale per dati immutabili ([[prg.jenum]]).\n- **Tabella 1.1:** public 4 SÌ, protected 3, nessuno 2, private 1.\n- **`static`**: della classe; `Classe.membro`; metodi senza stato (come `Math.sqrt`), contatori di istanze, costanti `public static final`; static import; **Singleton** = costruttore privato + `private static instance` + `public static getInstance()`."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.jinc.t1",
+      "nome": "Decidere se un accesso a un membro compila",
+      "quando": "Quando una domanda chiede se una riga compila, o quale modificatore serve.",
+      "esempio": {
+        "testo": "`variabileProtected` è `protected` in `com.cdsc.test.ProtectedInClasse`; la usa `com.cdsc.ProtectedClasseFuoriPackage`, che non è una sottoclasse.",
+        "passi": [
+          "Stessa classe? No.",
+          "Stesso package? No: `com.cdsc` e `com.cdsc.test` sono package diversi, anche se un nome sta dentro l'altro.",
+          "Sottoclasse di un altro package che usa il membro su se stessa, o tramite un riferimento del tipo della sottoclasse? No, non è una sottoclasse.",
+          "Resta «ovunque», dove compila solo `public`: con `protected` non compila (`has protected access`)."
+        ]
+      }
+    },
+    {
+      "id": "prg.jinc.t2",
+      "nome": "Ricostruire l'ordine di stampa con static e inizializzatori",
+      "quando": "Quando un programma ha blocchi `static { }`, blocchi `{ }` e costruttori che stampano.",
+      "esempio": {
+        "testo": "Il `main` stampa, poi crea due oggetti di una classe con un blocco statico, un blocco d'istanza e un costruttore.",
+        "passi": [
+          "Il `main` parte: la classe non è ancora inizializzata.",
+          "Al primo uso (primo `new` o primo membro statico) girano, nell'ordine in cui sono scritti, le inizializzazioni dei campi statici e i blocchi `static`: una volta sola.",
+          "A ogni `new`: le inizializzazioni dei campi d'istanza e i blocchi `{ }`, nell'ordine in cui sono scritti, poi il corpo del costruttore.",
+          "Se il costruttore comincia con `this(...)`, i blocchi d'istanza girano una volta sola, nel costruttore chiamato."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.jinc.e01",
+      "livello": "base",
+      "testo": "Un collega ha copiato lo stesso controllo sui giorni in **quattro** punti: il costruttore di `Data`, `setGiorno`, `leggiDaFile` e `leggiDaTastiera`. Scopre che il controllo è sbagliato e lo corregge **solo** in `setGiorno`: negli altri tre punti l'errore resta.\n\n(a) Per rimediare decide **nome, input e output** di un metodo `giornoValido(int g)` che restituisce `true` o `false`, prima di scriverne il corpo. Quale livello di astrazione sta usando?\n(b) Quale livello di riuso gli è mancato?\n(c) Più avanti raccoglie `Data` e altre classi del calendario in un insieme con un'interfaccia ben definita, che usa in tre programmi diversi. Quale livello di riuso è?",
+      "suggerimento": "Ripensa all'esempio `metodo1`, `metodo2`, `metodo3` del docente e alla tabella dei tre livelli.",
+      "passi": [
+        "(a) Decidere che cosa fa un metodo (nome, input, output) senza pensare a come lo fa è l'**astrazione funzionale**: il metodo è la sua unità. L'astrazione dei dati riguarda una classe intera, quella del sistema un'applicazione.",
+        "(b) Un metodo ausiliario chiamato dai quattro punti avrebbe permesso una sola correzione: è il **riuso funzionale** che mancava.",
+        "(c) Un insieme di classi con un'interfaccia ben definita, usabile indipendentemente dal contesto, è un **componente software**: per il docente rientra nel **riuso dei dati**."
+      ],
+      "soluzione": "(a) funzionale; (b) funzionale; (c) dei dati.",
+      "dopo_sezione": "prg.jinc.s3",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Livello di astrazione",
+            "tipo": "scelta",
+            "opzioni": [
+              "funzionale",
+              "dei dati",
+              "del sistema"
+            ],
+            "accettate": [
+              "funzionale"
+            ],
+            "errori": {
+              "dei dati": "L'astrazione dei dati riguarda una classe intera con il suo stato; qui si progetta un solo metodo.",
+              "del sistema": "L'astrazione del sistema riguarda un'applicazione intera, fatta di classi."
+            }
+          },
+          {
+            "etichetta": "(b) Livello di riuso mancato",
+            "tipo": "scelta",
+            "opzioni": [
+              "funzionale",
+              "dei dati",
+              "concettuale"
+            ],
+            "accettate": [
+              "funzionale"
+            ],
+            "errori": {
+              "dei dati": "Quello che è stato copiato è un pezzo di codice di un metodo, non una classe intera.",
+              "concettuale": "Il concettuale riusa un'idea o una soluzione nota; qui si è copiato proprio il codice."
+            }
+          },
+          {
+            "etichetta": "(c) Livello di riuso",
+            "tipo": "scelta",
+            "opzioni": [
+              "funzionale",
+              "dei dati",
+              "concettuale"
+            ],
+            "accettate": [
+              "dei dati"
+            ],
+            "errori": {
+              "funzionale": "Si riusa un insieme di classi con la sua interfaccia, non un singolo metodo.",
+              "concettuale": "Si riusa il codice vero, non solo l'idea di una soluzione."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jinc.e02",
+      "livello": "base",
+      "testo": "Con la classe `Data` della sezione (controlli 1–31 e 1–12, anno libero), questo codice:\n\n```java\nData d = new Data();\nd.setGiorno(0);\nd.setMese(12);\nd.setAnno(-5);\nd.setGiorno(31);\nd.setMese(0);\nSystem.out.println(d.getGiorno() + \"/\"\n    + d.getMese() + \"/\" + d.getAnno());\n```\n(a) Quante righe «… non valido» stampa?\n(b) Che cosa stampa l'ultima riga?",
+      "suggerimento": "Per ogni `set` chiediti: il valore passa il controllo? Se no, il campo cambia?",
+      "passi": [
+        "`setGiorno(0)`: 0 non è > 0, stampa «Giorno non valido», giorno resta 0.",
+        "`setMese(12)`: valido, mese = 12. `setAnno(-5)`: nessun controllo, anno = -5.",
+        "`setGiorno(31)`: valido, giorno = 31.",
+        "`setMese(0)`: stampa «Mese non valido»; il mese **resta 12**: un set rifiutato non scrive niente.",
+        "Due righe «non valido», poi `31/12/-5` (uscita del programma eseguito)."
+      ],
+      "soluzione": "(a) 2; (b) 31/12/-5.",
+      "dopo_sezione": "prg.jinc.s5",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Righe «non valido»",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "1": "Controlla anche l'ultimo setMese: 0 è tra 1 e 12?",
+              "3": "setAnno non ha controlli: -5 passa senza messaggi."
+            }
+          },
+          {
+            "etichetta": "(b) Ultima riga",
+            "tipo": "testo",
+            "accettate": [
+              "31/12/-5"
+            ],
+            "errori": {
+              "31/0/-5": "Un set rifiutato non scrive il campo: il mese tiene il valore di prima.",
+              "0/12/-5": "Il primo setGiorno è rifiutato, ma il secondo (31) è valido e scrive il campo.",
+              "31/12/0": "setAnno non controlla niente: anche -5 viene scritto."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jinc.e03",
+      "livello": "medio",
+      "testo": "Che cosa stampa questo programma? E che cosa dice `javac` quando lo compila?\n\n```java\npublic class Conto {\n    private String titolare;\n    private int saldo;\n\n    public Conto(String titolare, int saldo) {\n        titolare = titolare;\n        this.saldo = saldo;\n    }\n\n    public String getTitolare() { return titolare; }\n    public int getSaldo() { return saldo; }\n}\n```\n```java\npublic class Prova {\n    public static void main(String[] args) {\n        Conto c = new Conto(\"Anna\", 50);\n        System.out.println(c.getTitolare() + \" \"\n            + c.getSaldo());\n    }\n}\n```",
+      "suggerimento": "Riga 6: a che cosa si riferiscono i due `titolare`?",
+      "passi": [
+        "Riga 6: senza `this`, tutti e due i `titolare` indicano il **parametro**, che nasconde il campo: il parametro viene copiato su se stesso.",
+        "Il campo `titolare` non viene mai scritto: resta al valore di default di un riferimento, `null`.",
+        "Riga 7: `this.saldo` scrive il campo: 50.",
+        "Uscita vera: `null 50`. `javac` compila senza errori e senza avvisi, anche con `-Xlint:all`."
+      ],
+      "soluzione": "Stampa null 50; compila senza avvisi.",
+      "dopo_sezione": "prg.jinc.s7",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Uscita",
+            "tipo": "testo",
+            "accettate": [
+              "null 50"
+            ],
+            "errori": {
+              "anna 50": "Riga 6: senza this, quale variabile riceve il valore?",
+              "0 50": "titolare è una String, un riferimento: il suo valore di default non è 0."
+            }
+          },
+          {
+            "etichetta": "javac",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila senza avvisi",
+              "compila con un avviso",
+              "non compila"
+            ],
+            "accettate": [
+              "compila senza avvisi"
+            ],
+            "errori": {
+              "compila con un avviso": "È il compilatore C++ clang, con -Wall, che avvisa; javac no, nemmeno con tutti gli avvisi accesi.",
+              "non compila": "Assegnare una variabile a se stessa è legale: nessuna regola lo vieta."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jinc.e04",
+      "livello": "medio",
+      "testo": "Che cosa stampano `new Punto();` e `new Punto(1, 2);`? Scrivi l'uscita esatta, parole separate da spazi.\n\n```java\npublic class Punto {\n    public Punto() {\n        this(0, 0);\n        System.out.print(\"A \");\n    }\n    public Punto(int x, int y) {\n        this(x, y, \"origine\");\n        System.out.print(\"B \");\n    }\n    public Punto(int x, int y, String n) {\n        System.out.print(\"C \" + n + \" \");\n    }\n}\n```",
+      "suggerimento": "`this(...)` è la prima istruzione: quando finisce il costruttore chiamato, il chiamante continua con le sue righe.",
+      "passi": [
+        "`new Punto()` entra nel costruttore senza parametri, che come prima cosa chiama `this(0, 0)`.",
+        "Quello chiama `this(0, 0, \"origine\")`: il terzo costruttore stampa `C origine`.",
+        "Si torna al secondo, che stampa `B`; poi al primo, che stampa `A`: `C origine B A`.",
+        "`new Punto(1, 2)` parte dal secondo: `C origine B`. Il costruttore senza parametri non è coinvolto.",
+        "Uscite vere: `C origine B A` e `C origine B`."
+      ],
+      "soluzione": "C origine B A; C origine B.",
+      "dopo_sezione": "prg.jinc.s7",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "new Punto()",
+            "tipo": "testo",
+            "accettate": [
+              "C origine B A"
+            ],
+            "errori": {
+              "a b c origine": "this(...) è la prima istruzione: il costruttore chiamato finisce prima che il chiamante stampi.",
+              "c origine": "Dopo this(...), il costruttore che l'ha chiamato continua con le sue istruzioni.",
+              "c b a": "Il terzo costruttore stampa anche la descrizione: guarda il suo println."
+            }
+          },
+          {
+            "etichetta": "new Punto(1, 2)",
+            "tipo": "testo",
+            "accettate": [
+              "C origine B"
+            ],
+            "errori": {
+              "c origine b a": "Si parte dal costruttore a due parametri: quello senza parametri non viene chiamato.",
+              "b c origine": "Anche qui this(...) viene prima della stampa.",
+              "c b": "Il terzo costruttore stampa anche la descrizione: guarda il suo println."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jinc.e05",
+      "livello": "base",
+      "testo": "Questa classe vuole essere immutabile:\n\n```java\npublic class Temperatura {\n    private final double gradi;\n\n    public Temperatura(double gradi) {\n        this.gradi = gradi;\n    }\n\n    public double getGradi() { return gradi; }\n\n    public void azzera() { gradi = 0; }\n}\n```\n(a) Quale riga non compila?\n(b) Con il record qui sotto e `Colore c = new Colore(10, 20, 30);`, quale espressione compila e vale 20?\n\n```java\nrecord Colore(int r, int g, int b) { }\n```",
+      "suggerimento": "(a) Un campo `final` quante volte, e dove, può ricevere un valore? (b) Come si chiamano i metodi che il compilatore genera per un record?",
+      "passi": [
+        "(a) Riga 2: dichiarare un campo `final` senza valore è permesso, se il costruttore lo assegna.",
+        "Riga 5: è l'unica assegnazione, nel costruttore: va bene. Riga 8: leggere è sempre permesso.",
+        "Riga 10: `azzera` riassegna `gradi`: `error: cannot assign a value to final variable gradi`.",
+        "(b) Per il record il compilatore genera `r()`, `g()` e `b()`: `c.g()` vale 20. `c.getG()` dà `cannot find symbol`; `c.g` dà `g has private access in Colore`."
+      ],
+      "soluzione": "(a) riga 10; (b) c.g().",
+      "dopo_sezione": "prg.jinc.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Riga che non compila",
+            "tipo": "scelta",
+            "opzioni": [
+              "riga 2",
+              "riga 5",
+              "riga 8",
+              "riga 10"
+            ],
+            "accettate": [
+              "riga 10"
+            ],
+            "errori": {
+              "riga 2": "Un campo final può essere dichiarato senza valore, se il costruttore glielo dà.",
+              "riga 5": "Nel costruttore un campo final si può assegnare: è la sua unica assegnazione.",
+              "riga 8": "Leggere un campo final è sempre permesso."
+            }
+          },
+          {
+            "etichetta": "(b) Compila e vale 20",
+            "tipo": "scelta",
+            "opzioni": [
+              "c.g()",
+              "c.getG()",
+              "c.g"
+            ],
+            "accettate": [
+              "c.g()"
+            ],
+            "errori": {
+              "c.getG()": "Il docente li chiama getter, ma il compilatore li genera con il nome del campo, senza get.",
+              "c.g": "I campi del record sono private: da fuori si leggono solo con il metodo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jinc.e06",
+      "livello": "medio",
+      "testo": "Nel package `scuola`:\n\n```java\npackage scuola;\n\npublic class Registro {\n    int voti = 0;\n    protected void annota(String s) {\n        System.out.println(\"annota \" + s);\n    }\n}\n```\nPer ciascuna riga, compila o no?\n(a) In `app.RegistroDigitale extends Registro` (package `app`), dentro un suo metodo: `voti = 0;`\n(b) Nella stessa classe: `annota(\"x\");`\n(c) In `scuola.Preside`, che **non** estende `Registro`: `new Registro().annota(\"y\");`",
+      "suggerimento": "Per ogni riga: stesso package? sottoclasse di un altro package, su se stessa? Poi leggi la riga giusta della Tabella 1.1.",
+      "passi": [
+        "(a) `voti` non ha modificatore: solo il package `scuola`. `RegistroDigitale` è una sottoclasse, ma in un altro package: colonna «sottoclasse» = NO. Errore vero: `voti is not public in Registro; cannot be accessed from outside package`.",
+        "(b) `annota` è `protected` e la sottoclasse di un altro package lo chiama su se stessa: compila.",
+        "(c) `Preside` sta nello stesso package: `protected` include il package, anche su un altro oggetto. Compila."
+      ],
+      "soluzione": "(a) no; (b) sì; (c) sì.",
+      "dopo_sezione": "prg.jinc.s11",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) voti = 0;",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "non compila"
+            ],
+            "accettate": [
+              "non compila"
+            ],
+            "errori": {
+              "compila": "Senza modificatore vuol dire solo il package: una sottoclasse di un altro package non lo vede."
+            }
+          },
+          {
+            "etichetta": "(b) annota(\"x\");",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "non compila"
+            ],
+            "accettate": [
+              "compila"
+            ],
+            "errori": {
+              "non compila": "protected vale anche per le sottoclassi fuori dal package, su se stesse."
+            }
+          },
+          {
+            "etichetta": "(c) new Registro().annota(\"y\");",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "non compila"
+            ],
+            "accettate": [
+              "compila"
+            ],
+            "errori": {
+              "non compila": "Preside non è una sottoclasse, ma sta nello stesso package: in Java protected include il package."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jinc.e07",
+      "livello": "medio",
+      "testo": "Che cosa stampa?\n\n```java\npublic class Click {\n    static int totale = 0;\n    int mie = 0;\n\n    void click() {\n        totale++;\n        mie++;\n    }\n\n    public static void main(String[] args) {\n        Click a = new Click();\n        Click b = new Click();\n        a.click();\n        b.click();\n        a.click();\n        Click c = new Click();\n        System.out.println(a.mie + \" \" + b.mie + \" \"\n            + c.mie + \" \" + c.totale);\n    }\n}\n```",
+      "suggerimento": "Due domande per ogni campo: è `static`? Quante copie ne esistono?",
+      "passi": [
+        "`totale` è statico: una sola variabile; `mie` è d'istanza: una per oggetto.",
+        "Tre `click()` in tutto (due di `a`, uno di `b`): `totale` = 3; `a.mie` = 2, `b.mie` = 1.",
+        "`c` è creato dopo e non fa click: `c.mie` = 0; `c.totale` è la variabile della classe, 3.",
+        "Uscita vera: `2 1 0 3`."
+      ],
+      "soluzione": "2 1 0 3",
+      "dopo_sezione": "prg.jinc.s13",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "a.mie",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "tolleranza": 0
+          },
+          {
+            "etichetta": "b.mie",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "3": "mie non è static: ogni oggetto conta solo i suoi click."
+            }
+          },
+          {
+            "etichetta": "c.mie",
+            "tipo": "numero",
+            "accettate": [
+              0
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "3": "c.mie è il contatore di c, che non ha mai fatto click."
+            }
+          },
+          {
+            "etichetta": "c.totale",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "0": "totale non appartiene a c: è la variabile della classe, già a 3.",
+              "2": "totale conta i click di tutti gli oggetti, non solo di a."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jinc.e08",
+      "livello": "medio",
+      "testo": "Che cosa stampa? Scrivi le lettere nell'ordine, separate da spazi. (Un file può contenere anche altre classi non `public`, qui `Lampada`: la classe `public` dà il nome al file.)\n\n```java\nclass Lampada {\n    static {\n        System.out.print(\"S \");\n    }\n    {\n        System.out.print(\"I \");\n    }\n    Lampada() {\n        System.out.print(\"C \");\n    }\n}\n\npublic class Prova {\n    public static void main(String[] args) {\n        System.out.print(\"M \");\n        new Lampada();\n        new Lampada();\n        System.out.println();\n    }\n}\n```",
+      "suggerimento": "Quando gira il blocco `static`, quante volte? E il blocco senza nome, rispetto al costruttore?",
+      "passi": [
+        "`M`: il `main` stampa prima di toccare `Lampada`.",
+        "Primo `new Lampada()`: la classe viene inizializzata ora (primo uso): `S`, una volta sola.",
+        "Poi l'inizializzatore d'istanza `I` e il corpo del costruttore `C`.",
+        "Secondo `new`: niente `S`, di nuovo `I C`.",
+        "Uscita vera: `M S I C I C`."
+      ],
+      "soluzione": "M S I C I C",
+      "dopo_sezione": "prg.jinc.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Uscita",
+            "tipo": "testo",
+            "accettate": [
+              "M S I C I C"
+            ],
+            "errori": {
+              "s m i c i c": "La classe Lampada non viene inizializzata all'avvio: al primo uso, cioè al primo new.",
+              "m s i c s i c": "Il blocco static gira una volta sola, non a ogni oggetto.",
+              "m s c i c i": "L'inizializzatore d'istanza gira prima del corpo del costruttore, anche se è scritto prima o dopo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jinc.e09",
+      "livello": "base",
+      "testo": "Con la classe `Archivio` qui sotto, che cosa stampa il codice? E quale riga, aggiunta in un'altra classe, non compila?\n\n```java\npublic class Archivio {\n    private static Archivio istanza;\n    private int righe = 0;\n\n    private Archivio() { }\n\n    public static Archivio getInstance() {\n        if (istanza == null) {\n            istanza = new Archivio();\n        }\n        return istanza;\n    }\n\n    public void aggiungi(String s) { righe++; }\n    public int quanti() { return righe; }\n}\n```\n```java\nArchivio r1 = Archivio.getInstance();\nArchivio r2 = Archivio.getInstance();\nr1.aggiungi(\"a\");\nr2.aggiungi(\"b\");\nr2.aggiungi(\"c\");\nSystem.out.println(r1.quanti() + \" \" + (r1 == r2));\n```",
+      "suggerimento": "Quanti oggetti `Archivio` esistono dopo le due chiamate a `getInstance()`?",
+      "passi": [
+        "La prima `getInstance()` crea l'oggetto; la seconda trova `istanza` non `null` e restituisce lo stesso.",
+        "`r1` e `r2` indicano lo stesso oggetto: tre `aggiungi` sullo stesso contatore, `quanti()` = 3; `r1 == r2` è `true`.",
+        "Uscita vera: `3 true`.",
+        "`new Archivio()` da un'altra classe: `error: Archivio() has private access in Archivio`."
+      ],
+      "soluzione": "3 true; non compila new Archivio().",
+      "dopo_sezione": "prg.jinc.s16",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Uscita",
+            "tipo": "testo",
+            "accettate": [
+              "3 true"
+            ],
+            "errori": {
+              "1 false": "Ogni getInstance() crea un oggetto nuovo? Guarda l'if.",
+              "2 true": "r1 e r2 sono lo stesso oggetto: conta tutte le chiamate ad aggiungi.",
+              "3 false": "== tra riferimenti dice se indicano lo stesso oggetto: qui è così."
+            }
+          },
+          {
+            "etichetta": "Non compila",
+            "tipo": "scelta",
+            "opzioni": [
+              "Archivio r3 = new Archivio();",
+              "Archivio r3 = Archivio.getInstance();",
+              "int n = Archivio.getInstance().quanti();"
+            ],
+            "accettate": [
+              "Archivio r3 = new Archivio();"
+            ],
+            "errori": {
+              "Archivio r3 = Archivio.getInstance();": "getInstance() è public static: si chiama con il nome della classe da ovunque.",
+              "int n = Archivio.getInstance().quanti();": "quanti() è public: si chiama sull'oggetto restituito."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jinc.f01",
+      "livello": "difficile",
+      "titolo": "La correzione del collega",
+      "testo": "Un collega vuole sistemare il difetto della [[prg.jinc.s6|sezione 6]]. Nella `Data` della sezione 5 (con `setMese` che accetta 1–12 e non controlla altro) cambia solo `setGiorno`:\n\n```java\npublic void setGiorno(int g) {\n    if (g > 0 && g <= 31\n            && !(g == 31 && mese == 4)) {\n        giorno = g;\n    } else {\n        System.out.println(\"Giorno non valido\");\n    }\n}\n```\nPoi scrive questo ragionamento:\n1. Il controllo deve rifiutare il 31 aprile e accettare gli altri giorni di aprile.\n2. `mese != 4` rifiutava anche il 14 aprile quando il mese era già 4: per questo va cambiato.\n3. Con la nuova condizione, se il mese è già 4, `setGiorno(14)` passa e `setGiorno(31)` no.\n4. Quindi il codice cliente che chiama `setGiorno(31)` e poi `setMese(4)` ora riceve «Giorno non valido».\n5. Il codice cliente non cambia: basta ricompilare `Data`.\n\nTrova il passo sbagliato. Poi scrivi che cosa stampa `getGiorno() + \"/\" + getMese()` dopo `setGiorno(31); setMese(4);` su un oggetto nuovo, e scegli dove andrebbe il controllo perché funzioni con qualsiasi ordine di chiamata.",
+      "suggerimento": "Su un oggetto nuovo, quanto vale `mese` quando parte `setGiorno(31)`? E chi controlla il giorno quando arriva `setMese(4)`?",
+      "passi": [
+        "Passo 3: con il mese già a 4, `!(14 == 31 && 4 == 4)` è vero (passa), `!(31 == 31 && 4 == 4)` è falso (rifiutato). Corretto.",
+        "Passo 4: su un oggetto nuovo `mese` vale 0 quando parte `setGiorno(31)`: `!(true && false)` è vero, il 31 passa. Poi `setMese(4)` controlla solo 1–12 e scrive. Il passo 4 è **sbagliato**.",
+        "Uscita vera del programma: `31/4`. Il difetto dell'ordine resta, con qualsiasi condizione scritta solo in `setGiorno`.",
+        "Il passo 5 è vero: la firma di `setGiorno` non cambia, il codice cliente resta uguale.",
+        "Un controllo che riguarda giorno **e** mese deve vederli insieme: un unico metodo (o un costruttore) che riceve giorno, mese e anno. Spostarlo solo in `setMese` rompe l'altro ordine; in `getGiorno` il valore sbagliato è già stato scritto; un inizializzatore d'istanza gira una volta, prima di ogni `set`."
+      ],
+      "soluzione": "Passo 4; stampa 31/4; il controllo va in un unico metodo che riceve giorno, mese e anno insieme.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "accettate": [
+              "4"
+            ],
+            "errori": {
+              "3": "Prova la condizione con mese = 4: per g = 14 e per g = 31, che cosa vale?",
+              "2": "È quello che hai visto nello strumento della sezione 6: con il mese già a 4, il 14 veniva rifiutato.",
+              "5": "Cambia solo il corpo di setGiorno, non la sua firma: il codice cliente non si tocca.",
+              "1": "È l'intenzione del controllo, ed è giusta: cerca il passo in cui la conclusione non segue."
+            }
+          },
+          {
+            "etichetta": "Uscita dopo setGiorno(31); setMese(4);",
+            "tipo": "testo",
+            "accettate": [
+              "31/4"
+            ],
+            "errori": {
+              "0/4": "Quando parte setGiorno(31) su un oggetto nuovo, quanto vale mese?",
+              "0/0": "setMese(4) riceve un mese valido: lo scrive in ogni caso."
+            }
+          },
+          {
+            "etichetta": "Dove va il controllo",
+            "tipo": "scelta",
+            "opzioni": [
+              "in un unico metodo che riceve giorno, mese e anno",
+              "solo in setMese, al posto di setGiorno",
+              "in getGiorno, prima di restituire il valore",
+              "in un inizializzatore d'istanza"
+            ],
+            "accettate": [
+              "in un unico metodo che riceve giorno, mese e anno"
+            ],
+            "errori": {
+              "solo in setMese, al posto di setGiorno": "Funziona con un ordine solo: con setMese(4) e poi setGiorno(31) nessuno controlla più.",
+              "in getGiorno, prima di restituire il valore": "Il valore sbagliato è già stato scritto nel campo: il get arriva troppo tardi.",
+              "in un inizializzatore d'istanza": "Gira una volta, alla creazione, prima di ogni set: in quel momento giorno e mese sono ancora 0."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jinc.f02",
+      "livello": "difficile",
+      "titolo": "Il controllo cambia package",
+      "testo": "Nel package `negozio` ci sono tre classi, e compilano:\n\n```java\npackage negozio;\n\npublic class Cassa {\n    private int pin = 1;\n    int incasso = 300;\n    protected void registra(String s) {\n        System.out.println(\"reg \" + s);\n    }\n    public int getIncasso() { return incasso; }\n}\n```\n```java\npackage negozio;\n\nclass Sconto {\n    int percento = 10;\n}\n```\n```java\npackage negozio;\n\npublic class Controllo {\n    public void verifica(Cassa c) {\n        System.out.println(c.getIncasso()); // 1\n        System.out.println(c.incasso);      // 2\n        c.registra(\"ok\");                   // 3\n        Sconto s = new Sconto();            // 4\n    }\n}\n```\n(a) Un collega sposta `Controllo` nel package `audit`: prima riga `package audit;`, sotto `import negozio.*;`. Quante delle righe 1–4 non compilano più?\n(b) Poi cambia l'intestazione in `public class Controllo extends Cassa`. Quali righe compilano adesso?\n(c) Qual è il modo giusto per far compilare la riga 4?",
+      "suggerimento": "Per ogni riga applica le quattro domande della [[prg.jinc.s11|sezione 11]]; per la riga 4 il modificatore che conta è quello della **classe**. Nella (b) guarda il tipo del riferimento su cui si usa ogni membro.",
+      "passi": [
+        "(a) Riga 1: `getIncasso` è `public`: compila. Riga 2: `incasso` è di package e `audit` è un altro package: `incasso is not public in Cassa`. Riga 3: `registra` è `protected` e `Controllo` non è né nel package né una sottoclasse: `has protected access`. Riga 4: `Sconto` non è `public`, `import negozio.*;` non la importa: `cannot find symbol`. Tre righe.",
+        "(b) Con `extends Cassa`: la riga 2 resta un errore (colonna «sottoclasse» = NO per i membri di package). La riga 3 chiama `registra` tramite `c`, un riferimento di tipo `Cassa`, la superclasse: fuori dal package `protected` non basta, javac dice ancora `registra(String) has protected access in Cassa` (con `registra(\"ok\");`, su se stessa, compilerebbe). La riga 4 non dipende dall'ereditarietà. Compila **solo la 1**.",
+        "(c) Serve `public class Sconto`. `protected class Sconto` dà `modifier protected not allowed here`; un import singolo `import negozio.Sconto;` dà `Sconto is not public in negozio`; rendere `public` il campo non rende visibile la classe.",
+        "Tutti i casi sono stati compilati con JDK 21."
+      ],
+      "soluzione": "(a) 3; (b) solo la 1; (c) public davanti a class Sconto.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Righe che non compilano",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "2": "Hai controllato i membri di Cassa; e la classe Sconto, vista da fuori del suo package?",
+              "1": "Anche registra: Controllo non è una sottoclasse, e ora non è nemmeno nello stesso package.",
+              "4": "getIncasso è public: compila da qualunque package."
+            }
+          },
+          {
+            "etichetta": "(b) Righe che compilano",
+            "tipo": "scelta",
+            "opzioni": [
+              "solo la 1",
+              "la 1 e la 3",
+              "la 1, la 2 e la 3",
+              "tutte e quattro"
+            ],
+            "accettate": [
+              "solo la 1"
+            ],
+            "errori": {
+              "la 1 e la 3": "Fuori dal package protected non vale tramite un riferimento del tipo della superclasse: la riga 3 lo usa su c, di tipo Cassa.",
+              "la 1, la 2 e la 3": "Senza modificatore vuol dire solo il package: le sottoclassi di altri package non vedono quel membro.",
+              "tutte e quattro": "extends cambia l'accesso ai membri di Cassa, non la visibilità della classe Sconto."
+            }
+          },
+          {
+            "etichetta": "(c) Per la riga 4",
+            "tipo": "scelta",
+            "opzioni": [
+              "public davanti a class Sconto",
+              "protected davanti a class Sconto",
+              "import negozio.Sconto; in Controllo",
+              "public davanti al campo percento"
+            ],
+            "accettate": [
+              "public davanti a class Sconto"
+            ],
+            "errori": {
+              "protected davanti a class Sconto": "protected non si applica alle classi top-level: javac lo rifiuta.",
+              "import negozio.Sconto; in Controllo": "L'import non cambia la visibilità: la classe resta visibile solo nel suo package.",
+              "public davanti al campo percento": "Il problema è la classe, non il campo: senza public la classe non si vede fuori dal package."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jinc.f03",
+      "livello": "difficile",
+      "titolo": "L'ordine dei pezzi",
+      "testo": "Che cosa stampa questo programma?\n\n```java\npublic class Pezzo {\n    static int creati;\n    int seriale;\n\n    static {\n        System.out.println(\"carico \" + creati);\n        creati = 100;\n    }\n\n    {\n        creati++;\n    }\n\n    Pezzo() {\n        this(0);\n        System.out.println(\"vuoto \" + seriale);\n    }\n\n    Pezzo(int s) {\n        seriale = creati + s;\n        System.out.println(\"pieno \" + seriale);\n    }\n}\n```\n```java\npublic class Prova {\n    public static void main(String[] args) {\n        System.out.println(\"inizio\");\n        new Pezzo();\n        new Pezzo(5);\n        System.out.println(Pezzo.creati);\n    }\n}\n```\nScrivi la seconda riga stampata, il seriale del primo pezzo e l'ultima riga.",
+      "suggerimento": "Segui l'ordine: quando si inizializza la classe, che cosa gira a ogni `new` prima del corpo del costruttore, e quante volte se un costruttore inizia con `this(...)`.",
+      "passi": [
+        "`inizio`: il `main` non ha ancora usato `Pezzo`.",
+        "Primo `new Pezzo()`: primo uso, la classe si inizializza. `creati` vale 0 (valore di default): il blocco statico stampa `carico 0`, poi mette `creati` a 100. Gira una volta sola.",
+        "`Pezzo()` chiama `this(0)`. Quando un costruttore comincia con `this(...)`, gli inizializzatori d'istanza girano **una volta**, nel costruttore chiamato, prima del suo corpo: `creati` diventa 101, poi `seriale = 101 + 0`, stampa `pieno 101`; si torna in `Pezzo()`, che stampa `vuoto 101`.",
+        "`new Pezzo(5)`: niente blocco statico; l'inizializzatore porta `creati` a 102; `seriale = 102 + 5 = 107`, stampa `pieno 107`.",
+        "Ultima riga: `Pezzo.creati` = **102**. Uscita vera: `inizio`, `carico 0`, `pieno 101`, `vuoto 101`, `pieno 107`, `102`."
+      ],
+      "soluzione": "Seconda riga: carico 0; seriale del primo: 101; ultima riga: 102.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Seconda riga",
+            "tipo": "testo",
+            "accettate": [
+              "carico 0"
+            ],
+            "errori": {
+              "pieno 101": "Prima di creare il primo oggetto la classe viene inizializzata: che cosa gira in quel momento?",
+              "carico 100": "Il blocco stampa creati prima di assegnargli 100.",
+              "inizio": "inizio è la prima riga."
+            }
+          },
+          {
+            "etichetta": "Seriale del primo pezzo",
+            "tipo": "numero",
+            "accettate": [
+              101
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "100": "L'inizializzatore d'istanza gira prima del corpo del costruttore: creati è già aumentato.",
+              "1": "Il blocco statico ha già portato creati a 100.",
+              "102": "Gli inizializzatori d'istanza girano una volta per oggetto, anche se i costruttori chiamati sono due."
+            }
+          },
+          {
+            "etichetta": "Ultima riga",
+            "tipo": "numero",
+            "accettate": [
+              102
+            ],
+            "tolleranza": 0,
+            "errori": {
+              "103": "this(0) non fa ripartire gli inizializzatori: il primo oggetto incrementa creati una volta sola.",
+              "2": "creati non parte da 0: il blocco statico l'ha messo a 100.",
+              "107": "È il seriale del secondo pezzo; l'ultima riga stampa creati."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jinc.f04",
+      "livello": "difficile",
+      "titolo": "I punti della squadra",
+      "testo": "Un collega vuole contare i punti di ogni giocatore:\n\n```java\npublic class Giocatore {\n    private static int punti = 0;\n    private String nome;\n\n    public Giocatore(String nome) { this.nome = nome; }\n\n    public void segna(int p) { punti += p; }\n    public int getPunti() { return punti; }\n}\n```\n(a) Che cosa stampa `System.out.println(a.getPunti() + \" \" + b.getPunti());` dopo `a.segna(3); b.segna(2); a.segna(1);`, con `a` Anna e `b` Bruno?\n(b) Quale singola modifica dà un conteggio per giocatore (stampa `4 2`)?\n(c) Dopo quella modifica il collega aggiunge `public static int totale() { return punti; }` per il totale della squadra. Che cosa succede?",
+      "suggerimento": "Quante variabili `punti` esistono? E un metodo `static` su quale oggetto lavora?",
+      "passi": [
+        "(a) `punti` è `static`: una sola variabile per tutti i giocatori. 3 + 2 + 1 = 6, e tutti e due i get leggono la stessa: `6 6` (uscita vera).",
+        "(b) Per avere un conteggio per giocatore serve una variabile per oggetto: togliere `static` da `punti`. Uscita vera: `4 2`. `private` decide chi vede il campo, non quante copie ne esistono; rendere `static` i metodi non crea copie.",
+        "(c) Ora `punti` è una variabile d'istanza: `totale()`, che è `static`, non ha un oggetto né `this`, e non sa di quale giocatore leggere i punti. javac: `non-static variable punti cannot be referenced from a static context`."
+      ],
+      "soluzione": "(a) 6 6; (b) togliere static da punti; (c) non compila.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) Uscita",
+            "tipo": "testo",
+            "accettate": [
+              "6 6"
+            ],
+            "errori": {
+              "4 2": "Quante variabili punti esistono? Guarda come è dichiarata.",
+              "4 6": "getPunti legge la stessa variabile per tutti e due."
+            }
+          },
+          {
+            "etichetta": "(b) Modifica",
+            "tipo": "scelta",
+            "opzioni": [
+              "togliere static da punti",
+              "togliere private da punti",
+              "rendere static il metodo segna",
+              "rendere static il metodo getPunti"
+            ],
+            "accettate": [
+              "togliere static da punti"
+            ],
+            "errori": {
+              "togliere private da punti": "private decide chi vede il campo, non quante copie ne esistono.",
+              "rendere static il metodo segna": "Un metodo static non crea copie della variabile, e non saprebbe di quale giocatore si tratta.",
+              "rendere static il metodo getPunti": "Il get legge la variabile: il problema è che ne esiste una sola."
+            }
+          },
+          {
+            "etichetta": "(c) totale()",
+            "tipo": "scelta",
+            "opzioni": [
+              "non compila",
+              "restituisce 6",
+              "restituisce 4",
+              "restituisce 0"
+            ],
+            "accettate": [
+              "non compila"
+            ],
+            "errori": {
+              "restituisce 6": "Ora punti è un campo d'istanza, uno per giocatore: non esiste più una variabile con il totale.",
+              "restituisce 4": "Un metodo static non ha this: non può scegliere Anna.",
+              "restituisce 0": "Il compilatore non sceglie un valore di default: rifiuta il codice."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega perché in Java `protected` è più largo di «nessun modificatore», mentre in una `class` C++ «nessun modificatore» vuol dire `private`. Usa la Tabella 1.1.",
+      "Spiega perché un metodo statico non può leggere una variabile d'istanza senza un oggetto, e che cosa vuol dire che una variabile statica è inizializzata al caricamento della classe.",
+      "Spiega perché la condizione `mese != 4` del docente non rifiuta il 31 aprile se si chiama prima `setGiorno`, e dove andrebbe messo il controllo."
+    ],
+    "quiz": [
+      {
+        "id": "prg.jinc.q1",
+        "domanda": "Secondo il docente, un linguaggio si dice orientato agli oggetti quando supporta:",
+        "opzioni": [
+          "Incapsulamento, ereditarietà, polimorfismo",
+          "Astrazione, riuso, incapsulamento",
+          "Ereditarietà, polimorfismo, astrazione",
+          "Classi, oggetti, ereditarietà multipla"
+        ],
+        "corretta": 0,
+        "spiegazione": "I tre paradigmi del docente sono incapsulamento, ereditarietà, polimorfismo. Astrazione e riuso li aggiunge a parte («non esistono solo questi tre»); classi e oggetti sono concetti, non paradigmi, e Java non ha l'ereditarietà multipla tra classi."
+      },
+      {
+        "id": "prg.jinc.q2",
+        "domanda": "I tre livelli di astrazione indicati dal docente sono:",
+        "opzioni": [
+          "funzionale, dei dati, concettuale",
+          "funzionale, dei dati, del sistema",
+          "dei metodi, delle classi, dei package",
+          "del sistema, dei dati, concettuale"
+        ],
+        "corretta": 1,
+        "spiegazione": "Astrazione funzionale (metodo), dei dati (classe), del sistema (applicazione). «Concettuale» è un livello del **riuso**, non dell'astrazione."
+      },
+      {
+        "id": "prg.jinc.q3",
+        "domanda": "Si parla di riuso concettuale quando si riutilizza:",
+        "opzioni": [
+          "un metodo invocato in più punti",
+          "una classe con interfaccia pubblica",
+          "una soluzione progettuale già nota",
+          "un componente software"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il riuso concettuale riguarda tecniche, algoritmi, soluzioni progettuali o architetturali già note, come i design pattern. Il metodo è riuso funzionale; classe e componente software sono riuso dei dati."
+      },
+      {
+        "id": "prg.jinc.q4",
+        "domanda": "I metodi get, secondo il docente, sono detti:",
+        "opzioni": [
+          "mutator methods",
+          "accessor methods",
+          "modifier methods",
+          "helper methods"
+        ],
+        "corretta": 1,
+        "spiegazione": "I get sono accessor methods (leggono lo stato), i set mutator methods (lo modificano). «Modifier» nella lezione sono i modificatori (public, static…), non metodi; «helper» non è un termine del docente."
+      },
+      {
+        "id": "prg.jinc.q5",
+        "domanda": "Secondo il docente, l'interfaccia di un metodo è formata da:",
+        "opzioni": [
+          "nome, input e output",
+          "nome, modificatori e corpo",
+          "input, output e algoritmo",
+          "firma e implementazione"
+        ],
+        "corretta": 0,
+        "spiegazione": "L'interfaccia è quello che serve per usare il metodo: nome, input (parametri) e output (tipo restituito). Il corpo e l'algoritmo sono l'implementazione, che chi usa il metodo non deve conoscere."
+      },
+      {
+        "id": "prg.jinc.q6",
+        "domanda": "Nella Tabella 1.1, quale modificatore ha SÌ in «stesso package» e NO in «sottoclasse»?",
+        "opzioni": [
+          "public",
+          "protected",
+          "private",
+          "nessun modificatore"
+        ],
+        "corretta": 3,
+        "spiegazione": "Senza modificatore il membro è visibile in tutto il package ma non nelle sottoclassi di altri package. protected ha SÌ anche in «sottoclasse»; private ha NO già in «stesso package»."
+      },
+      {
+        "id": "prg.jinc.q7",
+        "domanda": "Secondo il docente, il modificatore static NON si applica a:",
+        "opzioni": [
+          "metodi",
+          "attributi",
+          "inizializzatori",
+          "costruttori"
+        ],
+        "corretta": 3,
+        "spiegazione": "static si applica a metodi, attributi e inizializzatori; non a variabili locali, parametri, costruttori e classi top-level."
+      },
+      {
+        "id": "prg.jinc.q8",
+        "domanda": "Una classe top-level può essere dichiarata:",
+        "opzioni": [
+          "solo public",
+          "public o protected",
+          "public o senza modificatore",
+          "public, protected o private"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il docente: private e protected non si applicano alle classi top-level. Restano public (visibile ovunque) e nessun modificatore (visibile solo nel package)."
+      },
+      {
+        "id": "prg.jinc.q9",
+        "domanda": "Un inizializzatore statico viene eseguito:",
+        "opzioni": [
+          "a ogni creazione di un oggetto",
+          "al caricamento della classe",
+          "dopo il corpo del costruttore",
+          "a ogni chiamata di un metodo static"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il blocco static gira al caricamento della classe, una volta sola, prima del costruttore. A ogni creazione di un oggetto gira invece l'inizializzatore d'istanza, prima del corpo del costruttore."
+      },
+      {
+        "id": "prg.jinc.q10",
+        "domanda": "Nel Singleton classico del docente, il costruttore della classe è:",
+        "opzioni": [
+          "public",
+          "protected",
+          "private",
+          "static"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il costruttore privato impedisce il new da fuori; l'unica istanza sta in una variabile private static ed esce da getInstance(), che è public static. static non si applica ai costruttori."
+      }
+    ]
+  }
+}

@@ -1,0 +1,1518 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.java",
+  "titolo": "Introduzione a Java: strumenti e sintassi base",
+  "fonte": "Dispensa M6 L51 (prof. R. Pietrini), «Introduzione a Java e strumenti di sviluppo», paragrafi 1–4.5; Dispensa M6 L52 (prof. R. Pietrini), «Sintassi base Java: variabili, classi e oggetti», paragrafi 1–3.4. Programmi compilati ed eseguiti con il JDK 21 (Temurin 21.0.13.1).",
+  "incerto": [
+    "m6-01 p. 14: l'«Esempio di sessione» di SommaTreInteri («Ciao, so sommare tre numeri interi.», «Il risultato è:») non è l'uscita del codice stampato a p. 14; coincide solo la somma 2004. Corretto nella sezione 9.",
+    "m6-01 p. 13: «java NomeFile (senza estensione)» e «viene creato NomeFile.class»: java vuole il nome della classe, e javac crea un .class per ogni classe (provato con class HelloWorld in Ciao.java). Sezione 7.",
+    "m6-01 p. 11: nextInt() «attende un input valido»: con abc lancia InputMismatchException (provato). Sezione 9.",
+    "m6-01 pp. 6–7: public «accessibile da altri file»: in realtà da altri package; l'effetto visibile è il vincolo sul nome del file (provato). Sezione 5.",
+    "m6-01 pp. 3–4 e Figura 1: la JVM «interprete»: semplificazione, HotSpot interpreta e compila JIT. Sezione 2.",
+    "m6-01 p. 13: include e lib «librerie native e Java»: include contiene header C (jni.h, jvmti.h…), controllato nella cartella del JDK 21. Sezione 6.",
+    "m6-01 p. 12, nota: javadoc genera la documentazione «dalle annotazioni/commenti»: dai commenti /** */; le annotazioni sono un'altra cosa. Sezione 6.",
+    "m6-01 p. 13: «dalla 11 in poi, niente JRE a parte»: vero per Oracle; alcuni distributori di OpenJDK pubblicano ancora pacchetti JRE anche per le versioni recenti (a memoria, non verificato). Non corretto nel testo.",
+    "m6-01 p. 4: l'indirizzo di OpenJDK è dato come openjdk.java.net; oggi il sito è openjdk.org (a memoria, non verificato).",
+    "m6-01 p. 7: static «essenziale per il main»: vero per Java 21 senza opzioni (provato: senza static la JVM non avvia). In Java 21 come anteprima (--enable-preview) basta void main() (provato); che sia definitivo da Java 25 (JEP 512) non è verificato.",
+    "m6-01 p. 12, Figura 3: Java 22 (non LTS); i programmi di questa lezione sono provati con il JDK 21 LTS. Il messaggio Main method not found di p. 11 nel JDK 21 ha una terza riga (JavaFX) ed esce in italiano.",
+    "m6-02 p. 9: «Un metodo statico può invocare altri metodi solo se anch'essi statici»: falso così; li chiama su un oggetto (lo fa il docente con fiat600.accelera()). Sezione 13.",
+    "m6-02 p. 5: istruzione di espressione «restituisce un valore», «l'addizione dentro println»: a + b; non compila (not a statement, provato). Sezione 11.",
+    "m6-02 p. 5: «;» e «.» presentati come operatori e new come parola chiave che agisce da operatore: nella specifica del linguaggio ; e . sono separatori (Java Language Specification, cap. 3: citata a memoria, sezione esatta non verificata). Sezione 11.",
+    "m6-02 pp. 4 e 10: due criteri diversi per «linguaggio orientato agli oggetti» (supporta incapsulamento, ereditarietà, polimorfismo; supporta classi e oggetti). Detto nelle sezioni 10 e 14; un quiz dovrebbe accettarli tutti e due.",
+    "m6-02 p. 6: «a una variabile int non si possono assegnare caratteri»: int y = 'A'; compila e vale 65 (provato). Sezione 12. Sempre p. 6: il valore «necessario prima dell'uso» vale per le variabili locali, non per quelle d'istanza.",
+    "m6-02 pp. 17–18: costruttori invocati «esclusivamente tramite new»: anche con this(…) dentro un altro costruttore (provato) e super(…). Sezione 19.",
+    "m6-02 p. 18: nel frammento con «oppure» le due righe Punto punto1 … sono alternative: scritte una dopo l'altra sono una ridichiarazione e non compilano (provato). pp. 15–16: le classi public mostrate nello stesso riquadro vanno in file separati. p. 16: «oggettol» è quasi certamente un refuso per oggetto1.",
+    "m6-02 p. 16: «cessa di esistere quando l'oggetto non è più raggiungibile»: diventa eleggibile per il garbage collector, il momento non è deterministico. Sezione 17. Sempre p. 16: final NUMERO_LATI dà una copia per oggetto; la costante di classe si scrive static final (convenzione).",
+    "m6-02 p. 20: «dalla cartella test»: il comando javac -d . si lancia dalla cartella dei sorgenti (provato). Sezione 21.",
+    "m6-02 p. 21: java.io «I/O di base e complementi moderni»: l'I/O moderno (NIO) sta soprattutto in java.nio, che il docente non cita (a memoria). Refusi: p. 3 «il Java su quello a oggetti» (manca «si basa»), p. 20 «importar».",
+    "Aggiunte che non sono nella dispensa (quindi non al test, servono a capire): il bytecode visto con javap (sezione 2), java HelloWorld.java da Java 11 (sezione 7 e strumento x2), i valori di default 0.0, false, null (sezione 17, il docente cita solo lo 0), il programma PassaggioPerValore (sezione 18).",
+    "I frammenti C++ di confronto (HelloWorld della sezione 5, copia di un oggetto della sezione 15, \"gradi \" + 1 della sezione 16) sono stati compilati con zig c++ (C++20): stampano Hello World!, 2 e radi, come dice il testo.",
+    "m6-01 p. 12: «la prompt dei comandi … attraverso la powershell»: il prompt dei comandi (cmd) e PowerShell sono due programmi diversi; per compilare ed eseguire vanno bene tutti e due. Non segnalato nel testo (dettaglio senza conseguenze al test)."
+  ],
+  "prossimo_passo": "Leggi le sezioni 1–2 (bytecode e JVM) con lo strumento «Lo stesso programma, compilato in C++ e in Java», poi 5–7 e prova e01–e02. Nella seconda metà la parte davvero nuova per te è la 15: il riferimento.",
+  "mappa": "**Dove siamo:** prima lezione del modulo 6, Java (lezioni 51–60). Unisce due dispense: la **51** (che cos'è Java, la piattaforma, gli strumenti) e la **52** (la sintassi base: variabili, metodi, classi, oggetti, costruttori, package). L'OOP la conosci dal C++ (moduli 4–5): qui si vede **che cosa cambia in Java**.\n\n```albero\n{\"titolo\":\"Il modulo 6\",\"radice\":{\"t\":\"Java (modulo 6)\",\"figli\":[{\"t\":\"la piattaforma\",\"sigla\":\"prg.java\",\"stato\":\"scelto\",\"nota\":\"**questa lezione**: JDK, javac → bytecode → JVM (JIT, garbage collector)\"},{\"t\":\"la sintassi base\",\"sigla\":\"prg.java\",\"stato\":\"scelto\",\"nota\":\"**questa lezione**: classe con main, variabili, metodi, oggetti e riferimenti, costruttori, package\"},{\"t\":\"i tipi\",\"sigla\":\"prg.jtipi\",\"nota\":\"primitivi e wrapper, array, operatori, if/switch/cicli\"},{\"t\":\"OOP\",\"figli\":[{\"t\":\"incapsulamento\",\"sigla\":\"prg.jinc\",\"nota\":\"modificatori, static per intero\"},{\"t\":\"ereditarietà e interfacce\",\"sigla\":\"prg.jered\"},{\"t\":\"polimorfismo\",\"sigla\":\"prg.jpoli\"}]},{\"t\":\"robustezza\",\"sigla\":\"prg.jexc\",\"nota\":\"eccezioni\"},{\"t\":\"tipi speciali e collezioni\",\"figli\":[{\"t\":\"enum e record\",\"sigla\":\"prg.jenum\"},{\"t\":\"generics e collezioni\",\"sigla\":\"prg.jgen\"}]}]}}\n```\n\n**Tre parole con più significati, subito:**\n- **Java**: per il docente (1) il **linguaggio** e (2) la **tecnologia**, cioè la piattaforma (sezione 1).\n- **Macchina virtuale**: (1) un **livello** di linguaggio, come M1 in [[prg.stor.v2.s9]]; (2) una macchina virtuale **di sistema**, che simula un computer intero (VirtualBox); (3) una macchina virtuale **di processo**, un programma che esegue un solo programma scritto per una macchina che non esiste in hardware. La **JVM** è la terza (sezione 2).\n- **Riferimento**: in C++ un altro nome di una variabile (`int &r`, [[prg.punt.s12]]); in Java la variabile che **indica un oggetto** (sezioni 14–15).",
+  "prerequisiti": [
+    {
+      "rif": "prg.stor.v2.s9",
+      "perche": "Macchina virtuale come livello di linguaggio (L1/M1): la JVM è un'altra accezione, ma l'idea di partenza è quella."
+    },
+    {
+      "rif": "prg.stor.v2.s10",
+      "perche": "Traduzione e interpretazione: Java le usa tutte e due."
+    },
+    {
+      "rif": "prg.link.s3",
+      "perche": "JIT: compilare mentre il programma gira."
+    },
+    {
+      "rif": "prg.cintro.s18",
+      "perche": "Hello world in C riga per riga: lo confronti con quello Java."
+    },
+    {
+      "rif": "prg.cla.s4",
+      "perche": "Classe e oggetto: le definizioni, qui non si rispiegano."
+    },
+    {
+      "rif": "prg.cla.s16",
+      "perche": "Metodi static in C++: in Java la regola è la stessa."
+    },
+    {
+      "rif": "prg.din.s6",
+      "perche": "Lo heap: in Java tutti gli oggetti stanno lì."
+    },
+    {
+      "rif": "prg.punt.s16",
+      "perche": "new e -> sugli oggetti in C++: in Java new c'è, -> no."
+    },
+    {
+      "rif": "prg.lib.s14",
+      "perche": "Passaggio per valore: in Java è l'unico."
+    },
+    {
+      "rif": "prg.costr.s5",
+      "perche": "Costruttore di default: la regola è la stessa del C++."
+    },
+    {
+      "rif": "prg.smart.s5",
+      "perche": "Garbage collector: libera gli oggetti non più raggiungibili."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.java.g.java",
+      "termine": "Java",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "il linguaggio di programmazione",
+        "la tecnologia: piattaforma con JVM, librerie e strumenti"
+      ],
+      "docente": "«Il linguaggio di programmazione tra i più diffusi al mondo»; «una tecnologia che comprende numerose sotto-tecnologie».",
+      "spiegato_in": "prg.java.s1"
+    },
+    {
+      "id": "prg.java.g.jvm",
+      "termine": "JVM",
+      "inglese": "Java Virtual Machine",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "di «macchina virtuale»: livello di linguaggio (M1, prg.stor)",
+        "macchina virtuale di sistema (VirtualBox)",
+        "macchina virtuale di processo: la JVM"
+      ],
+      "docente": "«La JVM, che funge da interprete del bytecode, rende possibile la portabilità»; «viene definita macchina virtuale perché simula un'architettura».",
+      "nota": "Semplificazione del docente: HotSpot interpreta e compila JIT. Per ogni piattaforma c'è una JVM diversa (programma nativo).",
+      "spiegato_in": "prg.java.s2"
+    },
+    {
+      "id": "prg.java.g.bytecode",
+      "termine": "bytecode",
+      "tipo": "ufficiale",
+      "docente": "Il codice «generato dal compilatore» ed «eseguito dalla JVM»; è «“nativo” per la JVM» come il linguaggio macchina per il processore.",
+      "nota": "Sta nei file .class, uno per classe, uguale per tutte le piattaforme.",
+      "spiegato_in": "prg.java.s2"
+    },
+    {
+      "id": "prg.java.g.jdk",
+      "termine": "JDK",
+      "inglese": "Java Development Kit",
+      "tipo": "ufficiale",
+      "docente": "«Per programmare con Java bastano un editor di testo e il JDK»; cartelle bin, conf, include, lib, legal, jmods.",
+      "spiegato_in": "prg.java.s6"
+    },
+    {
+      "id": "prg.java.g.jre",
+      "termine": "JRE",
+      "inglese": "Java Runtime Environment",
+      "tipo": "ufficiale",
+      "docente": "«Componente di runtime di Java che include la JVM, le classi di base e altri componenti per eseguire (ma non compilare) applicazioni Java.»",
+      "nota": "Separato fino a Java 10; dalla 11 si usa jlink.",
+      "spiegato_in": "prg.java.s6"
+    },
+    {
+      "id": "prg.java.g.javac",
+      "termine": "javac",
+      "tipo": "ufficiale",
+      "docente": "«Il compilatore Java che traduce i sorgenti .java in bytecode .class per la JVM.»",
+      "nota": "Vuole il nome del file, con .java; crea un .class per ogni classe.",
+      "spiegato_in": "prg.java.s6"
+    },
+    {
+      "id": "prg.java.g.java-launcher",
+      "termine": "java (il comando)",
+      "inglese": "launcher",
+      "tipo": "ufficiale",
+      "docente": "«Il launcher/runtime che avvia la JVM ed esegue bytecode .class o applicazioni .jar.»",
+      "nota": "Vuole il nome della classe principale, senza estensione.",
+      "spiegato_in": "prg.java.s6"
+    },
+    {
+      "id": "prg.java.g.jar",
+      "termine": "jar",
+      "tipo": "ufficiale",
+      "docente": "«Strumento per creare/gestire archivi .jar (packaging di classi e risorse, opzionalmente eseguibili con manifest).»",
+      "spiegato_in": "prg.java.s6"
+    },
+    {
+      "id": "prg.java.g.javadoc",
+      "termine": "javadoc (lo strumento)",
+      "tipo": "ufficiale",
+      "docente": "«Genera documentazione HTML dalle annotazioni/commenti del codice sorgente Java.»",
+      "nota": "In realtà dai commenti di documentazione /** */; il commento Javadoc è in prg.jtipi.",
+      "spiegato_in": "prg.java.s6"
+    },
+    {
+      "id": "prg.java.g.jit",
+      "termine": "JIT",
+      "inglese": "Just-In-Time compilation",
+      "tipo": "ufficiale",
+      "docente": "«Interpretazione/compilazione JIT del bytecode in istruzioni macchina» (passo 9 di «dietro le quinte»).",
+      "nota": "Si compila in codice macchina mentre il programma gira.",
+      "spiegato_in": "prg.java.s4"
+    },
+    {
+      "id": "prg.java.g.hotspot",
+      "termine": "HotSpot",
+      "tipo": "ufficiale",
+      "docente": "Citato come «HotSpot (JIT)»: la risposta a «Java è lento».",
+      "nota": "È la JVM di riferimento: compila JIT i metodi eseguiti spesso.",
+      "spiegato_in": "prg.java.s4"
+    },
+    {
+      "id": "prg.java.g.aot",
+      "termine": "AOT",
+      "inglese": "Ahead-Of-Time compilation",
+      "tipo": "ufficiale",
+      "docente": "«Nuovi approcci (es. AOT in GraalVM) migliorano ulteriormente lo startup.»",
+      "nota": "Si compila in codice macchina prima dell'esecuzione: eseguibile nativo, non più portabile.",
+      "spiegato_in": "prg.java.s4"
+    },
+    {
+      "id": "prg.java.g.garbage-collection",
+      "termine": "garbage collection (in Java)",
+      "inglese": "garbage collection",
+      "tipo": "ufficiale",
+      "docente": "Meccanismo di robustezza che «solleva dallo scomodo e rischioso onere di deallocare manualmente».",
+      "nota": "Per intero in prg.smart; in Java non c'è delete.",
+      "spiegato_in": "prg.java.s3"
+    },
+    {
+      "id": "prg.java.g.openjdk",
+      "termine": "OpenJDK",
+      "tipo": "ufficiale",
+      "docente": "Il riferimento open source dell'ecosistema Java («OpenJDK è il riferimento»).",
+      "spiegato_in": "prg.java.s3"
+    },
+    {
+      "id": "prg.java.g.ide",
+      "termine": "IDE",
+      "inglese": "Integrated Development Environment",
+      "tipo": "ufficiale",
+      "docente": "«Un vero e proprio IDE (Integrated Development Environment), ad es. IntelliJ IDEA»; VS Code è una «soluzione ibrida».",
+      "spiegato_in": "prg.java.s8"
+    },
+    {
+      "id": "prg.java.g.eje",
+      "termine": "EJE",
+      "inglese": "Everyone's Java Editor",
+      "tipo": "ufficiale",
+      "docente": "«Un editor open source pensato per i primi passi: semplifica installazione del JDK, compilazione ed esecuzione senza passare dalla riga di comando.»",
+      "nota": "F7 compila, F9 esegue, CTRL+N nuovo file.",
+      "spiegato_in": "prg.java.s8"
+    },
+    {
+      "id": "prg.java.g.case-sensitive",
+      "termine": "case sensitive",
+      "tipo": "uso_comune",
+      "docente": "«Java è case sensitive: Class e class sono cose diverse.»",
+      "spiegato_in": "prg.java.s5"
+    },
+    {
+      "id": "prg.java.g.classe-principale",
+      "termine": "classe principale (classe del main)",
+      "tipo": "ufficiale",
+      "docente": "La sola classe che «conterrà il metodo main»: «punto d'ingresso dell'applicazione».",
+      "spiegato_in": "prg.java.s10"
+    },
+    {
+      "id": "prg.java.g.main",
+      "termine": "metodo main e la sua firma",
+      "inglese": "main method",
+      "tipo": "ufficiale",
+      "docente": "«È la firma del metodo main, il punto di ingresso di ogni applicazione console Java»: `public static void main(String args[])`.",
+      "nota": "La JVM lo invoca all'avvio; serve static (in Java 21 senza opzioni).",
+      "spiegato_in": "prg.java.s5"
+    },
+    {
+      "id": "prg.java.g.metodo-statico",
+      "termine": "metodo statico (prima idea)",
+      "inglese": "static method",
+      "tipo": "ufficiale",
+      "docente": "«Il modificatore static indica appartenenza alla classe.»",
+      "nota": "Si chiama senza oggetto; non usa direttamente i membri d'istanza. Per intero in prg.jinc.",
+      "spiegato_in": "prg.java.s13"
+    },
+    {
+      "id": "prg.java.g.metodo-istanza",
+      "termine": "metodo d'istanza",
+      "inglese": "instance method",
+      "tipo": "ufficiale",
+      "docente": "«I metodi che usiamo più spesso sono metodi d'istanza, invocati su oggetti»; «variabili e metodi non static sono membri d'istanza».",
+      "spiegato_in": "prg.java.s16"
+    },
+    {
+      "id": "prg.java.g.oggetto",
+      "termine": "oggetto (in Java)",
+      "inglese": "object",
+      "tipo": "ufficiale",
+      "docente": "«Un oggetto è un'istanza concreta di una classe»; «la classe è il modello, gli oggetti sono le sue istanze operative».",
+      "spiegato_in": "prg.java.s14"
+    },
+    {
+      "id": "prg.java.g.istanziare",
+      "termine": "istanziare, new",
+      "inglese": "instantiate",
+      "tipo": "ufficiale",
+      "docente": "«“Istanziare” indica appunto la creazione fisica di un oggetto»; l'oggetto si crea con new.",
+      "nota": "In Java ogni oggetto nasce nello heap.",
+      "spiegato_in": "prg.java.s14"
+    },
+    {
+      "id": "prg.java.g.riferimento",
+      "termine": "variabile riferimento",
+      "inglese": "reference variable",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "in Java: la variabile che indica un oggetto",
+        "in C++: un altro nome di una variabile (int &r)"
+      ],
+      "docente": "«Punto punto1; dichiara una variabile riferimento di tipo Punto. Dichiarare non significa creare.»",
+      "nota": "L'assegnamento copia il riferimento, non l'oggetto.",
+      "spiegato_in": "prg.java.s15"
+    },
+    {
+      "id": "prg.java.g.operatore-punto",
+      "termine": "operatore punto (dot)",
+      "inglese": "dot operator",
+      "tipo": "ufficiale",
+      "docente": "«L'invocazione del metodo avviene in Java tramite l'utilizzo dell'operatore dot, cioè il simbolo .»; «indica appartenenza al particolare oggetto».",
+      "spiegato_in": "prg.java.s5"
+    },
+    {
+      "id": "prg.java.g.variabile-istanza",
+      "termine": "variabile d'istanza",
+      "inglese": "instance variable",
+      "tipo": "ufficiale",
+      "docente": "«Le variabili dichiarate nella classe e non static sono dette variabili d'istanza»; «vivono quanto l'oggetto».",
+      "nota": "Hanno i valori di default.",
+      "spiegato_in": "prg.java.s14"
+    },
+    {
+      "id": "prg.java.g.variabile-locale",
+      "termine": "variabile locale",
+      "inglese": "local variable",
+      "tipo": "ufficiale",
+      "docente": "«Dichiarate all'interno di un metodo e cessano al termine del metodo»; «non vengono inizializzate automaticamente».",
+      "spiegato_in": "prg.java.s17"
+    },
+    {
+      "id": "prg.java.g.scope",
+      "termine": "scope e ciclo di vita",
+      "inglese": "scope, lifetime",
+      "tipo": "ufficiale",
+      "docente": "«La categorizzazione delle variabili dipende dalla posizione della dichiarazione, che ne determina lo scope (visibilità) e il ciclo di vita.»",
+      "spiegato_in": "prg.java.s17"
+    },
+    {
+      "id": "prg.java.g.valori-default",
+      "termine": "valori di default",
+      "inglese": "default values",
+      "tipo": "ufficiale",
+      "docente": "Alla creazione dell'istanza la JVM inizializza le variabili d'istanza «ai valori di default (ad esempio 0 per gli interi)».",
+      "nota": "0, 0.0, false, null (provati con il JDK 21).",
+      "spiegato_in": "prg.java.s17"
+    },
+    {
+      "id": "prg.java.g.costruttore",
+      "termine": "costruttore (in Java)",
+      "inglese": "constructor",
+      "tipo": "ufficiale",
+      "docente": "«Metodi speciali con caratteristiche peculiari»: stesso nome della classe, nessun tipo di ritorno, invocati automaticamente all'istanziazione, almeno uno per classe; scopo: «inizializzare le variabili d'istanza».",
+      "nota": "Più costruttori con parametri diversi = overload.",
+      "spiegato_in": "prg.java.s19"
+    },
+    {
+      "id": "prg.java.g.costruttore-default",
+      "termine": "costruttore di default",
+      "inglese": "default constructor",
+      "tipo": "ufficiale",
+      "docente": "«Se una classe non dichiara alcun costruttore, il compilatore aggiunge automaticamente un costruttore di default senza parametri.»",
+      "nota": "Se ne scrivi uno qualsiasi, non viene più aggiunto.",
+      "spiegato_in": "prg.java.s19"
+    },
+    {
+      "id": "prg.java.g.package",
+      "termine": "package",
+      "tipo": "ufficiale",
+      "docente": "«Un package raggruppa classi logicamente correlate. Fisicamente corrisponde a una cartella»; in m6-01: «cartelle logiche».",
+      "spiegato_in": "prg.java.s21"
+    },
+    {
+      "id": "prg.java.g.fqn",
+      "termine": "nome completamente qualificato",
+      "inglese": "fully-qualified name",
+      "tipo": "ufficiale",
+      "docente": "Il nome della classe con il suo package, per esempio `studio.matematica.geometria.test.TestPunto`.",
+      "spiegato_in": "prg.java.s21"
+    },
+    {
+      "id": "prg.java.g.import",
+      "termine": "import",
+      "tipo": "ufficiale",
+      "docente": "«Per usare una classe occorre importarla»; `import java.util.Scanner;` «rende disponibile la classe Scanner dal package java.util».",
+      "nota": "Non copia testo; java.lang è importato da solo; .* non include i sottopackage.",
+      "spiegato_in": "prg.java.s22"
+    },
+    {
+      "id": "prg.java.g.java-api",
+      "termine": "Java API (libreria standard)",
+      "inglese": "Application Programming Interface",
+      "tipo": "ufficiale",
+      "docente": "«Java dispone di una ricca libreria standard (Java API), organizzata in moduli che raggruppano package correlati.»",
+      "spiegato_in": "prg.java.s22"
+    },
+    {
+      "id": "prg.java.g.literal",
+      "termine": "literal",
+      "tipo": "ufficiale",
+      "docente": "«Informazioni rappresentate da valori costanti scritti nel codice sorgente, detti literal.»",
+      "spiegato_in": "prg.java.s11"
+    },
+    {
+      "id": "prg.java.g.istruzione",
+      "termine": "istruzione (statement)",
+      "inglese": "statement",
+      "tipo": "ufficiale",
+      "docente": "«Istruzione generica (statement)»: per esempio la chiamata System.out.println o una dichiarazione; termina con ; o con un blocco.",
+      "spiegato_in": "prg.java.s11"
+    },
+    {
+      "id": "prg.java.g.istruzione-espressione",
+      "termine": "istruzione di espressione",
+      "inglese": "expression statement",
+      "tipo": "ufficiale",
+      "docente": "«Un'istruzione che restituisce un valore quando eseguita, come una somma o una chiamata a metodo con valore di ritorno.»",
+      "nota": "In realtà sono lecite solo assegnamenti, ++/--, chiamate, new: a + b; non compila.",
+      "spiegato_in": "prg.java.s11"
+    },
+    {
+      "id": "prg.java.g.istruzione-vuota",
+      "termine": "istruzione vuota",
+      "inglese": "empty statement",
+      "tipo": "ufficiale",
+      "docente": "Terminatori isolati: istruzioni «lecite ma inutili».",
+      "spiegato_in": "prg.java.s11"
+    },
+    {
+      "id": "prg.java.g.commento",
+      "termine": "commento",
+      "inglese": "comment",
+      "tipo": "ufficiale",
+      "docente": "«Testo esplicativo nel codice ignorato dal compilatore.»",
+      "spiegato_in": "prg.java.s11"
+    },
+    {
+      "id": "prg.java.g.identificatore",
+      "termine": "identificatore",
+      "inglese": "identifier",
+      "tipo": "ufficiale",
+      "docente": "«I nomi scelti per gli elementi che definiamo nei programmi.»",
+      "spiegato_in": "prg.java.s11"
+    },
+    {
+      "id": "prg.java.g.parole-riservate",
+      "termine": "parole riservate",
+      "inglese": "reserved words, keywords",
+      "tipo": "ufficiale",
+      "docente": "«Termini con significato speciale (in minuscolo)»; «molte sono dette “parole chiave” (keywords)».",
+      "spiegato_in": "prg.java.s11"
+    },
+    {
+      "id": "prg.java.g.passaggio-valore",
+      "termine": "passaggio per valore (in Java)",
+      "inglese": "pass by value",
+      "tipo": "ufficiale",
+      "docente": "«Il passaggio avviene per valore: dentro somma, x vale 5 e y vale 6, indipendentemente dalle variabili originali.»",
+      "nota": "Per gli oggetti si copia il riferimento: il metodo può cambiare l'oggetto, non la variabile del chiamante.",
+      "spiegato_in": "prg.java.s18"
+    },
+    {
+      "id": "prg.java.g.concatenazione",
+      "termine": "concatenazione con +",
+      "inglese": "concatenation",
+      "tipo": "ufficiale",
+      "docente": "«Quando uno degli operandi è una stringa, il risultato è sempre una stringa.»",
+      "nota": "Il + si valuta da sinistra: 1 + 2 + « gradi» dà «3 gradi».",
+      "spiegato_in": "prg.java.s16"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.java.s1",
+      "livello": "intuizione",
+      "titolo": "Il problema da cui nasce Java",
+      "testo": "Il docente parte dai limiti delle due strade che conosci, la traduzione e l'interpretazione ([[prg.stor.v2.s10]], [[prg.ling.s6]]):\n\n- un linguaggio **interpretato** traduce mentre il programma gira, quindi «il runtime risulta in genere più lento rispetto a un binario già compilato»;\n- un linguaggio **compilato** produce codice macchina per **una** piattaforma: «per ogni linguaggio e per ogni piattaforma di destinazione, servono compilatori o interpreti specifici», e questo «può portare a differenze comportamentali tra eseguibili prodotti dallo stesso sorgente su sistemi diversi».\n\n**Piattaforma** qui vuol dire la coppia processore + sistema operativo (per esempio x86-64 con Windows, ARM con macOS): da una all'altra cambiano le istruzioni macchina e il modo di chiedere servizi al sistema.\n\n«Linguaggi come Java affrontano in modo efficace questa problematica grazie alla propria architettura»: si compila **una volta** in un codice intermedio, il **bytecode**, uguale per tutte le piattaforme; su ogni piattaforma lo esegue un programma apposta, la **JVM**. Come, lo vedi nella sezione dopo.\n\n### Che cosa vuol dire «Java»\nPer il docente la parola ha **due accezioni**:\n\n1. «il linguaggio di programmazione tra i più diffusi al mondo»;\n2. «una tecnologia che comprende numerose sotto-tecnologie», cioè la piattaforma intera (JVM, librerie, strumenti).\n\nJava è «particolarmente pervasivo nelle **applicazioni enterprise**» (i grandi sistemi delle aziende: banche, gestionali, server) e in «innumerevoli dispositivi»: smartphone, **sistemi SCADA** (i sistemi che sorvegliano e comandano impianti industriali: sensori, pompe, linee di produzione), satelliti, decoder, smart card, robot esplorativi.\n\nÈ stato «rilasciato ufficialmente il **23 maggio 1995** da **Sun Microsystems** (assorbita da **Oracle** nel **2010**)»."
+    },
+    {
+      "id": "prg.java.s2",
+      "livello": "definizione",
+      "titolo": "JVM e bytecode: una macchina virtuale di processo",
+      "testo": "### Il percorso di un programma Java\nÈ la Figura 1 del docente: si scrive il **sorgente** in un file `.java`; il **compilatore** (`javac`) lo traduce in **bytecode**, salvato in un file `.class`; il bytecode lo esegue la **JVM** (*Java Virtual Machine*) della piattaforma di destinazione.\n\n```text\n HelloWorld.java ── javac ──► HelloWorld.class\n   sorgente      (una volta,     bytecode\n                 su qualunque       │\n                 sistema)           │ lo stesso file\n          ┌─────────────────────────┼──────────────┐\n          ▼                         ▼              ▼\n    JVM per Linux          JVM per Windows   JVM per macOS\n          ▼                         ▼              ▼\n     esecuzione               esecuzione      esecuzione\n```\nIl `.class` è **lo stesso** per tutti. La **JVM invece è diversa** per ogni piattaforma: è un programma nativo, scritto e compilato per quel sistema. «Una volta compilato, lo stesso programma gira su qualunque piattaforma dotata di JVM, senza modificare il sorgente»: è l'**indipendenza dalla piattaforma** (la portabilità).\n\n### Perché «macchina virtuale»\nIl docente: «La JVM viene definita *macchina virtuale* perché simula un'architettura: così come il linguaggio macchina è \"nativo\" per un processore, il bytecode è \"nativo\" per la JVM.»\n\nCollegalo a [[prg.stor.v2.s9]]: il bytecode è un linguaggio L1 e la JVM è la macchina M1 che lo «capisce». Nessun processore lo esegue in hardware: lo realizza un programma che gira sulla macchina reale. Delle tre accezioni di «macchina virtuale» (nella mappa in cima) questa è la **macchina virtuale di processo**: un programma che esegue **un** programma per una macchina che non esiste. Non simula un computer intero, come fa VirtualBox.\n\n### Com'è fatto il bytecode\nVale la pena di vederlo una volta. Il programma `a = 5`, `b = 2`, `c = a + b` scritto in Java, compilato con `javac` e riletto con `javap -c` (uno strumento del JDK che mostra il bytecode di un `.class`), senza i numeri di posizione:\n\n```text\niconst_5    metti 5 sulla pila degli operandi\nistore_1    toglilo e salvalo nella variabile 1 (a)\niconst_2    metti 2 sulla pila\nistore_2    salvalo nella variabile 2 (b)\niload_1     metti sulla pila il valore di a\niload_2     metti sulla pila il valore di b\niadd        togli i due valori, metti la somma 7\nistore_3    salva 7 nella variabile 3 (c)\n```\n(I commenti a destra non fanno parte dell'uscita di `javap`. La variabile 0 è `args`, il parametro di `main`: per questo `a` è la 1.) Sono istruzioni di una macchina **a pila**: prendono gli operandi da una pila (LIFO, come in [[prg.lib.s8]]). Semplici come quelle di un processore, ma di un processore che non esiste.\n\n### Interprete o compilatore JIT?\n- **Al test:** rispondi come il docente: la JVM «funge da interprete del bytecode»; nella Figura 1 il blocco si chiama «Interprete».\n- **In realtà:** la JVM di riferimento, **HotSpot** (sezione 4), all'inizio interpreta il bytecode, poi **compila JIT** in codice macchina le parti eseguite spesso (JIT, *Just-In-Time*: si compila mentre il programma gira, [[prg.link.s3]]) ed esegue quel codice macchina.\n- **Perché:** «interprete» è una semplificazione; il docente stesso parla di HotSpot e, nei passi «dietro le quinte» (sezione 7), di «interpretazione/compilazione JIT».\n\n### Guardalo succedere\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.java.x1\",\"titolo\":\"Lo stesso programma, compilato in C++ e in Java, su due sistemi\",\"come_si_usa\":\"Premi **Passo successivo**: a sinistra il C++, a destra Java, sullo stesso programma che stampa 7. Prima di alcuni passi scegli che cosa succederà; bordo verde = appena cambiato.\",\"cosa_osservare\":\"1. In C++ il **risultato della compilazione** dipende dalla piattaforma; in Java no: il `.class` è uno solo.\\n2. In Java dipende dalla piattaforma solo la **JVM**, che è un programma nativo come `somma.exe`.\\n3. La CPU esegue sempre e solo codice macchina: in Java lo produce la JVM mentre il programma gira (interpretando o compilando JIT).\",\"colonne\":[\"C++ (g++)\",\"Java (javac + JVM)\"],\"passi\":[{\"note\":[\"Sul PC Windows (processore x86-64) scrivi `somma.cpp`: `a = 5`, `b = 2`, stampa `a + b`.\",\"Sul PC Windows scrivi `Somma.java`, lo stesso programma.\"],\"colonne\":[[{\"intestazione\":[\"elemento\",\"che cos'è\",\"chi lo esegue\"],\"righe\":[[\"somma.cpp\",\"sorgente C++\",\"–\"]],\"celle\":[[0,0]],\"titolo\":\"PC Windows\"}],[{\"intestazione\":[\"elemento\",\"che cos'è\",\"chi lo esegue\"],\"righe\":[[\"Somma.java\",\"sorgente Java\",\"–\"]],\"celle\":[[0,0]],\"titolo\":\"PC Windows\"}]]},{\"note\":[\"`g++ somma.cpp -o somma.exe`: nasce un eseguibile con **istruzioni x86-64** e il formato dei programmi di Windows.\",\"`javac Somma.java`: nasce `Somma.class`, che contiene **bytecode** (`iconst_5`, `iadd`…): istruzioni della JVM, non del processore.\"],\"colonne\":[[{\"intestazione\":[\"elemento\",\"che cos'è\",\"chi lo esegue\"],\"righe\":[[\"somma.cpp\",\"sorgente C++\",\"–\"],[\"somma.exe\",\"codice macchina x86-64 per Windows\",\"–\"]],\"celle\":[[1,0],[1,1]],\"titolo\":\"PC Windows\"}],[{\"intestazione\":[\"elemento\",\"che cos'è\",\"chi lo esegue\"],\"righe\":[[\"Somma.java\",\"sorgente Java\",\"–\"],[\"Somma.class\",\"bytecode\",\"–\"]],\"celle\":[[1,0],[1,1]],\"titolo\":\"PC Windows\"}]],\"prevedi\":{\"domanda\":\"A destra `javac Somma.java` ha finito. Che cosa contiene `Somma.class`?\",\"opzioni\":[{\"testo\":\"Bytecode: istruzioni per la JVM, uguali su ogni sistema\",\"giusta\":true,\"perche\":\"`javac` traduce nel linguaggio della macchina virtuale, non in quello del processore: per questo il file non dipende dalla piattaforma.\"},{\"testo\":\"Codice macchina x86-64, come `somma.exe`\",\"giusta\":false,\"perche\":\"Allora girerebbe solo sui processori x86-64. Pensa a chi, in Java, deve trasformare le istruzioni in codice macchina, e quando.\"},{\"testo\":\"Il sorgente controllato, che la JVM ricompilerà da capo\",\"giusta\":false,\"perche\":\"La JVM non legge il `.java`: legge solo il `.class`. Il controllo del sorgente l'ha già fatto `javac`, una volta.\"}]}},{\"note\":[\"Lanci `somma.exe`: Windows lo carica in memoria e **la CPU esegue direttamente** le sue istruzioni. Stampa `7`.\",\"Lanci `java Somma`: Windows avvia `java.exe`, il launcher, che avvia la **JVM** (un programma nativo di Windows); la JVM apre `Somma.class` ed esegue il bytecode. Stampa `7`.\"],\"colonne\":[[{\"intestazione\":[\"elemento\",\"che cos'è\",\"chi lo esegue\"],\"righe\":[[\"somma.cpp\",\"sorgente C++\",\"–\"],[\"somma.exe\",\"codice macchina x86-64 per Windows\",\"la CPU\"]],\"toni\":{\"la CPU\":\"verde\"},\"celle\":[[1,2]],\"titolo\":\"PC Windows\"}],[{\"intestazione\":[\"elemento\",\"che cos'è\",\"chi lo esegue\"],\"righe\":[[\"Somma.java\",\"sorgente Java\",\"–\"],[\"Somma.class\",\"bytecode\",\"la JVM\"],[\"java.exe e la JVM\",\"programmi nativi per Windows\",\"la CPU\"]],\"toni\":{\"la CPU\":\"verde\",\"la JVM\":\"blu\"},\"celle\":[[1,2],[2,0],[2,1],[2,2]],\"titolo\":\"PC Windows\"}]],\"prevedi\":{\"domanda\":\"Lanci `java Somma` su Windows. Chi esegue le istruzioni di `Somma.class`?\",\"opzioni\":[{\"testo\":\"La JVM, un programma nativo che legge il bytecode\",\"giusta\":true,\"perche\":\"La CPU esegue la JVM; la JVM esegue il bytecode, interpretandolo o compilandolo JIT in codice macchina. Due livelli, come M1 sopra M0.\"},{\"testo\":\"La CPU direttamente, come per `somma.exe`\",\"giusta\":false,\"perche\":\"La CPU non conosce istruzioni come `iadd` della JVM: sa eseguire solo il proprio codice macchina. Qualcuno deve stare in mezzo.\"},{\"testo\":\"Windows, che sa aprire i file `.class`\",\"giusta\":false,\"perche\":\"Il sistema operativo avvia programmi nativi: qui avvia `java.exe`. È quel programma che apre `Somma.class`.\"}]}},{\"note\":[\"Copi `somma.exe` su un Mac con processore **ARM**: non parte. Istruzioni x86-64 e formato di Windows non vanno bene per macOS su ARM.\",\"Copi **lo stesso** `Somma.class` sul Mac, dove è installata una JVM per macOS ARM: `java Somma` stampa `7`.\"],\"colonne\":[[{\"intestazione\":[\"elemento\",\"che cos'è\",\"chi lo esegue\"],\"righe\":[[\"somma.exe\",\"codice macchina x86-64 per Windows\",\"nessuno: non parte\"]],\"toni\":{\"nessuno: non parte\":\"rosso\"},\"celle\":[[0,2]],\"titolo\":\"Mac (ARM)\"}],[{\"intestazione\":[\"elemento\",\"che cos'è\",\"chi lo esegue\"],\"righe\":[[\"Somma.class (lo stesso file)\",\"bytecode\",\"la JVM\"],[\"java (la JVM per macOS)\",\"programma nativo per macOS ARM\",\"la CPU ARM\"]],\"toni\":{\"la JVM\":\"blu\",\"la CPU ARM\":\"verde\"},\"celle\":[[0,2],[1,0],[1,1]],\"titolo\":\"Mac (ARM)\"}]],\"prevedi\":{\"domanda\":\"Copi `somma.exe` e `Somma.class` su un Mac con processore ARM e una JVM per macOS. Che cosa succede?\",\"opzioni\":[{\"testo\":\"`somma.exe` non parte; `Somma.class` gira senza ricompilare\",\"giusta\":true,\"perche\":\"Il bytecode non contiene istruzioni di nessun processore: basta una JVM per quel sistema. L'eseguibile C++ invece è legato a x86-64 e a Windows.\"},{\"testo\":\"Partono tutti e due: sono già stati compilati\",\"giusta\":false,\"perche\":\"Compilati per chi? `somma.exe` contiene istruzioni x86-64 nel formato di Windows: sul Mac ARM nessuno le sa eseguire.\"},{\"testo\":\"Non parte nessuno: vanno ricompilati tutti e due\",\"giusta\":false,\"perche\":\"Per `somma.exe` sì. Ma che cosa c'è dentro `Somma.class` che dipenda dal processore?\"},{\"testo\":\"`Somma.class` gira, ma con la JVM copiata da Windows\",\"giusta\":false,\"perche\":\"La JVM è un programma **nativo**: quella per Windows sul Mac non parte, proprio come `somma.exe`. Serve la JVM per macOS ARM.\"}]}},{\"note\":[\"Per il Mac serve **ricompilare** `somma.cpp` con un compilatore per macOS ARM: nasce un secondo eseguibile, diverso dal primo.\",\"Nessuna ricompilazione: un solo `.class` per tutte le piattaforme. Quello che cambia da un sistema all'altro è la **JVM**, installata una volta per sistema.\"],\"colonne\":[[{\"intestazione\":[\"elemento\",\"che cos'è\",\"chi lo esegue\"],\"righe\":[[\"somma.exe\",\"codice macchina x86-64 per Windows\",\"nessuno: non parte\"],[\"somma (nuovo)\",\"codice macchina ARM per macOS\",\"la CPU ARM\"]],\"toni\":{\"nessuno: non parte\":\"rosso\",\"la CPU ARM\":\"verde\"},\"celle\":[[1,0],[1,1],[1,2]],\"titolo\":\"Mac (ARM)\"}],[{\"intestazione\":[\"elemento\",\"che cos'è\",\"chi lo esegue\"],\"righe\":[[\"Somma.class (lo stesso file)\",\"bytecode\",\"la JVM\"],[\"java (la JVM per macOS)\",\"programma nativo per macOS ARM\",\"la CPU ARM\"]],\"toni\":{\"la JVM\":\"blu\",\"la CPU ARM\":\"verde\"},\"titolo\":\"Mac (ARM)\"}]]}]}\n```"
+    },
+    {
+      "id": "prg.java.s3",
+      "livello": "definizione",
+      "titolo": "Le otto qualità chiave di Java",
+      "testo": "Il docente elenca **8 qualità chiave**, in quest'ordine:\n\n| qualità | che cosa dice il docente |\n| --- | --- |\n| 1. **Sintassi chiara** | ricorda C e C++ (C# e JavaScript le somigliano): chi viene da lì «parte avvantaggiato»; codice leggibile, linguaggio **di alto livello** |\n| 2. **Robustezza** | previene errori frequenti con **tre meccanismi** (sotto) |\n| 3. **Indipendenza dalla piattaforma** | il bytecode gira su qualunque piattaforma con una JVM, senza modificare il sorgente |\n| 4. **Java Virtual Machine** | interprete del bytecode, rende possibile la portabilità; abilita anche **multi-threading**, **meccanismi di sicurezza**, **gestione automatica della memoria** |\n| 5. **Orientamento agli oggetti** | incentiva lo stile OO (ereditarietà, incapsulamento, polimorfismo), ma ha «abbracciato» nel tempo anche altri paradigmi |\n| 6. **Facilità di sviluppo** | **dalla versione 5**: **generics** e **annotazioni**; grammatica più ricca, codice applicativo più semplice |\n| 7. **Librerie e standardizzazione** | libreria standard ampia e documentata: interfacce grafiche, database, rete |\n| 8. **Apertura** | ecosistema aperto e open source; **OpenJDK** è il riferimento |\n\n### I tre meccanismi della robustezza\n1. **gestione strutturata delle eccezioni**: il meccanismo try/catch che conosci dal C++ ([[prg.exc.s9]]); quello di Java è in [[prg.jexc]];\n2. **garbage collection**, che «solleva dallo scomodo e rischioso onere di deallocare manualmente»: in Java non c'è `delete`; un componente della JVM, il garbage collector, libera gli oggetti che il programma non può più raggiungere ([[prg.smart.s5]]);\n3. **compilatore rigoroso**, «che preferisce fallire in compilazione piuttosto che a runtime quando rileva ambiguità»: ne vedrai esempi nelle sezioni 12 e 20.\n\n### Parole nuove della tabella\n- **Multi-threading**: più thread che lavorano nello stesso processo ([[prg.thr.s4]]).\n- **Generics**: classi e metodi con un tipo come parametro, il corrispondente dei template del C++ ([[prg.tmpl]]); in Java li vedrai in [[prg.jgen]].\n- **Annotazioni**: etichette che iniziano con `@` messe sul codice (per esempio `@Override`): informazioni per il compilatore e per gli strumenti, che da sole non cambiano quello che il programma fa.\n- **OpenJDK**: il JDK (sezione 6) open source di riferimento, base delle distribuzioni gratuite. Il docente indica il sito `openjdk.java.net`."
+    },
+    {
+      "id": "prg.java.s4",
+      "livello": "definizione",
+      "titolo": "Sei luoghi comuni: HotSpot, JIT e AOT",
+      "testo": "Il docente rimette a fuoco **6 «percezioni comuni»**:\n\n| luogo comune | risposta del docente |\n| --- | --- |\n| «Java è lento» | agli inizi il bytecode era interpretato senza ottimizzazioni; con **HotSpot (JIT)** le prestazioni sono «comparabili a quelle dei linguaggi compilati»; l'**AOT** in **GraalVM** migliora lo **startup** |\n| «Java non è sicuro» | i problemi storici (**Applet**, vecchi plugin) sono stati superati; «a parità di contesto» Java è tra i più solidi |\n| «Java è prolisso» | il linguaggio è diventato più conciso; l'impressione viene dall'uso di **versioni obsolete** |\n| «Java è a pagamento» | il linguaggio resta gratuito; cambiano le politiche di **supporto commerciale**; OpenJDK e altri distributori sono alternative; aggiornare dà le patch senza costi |\n| «Java è facile da imparare» | oggi è «ricco e articolato»; con un buon metodo anche le feature avanzate diventano accessibili |\n| «JavaScript è una versione di Java» | sono linguaggi **distinti** per **tipizzazione, ambienti d'esecuzione e obiettivi** |\n\n### HotSpot\nÈ il nome della JVM di riferimento (lo leggi anche nell'uscita di `java -version` della Figura 3, sezione 6). Interpreta il bytecode e conta quante volte viene eseguito ogni metodo; quelli eseguiti spesso, i «punti caldi» (*hot spot*), li compila JIT in codice macchina ottimizzato.\n\n### JIT e AOT, uno accanto all'altro\n| | **JIT** (*Just-In-Time*) | **AOT** (*Ahead-Of-Time*) |\n| --- | --- | --- |\n| quando si compila in codice macchina | **mentre** il programma gira | **prima** di eseguirlo |\n| che cosa si distribuisce | il bytecode, uguale per tutti | un eseguibile nativo per una piattaforma |\n| il vantaggio | ottimizza con quello che vede durante l'esecuzione | parte subito: migliora lo **startup** (il tempo di avvio) |\n| il prezzo | all'avvio interpreta e compila: parte più lento | l'eseguibile non è più portabile |\n\n**GraalVM** è una JVM con altri strumenti (di Oracle) che, tra l'altro, compila AOT un programma Java in un eseguibile nativo. Il C++ che conosci è compilato «AOT» per natura.\n\n### Gli altri nomi\n- **Applet**: piccoli programmi Java che i browser scaricavano dalle pagine web e facevano girare con un plugin; per anni fonte di problemi di sicurezza, oggi abbandonati.\n- **JavaScript**: il linguaggio che gira nei browser. Con Java ha in comune parte del nome e un po' di sintassi, nient'altro."
+    },
+    {
+      "id": "prg.java.s5",
+      "livello": "ragionamento",
+      "titolo": "HelloWorld riga per riga",
+      "testo": "Il primo programma del docente (si consiglia di digitarlo a mano). Il file si chiama `HelloWorld.java`:\n\n```java\npublic class HelloWorld\n{\n    public static void main(String args[])\n    {\n        System.out.println(\"Hello World!\");\n    }\n}\n```\n1. riga 1: `public class HelloWorld` dichiara una **classe** di nome `HelloWorld`. In Java **tutto il codice sta dentro una classe**: non esistono funzioni libere come il `main` del C. «Tipicamente un file contiene una singola classe principale e il file prende lo stesso nome della classe, con suffisso .java.» `public` e `class` sono **parole chiave** (significato fissato dal linguaggio); `public` è un **modificatore di accesso**, come in C++ ([[prg.cla.s13]]), ma scritto davanti alla classe;\n2. righe 2 e 7: la graffa apre e chiude il blocco della classe. Dopo la `}` **non** c'è il `;` che il C++ vuole dopo una classe;\n3. riga 3: la **firma** del metodo `main` (la riga che dichiara il metodo: modificatori, tipo, nome, parametri), «il punto di ingresso di ogni applicazione console Java». **Metodo** è il nome di una funzione che sta dentro una classe (per il docente «sinonimo di azione da parte di una classe»). Le cinque parti sono nella tabella sotto;\n4. righe 4 e 6: aprono e chiudono il blocco del metodo `main`;\n5. riga 5: `System.out.println(\"Hello World!\");` stampa la stringa e va a capo. In termini OO: si **invoca il metodo** `println` sull'**oggetto** `System.out` (l'uscita standard, lo stdout di [[prg.cintro.s16]]): `System` è una classe della libreria standard (sezione 22) e `out` è una sua variabile `static` (sezione 13) che contiene l'oggetto che scrive sullo stdout. Il parametro è di tipo stringa. Forma generale: `oggetto.metodo(parametri);`. Il simbolo `.` è l'**operatore dot** (operatore punto).\n\n```text\nHello World!\n```\n| parte della firma | che cos'è, per il docente |\n| --- | --- |\n| `public` | modificatore di accesso del metodo: visibilità pubblica |\n| `static` | modificatore «dalla definizione complessa»: per ora «è essenziale per il main» |\n| `void` | tipo di ritorno: nessun valore restituito |\n| `main` | identificatore (il nome) del metodo d'ingresso |\n| `(String args[])` | parametro: array di stringhe con gli argomenti da riga di comando; `String` è la classe delle stringhe (in `java.lang`, sezione 22) |\n\n### Perché `static`\nAll'avvio la JVM **chiama** `main` («qui *definiamo*, la JVM *invoca*», dice il docente). Ma non ha ancora creato nessun oggetto `HelloWorld`. Un metodo `static` **appartiene alla classe**, non a un oggetto: si chiama senza crearne uno, come i metodi `static` del C++ ([[prg.cla.s16]]). Senza `static` il programma **compila**, ma la JVM si rifiuta di avviarlo: «il metodo principale non è static nella classe HelloWorld» (provato). Il resto di `static` è in [[prg.jinc]].\n\n### `String args[]` o `String[] args`\nCompilano tutte e due e sono la stessa cosa: un array di `String`. `String args[]` è lo stile del C; `String[] args` è quello consigliato in Java, ed è quello che il docente usa in SommaTreInteri (sezione 9); negli altri esempi usa `String args[]`. Al posto di `argc` e `argv` del C c'è solo `args`: un array Java conosce la propria lunghezza ([[prg.jtipi]]).\n\n### Maiuscole e spazi\n«Java è **case sensitive**: `Class` e `class` sono cose diverse. Errori di capitalizzazione causano errori di compilazione.» Il rientro invece «non è obbligatorio in Java ma aiuta la leggibilità»: dopo una graffa aperta si va a capo e si rientra.\n\n### Che cosa vuol dire `public` davanti alla classe\n- **Al test:** rispondi come il docente: «la classe è pubblica, cioè è accessibile da altri file».\n- **In realtà:** `public` rende la classe usabile dalle classi di **altri package** (gruppi di classi, sezione 21); senza `public` la usano solo le classi **dello stesso package**. La conseguenza che vedi subito è un'altra: una classe `public` deve stare in un file **con il suo nome** (`class HelloWorld is public, should be declared in a file named HelloWorld.java`, provato).\n- **Perché:** il docente semplifica pensando a un programma piccolo, con tutti i file nella stessa cartella.\n\n### Lo stesso programma in C++\n```cpp\n#include <iostream>\n\nint main() {\n    std::cout << \"Hello World!\" << std::endl;\n    return 0;\n}\n```\n| | C++ | Java |\n| --- | --- | --- |\n| dove sta `main` | funzione **libera** | **metodo dentro una classe** |\n| tipo di ritorno di `main` | `int` (il codice d'uscita) | `void` |\n| per stampare | operatore `<<` su `std::cout` | **metodo** `println` sull'oggetto `System.out` |\n| serve un `#include`? | sì, `<iostream>` | no: `System` è sempre disponibile (sezione 22) |\n| nome del file | libero | **uguale alla classe** `public` |"
+    },
+    {
+      "id": "prg.java.s6",
+      "livello": "definizione",
+      "titolo": "Il JDK: cartelle, strumenti e JRE",
+      "testo": "«Per programmare con Java bastano un editor di testo e il **JDK**» (*Java Development Kit*: il pacchetto per sviluppare, con compilatore, JVM, librerie e strumenti). Si scarica e si installa (il docente indica quello di Oracle; ci sono più versioni); su Windows sta di solito in `C:\\Program Files\\Java`. Per controllare l'installazione si apre PowerShell e si scrive `java -version`: «la versione dovrà essere mostrata».\n\nSul tuo PC (le righe lunghe sono spezzate qui per lo schermo):\n```text\nopenjdk version \"21.0.13.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-21.0.13.1+2\n  (build 21.0.13.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13.1+2\n  (build 21.0.13.1+2-LTS, mixed mode, sharing)\n```\nIl tuo è un JDK 21 **LTS** (*Long-Term Support*: una versione che riceve aggiornamenti per anni) della distribuzione Temurin, basata su OpenJDK. Nella Figura 3 del docente c'è Java 22 di Oracle, e la terza riga dice `Java HotSpot(TM) 64-Bit Server VM`: la JVM HotSpot della sezione 4. Anche la tua JVM è HotSpot: Temurin stampa `OpenJDK 64-Bit Server VM`, cambia solo il nome.\n\n### Le cartelle del JDK\nIl docente elenca le cartelle «di interesse» e, in nota, cinque eseguibili di `bin`. Tocca un ramo per chiuderlo:\n\n```albero\n{\"titolo\":\"Dentro la cartella del JDK\",\"radice\":{\"t\":\"JDK (per esempio C:\\\\Program Files\\\\Java\\\\jdk-21)\",\"figli\":[{\"t\":\"bin\",\"nota\":\"gli eseguibili del JDK\",\"figli\":[{\"t\":\"javac\",\"nota\":\"il compilatore: `.java` → bytecode `.class`\"},{\"t\":\"java\",\"nota\":\"il launcher: avvia la JVM ed esegue `.class` o `.jar`\"},{\"t\":\"jar\",\"nota\":\"crea e gestisce gli archivi `.jar`\"},{\"t\":\"jlink\",\"nota\":\"crea un runtime su misura, con i soli moduli necessari\"},{\"t\":\"javadoc\",\"nota\":\"genera la documentazione HTML dal codice\"}]},{\"t\":\"conf\",\"nota\":\"file di configurazione\"},{\"t\":\"include\",\"nota\":\"per il docente insieme a lib: «librerie native e Java»; in realtà header C (vedi sotto)\"},{\"t\":\"lib\",\"nota\":\"librerie native e Java usate dal JDK\"},{\"t\":\"legal\",\"nota\":\"licenze\"},{\"t\":\"jmods\",\"nota\":\"moduli della libreria standard\"}]}}\n```\n\nLe parole nuove: un archivio **`.jar`** è un file compresso (formato zip) che raccoglie molti `.class` e le risorse del programma; il **manifest** è un file di testo dentro l'archivio che dice, tra l'altro, quale classe contiene `main`, così il `.jar` diventa eseguibile. Un **runtime** è quello che serve per eseguire (JVM e librerie); un **modulo** è un gruppo di package (sezione 22).\n\n- **Al test:** rispondi come il docente: `include` e `lib` contengono «librerie native e Java utilizzate dal JDK».\n- **In realtà:** `lib` contiene le librerie; `include` contiene **file header C** (`jni.h`, `jvmti.h`…), che servono a scrivere codice C che dialoga con la JVM.\n- **Perché:** il docente raccoglie le due cartelle in una sola voce.\n\n### javadoc: commenti, non annotazioni\n- **Al test:** rispondi come il docente: `javadoc` «genera documentazione HTML dalle annotazioni/commenti del codice sorgente Java».\n- **In realtà:** la genera dai **commenti di documentazione**, quelli scritti `/** … */` ([[prg.jtipi]]); le **annotazioni** (`@Override`…, sezione 3) sono un'altra cosa.\n- **Perché:** il docente mette insieme due cose che usano tutte e due la `@`: le annotazioni e i tag (`@param`, `@return`) scritti dentro i commenti `/** */`.\n\n### JRE\n«**JRE** (*Java Runtime Environment*): componente di runtime di Java che include la JVM, le classi di base e altri componenti per eseguire (ma non compilare) applicazioni Java.» In breve: JRE = quello che serve a **eseguire**; JDK = JRE + gli strumenti per **sviluppare**. «Fino a Java 10 era disponibile separatamente»; «dalla 11 in poi, niente JRE a parte»: con `jlink` si crea un runtime ottimizzato da distribuire insieme all'applicazione (EJE, nella sezione 8, ne include uno). Il JRE come middleware indipendente dal sistema operativo l'hai incontrato in [[prg.so.v2.s16]]."
+    },
+    {
+      "id": "prg.java.s7",
+      "livello": "ragionamento",
+      "titolo": "Compilare ed eseguire dalla riga di comando",
+      "testo": "Il primo programma si fa in **4 passi**: scrivere il sorgente con un editor; salvarlo con suffisso `.java`; compilarlo per ottenere il bytecode `.class`; eseguirlo con la JVM. «Serve quindi un *ambiente di sviluppo*: editor, JDK, JVM.»\n\nA mano, dal terminale, il **flusso di lavoro** del docente ha **6 passi**:\n\n1. scrivi il codice con un editor (anche Blocco Note);\n2. salva con estensione `.java`. Blocco Note tende ad aggiungere `.txt`: scrivi il nome tra virgolette (`\"SommaTreInteri.java\"`) oppure scegli «Tutti i file (*)»;\n3. apri il prompt: cerca «powershell» nel menu Start, oppure scrivi `powershell` nella barra degli indirizzi di Esplora File, nella cartella del file;\n4. spostati nella cartella del sorgente, se non ci sei già;\n5. compila: `javac NomeFile.java`. Se va a buon fine non compare nessun messaggio e nasce il `.class`;\n6. esegui: `java NomeFile`, senza estensione. La JVM esegue il programma.\n\n### File o classe?\n- **Al test:** rispondi come il docente: si esegue con «`java NomeFile` (senza estensione)», e la compilazione crea «NomeFile.class».\n- **In realtà:** `java` vuole il **nome della classe** che contiene `main`, e `javac` crea un `.class` **per ogni classe**, con il nome della classe. Se `Ciao.java` contiene `class HelloWorld` (senza `public`), `javac Ciao.java` crea `HelloWorld.class`: `java HelloWorld` funziona, `java Ciao` no (provato).\n- **Perché:** di solito file e classe si chiamano allo stesso modo (con `public` è obbligatorio), quindi il docente li tratta come una cosa sola.\n\nDa Java 11 si può scrivere anche `java HelloWorld.java`, **con** l'estensione: il launcher compila in memoria un programma di un solo file e lo esegue, senza creare il `.class`.\n\n### Dietro le quinte: i 10 passi\nIl docente riassume l'interazione uomo–macchina in 10 passi:\n\n| passo | chi lavora | che cosa succede |\n| --- | --- | --- |\n| 1 | tu | avvio dell'editor (Blocco Note) |\n| 2 | tu | scrittura del sorgente con la tastiera |\n| 3 | sistema operativo | salvataggio su disco (memoria di massa) in una cartella |\n| 4 | tu | apertura del prompt (PowerShell), posizionamento nella cartella |\n| 5 | tu | invocazione di `javac`, dal `bin` del JDK, con il nome del file |\n| 6 | **javac** | caricamento di compilatore e sorgente in RAM, traduzione in bytecode nel `.class` |\n| 7 | tu | invocazione della JVM con `java` |\n| 8 | sistema operativo | caricamento della JVM e del `.class` in RAM |\n| 9 | **JVM** | **interpretazione/compilazione JIT** del bytecode in istruzioni macchina, esecuzione, lettura dell'input |\n| 10 | il programma | risultato stampato in console |\n\n### Prova tu\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.java.x2\",\"titolo\":\"Chi si lamenta: javac, java o nessuno?\",\"come_si_usa\":\"Leggi la situazione e scegli che cosa succede: funziona, si ferma `javac`, oppure `javac` va bene e si ferma `java` all'avvio.\",\"cosa_osservare\":\"1. `javac` lavora sui **file** (vuole `.java`) e controlla le regole del linguaggio: sintassi, maiuscole, nome del file di una classe `public`.\\n2. `java` lavora sulle **classi** (nome senza estensione) e all'avvio controlla che la classe esista e abbia `public static void main(String[] args)`.\\n3. Un errore di `javac` non produce il `.class`; un errore di `java` arriva dopo una compilazione riuscita.\",\"categorie\":[\"Funziona\",\"Errore di javac\",\"Errore all'avvio (java)\"],\"elementi\":[{\"testo\":\"`HelloWorld.java` contiene `public class HelloWorld`. Dopo `javac HelloWorld.java` scrivi `java HelloWorld`.\",\"in\":\"Funziona\",\"perche\":\"`javac` vuole il file, con `.java`; `java` vuole la classe, senza estensione. Stampa `Hello World!`.\"},{\"testo\":\"`public Class HelloWorld` (con la C maiuscola), poi `javac HelloWorld.java`.\",\"in\":\"Errore di javac\",\"perche\":\"Java è case sensitive: `Class` non è la parola chiave `class`. `javac` dà 3 errori: `class, interface, enum, or record expected` (due volte) e, in mezzo, uno sulle «unnamed classes». Conta il primo: gli altri sono conseguenze.\"},{\"testo\":\"Stesso `HelloWorld.java` corretto, già compilato. Scrivi `java HelloWorld.class`.\",\"in\":\"Errore all'avvio (java)\",\"indizio\":\"`java` vuole il nome di un file o di una classe?\",\"perche\":\"`java` cerca una **classe** chiamata `HelloWorld.class`, che non esiste: «impossibile trovare o caricare la classe principale HelloWorld.class». Il nome di una classe non ha estensione.\"},{\"testo\":\"Scrivi `javac HelloWorld`, senza estensione.\",\"in\":\"Errore di javac\",\"indizio\":\"`javac` lavora su file o su classi?\",\"perche\":\"`javac` compila **file**: senza `.java` risponde `Class names, 'HelloWorld', are only accepted if annotation processing is explicitly requested`.\"},{\"testo\":\"`public class HelloWorld` salvata nel file `Ciao.java`. Scrivi `javac Ciao.java`.\",\"in\":\"Errore di javac\",\"perche\":\"Una classe `public` deve stare in un file con il suo nome: `class HelloWorld is public, should be declared in a file named HelloWorld.java`.\"},{\"testo\":\"`class HelloWorld` (senza `public`) salvata in `Ciao.java`. `javac Ciao.java`, poi `java Ciao`.\",\"in\":\"Errore all'avvio (java)\",\"indizio\":\"Quale file `.class` ha creato `javac`?\",\"perche\":\"Senza `public` il nome del file è libero: `javac` accetta e crea **`HelloWorld.class`**. Una classe `Ciao` non esiste: «impossibile trovare o caricare la classe principale Ciao».\"},{\"testo\":\"Stesso caso di prima (`class HelloWorld` in `Ciao.java`, compilato). Ora scrivi `java HelloWorld`.\",\"in\":\"Funziona\",\"perche\":\"La classe si chiama `HelloWorld` e il suo `.class` c'è: stampa `Hello World!`. Conta il nome della classe, non quello del file.\"},{\"testo\":\"In `HelloWorld.java` c'è `public void main(String[] args)`, senza `static`. Compili ed esegui.\",\"in\":\"Errore all'avvio (java)\",\"indizio\":\"Il metodo è scritto in modo lecito? Chi ha bisogno che sia `static`?\",\"perche\":\"Per `javac` un metodo d'istanza chiamato `main` è lecito: compila. È la JVM, all'avvio, che cerca un `main` statico: «il metodo principale non è static nella classe HelloWorld».\"},{\"testo\":\"Senza compilare, scrivi `java HelloWorld.java` (con l'estensione `.java`).\",\"in\":\"Funziona\",\"indizio\":\"Qui l'estensione è `.java`, non `.class`.\",\"perche\":\"Da Java 11 `java` accetta un sorgente di un solo file, lo compila in memoria e lo esegue (stampa `Hello World!`). Il `.class` non viene creato.\"}]}\n```"
+    },
+    {
+      "id": "prg.java.s8",
+      "livello": "definizione",
+      "titolo": "EJE, Visual Studio Code e gli IDE",
+      "testo": "Il docente usa tre ambienti, dal più semplice al più completo.\n\n### EJE\n**EJE** (*Everyone's Java Editor*) è «un editor open source pensato per i primi passi: semplifica installazione del JDK, compilazione ed esecuzione senza passare dalla riga di comando». Si scarica da `www.nuovojava.it` come ZIP da scompattare; su Windows si avvia `eje.bat` (per gli altri sistemi c'è il file `LEGGIMI`). Contiene già un JDK. La finestra ha **3 parti**: a sinistra l'albero delle cartelle di lavoro, al centro il codice, in basso la **console** con i messaggi e l'output.\n\n| azione | menu | icona | tasto |\n| --- | --- | --- | --- |\n| nuovo file | File → Nuovo | «foglio +» | **CTRL+N** |\n| compila | Sviluppo → Compila | ingranaggio | **F7** |\n| esegui | Sviluppo → Esegui | freccia verde | **F9** |\n\nDopo la compilazione, «accanto al sorgente troveremo HelloWorld.class: è il bytecode».\n\n### IDE e Visual Studio Code\nDopo l'editor semplice e la riga di comando conviene passare a «un vero e proprio **IDE** (*Integrated Development Environment*)», un ambiente che unisce editor, compilazione, esecuzione e debugger ([[prg.cintro.s6]]), «ad es. **IntelliJ IDEA**», oppure a «soluzioni ibride come **Visual Studio Code**, cioè un editor di codice estendibile da estensioni».\n\nIn VS Code, con il JDK installato, si aggiunge l'estensione **«Extension Pack for Java»**: una raccolta di estensioni con editing, completamento e **refactoring** del codice (riorganizzarlo senza cambiarne il comportamento, sezione 13), **debugger**, esecuzione e reporting dei test. Basta aprire una cartella e creare un file `.java`: l'estensione si attiva da sola e sopra il `main` compaiono «Run | Debug». Il debugger funziona come quello che hai usato in C ([[prg.cintro.s21]]): punti di interruzione, variabili, stack delle chiamate."
+    },
+    {
+      "id": "prg.java.s9",
+      "livello": "ragionamento",
+      "titolo": "Leggere da tastiera: Scanner",
+      "testo": "«Nella pratica, i programmi interagiscono con l'utente tramite input e generano output conseguenti.» Il secondo programma del docente legge due interi e ne stampa il prodotto:\n\n```java\nimport java.util.Scanner;\n\npublic class MoltiplicaDueInteri {\n    public static void main(String args[]) {\n        System.out.println(\"Ciao, so moltiplicare due numeri interi.\");\n        System.out.println(\"Scrivi il primo valore e premi invio\");\n\n        Scanner keyboardScanner = new Scanner(System.in);\n        int input1;\n        input1 = keyboardScanner.nextInt();\n\n        System.out.println(\"Scrivi il secondo valore e premi invio\");\n        int input2 = keyboardScanner.nextInt();\n\n        int risultato = input1 * input2;\n        System.out.println(\"Il risultato è:\");\n        System.out.println(risultato);\n    }\n}\n```\n1. riga 1: `import java.util.Scanner;` rende disponibile la classe `Scanner` del **package** `java.util`: «La libreria standard è organizzata in *package* (cartelle logiche)», cioè gruppi di classi con un nome (sezioni 21–22);\n2. riga 3: la graffa aperta resta sulla stessa riga: è «lo stile Java standard»;\n3. riga 4: il `main`. «Definizione e invocazione sono concetti distinti: qui *definiamo*, la JVM *invoca*»;\n4. righe 5–6: messaggi per l'utente. La chiamata usa l'operatore dot: `nomeOggetto.nomeMetodo(eventualiParametri)`;\n5. riga 8: `new Scanner(System.in)` è la «prima istanziazione esplicita di un oggetto»: `new` crea un oggetto `Scanner` che leggerà da `System.in` (la tastiera, lo stdin: un'altra variabile `static` di `System`, come `out`). `keyboardScanner` è la variabile che lo indica: che cosa contiene davvero lo vedi nella sezione 15;\n6. riga 9: `int input1;` dichiara una variabile intera, schema `tipo nome;`;\n7. riga 10: due operazioni: prima si invoca `nextInt()` sull'oggetto, che legge un intero; poi il valore restituito si assegna a `input1`. La chiamata è **bloccante**: il programma si ferma finché non arriva qualcosa da leggere;\n8. riga 13: dichiarazione e inizializzazione in una riga, equivalente alle righe 9–10;\n9. riga 15: prima il prodotto, poi l'assegnamento a `risultato`;\n10. righe 16–17: l'etichetta, poi il valore.\n\nCon 260 e 174 (i numeri li scrive l'utente):\n```text\nCiao, so moltiplicare due numeri interi.\nScrivi il primo valore e premi invio\n260\nScrivi il secondo valore e premi invio\n174\nIl risultato è:\n45240\n```\n- **Al test:** rispondi come il docente: `nextInt()`: «La chiamata è bloccante: il programma attende un input valido».\n- **In realtà:** è bloccante (aspetta che arrivi qualcosa), ma **non** aspetta un input valido: se scrivi `abc`, `nextInt()` lancia un'eccezione e il programma termina con `Exception in thread \"main\" java.util.InputMismatchException` (provato).\n- **Perché:** il docente descrive il caso in cui l'utente scrive un numero; controllare l'input tocca al programmatore, con le eccezioni ([[prg.jexc]]).\n\n| | C++ | Java |\n| --- | --- | --- |\n| leggere un intero | `std::cin >> x;` operatore su un oggetto già pronto | `x = sc.nextInt();` metodo su un oggetto creato con `new` |\n| rendere disponibile la libreria | `#include <iostream>` | `import java.util.Scanner;` |\n\n### SommaTreInteri: che cosa cambia\nL'esercizio del docente (da compilare con `javac SommaTreInteri.java` ed eseguire con `java SommaTreInteri`):\n\n```java\nimport java.util.Scanner;\n\npublic class SommaTreInteri {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n\n        System.out.print(\"Inserisci il primo intero: \");\n        int a = scanner.nextInt();\n\n        System.out.print(\"Inserisci il secondo intero: \");\n        int b = scanner.nextInt();\n\n        System.out.print(\"Inserisci il terzo intero: \");\n        int c = scanner.nextInt();\n\n        int somma = a + b + c;\n        System.out.println(\"La somma dei tre interi è: \" + somma);\n\n        scanner.close();\n    }\n}\n```\nLe novità: `String[] args` (sezione 5); `System.out.print` stampa **senza andare a capo** (`println` = `print` + a capo), quindi il numero scritto dall'utente compare sulla stessa riga del messaggio; `\"La somma dei tre interi è: \" + somma` **concatena** una stringa e un numero (sezione 16); `scanner.close()` chiude lo Scanner: libera la risorsa da cui legge (qui lo stdin). MoltiplicaDueInteri non lo chiude e funziona lo stesso, perché alla fine del programma tutto si chiude.\n\nUscita vera con 1500, 500 e 4:\n```text\nInserisci il primo intero: 1500\nInserisci il secondo intero: 500\nInserisci il terzo intero: 4\nLa somma dei tre interi è: 2004\n```\n- **Al test:** la somma di 1500, 500 e 4 è 2004, come nell'«Esempio di sessione» del docente; ma i messaggi di quell'esempio («Ciao, so sommare tre numeri interi.», «Scrivi il primo valore e premi invio»…, «Il risultato è:») non sono quelli di questo programma.\n- **In realtà:** quelle frasi nel codice non ci sono: l'uscita è quella qui sopra. Coincide solo la somma, 2004.\n- **Perché:** la sessione stampata ha i messaggi di MoltiplicaDueInteri, non quelli di questo programma."
+    },
+    {
+      "id": "prg.java.s10",
+      "livello": "intuizione",
+      "titolo": "Un programma Java: tante classi, una con main",
+      "testo": "Dalla lezione 52 il docente passa alla sintassi. Prima, il quadro.\n\n- Un programma Java comporta «la creazione di più file, generalmente uno per ciascuna classe»: da meno di dieci a migliaia. Ogni classe ha «particolari caratteristiche (variabili) e funzionalità (metodi)».\n- «Tra queste classi, una soltanto conterrà il metodo main: è la **classe principale** (o \"classe del main\"), punto d'ingresso dell'applicazione. Dopo aver compilato tutte le classi del programma, solo la classe con main verrà avviata.»\n- In una vera applicazione il `main` di solito **non** fa il lavoro: «crea oggetti a partire dalle altre classi e coordina la loro collaborazione, demandando a loro le operazioni».\n\n### Prima del codice: il processo minimale\n«Un errore tipico dei principianti è credere che per programmare basti saper scrivere codice»: trasformare un'idea in software porta problemi «concettuali, matematici, architetturali, funzionali e talvolta persino filosofici». Il **processo minimale** ha **4 attività**:\n\n1. individuare tutte le funzionalità richieste: **che cosa** deve fare il programma;\n2. pianificare **come** implementarle, scegliendo strategie e soluzioni;\n3. tradurre le soluzioni in codice;\n4. verificare il funzionamento e correggere i problemi.\n\nSaltare i passi 1 e 2 «è un errore comune e conduce a risultati deludenti». (Le fasi del ciclo di vita del software in C++: [[prg.cpp.s12]].)\n\n### Paradigma, OOP, astrazione\n- **Paradigma**, per il docente: «approcci con attività definite, finalizzati a ottenere software con precise caratteristiche e vantaggi» (il concetto è quello di [[prg.ling.s5]]). Java si basa su quello a oggetti.\n- Java «è definito linguaggio orientato agli oggetti» (**OOP**, *Object Oriented Programming*). «La OOP si ispira alla realtà: i concetti dell'object orientation hanno corrispettivi nel mondo reale. Questa impostazione nasce dall'esigenza di rendere l'interazione col software più naturale.» I concetti chiave sono **incapsulamento, ereditarietà e polimorfismo** ([[prg.cpp.s11]]): «generalmente, un linguaggio è orientato agli oggetti se li supporta». Più avanti (sezione 14) il docente dà un secondo criterio: «se supporta classi e oggetti». Sono suoi tutti e due.\n- «Un principio però spesso decisivo è l'**astrazione**, condiviso anche da altri paradigmi»: «concentrarsi sui soli dettagli rilevanti di un'entità in un certo contesto». In Java «spesso si traduce nella scelta di nomi appropriati per metodi, variabili e classi». È un'accezione diversa dai **livelli di astrazione** di [[prg.stor.v2.s5]]: lì astrarre vuol dire nascondere la macchina sotto un linguaggio più comodo; qui scegliere che cosa di un'entità entra nel programma."
+    },
+    {
+      "id": "prg.java.s11",
+      "livello": "definizione",
+      "titolo": "Gli elementi della sintassi e le istruzioni",
+      "testo": "L'esempio del docente:\n\n```java\n// dichiarazione di classe\npublic class SintassiBase {\n\n      // dichiarazione del metodo main\n      public static void main(String args[]) {\n\n            // dichiarazione di variabili\n            int variabile1 = 10;\n            int variabile2 = 20;\n            // stampa dell'addizione delle due variabili\n            System.out.println(variabile1 + variabile2);\n      }\n}\n```\n```text\n30\n```\nI **6 elementi fondamentali** della sintassi, nell'ordine del docente:\n\n| elemento | per il docente | nell'esempio |\n| --- | --- | --- |\n| **parole riservate** | termini con significato speciale, **in minuscolo**; molte sono dette «parole chiave» (*keywords*) | `class`, `void`, `public`, `static`, `int` |\n| **identificatori** | i nomi scelti per gli elementi che definiamo; significativi, con regole e convenzioni | `SintassiBase`, `main`, `variabile1` |\n| **simboli** (operatori) | «la maggior parte dei simboli utilizzabili sono operatori» | `+` addizione, `;` **terminatore**, `.` **appartenenza**; anche `new` agisce da operatore |\n| **dati** (**literal**) | «valori costanti scritti nel codice sorgente», a destra di un'assegnazione o come argomenti | `10`, `20` |\n| **spazi bianchi** | spazio, tab, invio: **uno** spazio serve tra parola chiave e identificatore, gli altri sono ignorati | `public static` |\n| **commenti** | «testo esplicativo nel codice ignorato dal compilatore» | `// …` su una riga |\n\n- **Al test:** rispondi come il docente: `;` e `.` sono **operatori** (terminatore e operatore di appartenenza), e `new` è una parola chiave che agisce da operatore.\n- **In realtà:** nella specifica del linguaggio `;` e `.` sono **separatori**, non operatori; `new` introduce un'espressione di creazione di un oggetto.\n- **Perché:** è una classificazione didattica del docente: al test vale la sua.\n\n### Le istruzioni\n«Combinando questi elementi secondo le regole del linguaggio otteniamo istruzioni valide. Una riga può contenere una o più istruzioni.» Il docente ne distingue due tipi:\n\n- **istruzione generica** (*statement*): per esempio la chiamata a `System.out.println` o una dichiarazione. Le dichiarazioni finiscono con `;` (variabili) o con un blocco tra graffe (classi, metodi);\n- **istruzione di espressione**: «un'istruzione che restituisce un valore quando eseguita, come una somma o una chiamata a metodo con valore di ritorno».\n\nOgni istruzione termina con `;` oppure con la `}` di un blocco. Terminatori da soli danno **istruzioni vuote**, «lecite ma inutili». Dentro un metodo compilano tutte (`{}` è un blocco vuoto):\n```java\n;\n;\n{}\n{}{}{}\n{{}{}}\n```\n- **Al test:** rispondi come il docente: l'istruzione di espressione «restituisce un valore», come «l'addizione dentro println».\n- **In realtà:** in Java solo alcune espressioni possono stare da sole come istruzione: assegnamento, `++` e `--`, chiamata di metodo, creazione con `new`. `variabile1 + variabile2;` da sola **non compila**: `error: not a statement` (provato). L'addizione dentro `println` è un'espressione usata come argomento; l'istruzione è la chiamata.\n- **Perché:** il docente definisce l'istruzione dal valore che produce; il compilatore vuole un'espressione che **faccia** qualcosa (cambi una variabile, chiami un metodo, crei un oggetto). In C `a + b;` compila, al massimo con un avviso: Java è più rigoroso."
+    },
+    {
+      "id": "prg.java.s12",
+      "livello": "definizione",
+      "titolo": "Variabili: dichiarare, assegnare, inizializzare",
+      "testo": "Per il docente le variabili sono «contenitori che memorizzano dati»; «tecnicamente, una variabile è una porzione di memoria che immagazzina un valore di un certo tipo», come in C ([[prg.tipi.s4]]). Il **tipo** limita i valori assegnabili. Due momenti: **dichiarazione** e **assegnazione**. «**La prima assegnazione è detta inizializzazione.**»\n\n### La dichiarazione: 4 parti\n1. una lista di **modificatori** (opzionale);\n2. un **tipo** di dato;\n3. un **identificatore** (il nome);\n4. un **valore** («opzionale all'atto della dichiarazione, ma necessario prima dell'uso»).\n\nSintassi: `[modificatori] tipo identificatore [= valore];` (le quadre indicano le parti facoltative). Esempi: `int anni;`, `char lettera;`, `double tassoDiConversione;`. Si può scrivere `int anni, mesi;`, «tuttavia si preferisce in genere dichiararle su righe separate». I `char` vanno tra **apici singoli** (`'A'`), i decimali usano il **punto** (`1.1`).\n\n### Una variabile locale va assegnata prima di usarla\n```java\nchar variabileNonInizializzata;\nSystem.out.println(variabileNonInizializzata);\n```\nIl frammento sta nel `main` di una classe `NonInizializzata`. Il compilatore lo rifiuta (messaggio vero, spezzato su due righe; `:4` è il numero di riga nel file):\n```text\nNonInizializzata.java:4: error: variable\n  variabileNonInizializzata might not have been initialized\n```\nIn C la stessa cosa compila e stampa un valore qualsiasi. Java no: è il **compilatore rigoroso** della sezione 3. La regola vale per le variabili **locali** (dichiarate dentro un metodo); le variabili d'istanza hanno un valore iniziale (sezione 17).\n\n### Caratteri e decimali in un `int`\n- **Al test:** rispondi come il docente: «a una variabile int non si possono assegnare caratteri o numeri decimali».\n- **In realtà:** i decimali no (`int x = 1.5;` → `possible lossy conversion from double to int`), ma i caratteri sì: `int y = 'A';` compila e `y` vale 65 (provato), come in C ([[prg.tipi.s18]]).\n- **Perché:** in Java `char` è un tipo numerico (il codice del carattere); i tipi sono in [[prg.jtipi]]."
+    },
+    {
+      "id": "prg.java.s13",
+      "livello": "definizione",
+      "titolo": "Metodi e metodi statici",
+      "testo": "«I metodi rappresentano funzionalità espresse come sequenze di istruzioni racchiuse in un blocco tra parentesi graffe.» Un metodo esprime un'azione, quindi conviene dargli un **nome verbale**. «Un metodo non può essere dichiarato al di fuori di una classe.»\n\nSintassi: `[modificatori] tipoDiRitorno identificatore([parametri]) corpo`. Le **5 parti**:\n\n1. una lista di modificatori (opzionale), per esempio `public`, `static`;\n2. il tipo di ritorno: il tipo del valore restituito, `void` se non restituisce nulla;\n3. l'identificatore (il nome);\n4. la lista dei parametri tra tonde (opzionale);\n5. il corpo tra graffe.\n\n### Estrarre un metodo\nIl docente prende un programma che stampa tre volte un tasso di conversione e sposta la stampa in un metodo:\n\n```java\npublic class VariazioniDiVariabile {\n      public static void main(String args[]) {\n            double tassoDiConversione = 1.1;\n            stampaTassoDiConversione(tassoDiConversione);\n            tassoDiConversione = tassoDiConversione + 0.2;\n            stampaTassoDiConversione(tassoDiConversione);\n            tassoDiConversione = tassoDiConversione - 0.3;\n            stampaTassoDiConversione(tassoDiConversione);\n      }\n      public static void stampaTassoDiConversione(double tasso) {\n            System.out.println(\"Valore attuale del tasso di conversione\");\n            System.out.println(tasso);\n      }\n}\n```\n1. riga 3: variabile locale `double`, vale 1.1;\n2. riga 4: chiamata del metodo: «il valore attuale di tassoDiConversione al momento della chiamata viene copiato nel parametro tasso» e le istruzioni del metodo si eseguono con quel valore;\n3. righe 5 e 7: la variabile cambia (1.3, poi 1.0) e il metodo si richiama;\n4. riga 10: la dichiarazione del metodo: `public static`, tipo di ritorno `void`, un parametro `double tasso`. Il parametro poteva chiamarsi come la variabile: un nome diverso mostra che non serve.\n\nUn `double` si stampa sempre con la parte decimale: per questo l'ultima riga è `1.0`, non `1`.\n\n```text\nValore attuale del tasso di conversione\n1.1\nValore attuale del tasso di conversione\n1.3\nValore attuale del tasso di conversione\n1.0\n```\nPer il docente è «una tipica operazione di **refactoring** (estrazione di un metodo)»: cambiare la struttura del codice **senza cambiarne il comportamento**. L'uscita è identica a quella della versione senza metodo.\n\n### Metodi statici\n«Abbiamo dichiarato il metodo come `static` perché viene invocato da `main`, anch'esso `static`.» Un metodo `static` appartiene alla classe: si chiama senza un oggetto, con il solo nome dentro la sua classe, con `NomeClasse.metodo(...)` da un'altra classe.\n\nChe cosa non si può fare:\n```java\npublic void saluta() { System.out.println(\"ciao\"); }\n\npublic static void main(String[] args) {\n    saluta();   // errore di compilazione\n}\n```\n\n- **Al test:** rispondi come il docente: «Un metodo statico può invocare altri metodi solo se anch'essi statici».\n- **In realtà:** un metodo statico non può chiamare **direttamente**, senza un oggetto, un metodo d'istanza della propria classe (`non-static method saluta() cannot be referenced from a static context`, provato). Ma può chiamarlo **su un oggetto**: lo fa il docente stesso, con `fiat600.accelera()` dentro `main` (sezione 16).\n- **Perché:** un metodo statico non ha un oggetto «corrente» su cui lavorare (non ha `this`, come in C++, [[prg.cla.s16]]); se l'oggetto glielo dai tu, il problema sparisce.\n\n«In generale, i metodi che usiamo più spesso sono **metodi d'istanza**, invocati su oggetti»: arrivano nelle prossime sezioni."
+    },
+    {
+      "id": "prg.java.s14",
+      "livello": "definizione",
+      "titolo": "Classe e oggetto: Punto",
+      "testo": "Un esemplare concreto contro la sua idea astratta: «ecco i due capisaldi della OOP: classe e oggetto»; «**un linguaggio orientato agli oggetti è tale se supporta classi e oggetti**»:\n\n- «Una **classe** è un'astrazione che descrive un insieme di oggetti con le stesse caratteristiche e funzionalità.» Non esegue codice operativo: lo descrive;\n- «Un **oggetto** è un'istanza concreta di una classe.» «\"Istanziare\" indica appunto la creazione fisica di un oggetto», a runtime.\n\nLe definizioni sono quelle del C++ ([[prg.cla.s4]]). Che cosa cambia in Java, lo vedi con la prima classe «vera», senza `main`, «parte di un programma di disegno»:\n\n```java\npublic class Punto {\n      public int x;\n      public int y;\n\n}\n```\n`javac Punto.java` crea `Punto.class`, ma `java Punto` si ferma: la classe non ha `main` (provato, in italiano sul tuo PC: «il metodo principale non è stato trovato nella classe Punto»; in inglese `Main method not found in class Punto`). «La classe serve a definire una struttura dati, non a essere eseguita.»\n\n### Gli oggetti\n```java\npublic class TestOggettiPunto {\n      public static void main(String args[]) {\n            Punto punto1; // dichiarazione\n            punto1 = new Punto(); // istanziazione\n            punto1.x = 2;\n            punto1.y = 6;\n\n            // dichiarazione + istanziazione + assegnazione\n            Punto punto2 = new Punto();\n            punto2.x = 0;\n            punto2.y = 1;\n\n            System.out.println(punto1.x);\n            System.out.println(punto1.y);\n            System.out.println(punto2.x);\n            System.out.println(punto2.y);\n      }\n}\n```\n1. riga 3: `Punto punto1;` «dichiara una **variabile riferimento** di tipo Punto. **Dichiarare non significa creare.**» Non c'è ancora nessun oggetto;\n2. riga 4: `new Punto()` **crea** l'oggetto e il risultato si assegna a `punto1`;\n3. righe 5–6: «impostano i valori tramite l'operatore punto, che indica appartenenza al particolare oggetto»;\n4. riga 9: dichiarazione, istanziazione e assegnazione in una riga;\n5. righe 13–16: «gli oggetti hanno propri valori indipendenti per x e y».\n\n**Due classi, due file.** `Punto.java` e `TestOggettiPunto.java` stanno nella **stessa cartella** (una classe `public` per file, sezione 5). `javac TestOggettiPunto.java` compila **anche** `Punto.java`, perché la usa (provato: nascono `Punto.class` e `TestOggettiPunto.class`). Si esegue la classe con `main`: `java TestOggettiPunto`.\n\n```text\n2\n6\n0\n1\n```\nIn memoria, alla riga 13. Gli oggetti stanno nello **heap** ([[prg.din.s6]]); nel frame di `main` ci sono solo le due variabili, ognuna con un **riferimento** (la freccia) al suo oggetto:\n\n```text\n stack (frame di main)       heap\n ┌─────────┬──────┐        ┌──────────────┐\n │ punto1  │  ●───┼──────► │ Punto #1     │\n │         │      │        │ x = 2  y = 6 │\n │ punto2  │  ●───┼──┐     └──────────────┘\n └─────────┴──────┘  │     ┌──────────────┐\n                     └───► │ Punto #2     │\n                           │ x = 0  y = 1 │\n                           └──────────────┘\n```\nUn **riferimento** è il valore che indica un oggetto: fa il lavoro di un puntatore, ma non lo vedi come numero, non ha aritmetica e non si usa con `*` o `->`: sempre con il punto. Attenzione al nome: in C++ un riferimento è un altro nome di una variabile ([[prg.punt.s12]]); qui è un'altra cosa.\n\n### Variabili d'istanza e `static`\n«Le variabili dichiarate nella classe e non static sono dette **variabili d'istanza**» (anche **campi** o attributi): ogni oggetto ha le sue, per questo si scrive `punto1.x` e non `Punto.x` (che non compila: `non-static variable x cannot be referenced from a static context`). «A runtime, sono gli oggetti a \"muovere\" il programma; la classe fornisce la definizione.» L'eccezione è la classe con `main`, che esegue codice senza oggetti: «Il modificatore `static` indica **appartenenza alla classe**.»"
+    },
+    {
+      "id": "prg.java.s15",
+      "livello": "ragionamento",
+      "titolo": "Il riferimento: che cosa copia un assegnamento",
+      "testo": "La differenza più importante tra oggetti C++ e oggetti Java sta in una riga che in C++ conosci bene: `Punto p;`.\n\n| | C++ | Java |\n| --- | --- | --- |\n| `Punto p;` | **crea** l'oggetto, nella variabile (stack) | dichiara **solo** la variabile riferimento |\n| creare con `new` | `Punto* p = new Punto();` dà un puntatore, poi serve `delete` | `Punto p = new Punto();` dà un riferimento; libera il garbage collector |\n| dove sta l'oggetto | nello stack o nello heap, scegli tu | **sempre nello heap** |\n| accesso ai campi | `p.x` sull'oggetto, `p->x` sul puntatore | sempre `p.x` |\n\nAdesso la riga che decide tutto: assegnare una variabile oggetto a un'altra. Il programma Java (con la classe `Punto` della sezione 14) è stato eseguito davvero:\n\n```java\npublic class Alias {\n    public static void main(String[] args) {\n        Punto p;\n        p = new Punto();\n        p.x = 2;\n        Punto q = p;\n        q.x = 7;\n        System.out.println(p.x);\n    }\n}\n```\nLo stesso in C++ (con `struct Punto { int x; int y; };`):\n```cpp\nPunto p;\np.x = 2;\nPunto q = p;\nq.x = 7;\nstd::cout << p.x;\n```\nPrima di guardare le uscite, segui la memoria passo per passo.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.java.x3\",\"titolo\":\"Punto q = p: che cosa viene copiato?\",\"come_si_usa\":\"Premi **Passo successivo**: a sinistra il C++, a destra Java, le stesse righe. Due volte scegli prima che cosa succede. Bordo verde = appena cambiato.\",\"cosa_osservare\":\"1. In C++ la variabile **è** l'oggetto; in Java la variabile **contiene un riferimento** a un oggetto che sta nello heap.\\n2. Per questo in Java l'oggetto nasce solo con `new`.\\n3. L'assegnamento copia sempre il contenuto della variabile: in C++ un oggetto intero, in Java un riferimento. In Java alla fine ci sono **due variabili e un oggetto**.\\n4. In Java si usa sempre il punto (`q.x`), anche se `q` è un riferimento: niente `->` e niente `*`.\",\"colonne\":[\"C++\",\"Java\"],\"passi\":[{\"note\":[\"Il programma C++: `Punto p;` `p.x = 2;` `Punto q = p;` `q.x = 7;` poi stampa `p.x`. Memoria vuota.\",\"Il programma Java: `Punto p;` `p = new Punto();` `p.x = 2;` `Punto q = p;` `q.x = 7;` poi stampa `p.x`. Memoria vuota.\"],\"colonne\":[[{\"titolo\":\"stack (frame di main)\",\"intestazione\":[\"variabile\",\"contenuto\"],\"righe\":[[\"–\",\"–\"]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"–\",\"–\",\"–\"]]}],[{\"titolo\":\"stack (frame di main)\",\"intestazione\":[\"variabile\",\"contenuto\"],\"righe\":[[\"–\",\"–\"]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"–\",\"–\",\"–\"]]}]]},{\"note\":[\"`Punto p;` **crea l'oggetto** dentro la variabile, nello stack. `x` e `y` non sono inizializzati (valore indeterminato, `?`).\",\"`Punto p;` crea **solo la variabile** riferimento, senza valore: nessun oggetto. Usarla adesso sarebbe un errore di compilazione.\"],\"colonne\":[[{\"titolo\":\"stack (frame di main)\",\"intestazione\":[\"variabile\",\"contenuto\"],\"righe\":[[\"p\",\"oggetto Punto: x = ?, y = ?\"]],\"celle\":[[0,0],[0,1]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"–\",\"–\",\"–\"]]}],[{\"titolo\":\"stack (frame di main)\",\"intestazione\":[\"variabile\",\"contenuto\"],\"righe\":[[\"p\",\"(nessun valore)\"]],\"celle\":[[0,0],[0,1]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"–\",\"–\",\"–\"]]}]]},{\"note\":[\"Nessuna riga: in C++ l'oggetto c'è già.\",\"`p = new Punto();` crea l'oggetto **#1 nello heap**, con i campi a 0, e mette in `p` il **riferimento** a #1 (la freccia).\"],\"colonne\":[[{\"titolo\":\"stack (frame di main)\",\"intestazione\":[\"variabile\",\"contenuto\"],\"righe\":[[\"p\",\"oggetto Punto: x = ?, y = ?\"]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"–\",\"–\",\"–\"]]}],[{\"titolo\":\"stack (frame di main)\",\"intestazione\":[\"variabile\",\"contenuto\"],\"righe\":[[\"p\",\"→ #1\"]],\"celle\":[[0,1]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"#1\",\"0\",\"0\"]],\"celle\":[[0,0],[0,1],[0,2]]}]]},{\"note\":[\"`p.x = 2;` scrive nel campo dell'oggetto che sta in `p`.\",\"`p.x = 2;` segue la freccia di `p` e scrive nel campo di #1. Stesso punto, nessuna `->`.\"],\"colonne\":[[{\"titolo\":\"stack (frame di main)\",\"intestazione\":[\"variabile\",\"contenuto\"],\"righe\":[[\"p\",\"oggetto Punto: x = 2, y = ?\"]],\"celle\":[[0,1]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"–\",\"–\",\"–\"]]}],[{\"titolo\":\"stack (frame di main)\",\"intestazione\":[\"variabile\",\"contenuto\"],\"righe\":[[\"p\",\"→ #1\"]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"#1\",\"2\",\"0\"]],\"celle\":[[0,1]]}]]},{\"note\":[\"`Punto q = p;` crea `q` e ci **copia l'oggetto** (il costruttore di copia del C++): ora ci sono due oggetti.\",\"`Punto q = p;` copia il contenuto di `p`, cioè **il riferimento**: `q` indica lo stesso #1. Nessun oggetto nuovo.\"],\"colonne\":[[{\"titolo\":\"stack (frame di main)\",\"intestazione\":[\"variabile\",\"contenuto\"],\"righe\":[[\"p\",\"oggetto Punto: x = 2, y = ?\"],[\"q\",\"oggetto Punto: x = 2, y = ?\"]],\"celle\":[[1,0],[1,1]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"–\",\"–\",\"–\"]]}],[{\"titolo\":\"stack (frame di main)\",\"intestazione\":[\"variabile\",\"contenuto\"],\"righe\":[[\"p\",\"→ #1\"],[\"q\",\"→ #1\"]],\"celle\":[[1,0],[1,1]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"#1\",\"2\",\"0\"]]}]],\"prevedi\":{\"domanda\":\"A destra, in Java, che cosa copia `Punto q = p;`?\",\"opzioni\":[{\"testo\":\"Il riferimento: `q` indica lo stesso oggetto #1\",\"giusta\":true,\"perche\":\"`p` non contiene un oggetto ma un riferimento: l'assegnamento copia quello. Due nomi, un oggetto.\"},{\"testo\":\"L'oggetto: nasce #2 con x = 2, come in C++\",\"giusta\":false,\"perche\":\"È l'abitudine del C++, dove la variabile è l'oggetto. In Java che cosa c'è scritto nella casella di `p`?\"},{\"testo\":\"Niente: serve `new` per dare un valore a `q`\",\"giusta\":false,\"perche\":\"`new` serve a creare un oggetto nuovo. Una variabile riferimento può anche ricevere un riferimento che esiste già.\"}]}},{\"note\":[\"`q.x = 7;` cambia **la copia**: `p.x` resta 2.\",\"`q.x = 7;` segue la freccia di `q`, che porta a #1: lo stesso oggetto di `p`.\"],\"colonne\":[[{\"titolo\":\"stack (frame di main)\",\"intestazione\":[\"variabile\",\"contenuto\"],\"righe\":[[\"p\",\"oggetto Punto: x = 2, y = ?\"],[\"q\",\"oggetto Punto: x = 7, y = ?\"]],\"celle\":[[1,1]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"–\",\"–\",\"–\"]]}],[{\"titolo\":\"stack (frame di main)\",\"intestazione\":[\"variabile\",\"contenuto\"],\"righe\":[[\"p\",\"→ #1\"],[\"q\",\"→ #1\"]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"#1\",\"7\",\"0\"]],\"celle\":[[0,1]]}]]},{\"note\":[\"`std::cout << p.x;` stampa **2**.\",\"`System.out.println(p.x);` stampa **7**: è il programma `Alias` qui sopra, eseguito davvero.\"],\"colonne\":[[{\"titolo\":\"stack (frame di main)\",\"intestazione\":[\"variabile\",\"contenuto\"],\"righe\":[[\"p\",\"oggetto Punto: x = 2, y = ?\"],[\"q\",\"oggetto Punto: x = 7, y = ?\"]],\"celle\":[[0,1]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"–\",\"–\",\"–\"]]}],[{\"titolo\":\"stack (frame di main)\",\"intestazione\":[\"variabile\",\"contenuto\"],\"righe\":[[\"p\",\"→ #1\"],[\"q\",\"→ #1\"]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"#1\",\"7\",\"0\"]],\"celle\":[[0,1]]}]],\"prevedi\":{\"domanda\":\"Ultima riga: tutti e due stampano `p.x`. Che cosa esce?\",\"opzioni\":[{\"testo\":\"C++ stampa 2, Java stampa 7\",\"giusta\":true,\"perche\":\"In C++ `q` è una copia separata; in Java `p` e `q` indicano lo stesso oggetto, che ora ha x = 7.\"},{\"testo\":\"Tutti e due stampano 2\",\"giusta\":false,\"perche\":\"Vale per il C++. In Java, dove porta la freccia di `q` quando scrivi `q.x = 7`?\"},{\"testo\":\"Tutti e due stampano 7\",\"giusta\":false,\"perche\":\"Vale per Java. In C++ `Punto q = p;` ha creato un secondo oggetto: cambiare quello non tocca `p`.\"},{\"testo\":\"C++ stampa 7, Java stampa 2\",\"giusta\":false,\"perche\":\"È al contrario. In quale dei due linguaggi la variabile contiene un riferimento?\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.java.s16",
+      "livello": "definizione",
+      "titolo": "Metodi d'istanza, stato e concatenazione",
+      "testo": "### Un oggetto con un metodo\n```java\npublic class Auto {\n      public int numeroRuote = 4;\n      public int cilindrata;\n\n      public void accelera() {\n            System.out.println(\"Sto accelerando con cilindrata:\");\n            System.out.println(cilindrata);\n\n      }\n}\n```\n```java\npublic class TestOggettiAuto {\n      public static void main(String args[]) {\n            Auto fiat600 = new Auto();\n            fiat600.cilindrata = 1100;\n            fiat600.accelera();\n\n            Auto california = new Auto();\n            california.cilindrata = 4300;\n            california.accelera();\n      }\n}\n```\n```text\nSto accelerando con cilindrata:\n1100\nSto accelerando con cilindrata:\n4300\n```\n1. `Auto`, riga 2: un campo con un valore iniziale scritto dove è dichiarato. In Java non c'è la lista di inizializzazione del C++ ([[prg.costr.s6]]): si scrive così, oppure nel costruttore (sezione 19);\n2. `Auto`, riga 5: `accelera` non è `static`: è un **metodo d'istanza**. Dentro, `cilindrata` è quella dell'oggetto su cui è stato chiamato;\n3. `TestOggettiAuto`, righe 5 e 9: «La chiamata `nomeOggetto.nomeMetodo()` usa l'operatore punto per invocare il metodo d'istanza.» Stesso metodo, due oggetti, due uscite diverse.\n\n«**Variabili e metodi non static sono membri d'istanza**: appartengono alle singole istanze e possono produrre risultati diversi a seconda dello **stato** dell'oggetto» (lo stato = i valori dei suoi campi). I metodi, per il docente, migliorano **leggibilità** e **manutenibilità**, riducono le **duplicazioni** e favoriscono il **riuso**.\n\nL'astrazione di un metodo è anche **scegliere il nome**. Il `Termometro` del docente ha 4 versioni: `incrementaTemperatura(double i)` «non descrive bene il caso di diminuzione»; `cambiaTemperatura(double differenza)`, con o senza una variabile intermedia; la «più sintetica» `cambiaTemp(double diff)` su un campo `temp`. «La scelta tra leggibilità e sintesi dipende dal contesto»; il compromesso del docente è questo:\n```java\npublic class Termometro {\n      public double temperatura;\n\n      public void cambiaTemperatura(double differenza) {\n            temperatura = temperatura + differenza;\n\n      }\n}\n```\n«Per eseguire il metodo occorre un'istanza.» Il programma `GestioneTemperatura` del docente crea un termometro in cucina a 22.2 e chiama `cambiaTemperatura(-2.5)`: stampa `22.2 gradi`, poi `19.7 gradi`. Con quello del soggiorno, 18.6 e `+1.7`, stampa `18.6 gradi` e `20.3 gradi`.\n\n### Le quattro tipologie di metodi\n| tipologia | classe | esempio del docente | uso |\n| --- | --- | --- | --- |\n| con parametri, restituisce un risultato | `Aritmetica` | `public int somma(int a, int b) { return (a + b); }` | `int risultato = oggettoAritmetica.somma(5, 6);` → 11 |\n| senza parametri, restituisce un valore | `AritmeticaFissa` | `public int somma() { return (5 + 6); }` | → 11 |\n| restituisce un oggetto | `FabbricaPunti` | `public Punto dammiUnPunto() { return new Punto(); }` | un `Punto` nuovo, x = 0, y = 0 |\n| `void`, senza input né output | `Saluti` | `public void stampaSaluto() { System.out.println(\"Ciao\"); }` | solo l'effetto collaterale: stampa `Ciao` |\n\n`oggettoAritmetica` nasce, in `main`, con `Aritmetica oggettoAritmetica = new Aritmetica();`. \nLe due righe `int risultato = oggettoAritmetica.somma(5, 6);` e `System.out.println(risultato);` si possono scrivere in una: `System.out.println(oggettoAritmetica.somma(5, 6));`.\n\n### Il `+` con le stringhe\n`GestioneTemperatura` stampa con `termometroCucina.temperatura + \" gradi\"`. Il docente: «quando uno degli operandi è una stringa, il risultato è sempre una stringa» (**concatenazione**). Il `+` si valuta **da sinistra a destra**, un operatore alla volta: finché i due operandi sono numeri è una somma, da quando uno è una stringa è una concatenazione.\n\n```java\nSystem.out.println(1 + 2 + \" gradi\");\nSystem.out.println(\"gradi \" + 1 + 2);\n```\n```text\n3 gradi\ngradi 12\n```\n1. riga 1: `1 + 2` sono due `int`: fa 3; poi `3 + \" gradi\"` concatena;\n2. riga 2: `\"gradi \" + 1` è già una stringa, `\"gradi 1\"`; poi `+ 2` concatena ancora.\n\nIn C++ `\"gradi \" + 1` non concatena: è aritmetica dei puntatori sulla stringa letterale (dà `\"radi \"`); la concatenazione funziona solo con `std::string` ([[prg.cla.s3]])."
+    },
+    {
+      "id": "prg.java.s17",
+      "livello": "definizione",
+      "titolo": "Tre categorie di variabili: scope e ciclo di vita",
+      "testo": "```java\npublic class Rettangolo {\n      public final int NUMERO_LATI = 4;\n      public int base;\n      public int altezza;\n\n}\n```\n«`NUMERO_LATI` è una **costante**: grazie a `final`, può essere assegnata una sola volta» (`r.NUMERO_LATI = 5;` non compila: `cannot assign a value to final variable NUMERO_LATI`). `final` è in [[prg.jtipi]]. Scritta così, ogni oggetto `Rettangolo` ha la sua copia di `NUMERO_LATI`; una costante unica per tutta la classe si scrive `public static final int NUMERO_LATI = 4;` ([[prg.jinc]]).\n\n«La categorizzazione delle variabili dipende dalla **posizione della dichiarazione**, che ne determina lo **scope (visibilità)** e il **ciclo di vita**.» Le categorie sono **tre**:\n\n| categoria | dove si dichiara | quanto vive | valore iniziale |\n| --- | --- | --- | --- |\n| **variabile d'istanza** | nella classe, fuori dai metodi | quanto l'oggetto | i **valori di default**: 0, 0.0, false, `null` |\n| **variabile locale** | dentro un metodo | fino alla fine del metodo | **nessuno**: va assegnata prima dell'uso |\n| **parametro** | tra le tonde della firma del metodo | mentre il metodo è in esecuzione | il valore dell'argomento, **copiato** |\n\n«Le variabili condividono il ciclo di vita del blocco in cui sono dichiarate.»\n\n### Variabili d'istanza\nNel `Rettangolo`: `NUMERO_LATI`, `base`, `altezza`. «Alla creazione dell'istanza, la JVM alloca memoria e inizializza ai valori di default (ad esempio 0 per gli interi).» Gli altri valori di default (provati) sono `0.0` per i decimali, `false` per i booleani, `null` per i riferimenti (`null` = nessun oggetto, [[prg.jtipi]]). In C++ un campo `int` non inizializzato ha un valore indeterminato ([[prg.costr.s5]]); in Java vale 0.\n\n- **Al test:** rispondi come il docente: «La variabile d'istanza cessa di esistere quando l'oggetto non è più raggiungibile».\n- **In realtà:** quando nessun riferimento porta più all'oggetto, l'oggetto diventa **eleggibile** per il garbage collector; quando la memoria venga davvero recuperata non si sa ([[prg.smart.s6]]).\n- **Perché:** per chi scrive il programma non cambia niente: un oggetto irraggiungibile non si può più usare.\n\n### Variabili locali\n«Dichiarate all'interno di un metodo e cessano al termine del metodo.» «Non vengono inizializzate automaticamente: il compilatore segnala possibili usi prima dell'inizializzazione» (sezione 12). «Non ha senso (né è possibile) applicare specificatori d'accesso (`public`, ecc.) a variabili locali, perché lo scope è limitato al blocco in cui sono dichiarate.»\n\n### Parametri\n«Le variabili dichiarate nelle parentesi tonde della firma del metodo.» Sono «assimilabili a variabili locali: esistono solo nel metodo e per la durata della sua esecuzione». Che cosa ricevono, esattamente, è la sezione dopo."
+    },
+    {
+      "id": "prg.java.s18",
+      "livello": "ragionamento",
+      "titolo": "Il passaggio per valore, anche con gli oggetti",
+      "testo": "Il docente, sul metodo `somma(int x, int y)` chiamato con `somma(a, b)` e `a = 5`, `b = 6`: «Il passaggio avviene **per valore**: dentro somma, x vale 5 e y vale 6, indipendentemente dalle variabili originali.» È il passaggio per valore del C ([[prg.lib.s14]]): il parametro riceve una **copia**.\n\nIn Java è **l'unico** modo: non esiste il `&` del C++ ([[prg.punt.s12]]). Allora che cosa succede quando l'argomento è un oggetto? La variabile non contiene l'oggetto ma un riferimento (sezione 15): viene copiato **il riferimento**. Il programma che lo mostra:\n\n```java\npublic class PassaggioPerValore {\n    public static void cambia(int n, Punto p) {\n        n = 99;\n        p.x = 99;\n    }\n\n    public static void main(String[] args) {\n        int numero = 5;\n        Punto punto = new Punto();\n        punto.x = 5;\n        cambia(numero, punto);\n        System.out.println(numero + \" \" + punto.x);\n    }\n}\n```\n```text\n5 99\n```\n1. riga 11: la chiamata copia 5 in `n` e il riferimento di `punto` in `p`;\n2. riga 3: `n = 99` cambia solo la copia: `numero` resta 5;\n3. riga 4: `p.x = 99` segue la freccia copiata, che porta allo **stesso oggetto** di `punto`: il campo cambia davvero;\n4. riga 12: stampa `5 99`.\n\nDurante `cambia`, dopo la riga 4:\n```text\n frame di main            heap\n ┌────────┬─────┐        ┌──────────┐\n │ numero │ 5   │        │ Punto #1 │\n │ punto  │ ●───┼──────► │ x = 99   │\n └────────┴─────┘   ┌──► └──────────┘\n frame di cambia    │\n ┌────────┬─────┐   │\n │ n      │ 99  │   │\n │ p      │ ●───┼───┘\n └────────┴─────┘\n```\nDue frecce, un oggetto. Il metodo può cambiare **l'oggetto** che riceve, ma non la **variabile** del chiamante: se dentro `cambia` scrivessi `p = new Punto();`, sposteresti solo la freccia di `p`; `punto` in `main` continuerebbe a indicare #1. Per questo si dice che Java passa sempre per valore: anche per gli oggetti, il valore copiato è il riferimento."
+    },
+    {
+      "id": "prg.java.s19",
+      "livello": "definizione",
+      "titolo": "I costruttori",
+      "testo": "«I costruttori sono metodi speciali con caratteristiche peculiari»: come i metodi hanno un blocco di codice e possono avere parametri, ma ne differiscono per **4 caratteristiche**:\n\n1. hanno lo stesso nome della classe;\n2. non dichiarano alcun tipo di ritorno: «non `void`, proprio assenza di tipo»;\n3. vengono invocati automaticamente (e solo allora) quando si istanzia un oggetto;\n4. ogni classe ne possiede almeno uno.\n\n«Concettualmente, lo scopo tipico è inizializzare le variabili d'istanza.» Sono i costruttori del C++ ([[prg.costr.s2]]); qui conta che cosa cambia.\n\nSe `Punto` ha un costruttore `public Punto() { System.out.println(\"Costruito un Punto!\"); }`, ogni `new Punto()` stampa `Costruito un Punto!`. Il docente mostra tre modi di scriverlo: `Punto punto1; punto1 = new Punto();`, oppure `Punto punto1 = new Punto();`, oppure «solo istanza senza riferimento (sconsigliato)» `new Punto();`.\n\n### Parametri e overload\n```java\npublic class Punto {\n      public int x;\n      public int y;\n\n      public Punto() { }\n\n      public Punto(int a, int b) {\n            x = a;\n            y = b;\n\n      }\n}\n```\n1. riga 5: costruttore senza parametri, vuoto: `new Punto()` dà x = 0, y = 0 (i valori di default);\n2. righe 7–11: costruttore con due parametri: `new Punto(12, 14)` dà x = 12, y = 14. Equivale a `Punto pAltro = new Punto();` seguito da `pAltro.x = 12;` e `pAltro.y = 14;`.\n\nPiù costruttori con liste di parametri diverse sono un **overload** (come in [[prg.costr.s7]]; l'overload dei metodi è in [[prg.jpoli]]). Senza la riga 5, `new Punto()` non compila più:\n```text\nerror: constructor Punto in class Punto cannot be applied to given types;\n  required: int,int\n  found:    no arguments\n```\n### Il costruttore di default\n«Se una classe non dichiara alcun costruttore, il compilatore aggiunge automaticamente un **costruttore di default** senza parametri.» La `Punto` della sezione 14, senza costruttori, «compilando, equivale a» una con `public Punto() { }` (provato con `javap`). «**Se definiamo almeno un costruttore (anche senza parametri), il compilatore non inserisce più quello di default.**» È la stessa regola del C++ ([[prg.costr.s5]]).\n\n«L'ordine dei membri nella classe è irrilevante per la compilazione, ma per convenzione si dichiarano prima le variabili d'istanza, poi i costruttori e infine i metodi.»\n\n### Chi può chiamare un costruttore\n- **Al test:** rispondi come il docente: «La chiamata al costruttore avviene esclusivamente tramite `new`; non si può invocare un costruttore con l'operatore punto.»\n- **In realtà:** con il punto no (`p.Punto();` → `cannot find symbol`, provato); ma un costruttore può chiamarne un altro della stessa classe con `this(…)` (provato: `public Punto() { this(1, 1); }`) o della superclasse con `super(…)` ([[prg.jered]]).\n- **Perché:** il docente parla di come si crea un oggetto da fuori; `this(…)` si usa solo dentro un costruttore, come prima istruzione.\n\nUna differenza in più dal C++: in Java **non c'è il distruttore** (`~Punto()`): la memoria la recupera il garbage collector."
+    },
+    {
+      "id": "prg.java.s20",
+      "livello": "ragionamento",
+      "titolo": "Chi trova l'errore: il compilatore o l'esecuzione",
+      "testo": "Tra le qualità di Java (sezione 3) c'è il **compilatore rigoroso**, «che preferisce fallire in compilazione piuttosto che a runtime». Ma `javac` legge solo il testo: trova quello che si vede dal testo (sintassi, tipi, variabili locali non assegnate, costruttori che non esistono). Quello che dipende da valori noti solo mentre il programma gira, come l'input dell'utente (sezione 9), si scopre all'**esecuzione**.\n\nUn caso nuovo del terzo tipo: una variabile riferimento può valere **`null`**, cioè «nessun oggetto» ([[prg.jtipi]]). Il compilatore non sa che cosa varrà la variabile mentre il programma gira, quindi la accetta; quando poi si usa `null` con il punto, il programma si ferma con una **`NullPointerException`**:\n```text\nException in thread \"main\" java.lang.NullPointerException:\n  Cannot assign field \"x\" because \"p\" is null\n```\n(Il messaggio vero sta su una riga sola. È un'eccezione: le vedrai in [[prg.jexc]]. Il nome `p` compare se il programma è compilato con le informazioni di debug, come fa VS Code; senza, al suo posto c'è `\"<localN>\"`, con N il numero della variabile.)\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.java.x4\",\"titolo\":\"Compila? E se compila, arriva in fondo?\",\"come_si_usa\":\"Per ogni frammento (dentro un `main`; `Punto` ha `public int x, y;`) scegli: funziona, errore di compilazione, oppure errore durante l'esecuzione.\",\"cosa_osservare\":\"1. `javac` rifiuta tutto quello che può vedere nel testo: variabili locali non assegnate, costruttori che non esistono, membri d'istanza senza oggetto, modificatori fuori posto.\\n2. Arriva fino all'esecuzione solo quello che dipende da valori noti mentre il programma gira: l'input dell'utente, un riferimento che vale `null`.\\n3. Un riferimento senza valore (non compila) e un riferimento che vale `null` (compila, poi si ferma) sono due errori diversi.\",\"categorie\":[\"Funziona\",\"Errore di compilazione\",\"Errore durante l'esecuzione\"],\"elementi\":[{\"testo\":\"`System.out.println(new Punto().x);` (`Punto` senza costruttori scritti)\",\"in\":\"Funziona\",\"perche\":\"Il costruttore di default c'è, i campi valgono 0: stampa `0`. Un oggetto senza riferimento è «sconsigliato», ma lecito.\"},{\"testo\":\"Con il solo costruttore `Punto(int a, int b)`: `Punto p = new Punto();`\",\"in\":\"Errore di compilazione\",\"perche\":\"Se scrivi un costruttore, quello di default non viene aggiunto: `constructor Punto in class Punto cannot be applied to given types`.\"},{\"testo\":\"`Punto p;` e subito dopo `p.x = 2;`\",\"in\":\"Errore di compilazione\",\"indizio\":\"`p` ha ricevuto un valore prima dell'uso?\",\"perche\":\"`p` è una variabile locale mai assegnata: `variable p might not have been initialized`. Il compilatore se ne accorge leggendo il testo.\"},{\"testo\":\"`Punto p = null;` e subito dopo `p.x = 2;`\",\"in\":\"Errore durante l'esecuzione\",\"indizio\":\"Qui `p` un valore ce l'ha. Quale?\",\"perche\":\"`p` è assegnata (a `null`, nessun oggetto), quindi compila. Mentre gira, seguire una freccia che non porta da nessuna parte ferma il programma: `NullPointerException: Cannot assign field \\\"x\\\" because \\\"p\\\" is null`.\"},{\"testo\":\"`Punto p = new Punto();` e poi `p.Punto();`\",\"in\":\"Errore di compilazione\",\"perche\":\"Un costruttore non si chiama con il punto: `cannot find symbol … method Punto()`. Si invoca solo creando un oggetto.\"},{\"testo\":\"`System.out.println(Punto.x);`\",\"in\":\"Errore di compilazione\",\"perche\":\"`x` è una variabile d'istanza: ogni oggetto ha la sua. Con il nome della classe non si sa quale: `non-static variable x cannot be referenced from a static context`.\"},{\"testo\":\"Dentro `main`: `public int conta = 0;`\",\"in\":\"Errore di compilazione\",\"perche\":\"`conta` qui è una variabile locale: i modificatori d'accesso non hanno senso e non sono permessi (`illegal start of expression`).\"},{\"testo\":\"`int n = tastiera.nextInt();` (con `Scanner tastiera`), e l'utente scrive `dieci`.\",\"in\":\"Errore durante l'esecuzione\",\"perche\":\"Il codice è corretto; il problema è il valore arrivato mentre il programma gira: `InputMismatchException`.\"},{\"testo\":\"`Punto p = new Punto(); Punto q = p; q = null;` poi `System.out.println(p.x);`\",\"in\":\"Funziona\",\"indizio\":\"`q = null` che cosa cambia: l'oggetto o la variabile `q`?\",\"perche\":\"`q = null` cambia solo la casella di `q`; `p` indica ancora l'oggetto. Stampa `0`.\"}]}\n```"
+    },
+    {
+      "id": "prg.java.s21",
+      "livello": "definizione",
+      "titolo": "I package",
+      "testo": "«Un **package** raggruppa classi logicamente correlate. Fisicamente corrisponde a una cartella (directory), ma non ogni cartella è un package: per esserlo, le classi devono dichiarare l'appartenenza e i `.class` risultanti dalla compilazione devono risiedervi.»\n\nPer mettere `Punto` nel package `geometria` si scrive, come **prima istruzione** del file, `package geometria;`; il `.class` dovrà stare nella cartella `geometria`. Per gerarchie più profonde si usa la notazione con i punti: `package studio.matematica.geometria;` vuol dire cartella `studio\\matematica\\geometria`. Il file `Punto.java` diventa:\n```java\npackage studio.matematica.geometria;\n\npublic class Punto {\n      public int x, y;\n}\n```\nLe classi **dello stesso package** si vedono senza `import`. Le classi senza `package`, come `Punto` e `TestOggettiPunto` della sezione 14, stanno tutte nel **package senza nome** della loro cartella: per questo lì non serviva nessun `import`.\n\nUna classe di un **altro** package che vuole usare `Punto` la deve importare:\n```java\npackage studio.matematica.geometria.test;\n\nimport studio.matematica.geometria.Punto;\n\npublic class TestPunto {\n      public static void main(String args[]) {\n            Punto p = new Punto();\n            // altro codice...\n      }\n\n}\n```\nLa regola «package = cartella» vale per i **`.class`**, e li sistema l'opzione `-d`; i sorgenti possono stare dove vuoi. Con i due sorgenti (`Punto.java` e `TestPunto.java`) nella stessa cartella, da **quella** cartella:\n```text\njavac -d . Punto.java TestPunto.java\njava studio.matematica.geometria.test.TestPunto\n```\n«L'opzione **`-d .`** crea le directory dei package a partire dalla cartella corrente» (il `.` è la cartella corrente, [[prg.gmem.v2.s16]]). Il risultato, provato:\n\n```albero\n{\"titolo\":\"La cartella dopo javac -d .\",\"radice\":{\"t\":\"cartella dei sorgenti (corrente)\",\"figli\":[{\"t\":\"Punto.java\"},{\"t\":\"TestPunto.java\"},{\"t\":\"studio\",\"figli\":[{\"t\":\"matematica\",\"figli\":[{\"t\":\"geometria\",\"nota\":\"package studio.matematica.geometria\",\"figli\":[{\"t\":\"Punto.class\",\"stato\":\"scelto\"},{\"t\":\"test\",\"nota\":\"package studio.matematica.geometria.test\",\"figli\":[{\"t\":\"TestPunto.class\",\"stato\":\"scelto\"}]}]}]}]}]}}\n```\n\nPer eseguire si usa il **nome completamente qualificato** (*fully-qualified name*): il nome del package, un punto, il nome della classe. `java TestPunto` non funziona: «impossibile trovare o caricare la classe principale TestPunto» (provato). «Scenari più complessi richiedono ulteriori configurazioni, che possono risultare macchinose senza un IDE.»\n\n- **Al test:** rispondi come il docente: il comando `javac -d .` si lancia «dalla cartella test».\n- **In realtà:** si lancia dalla cartella dove stanno **i due sorgenti**: la cartella `test` nasce proprio da quel comando.\n- **Perché:** il docente chiama «test» la cartella di lavoro; la frase è ambigua, il comando no.\n\n### Com'è fatto un file sorgente\nL'ordine tipico, secondo il docente:\n```text\ndichiarazione_di_package;\n\ndichiarazione_di_import;\n\ndichiarazione_di_classe {\n\n    dichiarazioni_di_variabili;\n\n    dichiarazioni_di_costruttori {\n    }\n\n    dichiarazioni_di_metodi {\n    }\n}\n```\nIn C++ i nomi si raggruppano con i `namespace` (`std::`, [[prg.cla.s3]]), che non hanno niente a che fare con le cartelle; in Java il package **è** anche una cartella."
+    },
+    {
+      "id": "prg.java.s22",
+      "livello": "definizione",
+      "titolo": "La libreria standard e import",
+      "testo": "«Java dispone di una ricca libreria standard (**Java API**), organizzata in **moduli** che raggruppano package correlati.» (API, *Application Programming Interface*: l'insieme di classi e metodi che una libreria mette a disposizione.) I **5 «package storici»** del docente:\n\n| package | contenuto, per il docente |\n| --- | --- |\n| `java.io` | I/O di base e complementi moderni |\n| `java.awt` | componenti GUI storici e gestione layout/eventi |\n| `java.net` | networking, con reimplementazioni recenti per protocolli moderni |\n| `java.util` | classi di utilità, incluse le **Collections** (le strutture dati, come la STL del C++: [[prg.jgen]]) |\n| `java.lang` | classi core, per esempio `System` e `String` |\n\n«Per usare una classe occorre importarla»:\n```java\nimport java.util.Date; // una classe\nimport java.util.*;  // tutte le classi del package (non i sottopackage)\n```\n- `import java.util.*;` importa le classi di `java.util`, **non** quelle dei sottopackage: `java.util.function` è un package a sé, e il suo tipo `Function` resta sconosciuto (`cannot find symbol`, provato);\n- «**`java.lang.*` è importato automaticamente in ogni file**»: per questo `System` e `String` si usano senza `import`. Senza `import java.util.Scanner;`, invece, `Scanner` dà `cannot find symbol` (provato).\n\n### import non è #include\n| | C++ `#include <iostream>` | Java `import java.util.Scanner;` |\n| --- | --- | --- |\n| che cosa fa | il preprocessore **copia il testo** dell'header nel sorgente ([[prg.cintro.s8]]) | **non copia niente**: permette di scrivere `Scanner` invece di `java.util.Scanner` |\n| senza | il nome non è dichiarato | si può scrivere sempre il nome completo |\n| più vicino a | — | `using std::cout;` |"
+    },
+    {
+      "id": "prg.java.s23",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "### In breve\n- Java = **linguaggio** e **tecnologia**; 23 maggio 1995, Sun Microsystems, Oracle dal 2010.\n- `.java` → **javac** → bytecode **`.class`** (uno per classe, uguale per tutte le piattaforme) → **JVM** della piattaforma, una **macchina virtuale di processo** che interpreta e compila **JIT**.\n- **8 qualità**; robustezza = **eccezioni, garbage collection, compilatore rigoroso**; la JVM abilita **multi-threading, sicurezza, gestione automatica della memoria**; generics e annotazioni **dalla versione 5**.\n- **6 luoghi comuni**: lento (HotSpot/JIT, AOT in GraalVM), non sicuro (Applet), prolisso (versioni obsolete), a pagamento (OpenJDK), facile (è ricco), JavaScript (linguaggi distinti).\n- JDK: **bin, conf, include, lib, legal, jmods**; eseguibili **javac, java, jar, jlink, javadoc**. JRE separato **fino a Java 10**, poi `jlink`. Verifica: `java -version`.\n- Flusso da riga di comando: **6 passi**; dietro le quinte: **10 passi** (al 9 «interpretazione/compilazione JIT»). EJE: **F7** compila, **F9** esegue, **CTRL+N** nuovo file. IDE: **IntelliJ IDEA**; VS Code con «**Extension Pack for Java**».\n- Un programma = più classi, **una** classe principale con `main`; processo minimale in **4 attività**; **6 elementi** della sintassi.\n- Variabili: dichiarazione in **4 parti**, la prima assegnazione è l'**inizializzazione**; locali non inizializzate = **errore di compilazione**. Metodi: **5 parti**.\n- `Punto p;` = **variabile riferimento**, «dichiarare non significa creare»; l'oggetto nasce con **`new`**, nello heap. `q = p` copia il riferimento.\n- **3 categorie** di variabili: d'istanza (valori di default), locali, parametri. Passaggio **solo per valore** (per gli oggetti si copia il riferimento).\n- Costruttore: **4 caratteristiche**; quello **di default** solo se non ne scrivi nessuno.\n- `package` = **prima istruzione**, cartella; `javac -d .`; esecuzione con il **nome completamente qualificato**; **5 package storici**; **`java.lang`** importato da solo; `import x.*` non include i sottopackage.\n\n### Trappole del test\n| domanda | la risposta del docente | attenzione |\n| --- | --- | --- |\n| come si esegue | `java NomeFile`, senza estensione | è il nome della **classe** |\n| che cos'è la JVM | un **interprete** del bytecode | interpreta **e** compila JIT |\n| `public` sulla classe | «accessibile da altri file» | da altri **package**; obbliga al nome del file |\n| `nextInt()` | bloccante, «attende un input valido» | con `abc` → eccezione |\n| metodo statico | invoca solo metodi statici | anche metodi d'istanza, se li chiama su un **oggetto** |\n| istruzione di espressione | «restituisce un valore» | `a + b;` non compila |\n| `int` e caratteri | non si possono assegnare | `int y = 'A';` compila (65) |\n| costruttore | solo tramite `new` | anche `this(…)` dentro un costruttore |\n| linguaggio OO | supporta incapsulamento, ereditarietà, polimorfismo | oppure: supporta **classi e oggetti** (tutti e due del docente) |\n| `;` e `.` | operatori | per la specifica sono separatori |"
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.java.t1",
+      "nome": "Tracciare i riferimenti",
+      "quando": "Quando un esercizio chiede i valori dei campi dopo assegnamenti tra variabili oggetto o chiamate di metodo.",
+      "esempio": {
+        "testo": "`Punto a = new Punto(); Punto b = a; b.x = 5; a = new Punto();` Quanto valgono b.x e a.x?",
+        "passi": [
+          "Disegna una casella per ogni variabile e un riquadro per ogni `new` (#1, #2…), con i campi a 0.",
+          "`b = a` copia la freccia: a e b indicano #1.",
+          "`b.x = 5` segue la freccia di b: #1.x = 5.",
+          "`a = new Punto()` sposta solo la freccia di a su #2 (x = 0); b indica ancora #1.",
+          "Risultato: b.x = 5, a.x = 0 (provato)."
+        ]
+      }
+    },
+    {
+      "id": "prg.java.t2",
+      "nome": "Capire chi segnala l'errore",
+      "quando": "Quando una domanda chiede se un frammento o un comando compila, si ferma all'avvio o durante l'esecuzione.",
+      "esempio": {
+        "testo": "`Punto p = null; p.x = 2;` contro `Punto p; p.x = 2;`",
+        "passi": [
+          "javac controlla il testo: sintassi, maiuscole, tipi, variabili locali assegnate, costruttori esistenti, membri d'istanza da un contesto statico, nome del file della classe public.",
+          "java, all'avvio, controlla la classe (nome senza estensione) e `public static void main(String[] args)`.",
+          "Durante l'esecuzione restano i problemi che dipendono dai valori: input dell'utente, riferimenti `null`.",
+          "`Punto p; p.x = 2;`: p non ha valore, si vede dal testo → errore di compilazione.",
+          "`Punto p = null; p.x = 2;`: p ha un valore (null) → compila, poi NullPointerException."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.java.e01",
+      "livello": "base",
+      "testo": "Un'azienda vuole il suo programma su **quattro** piattaforme: Windows su x86-64, Linux su x86-64, Linux su ARM, macOS su ARM.\nIl programma è fatto di una sola classe (o, in C++, di un solo file sorgente). Conta che cosa serve nei due casi.",
+      "suggerimento": "Chiediti, per ogni file, se contiene istruzioni di un processore o di una macchina virtuale.",
+      "passi": [
+        "In C++ la compilazione produce codice macchina per un processore e un sistema: un eseguibile per piattaforma, 4.",
+        "In Java `javac` produce bytecode, che non dipende dalla piattaforma: un solo `.class`.",
+        "La JVM invece è un programma nativo: ne serve una per piattaforma, 4 (si installano una volta, non le produce l'azienda)."
+      ],
+      "soluzione": "4 eseguibili C++; 1 `.class`; 4 JVM.",
+      "dopo_sezione": "prg.java.s2",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Eseguibili C++ diversi",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "1": "Un eseguibile contiene istruzioni di un processore e il formato di un sistema: può andare bene per tutte e quattro?",
+              "2": "Non bastano due sistemi operativi: conta anche il processore (x86-64 o ARM)."
+            }
+          },
+          {
+            "etichetta": "File .class diversi in Java",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "4": "Il bytecode è il linguaggio della JVM, non del processore: che cosa dovrebbe cambiare da una piattaforma all'altra?"
+            }
+          },
+          {
+            "etichetta": "JVM diverse da installare",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "1": "La JVM è un programma nativo, compilato per un sistema e un processore: quella di Windows su x86-64 gira su un Mac ARM?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.java.e02",
+      "livello": "base",
+      "testo": "Il file `Saluto.java`:\n```java\npublic class Saluto {\n    public static void Main(String[] args) {\n        System.out.println(\"ciao\");\n    }\n}\n```\nLo compili ed esegui.",
+      "suggerimento": "Il compilatore controlla che il testo sia Java valido; la JVM, all'avvio, cerca un metodo preciso.",
+      "passi": [
+        "Riga 2: `Main` con la M maiuscola è un nome lecito per un metodo qualunque: il compilatore non ha niente da dire.",
+        "All'avvio la JVM cerca `public static void main(String[] args)`, con la m minuscola: Java è case sensitive.",
+        "Non lo trova: si ferma con «il metodo principale non è stato trovato nella classe Saluto» (provato)."
+      ],
+      "soluzione": "Compila; all'avvio la JVM non trova `main` e si ferma senza stampare niente.",
+      "dopo_sezione": "prg.java.s5",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Il compilatore",
+            "tipo": "scelta",
+            "opzioni": [
+              "lo accetta",
+              "dà un errore"
+            ],
+            "accettate": [
+              "lo accetta"
+            ],
+            "errori": {
+              "dà un errore": "`Main` è un identificatore valido: per il compilatore è un metodo statico come un altro."
+            }
+          },
+          {
+            "etichetta": "Quando lo esegui",
+            "tipo": "scelta",
+            "opzioni": [
+              "stampa ciao",
+              "non trova main e si ferma",
+              "non trova la classe Saluto"
+            ],
+            "accettate": [
+              "non trova main e si ferma"
+            ],
+            "errori": {
+              "stampa ciao": "Java è case sensitive: per la JVM `Main` e `main` sono due nomi diversi.",
+              "non trova la classe Saluto": "La classe c'è: il compilatore l'ha prodotta. Che cosa cerca la JVM dentro la classe?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.java.e03",
+      "livello": "medio",
+      "testo": "Esegui `SommaTreInteri` (la versione del docente, nella sezione) e scrivi `10`, poi `20`, poi `abc`.",
+      "suggerimento": "Segui le righe in ordine: che cosa viene eseguito prima della terza lettura? E che cosa fa `nextInt()` con `abc`?",
+      "passi": [
+        "Il primo e il secondo messaggio compaiono, `nextInt()` legge 10 e 20.",
+        "Il terzo `print` viene eseguito prima di leggere: compare anche il terzo messaggio.",
+        "`nextInt()` trova `abc`: non è un intero, quindi lancia `InputMismatchException`; il `main` si interrompe e la somma non viene mai stampata."
+      ],
+      "soluzione": "Compaiono 3 messaggi «Inserisci…»; il programma termina con un'eccezione, senza stampare la somma.",
+      "dopo_sezione": "prg.java.s9",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Messaggi «Inserisci…» che compaiono",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "2": "Il terzo messaggio è stampato **prima** di leggere il terzo intero: la riga `print` viene eseguita."
+            }
+          },
+          {
+            "etichetta": "Come finisce il programma",
+            "tipo": "scelta",
+            "opzioni": [
+              "aspetta un intero valido",
+              "termina con un'eccezione",
+              "stampa la somma 30"
+            ],
+            "accettate": [
+              "termina con un'eccezione"
+            ],
+            "errori": {
+              "aspetta un intero valido": "È la frase del docente, ma `nextInt()` non riprova da sola: rileggi il riquadro della sezione.",
+              "stampa la somma 30": "`nextInt()` non salta `abc` e non lo vale 0: si interrompe, e la riga della somma non arriva mai."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.java.e04",
+      "livello": "medio",
+      "testo": "Dentro un `main` ci sono già `int a = 3;` e `int b = 4;`. Poi una di queste righe alla volta:\n```java\na + b;\na = a + b;\n;\na++;\na * 2;\n{}\n```",
+      "suggerimento": "Il compilatore non chiede se un'espressione produce un valore, ma se fa qualcosa.",
+      "passi": [
+        "`a + b;` e `a * 2;` calcolano un valore e lo buttano: `not a statement`.",
+        "`a = a + b;` (assegnamento) e `a++;` sono istruzioni di espressione lecite; `;` e `{}` sono istruzioni vuote.",
+        "Compilano 4 righe.",
+        "Con le quattro che compilano, in quest'ordine: a = 3 + 4 = 7, poi `a++` → 8; `a + b` = 8 + 4 = 12."
+      ],
+      "soluzione": "Compilano 4 righe su 6; alla fine `System.out.println(a + b);` stampa 12.",
+      "dopo_sezione": "prg.java.s11",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quante delle 6 righe compilano?",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "6": "Due righe calcolano un valore senza farne niente: il compilatore le rifiuta con `not a statement`.",
+              "5": "Le righe con un operatore e nient'altro sono due.",
+              "2": "`;` e `{}` sono istruzioni vuote: «lecite ma inutili»."
+            }
+          },
+          {
+            "etichetta": "Messe in fila solo quelle che compilano, che cosa stampa poi System.out.println(a + b)?",
+            "tipo": "numero",
+            "accettate": [
+              12
+            ],
+            "errori": {
+              "11": "Hai dimenticato `a++`: dopo `a = a + b` la a aumenta ancora di 1.",
+              "7": "`println(a + b)` somma di nuovo b, che vale ancora 4.",
+              "8": "Quello è il valore di a; la stampa è `a + b`."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.java.e05",
+      "livello": "medio",
+      "testo": "```java\nint x = 'C';\ndouble d = 7;\nint y = 7.0;\nint z;\nSystem.out.println(z);\n```\nAlla prima compilazione `javac` segnala un solo errore (si ferma a un tipo di controllo alla volta). Quanti errori trovi **in tutto**, correggendone uno alla volta? Poi tieni solo le righe 1 e 2 e aggiungi `System.out.println(x);` e `System.out.println(d);`.",
+      "suggerimento": "Per ogni riga: il valore è compatibile con il tipo? La variabile ha un valore quando la usi?",
+      "passi": [
+        "Riga 1: `'C'` è un `char`, tipo numerico: compila, x vale 67.",
+        "Riga 2: un intero in un `double` va bene: d vale 7.0.",
+        "Riga 3: un decimale in un `int` perderebbe la parte decimale: `possible lossy conversion` (errore).",
+        "Righe 4–5: z è locale e mai assegnata: `might not have been initialized` (errore).",
+        "In tutto 2 errori; le stampe danno `67` e `7.0`."
+      ],
+      "soluzione": "2 errori: la riga 3 e la riga 5 (usa z, che la riga 4 dichiara senza valore); stampa `67` e `7.0`.",
+      "dopo_sezione": "prg.java.s12",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Errori in tutto",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "javac ne segnala uno alla volta. Ricontrolla l'ultima riga: z ha mai ricevuto un valore?",
+              "3": "`int z;` da sola è lecita: l'errore è usarla alla riga 5. E `int x = 'C'` compila: `char` è un tipo numerico."
+            }
+          },
+          {
+            "etichetta": "System.out.println(x) stampa",
+            "tipo": "testo",
+            "accettate": [
+              "67"
+            ],
+            "errori": {
+              "c": "x è un `int`: si stampa il numero, cioè il codice del carattere 'C'."
+            }
+          },
+          {
+            "etichetta": "System.out.println(d) stampa",
+            "tipo": "testo",
+            "accettate": [
+              "7.0"
+            ],
+            "errori": {
+              "7": "d è un `double`: si stampa sempre con la parte decimale."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.java.e06",
+      "livello": "medio",
+      "testo": "Con la classe `Punto` della sezione 14:\n```java\nPunto a = new Punto();\na.x = 3;\nPunto b = a;\nPunto c = new Punto();\nc.x = a.x;\nb.x = 8;\nc.x = c.x + 1;\nSystem.out.println(a.x + \" \" + c.x);\n```",
+      "suggerimento": "Disegna le caselle e le frecce: quanti `new` ci sono? Dove porta la freccia di b?",
+      "passi": [
+        "Due `new`: due oggetti, #1 (di a) e #2 (di c).",
+        "`b = a`: b indica #1. `c.x = a.x` copia il **numero** 3 in #2.",
+        "`b.x = 8` scrive in #1: anche a.x vale 8.",
+        "`c.x = c.x + 1`: #2.x = 4. Stampa `8 4`."
+      ],
+      "soluzione": "`8 4`, con 2 oggetti.",
+      "dopo_sezione": "prg.java.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Oggetti Punto creati",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "3": "`Punto b = a;` non crea niente: copia il riferimento. Conta i `new`."
+            }
+          },
+          {
+            "etichetta": "Che cosa stampa",
+            "tipo": "testo",
+            "accettate": [
+              "8 4"
+            ],
+            "errori": {
+              "3 4": "b e a indicano lo stesso oggetto: `b.x = 8` cambia anche a.x.",
+              "8 9": "`c.x = a.x` ha copiato il numero 3, non il riferimento: c indica un altro oggetto.",
+              "3 9": "Ricontrolla dove portano le frecce di b e di c."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.java.e07",
+      "livello": "medio",
+      "testo": "Con il `Termometro` della sezione:\n```java\nTermometro t = new Termometro();\nt.temperatura = 20.0;\nt.cambiaTemperatura(-1.5);\nt.cambiaTemperatura(-1.5);\nSystem.out.println(\"ora: \" + t.temperatura + 1);\nSystem.out.println(2 + 3 + \"x\" + 2 + 3);\n```",
+      "suggerimento": "Il `+` si valuta da sinistra, un passo alla volta: ogni volta chiediti se c'è già una stringa.",
+      "passi": [
+        "Due chiamate da −1.5: 20.0 → 18.5 → 17.0.",
+        "Prima stampa: `«ora: » + 17.0` è già una stringa, poi `+ 1` concatena: `ora: 17.01`.",
+        "Seconda stampa: `2 + 3` sono due `int`: 5; poi `5 + «x»` = `5x`; poi `+ 2` e `+ 3` concatenano: `5x23`."
+      ],
+      "soluzione": "`ora: 17.01` e `5x23`.",
+      "dopo_sezione": "prg.java.s16",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima riga",
+            "tipo": "testo",
+            "accettate": [
+              "ora: 17.01"
+            ],
+            "errori": {
+              "ora: 18.0": "Da sinistra: dopo la stringa `ora: `, il `+ 1` attacca la cifra, non somma.",
+              "ora: 17.0": "C'è ancora `+ 1` in fondo: che cosa fa dopo una stringa?",
+              "ora: 18.51": "I metodi sono stati chiamati due volte."
+            }
+          },
+          {
+            "etichetta": "Seconda riga",
+            "tipo": "testo",
+            "accettate": [
+              "5x23"
+            ],
+            "errori": {
+              "5x5": "Dopo la prima stringa ogni `+` concatena: 2 e 3 non si sommano più.",
+              "23x23": "All'inizio i due operandi sono `int`: `2 + 3` è una somma, fatta prima di incontrare la stringa."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.java.e08",
+      "livello": "medio",
+      "testo": "```java\npublic class Contatore {\n    public int valore;\n\n    public void incrementa() {\n        valore = valore + 1;\n    }\n\n    public static void stampa(int v) {\n        System.out.println(\"valore: \" + v);\n    }\n\n    public static void main(String[] args) {\n        Contatore c = new Contatore();\n        c.incrementa();\n        incrementa();\n        stampa(c.valore);\n    }\n}\n```",
+      "suggerimento": "`main` è statico: per ogni chiamata chiediti se c'è un oggetto su cui lavorare.",
+      "passi": [
+        "Riga 14: `incrementa` è d'istanza, ma c'è l'oggetto `c`: compila.",
+        "Riga 15: `incrementa()` senza oggetto, da un contesto statico: `non-static method incrementa() cannot be referenced from a static context`.",
+        "Riga 16: `stampa` è statico come `main`: compila.",
+        "Senza la riga 15: valore parte da 0 (default), una chiamata lo porta a 1: stampa `valore: 1`."
+      ],
+      "soluzione": "Non compila la riga 15 (`incrementa();`); tolta quella, stampa `valore: 1`.",
+      "dopo_sezione": "prg.java.s16",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "La riga che non compila",
+            "tipo": "scelta",
+            "opzioni": [
+              "Contatore c = new Contatore();",
+              "c.incrementa();",
+              "incrementa();",
+              "stampa(c.valore);"
+            ],
+            "accettate": [
+              "incrementa();"
+            ],
+            "errori": {
+              "c.incrementa();": "Qui il metodo d'istanza ha un oggetto: è proprio il modo giusto di chiamarlo da `main`.",
+              "stampa(c.valore);": "`stampa` è statico come `main`: si chiama senza oggetto."
+            }
+          },
+          {
+            "etichetta": "Tolta quella riga, che cosa stampa",
+            "tipo": "testo",
+            "accettate": [
+              "valore: 1"
+            ],
+            "errori": {
+              "valore: 0": "`c.incrementa()` è stata eseguita sull'oggetto c.",
+              "valore: 2": "La riga tolta non c'è più: incrementa è chiamato una volta."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.java.e09",
+      "livello": "base",
+      "testo": "```java\npublic class Scheda {\n    public int numero;\n    public double media;\n    public boolean attiva;\n    public String nome;\n}\n```\nIn `main`: `Scheda s = new Scheda();` e poi `System.out.println(s.numero + \" \" + s.media + \" \" + s.attiva + \" \" + s.nome);`. Poi, sempre in `main`, aggiungi `int k;` e `System.out.println(k);`.",
+      "suggerimento": "Quale categoria di variabile sono i campi di `Scheda`? E k?",
+      "passi": [
+        "I quattro campi sono variabili d'istanza: hanno i valori di default.",
+        "0 per `int`, 0.0 per `double`, false per `boolean`, null per un riferimento (`String`).",
+        "k è una variabile locale: nessun valore di default, quindi errore di compilazione."
+      ],
+      "soluzione": "`0 0.0 false null`; con `k` il programma non compila.",
+      "dopo_sezione": "prg.java.s17",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "La prima stampa",
+            "tipo": "testo",
+            "accettate": [
+              "0 0.0 false null"
+            ],
+            "errori": {
+              "0 0 false null": "`media` è un `double`: si stampa con la parte decimale.",
+              "0 0.0 false": "Anche `nome` ha un valore di default: un riferimento senza oggetto."
+            }
+          },
+          {
+            "etichetta": "Con int k; e println(k)",
+            "tipo": "scelta",
+            "opzioni": [
+              "stampa 0",
+              "errore di compilazione",
+              "errore durante l'esecuzione"
+            ],
+            "accettate": [
+              "errore di compilazione"
+            ],
+            "errori": {
+              "stampa 0": "I valori di default valgono per le variabili d'istanza, non per le locali.",
+              "errore durante l'esecuzione": "Il compilatore vede dal testo che k non è mai assegnata: si ferma prima."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.java.e10",
+      "livello": "medio",
+      "testo": "```java\npublic static void azzera(int n, Punto p) {\n    n = 0;\n    p.y = 0;\n}\n```\nIn `main`:\n```java\nint k = 4;\nPunto q = new Punto();\nq.x = 4;\nq.y = 4;\nazzera(k, q);\nazzera(q.x, q);\nSystem.out.println(k + \" \" + q.x + \" \" + q.y);\n```",
+      "suggerimento": "Che cosa riceve n, nelle due chiamate? E p?",
+      "passi": [
+        "Prima chiamata: n riceve una copia di 4 (k non cambia); p riceve il riferimento a q: q.y = 0.",
+        "Seconda chiamata: n riceve una copia di q.x, cioè 4; `n = 0` cambia la copia, non il campo.",
+        "Stampa `4 4 0`."
+      ],
+      "soluzione": "`4 4 0`.",
+      "dopo_sezione": "prg.java.s18",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Che cosa stampa",
+            "tipo": "testo",
+            "accettate": [
+              "4 4 0"
+            ],
+            "errori": {
+              "0 4 0": "n è una copia di k: azzerarla non tocca k.",
+              "4 0 0": "Nella seconda chiamata n riceve il **valore** di q.x, non il campo: è una copia.",
+              "4 4 4": "p riceve il riferimento a q: `p.y = 0` cambia l'oggetto di q.",
+              "0 0 0": "In Java i parametri ricevono copie: solo il campo raggiunto con p cambia."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.java.e11",
+      "livello": "medio",
+      "testo": "```java\npublic class Punto {\n    public int x;\n    public int y;\n\n    public Punto() {\n        System.out.println(\"A\");\n    }\n\n    public Punto(int a, int b) {\n        x = a;\n        y = b;\n        System.out.println(\"B\");\n    }\n}\n```\nIn `main`:\n```java\nPunto p = new Punto(1, 2);\nPunto q = p;\nPunto r = new Punto();\nPunto s;\nr = q;\nSystem.out.println(r.x + r.y);\n```",
+      "suggerimento": "Un costruttore parte solo con `new`. E l'ultimo `+` è tra numeri o con una stringa?",
+      "passi": [
+        "`new Punto(1, 2)` chiama il costruttore con due parametri: stampa B.",
+        "`q = p` e `Punto s;` non creano oggetti: nessuna stampa.",
+        "`new Punto()` chiama quello senza parametri: stampa A.",
+        "`r = q`: r indica l'oggetto (1, 2). `r.x + r.y` sono due `int`: 3."
+      ],
+      "soluzione": "Tre righe: `B`, `A`, `3`.",
+      "dopo_sezione": "prg.java.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Righe stampate",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "4": "`Punto q = p;` e `Punto s;` non creano oggetti: il costruttore parte solo con `new`.",
+              "5": "Un costruttore parte solo con `new`: quanti `new` ci sono?"
+            }
+          },
+          {
+            "etichetta": "La prima riga",
+            "tipo": "scelta",
+            "opzioni": [
+              "A",
+              "B",
+              "3"
+            ],
+            "accettate": [
+              "B"
+            ],
+            "errori": {
+              "A": "Il primo `new` ha due argomenti: quale costruttore sceglie?"
+            }
+          },
+          {
+            "etichetta": "L'ultima riga",
+            "tipo": "testo",
+            "accettate": [
+              "3"
+            ],
+            "errori": {
+              "12": "Nessuna stringa: `r.x + r.y` è una somma tra due `int`.",
+              "0": "Dopo `r = q`, r indica l'oggetto creato con (1, 2)."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.java.e12",
+      "livello": "medio",
+      "testo": "Nella cartella `C:\\lavoro` c'è `Voto.java`, che comincia con `package it.scuola.registro;` e contiene una classe `public class Voto` con un `main`. Da `C:\\lavoro` scrivi `javac -d . Voto.java`. Dove finisce `Voto.class`, e come lo esegui? Infine: un'altra classe ha `import java.util.*;` e usa `Function`, che sta nel package `java.util.function`. Compila?",
+      "suggerimento": "`-d .` crea le cartelle dei package partendo dalla cartella corrente; per eseguire serve il nome completo.",
+      "passi": [
+        "`-d .` parte da `C:\\lavoro` e crea `it\\scuola\\registro`, dove mette `Voto.class`.",
+        "Si esegue da `C:\\lavoro` con il nome completamente qualificato: `java it.scuola.registro.Voto` (provato: stampa il messaggio del main).",
+        "`import java.util.*;` importa le classi di `java.util`, non quelle del sottopackage `java.util.function`."
+      ],
+      "soluzione": "`C:\\lavoro\\it\\scuola\\registro\\Voto.class`; `java it.scuola.registro.Voto`; `Function` non è importata.",
+      "dopo_sezione": "prg.java.s22",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Dove finisce Voto.class",
+            "tipo": "scelta",
+            "opzioni": [
+              "C:\\lavoro\\Voto.class",
+              "C:\\lavoro\\it\\scuola\\registro\\Voto.class",
+              "C:\\lavoro\\registro\\Voto.class",
+              "C:\\it\\scuola\\registro\\Voto.class"
+            ],
+            "accettate": [
+              "C:\\lavoro\\it\\scuola\\registro\\Voto.class"
+            ],
+            "errori": {
+              "C:\\lavoro\\Voto.class": "Senza `-d` sarebbe lì; con `-d .` il `.class` va nella cartella del suo package.",
+              "C:\\lavoro\\registro\\Voto.class": "Ogni pezzo del nome del package diventa una cartella, non solo l'ultimo.",
+              "C:\\it\\scuola\\registro\\Voto.class": "Il punto dopo `-d` è la cartella corrente, non la radice del disco."
+            }
+          },
+          {
+            "etichetta": "Il comando per eseguirlo da C:\\lavoro",
+            "tipo": "scelta",
+            "opzioni": [
+              "java Voto",
+              "java it.scuola.registro.Voto",
+              "java registro.Voto",
+              "java it.scuola.registro.Voto.class"
+            ],
+            "accettate": [
+              "java it.scuola.registro.Voto"
+            ],
+            "errori": {
+              "java Voto": "Una classe in un package si chiama con il nome completamente qualificato.",
+              "java it.scuola.registro.Voto.class": "`java` vuole il nome di una classe: niente estensione."
+            }
+          },
+          {
+            "etichetta": "Un'altra classe ha import java.util.*; e usa Function (di java.util.function)",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila",
+              "non compila"
+            ],
+            "accettate": [
+              "non compila"
+            ],
+            "errori": {
+              "compila": "L'asterisco importa le classi del package, non quelle dei sottopackage."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.java.f01",
+      "livello": "difficile",
+      "titolo": "Il punto che si sposta due volte",
+      "testo": "Con la classe `Punto` della lezione (`public int x, y;`, nessun costruttore scritto):\n```java\npublic static Punto sposta(Punto p, int d) {\n    p.x = p.x + d;\n    p = new Punto();\n    p.x = d;\n    return p;\n}\n```\nIn `main`:\n```java\nPunto a = new Punto();\na.x = 10;\nPunto b = sposta(a, 3);\nPunto c = sposta(b, 4);\nSystem.out.println(a.x + \" \" + b.x + \" \" + c.x);\n```",
+      "suggerimento": "Ogni chiamata fa due cose diverse: prima lavora sull'oggetto ricevuto, poi sposta la freccia **locale** p. Disegna le frecce chiamata per chiamata.",
+      "passi": [
+        "Prima chiamata: p riceve il riferimento all'oggetto #1 di a; `p.x = 10 + 3` → #1.x = 13 (a lo vede).",
+        "`p = new Punto()` sposta solo la freccia locale di p su un oggetto nuovo #2; `p.x = 3`; il metodo restituisce #2: b indica #2 (x = 3).",
+        "Seconda chiamata con b: `p.x = 3 + 4` → #2.x = 7 (b lo vede); poi nuovo oggetto #3 con x = 4, restituito in c.",
+        "Stampa `13 7 4`; gli oggetti creati sono 3 (un `new` in `main`, uno per ogni chiamata)."
+      ],
+      "soluzione": "`13 7 4`, con 3 oggetti `Punto` creati.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Che cosa stampa",
+            "tipo": "testo",
+            "accettate": [
+              "13 7 4"
+            ],
+            "errori": {
+              "10 3 4": "La prima riga del metodo segue la freccia ricevuta: cambia l'oggetto del chiamante prima che p venga spostato.",
+              "13 3 4": "Anche b viene passato a `sposta`: la seconda chiamata cambia l'oggetto di b prima di crearne un altro.",
+              "3 4 4": "`p = new Punto()` sposta solo la freccia locale: a continua a indicare il suo oggetto.",
+              "13 7 7": "c riceve l'oggetto nuovo creato nella seconda chiamata, con x = d."
+            }
+          },
+          {
+            "etichetta": "Oggetti Punto creati in tutto",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "1": "Ogni chiamata esegue un `new`, oltre a quello in `main`.",
+              "2": "Conta anche il `new` di `main`."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.java.f02",
+      "livello": "difficile",
+      "titolo": "Due classi, un file",
+      "testo": "Il file `Prova.java`:\n```java\nclass Motore {\n    public int giri;\n}\n\npublic class Prova {\n    public static void main(String[] args) {\n        Motore m = new Motore();\n        m.giri = 3000;\n        System.out.println(m.giri);\n    }\n}\n```\nUn collega ragiona così:\n\n1. `javac Prova.java` compila: la classe `public` si chiama come il file.\n2. Nella cartella ora c'è un solo file nuovo, `Prova.class`, perché il sorgente è uno.\n3. Per eseguire si scrive `java Prova`, senza estensione.\n4. La JVM chiama `main` senza creare un oggetto `Prova`: per questo `main` è `static`.\n5. `new Motore()` crea l'oggetto nello heap; `m` contiene un riferimento a lui.",
+      "suggerimento": "Che cosa produce `javac` per ogni classe che trova nel file?",
+      "passi": [
+        "Passo 1: giusto: una sola classe `public` e il file ha il suo nome; `Motore` senza `public` può stare lì.",
+        "Passo 2: sbagliato: `javac` crea un `.class` per **ogni classe**: `Prova.class` e `Motore.class`.",
+        "Passi 3–5: giusti; stampa `3000`.",
+        "`java Motore`: la classe esiste, ma non ha `main`: la JVM si ferma con «il metodo principale non è stato trovato nella classe Motore» (provato)."
+      ],
+      "soluzione": "Sbaglia il passo 2: i `.class` sono 2. `java Motore` si ferma perché manca `main`.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Il passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "accettate": [
+              "2"
+            ],
+            "errori": {
+              "1": "Una classe `public` per file, con il nome del file: qui è rispettato. `Motore` non è `public`.",
+              "4": "È proprio il motivo di `static`: la JVM non crea oggetti prima di chiamare `main`.",
+              "5": "In Java ogni oggetto nasce nello heap e la variabile tiene il riferimento."
+            }
+          },
+          {
+            "etichetta": "File .class creati",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Un `.class` per ogni classe, non per ogni file sorgente."
+            }
+          },
+          {
+            "etichetta": "Che cosa fa java Motore",
+            "tipo": "scelta",
+            "opzioni": [
+              "stampa 3000",
+              "non trova main e si ferma",
+              "non trova la classe Motore"
+            ],
+            "accettate": [
+              "non trova main e si ferma"
+            ],
+            "errori": {
+              "stampa 3000": "`java` avvia la classe che gli dai: `main` sta in `Prova`, non in `Motore`.",
+              "non trova la classe Motore": "`Motore.class` esiste: `javac` l'ha creato. Che cosa manca dentro?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.java.f03",
+      "livello": "difficile",
+      "titolo": "La lampada che non si costruisce",
+      "testo": "```java\npublic class Lampada {\n    public int watt = 60;\n    public boolean accesa;\n\n    public Lampada(int w) {\n        watt = w;\n    }\n\n    public void accendi() {\n        accesa = true;\n        System.out.println(\"luce \" + watt);\n    }\n}\n```\nIl `main` di un'altra classe, con le righe numerate:\n\n| riga | codice |\n| --- | --- |\n| 1 | `Lampada a = new Lampada(100);` |\n| 2 | `Lampada b = new Lampada();` |\n| 3 | `Lampada c = a;` |\n| 4 | `c.watt = c.watt / 2;` |\n| 5 | `System.out.println(c.accesa);` |\n| 6 | `a.accendi();` |\n| 7 | `Lampada.accendi();` |\n| 8 | `System.out.println(c.accesa);` |\n\nTrova le righe che non compilano, toglile ed esegui.",
+      "suggerimento": "Due controlli diversi: quali costruttori esistono davvero? E un metodo d'istanza ha il suo oggetto? Poi segui le frecce.",
+      "passi": [
+        "Riga 2: la classe dichiara un costruttore, quindi quello di default non c'è: `new Lampada()` non compila.",
+        "Riga 7: `accendi` è d'istanza; con il nome della classe non c'è nessun oggetto: non compila.",
+        "Riga 1: il campo parte da 60 (valore scritto nella dichiarazione), poi il costruttore lo porta a 100.",
+        "Righe 3–4: c indica lo stesso oggetto di a: watt = 50.",
+        "Riga 5: `accesa` non è mai stata assegnata, valore di default: `false`.",
+        "Riga 6: `luce 50`. Riga 8: c è lo stesso oggetto di a, ora acceso: `true`."
+      ],
+      "soluzione": "Non compilano le righe 2 e 7; poi stampa `false`, `luce 50`, `true`.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Le righe che non compilano",
+            "tipo": "scelta",
+            "opzioni": [
+              "solo la 2",
+              "solo la 7",
+              "la 2 e la 7",
+              "la 2, la 5 e la 7"
+            ],
+            "accettate": [
+              "la 2 e la 7"
+            ],
+            "errori": {
+              "solo la 7": "Quali costruttori ha `Lampada`? Il compilatore aggiunge quello senza parametri solo se non ne trova nessuno.",
+              "solo la 2": "`accendi` non è `static`: chiamata con il nome della classe, su quale oggetto lavorerebbe?",
+              "la 2, la 5 e la 7": "`accesa` è una variabile d'istanza: ha un valore di default, si può leggere."
+            }
+          },
+          {
+            "etichetta": "La seconda riga stampata",
+            "tipo": "testo",
+            "accettate": [
+              "luce 50"
+            ],
+            "errori": {
+              "luce 100": "c e a indicano lo stesso oggetto: la riga 4 ha dimezzato il suo watt.",
+              "luce 60": "Il valore scritto nella dichiarazione vale fino al costruttore, che lo cambia in 100.",
+              "luce 30": "Il costruttore ha messo 100 prima della divisione."
+            }
+          },
+          {
+            "etichetta": "L'ultima riga stampata",
+            "tipo": "testo",
+            "accettate": [
+              "true"
+            ],
+            "errori": {
+              "false": "c e a sono due nomi dello stesso oggetto: `a.accendi()` l'ha acceso."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.java.f04",
+      "livello": "difficile",
+      "titolo": "Quando il prodotto non ci sta",
+      "testo": "Esegui `MoltiplicaDueInteri` (sezione 9) due volte. In Java un `int` è **sempre** a 32 bit in complemento a due, su ogni piattaforma (i tipi sono in [[prg.jtipi]]; l'overflow lo conosci da [[prg.tipi.s13]]): va da −2147483648 a 2147483647, e un risultato fuori da lì si «riavvolge» togliendo o aggiungendo $2^{32}$ = 4294967296. Il programma non segnala niente.\n\n1. L'utente scrive `50000` e `50000`.\n2. L'utente scrive `100000` e `100000`.\n\nScrivi il numero che il programma stampa dopo «Il risultato è:».",
+      "suggerimento": "Calcola il prodotto vero, poi togli $2^{32}$ quante volte serve per tornare nell'intervallo dei 32 bit.",
+      "passi": [
+        "50000 × 50000 = 2500000000, più di 2147483647: si toglie 4294967296 una volta → −1794967296.",
+        "100000 × 100000 = 10000000000. Togliendo 4294967296 una volta: 5705032704, ancora fuori; due volte: 1410065408, dentro l'intervallo.",
+        "Uscite provate: `-1794967296` e `1410065408`."
+      ],
+      "soluzione": "−1794967296 e 1410065408.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Con 50000 e 50000",
+            "tipo": "numero",
+            "accettate": [
+              -1794967296
+            ],
+            "errori": {
+              "2500000000": "Un `int` non arriva a 2,5 miliardi: il massimo è 2147483647.",
+              "1794967296": "Togliendo 4294967296 a 2500000000 il risultato è negativo."
+            }
+          },
+          {
+            "etichetta": "Con 100000 e 100000",
+            "tipo": "numero",
+            "accettate": [
+              1410065408
+            ],
+            "errori": {
+              "10000000000": "Un `int` non arriva a 10 miliardi: il risultato si riavvolge.",
+              "5705032704": "Dopo aver tolto $2^{32}$ una volta sei ancora fuori dall'intervallo: togli di nuovo."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega, con un programma compilato su Windows e copiato su un Mac, perché il bytecode è portabile e un eseguibile C++ no, e che cosa resta comunque specifico di ogni piattaforma.",
+      "Spiega che cosa succede in memoria con `Punto p = new Punto(); Punto q = p; q.x = 7;` in Java e con le stesse righe (senza new) in C++, e perché `p.x` vale 7 in un caso e 2 nell'altro.",
+      "Spiega perché si dice che Java passa sempre per valore, anche quando un metodo riesce a cambiare l'oggetto che riceve come parametro."
+    ],
+    "quiz": [
+      {
+        "id": "prg.java.q1",
+        "domanda": "Secondo il docente, la JVM viene definita macchina virtuale perché:",
+        "opzioni": [
+          "esegue il codice macchina di più processori",
+          "simula un computer intero con il suo sistema",
+          "simula un'architettura di cui il bytecode è nativo",
+          "è il livello più basso della pila di macchine virtuali"
+        ],
+        "corretta": 2,
+        "spiegazione": "«Simula un'architettura: così come il linguaggio macchina è nativo per un processore, il bytecode è nativo per la JVM.» Simulare un computer intero è la macchina virtuale di sistema (VirtualBox); la JVM non esegue codice macchina altrui e non è il livello più basso: sotto c'è l'hardware."
+      },
+      {
+        "id": "prg.java.q2",
+        "domanda": "Quale di questi NON è uno dei tre meccanismi della robustezza di Java?",
+        "opzioni": [
+          "il multi-threading",
+          "la garbage collection",
+          "il compilatore rigoroso",
+          "la gestione delle eccezioni"
+        ],
+        "corretta": 0,
+        "spiegazione": "La robustezza, per il docente, viene da gestione strutturata delle eccezioni, garbage collection e compilatore rigoroso. Il multi-threading è una delle cose che la JVM «abilita», insieme a sicurezza e gestione automatica della memoria."
+      },
+      {
+        "id": "prg.java.q3",
+        "domanda": "Nell'istruzione `int variabile1 = 10;`, che cos'è `10` tra i 6 elementi della sintassi?",
+        "opzioni": [
+          "un identificatore",
+          "un literal (dato)",
+          "una parola riservata",
+          "un operatore"
+        ],
+        "corretta": 1,
+        "spiegazione": "I literal sono «valori costanti scritti nel codice sorgente», qui a destra di un'assegnazione. `variabile1` è l'identificatore, `int` la parola riservata, `=` l'operatore."
+      },
+      {
+        "id": "prg.java.q4",
+        "domanda": "Con quale comando si esegue un programma la cui classe principale è HelloWorld?",
+        "opzioni": [
+          "javac HelloWorld.java",
+          "java HelloWorld.class",
+          "javac HelloWorld",
+          "java HelloWorld"
+        ],
+        "corretta": 3,
+        "spiegazione": "`java` vuole il nome della classe, senza estensione. `java HelloWorld.class` cerca una classe chiamata così e non la trova; `javac` compila e vuole il file con `.java`."
+      },
+      {
+        "id": "prg.java.q5",
+        "domanda": "Che cos'è il JRE, secondo il docente?",
+        "opzioni": [
+          "il compilatore che produce il bytecode",
+          "la JVM con le classi di base, per eseguire",
+          "il JDK senza la documentazione HTML",
+          "lo strumento che crea gli archivi .jar"
+        ],
+        "corretta": 1,
+        "spiegazione": "JRE = «componente di runtime che include la JVM, le classi di base e altri componenti per eseguire (ma non compilare)». Il compilatore è `javac`, gli archivi li crea `jar`. Separato fino a Java 10."
+      },
+      {
+        "id": "prg.java.q6",
+        "domanda": "Le variabili dichiarate nella classe, fuori dai metodi e non static, sono:",
+        "opzioni": [
+          "variabili locali",
+          "parametri",
+          "variabili d'istanza",
+          "variabili di classe"
+        ],
+        "corretta": 2,
+        "spiegazione": "«Le variabili dichiarate nella classe e non static sono dette variabili d'istanza»: ogni oggetto ha le sue. Le locali stanno dentro un metodo, i parametri nella firma; `static` vorrebbe dire appartenenza alla classe."
+      },
+      {
+        "id": "prg.java.q7",
+        "domanda": "Compilata con `javac -d .`, come si esegue la classe TestPunto del package studio.matematica.geometria.test?",
+        "opzioni": [
+          "java studio.matematica.geometria.test.TestPunto",
+          "java TestPunto",
+          "java studio.matematica.geometria.TestPunto",
+          "java studio.matematica.geometria.test.TestPunto.class"
+        ],
+        "corretta": 0,
+        "spiegazione": "Una classe in un package si esegue con il nome completamente qualificato: package, punto, classe. `java TestPunto` non la trova; senza `.test` è un altro package; con `.class` `java` cerca una classe che ha l'estensione nel nome, e non la trova."
+      },
+      {
+        "id": "prg.java.q8",
+        "domanda": "Quale di queste è una caratteristica dei costruttori, per il docente?",
+        "opzioni": [
+          "hanno tipo di ritorno void",
+          "si invocano con l'operatore punto",
+          "una classe può non averne nessuno",
+          "non dichiarano alcun tipo di ritorno"
+        ],
+        "corretta": 3,
+        "spiegazione": "«Non dichiarano alcun tipo di ritorno (non void, proprio assenza di tipo).» Si invocano tramite `new`, non con il punto; ogni classe ne ha almeno uno (se non lo scrivi, lo aggiunge il compilatore)."
+      },
+      {
+        "id": "prg.java.q9",
+        "domanda": "Una classe dichiara solo il costruttore `Punto(int a, int b)`. Che cosa succede con `new Punto()`?",
+        "opzioni": [
+          "crea un punto con x e y a 0",
+          "non compila: manca quel costruttore",
+          "compila, ma si ferma in esecuzione",
+          "chiama Punto(int a, int b) con 0 e 0"
+        ],
+        "corretta": 1,
+        "spiegazione": "Se dichiari almeno un costruttore, il compilatore non aggiunge più quello di default: `new Punto()` non trova un costruttore senza parametri e non compila. Non è un errore di esecuzione: `javac` lo vede dal testo; e Java non mette argomenti di default al posto tuo."
+      },
+      {
+        "id": "prg.java.q10",
+        "domanda": "Quale package è importato automaticamente in ogni file Java?",
+        "opzioni": [
+          "java.util",
+          "java.io",
+          "java.lang",
+          "java.net"
+        ],
+        "corretta": 2,
+        "spiegazione": "«java.lang.* è importato automaticamente in ogni file»: per questo `System` e `String` si usano senza import. `java.util` (per esempio `Scanner`), `java.io` e `java.net` vanno importati."
+      }
+    ]
+  }
+}

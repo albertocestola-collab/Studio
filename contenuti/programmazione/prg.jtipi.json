@@ -1,0 +1,1528 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.jtipi",
+  "titolo": "Java: tipi di dato, array, operatori e flusso",
+  "fonte": "Dispensa M6 L03 (prof. R. Pietrini), «Tipi di dato», paragrafi 1-4; Dispensa M6 L04 (prof. R. Pietrini), «Array, Operatori e Flusso», paragrafi 1-5",
+  "incerto": [
+    "m6-03 p. 6, Tabella 1.1: mescola parole riservate e parole chiave **contestuali** (`var`, `yield`, `record`, `sealed`, `permits`, `module`, `exports`, `requires`, `open`, `opens`, `provides`, `to`, `transitive`, `uses`, `with`, `non-sealed`), che si possono usare come nomi (`int var = 3; int record = 4;` compila, JDK 21); mancano `true`, `false`, `null` (`int null = 1;` non compila); `@interface` non è una parola chiave. Riquadro nella sezione 2.",
+    "m6-03 p. 6: il primo carattere di un identificatore «può essere `A-Z`, `a-z`, `_`, `$`». In realtà Java ammette anche le lettere non inglesi (`int città = 1;` compila, JDK 21): la regola del docente è una buona pratica. Riquadro nella sezione 2 (al test vale la sua).",
+    "m6-03 p. 9: i caratteri italiani nei primi 256 codici, «coerenti con la storia che collega Unicode a UTF-8 ed Extended ASCII». I primi 256 codici Unicode coincidono con ISO-8859-1 (Latin-1); UTF-8 è una codifica (in UTF-8 «è» occupa 2 byte). Lasciato come il docente, senza commenti nel testo; da rivedere con prg.bin s16.",
+    "m6-03 p. 10: i literal «compaiono solo a destra di un'assegnazione o come argomenti nelle invocazioni». Compaiono in qualsiasi espressione (`if (x == 5)`, `return 0;`, `a[3]`); è vero solo che non stanno a sinistra di `=`. Nel testo la frase non è riportata.",
+    "m6-03 p. 12-13: `-10.0 / 0.0` stampato è `-Infinity` (il docente scrive `NEGATIVE_INFINITY`); `123456789.0F` stampa `1.2345679E8` (il docente `1.23456792E8`); il `float` è esatto per circa 7 cifre, non 9. Riquadro nella sezione 7. Uscite verificate con JDK 21.",
+    "m6-03 p. 13: `int x1 = _52;` non compila per «cannot find symbol» (`_52` è un identificatore), non per l'underscore. Riquadro nella sezione 8. Nella stessa tabella `long bytesHex = 0xFF_EC_DE_5E;` è un literal `int` negativo (−1253794): non citato nel testo.",
+    "m6-03 p. 14: «tre modi» per assegnare un `char`. Si può assegnare anche una costante intera nel range (`char c = 66;` compila e vale 'B'): elemento dello strumento x1 e riquadro dopo lo strumento, nella sezione 9.",
+    "m6-03 p. 18: Java non supporta il passaggio per riferimento «in stile C». Il C non ha il passaggio per riferimento (passa tutto per valore, anche i puntatori); è del C++ (`int&`). Nel testo si cita solo la parte «per ragioni di sicurezza e semplicità».",
+    "m6-03 p. 19: le stringhe «di norma» si istanziano con `new` e le due forme «sono equivalenti all'uso». Di norma si usa il literal, e con `==` non sono equivalenti. Riquadro nella sezione 12.",
+    "m6-03 p. 20: `var` non ammesso per i «tipi di parametri»: vero per i parametri dei metodi; nei parametri delle lambda `(var p, var q) -> p + q` compila (verificato dallo schema con JDK 21). Le lambda non sono ancora state spiegate: non citato nel testo.",
+    "m6-04 p. 5, L8: la «forma equivalente letterale» ha l'ultima riga di 7 elementi invece di 8. Riquadro nella sezione 15.",
+    "m6-04 p. 6, L10: `int variabile1 = 0; int variabile1 = 1;` non compila («already defined»); p. 16, L34 `Interruttore` non compila (`interruttore.posizione`: variabile inesistente); p. 22, L52 `public enum Colore` e `public class Semaforo` nello stesso file non compilano. Listati non riportati nel testo.",
+    "m6-04 p. 7: «il post è valutato dopo `=`» è falso (`x = x++` lascia x invariato). Riquadro nella sezione 17.",
+    "m6-04 p. 9, L14: i commenti delle righe `and = !(xor | and);` (`true`, in realtà `false`) e `xor = (and ^ !or);` (`false`, in realtà `true`). Tabella e riquadro nella sezione 19.",
+    "m6-04 p. 11-12: «valgono le regole di short-circuit del flusso» per `else if`: uso improprio del termine (che riguarda `&&` e `||`); il concetto è giusto. Segnalato nel testo della sezione 21 e nelle accezioni del termine «short-circuit».",
+    "m6-04 p. 15: il `for` «è unico nel limitare lo scope dell'indice al ciclo». Anche la variabile del foreach e ogni variabile dichiarata in un blocco hanno scope limitato; è vero che è l'unico ciclo che dichiara l'indice nell'intestazione. Riquadro nella sezione 22.",
+    "m6-04 p. 17, L41: `\"select * from table \" + \" where \"` produce due spazi prima di `where`. Refuso innocuo, non citato.",
+    "m6-04 p. 19: i tipi ammessi nello switch sono quelli di prima di Java 21; con JDK 21 `switch (o)` su un `Object` con `case Integer i when i > 40 ->` compila. Riquadro nella sezione 24. Al test vale l'elenco del docente.",
+    "m6-04 p. 23: il titolo «4.4.2.4 Come usare switch» è la numerazione del libro di De Sio Cesari rimasta nella dispensa (è una parte di 5.1).",
+    "Strumento x3: che `Integer` da −128 a 127 siano gli stessi oggetti con l'autoboxing è una regola della specifica di Java (JLS 5.1.7), citata a memoria; il comportamento (127 → `true`, 128 → `false`) è verificato con JDK 21. Non è nelle dispense.",
+    "Accenti nei listati del PDF resi come «e`», «`e», «pi`u»: refuso tipografico; nel testo sono «è», «più»."
+  ],
+  "prossimo_passo": "Le trappole stanno nelle sezioni 5, 10-11, 17-18 e 24-25, ognuna con uno strumento o un esercizio: se hai poco tempo parti da lì, poi fai e07 ed e11.",
+  "mappa": "**Dove siamo:** la seconda lezione di Java. Dopo la piattaforma e la prima classe ([[prg.java]]), qui c'è il linguaggio di base: tipi, array, operatori, costrutti. Due dispense, m6-03 e m6-04.\n\n```text\n Java: il linguaggio di base\n ├─ m6-03 tipi di dato\n │   ├─ stile: schema libero, commenti, nomi\n │   ├─ 8 tipi primitivi, dimensioni fisse:\n │   │  promozione, cast, overflow, float, char\n │   ├─ tipi complessi: reference → oggetto\n │   ├─ String immutabile\n │   └─ var\n └─ m6-04 array, operatori e flusso\n     ├─ array: oggetti con length\n     ├─ operatori: come in C, più le trappole\n     ├─ if, while, for, do-while, foreach\n     ├─ ternario, break, continue, label\n     └─ switch: statement ed expression\n```\n\nLa sintassi è quasi quella del C. Quello che **cambia**, e che la lezione spiega:\n\n| tema | in C/C++ | in Java |\n| --- | --- | --- |\n| interi | dimensioni che dipendono dalla macchina; `unsigned` | dimensioni **fisse**; niente `unsigned` |\n| overflow con segno | comportamento indefinito | definito: **si avvolge** |\n| booleani | `bool` e interi si convertono | `boolean` **mai** convertito |\n| `char` | 8 bit, ASCII | **16 bit**, Unicode |\n| oggetti | anche nello stack; `d2 = d` copia l'oggetto | solo nello heap; la variabile è un **reference** |\n| stringhe | array di `char` / `std::string` modificabile | classe `String` **immutabile** |\n| array | memoria contigua senza lunghezza, nessun controllo | **oggetto** con `length`, indici controllati |\n| `==` tra oggetti | ridefinibile (`std::string` confronta il testo) | confronta gli **indirizzi** |\n| `switch` | interi ed enum, solo istruzione | anche `String`; **freccia** ed **expression** |",
+  "prerequisiti": [
+    {
+      "rif": "prg.java",
+      "perche": "Classe, `main`, oggetti, reference, passaggio per valore: la base di Java."
+    },
+    {
+      "rif": "prg.tipi.s11",
+      "perche": "I tipi interi del C e i loro limiti: qui il confronto con quelli di Java."
+    },
+    {
+      "rif": "prg.bin.v2.s9",
+      "perche": "Il complemento a due: spiega overflow e cast che troncano."
+    },
+    {
+      "rif": "prg.lib.s6",
+      "perche": "Il cast in C: in Java serve più spesso."
+    },
+    {
+      "rif": "prg.fun.s16",
+      "perche": "Pre e post incremento: in Java c'è la trappola `x = x++`."
+    },
+    {
+      "rif": "prg.flux.s10",
+      "perche": "Il fall through dello switch del C, che in Java si evita con la freccia."
+    },
+    {
+      "rif": "prg.sd.s11",
+      "perche": "Gli array del C: indici da 0 a n − 1."
+    },
+    {
+      "rif": "prg.din.s6",
+      "perche": "Lo heap: in Java ogni oggetto, array compresi, sta lì."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.jtipi.g.stile-di-codifica",
+      "termine": "stile di codifica",
+      "inglese": "coding style",
+      "docente": "«Un insieme di regole obbligatorie e convenzioni diffuse che caratterizzano tipicamente il codice Java.» Le regole obbligatorie «non sono eludibili».",
+      "spiegato_in": "prg.jtipi.s1"
+    },
+    {
+      "id": "prg.jtipi.g.javadoc",
+      "termine": "commento Javadoc",
+      "inglese": "Javadoc comment",
+      "accezioni": [
+        "il commento `/** … */` (questa lezione)",
+        "lo strumento `javadoc` del JDK, che legge questi commenti e genera l'HTML (Introduzione a Java)"
+      ],
+      "docente": "Commento che inizia con `/**` e «permette di produrre la documentazione del codice in formato HTML, nello standard Javadoc».",
+      "spiegato_in": "prg.jtipi.s1"
+    },
+    {
+      "id": "prg.jtipi.g.camelcase",
+      "termine": "CamelCase",
+      "inglese": "CamelCase",
+      "accezioni": [
+        "CamelCase (o UpperCamelCase): classi e tipi",
+        "lowerCamelCase: variabili e metodi"
+      ],
+      "docente": "Classi: «iniziano con maiuscola; parole concatenate in CamelCase»; variabili: «iniziano con minuscola; multi-parola in lowerCamelCase».",
+      "spiegato_in": "prg.jtipi.s2"
+    },
+    {
+      "id": "prg.jtipi.g.tipo-primitivo",
+      "termine": "tipo primitivo",
+      "inglese": "primitive type",
+      "docente": "Java definisce «otto tipi primitivi», in quattro categorie: interi, floating point, testuale (`char`), logico-booleano. La variabile contiene direttamente il valore.",
+      "spiegato_in": "prg.jtipi.s4"
+    },
+    {
+      "id": "prg.jtipi.g.promozione",
+      "termine": "promozione (promotion)",
+      "inglese": "numeric promotion",
+      "docente": "Negli operatori binari gli operandi vengono convertiti secondo quattro regole in ordine: `double`, poi `float`, poi `long`, altrimenti entrambi `int`.",
+      "spiegato_in": "prg.jtipi.s5"
+    },
+    {
+      "id": "prg.jtipi.g.cast",
+      "termine": "cast",
+      "inglese": "cast",
+      "accezioni": [
+        "tra tipi primitivi (questa lezione)",
+        "tra reference (Java: polimorfismo)"
+      ],
+      "docente": "Si usa «per forzare l'assegnazione»; «segnala al compilatore che si accetta l'eventuale perdita di precisione»; «tronca i bit in eccesso».",
+      "spiegato_in": "prg.jtipi.s5"
+    },
+    {
+      "id": "prg.jtipi.g.overflow",
+      "termine": "overflow (in Java)",
+      "inglese": "overflow",
+      "docente": "La somma che «oltrepassa il range» non dà errore di compilazione: il risultato si avvolge (`2147483647 + 1` = `-2147483648`).",
+      "nota": "In C, per gli interi con segno, l'overflow è comportamento indefinito.",
+      "spiegato_in": "prg.jtipi.s6"
+    },
+    {
+      "id": "prg.jtipi.g.nan-infinito",
+      "termine": "NaN e infinito",
+      "inglese": "Not a Number, infinity",
+      "docente": "Costanti `NaN`, `POSITIVE_INFINITY`, `NEGATIVE_INFINITY` delle classi `Float` e `Double`.",
+      "nota": "Si stampano `NaN`, `Infinity`, `-Infinity`. La divisione di un decimale per zero dà infinito, senza errori.",
+      "spiegato_in": "prg.jtipi.s7"
+    },
+    {
+      "id": "prg.jtipi.g.wrapper",
+      "termine": "classe wrapper",
+      "inglese": "wrapper class",
+      "docente": "«La libreria fornisce classi wrapper per i tipi primitivi (es. `Integer` per `int`, `Double` per `double`).»",
+      "nota": "Il compilatore converte da solo primitivo → wrapper (autoboxing) e wrapper → primitivo (unboxing).",
+      "spiegato_in": "prg.jtipi.s7"
+    },
+    {
+      "id": "prg.jtipi.g.costante-final",
+      "termine": "costante (final)",
+      "inglese": "constant",
+      "accezioni": [
+        "variabile `final` = costante (questa lezione)",
+        "classe o metodo `final` (Java: ereditarietà e interfacce)"
+      ],
+      "docente": "«Una variabile `final` è una costante»: si assegna una sola volta.",
+      "spiegato_in": "prg.jtipi.s7"
+    },
+    {
+      "id": "prg.jtipi.g.tipo-complesso",
+      "termine": "tipo complesso",
+      "inglese": "reference type",
+      "docente": "Tipo «definito da una classe», «non primitivo». La sua variabile è un reference, che «contiene un indirizzo che punta a un'altra area dove risiede l'oggetto».",
+      "spiegato_in": "prg.jtipi.s10"
+    },
+    {
+      "id": "prg.jtipi.g.null",
+      "termine": "null",
+      "inglese": "null",
+      "docente": "Valore di default dei tipi complessi: il reference non punta a nessun oggetto.",
+      "spiegato_in": "prg.jtipi.s10"
+    },
+    {
+      "id": "prg.jtipi.g.immutabile",
+      "termine": "immutabile",
+      "inglese": "immutable",
+      "docente": "Le stringhe sono immutabili: «i metodi restituiscono nuove istanze senza cambiare l'originale».",
+      "spiegato_in": "prg.jtipi.s12"
+    },
+    {
+      "id": "prg.jtipi.g.var",
+      "termine": "var (Local Variable Type Inference)",
+      "inglese": "Local Variable Type Inference",
+      "docente": "«Novità introdotta in Java 10»: il compilatore deduce il tipo di una variabile locale dalla sua inizializzazione, e si scrive `var` al posto del tipo.",
+      "spiegato_in": "prg.jtipi.s13"
+    },
+    {
+      "id": "prg.jtipi.g.lhs-rhs",
+      "termine": "LHS e RHS",
+      "inglese": "left-hand side, right-hand side",
+      "docente": "«LHS - Left Hand Side cioè la parte sinistra dell'espressione»; «RHS - Right Hand Side, cioè la parte destra».",
+      "spiegato_in": "prg.jtipi.s13"
+    },
+    {
+      "id": "prg.jtipi.g.array",
+      "termine": "array (in Java)",
+      "inglese": "array",
+      "docente": "«Una collezione indicizzata di elementi primitivi, complessi o di altri array. In Java gli array sono oggetti.» Tre fasi: dichiarazione, creazione, inizializzazione.",
+      "spiegato_in": "prg.jtipi.s14"
+    },
+    {
+      "id": "prg.jtipi.g.arrayindexoutofbounds",
+      "termine": "ArrayIndexOutOfBoundsException",
+      "inglese": "ArrayIndexOutOfBoundsException",
+      "docente": "L'eccezione che si ottiene usando un indice fuori dai limiti (nell'esempio del docente, `args[0]` senza argomenti).",
+      "spiegato_in": "prg.jtipi.s14"
+    },
+    {
+      "id": "prg.jtipi.g.array-multidimensionale",
+      "termine": "array multidimensionale",
+      "inglese": "multidimensional array",
+      "docente": "«Un array di array»; in Java «un bidimensionale non deve essere rettangolare».",
+      "spiegato_in": "prg.jtipi.s15"
+    },
+    {
+      "id": "prg.jtipi.g.args",
+      "termine": "args",
+      "inglese": "command-line arguments",
+      "docente": "Il parametro di `main`: «un array di stringhe (`args`) con gli argomenti da riga di comando».",
+      "spiegato_in": "prg.jtipi.s15"
+    },
+    {
+      "id": "prg.jtipi.g.operatore",
+      "termine": "operatore unario, binario, ternario",
+      "inglese": "unary, binary, ternary operator",
+      "docente": "Unari: «un operando»; binari: «due operandi»; «esiste anche un operatore ternario». Anche alcune parole chiave, come `new`, sono operatori.",
+      "spiegato_in": "prg.jtipi.s16"
+    },
+    {
+      "id": "prg.jtipi.g.assegnazione-composta",
+      "termine": "operatore di assegnazione composto",
+      "inglese": "compound assignment operator",
+      "docente": "`+=`, `-=`, `*=`, `/=`, `%=`: «eseguono l'operazione e assegnano il risultato al primo operando»; applicano un cast implicito.",
+      "spiegato_in": "prg.jtipi.s16"
+    },
+    {
+      "id": "prg.jtipi.g.pre-post-incremento",
+      "termine": "pre e post incremento",
+      "inglese": "prefix / postfix increment",
+      "docente": "`++i`, `--i` (pre) e `i++`, `i--` (post): il pre restituisce il valore nuovo, il post il vecchio; tutti e due cambiano subito la variabile.",
+      "spiegato_in": "prg.jtipi.s17"
+    },
+    {
+      "id": "prg.jtipi.g.operatori-relazionali",
+      "termine": "operatori relazionali",
+      "inglese": "relational operators",
+      "docente": "«Operatori binari con risultato `boolean`»: `==`, `!=`, `>`, `<`, `>=`, `<=`. Con due reference `==` è `true` solo se puntano allo stesso oggetto.",
+      "spiegato_in": "prg.jtipi.s18"
+    },
+    {
+      "id": "prg.jtipi.g.operatori-logici",
+      "termine": "operatori logico-booleani",
+      "inglese": "logical operators",
+      "docente": "Operatori «su operandi `boolean` con risultato `boolean`»: `!`, `&`, `|`, `^`, `&&`, `||` e i composti.",
+      "spiegato_in": "prg.jtipi.s19"
+    },
+    {
+      "id": "prg.jtipi.g.short-circuit",
+      "termine": "short-circuit",
+      "inglese": "short-circuit evaluation",
+      "accezioni": [
+        "`&&` e `||` (operatori)",
+        "per il docente anche l'`else if`, che esegue solo il primo ramo vero"
+      ],
+      "docente": "Le versioni `&&` e `||`, «che non valutano il secondo operando quando il primo basta a determinare il risultato».",
+      "spiegato_in": "prg.jtipi.s19"
+    },
+    {
+      "id": "prg.jtipi.g.precedenza",
+      "termine": "priorità degli operatori",
+      "inglese": "operator precedence",
+      "docente": "«La tabella delle priorità in Java è lunga, ma non è essenziale per programmare»: nel dubbio, parentesi tonde.",
+      "spiegato_in": "prg.jtipi.s20"
+    },
+    {
+      "id": "prg.jtipi.g.dangling-else",
+      "termine": "else dangling",
+      "inglese": "dangling else",
+      "docente": "Ambiguità che nasce «annidando `if`/`else`» (il docente la nomina soltanto).",
+      "nota": "Regola: l'`else` si lega all'`if` più vicino che non ha già un `else`.",
+      "spiegato_in": "prg.jtipi.s21"
+    },
+    {
+      "id": "prg.jtipi.g.foreach",
+      "termine": "for migliorato (foreach)",
+      "inglese": "enhanced for",
+      "docente": "«Semplifica l'iterazione su collezioni/array»: `for (variabile_temporanea : oggetto_iterabile)`.",
+      "spiegato_in": "prg.jtipi.s22"
+    },
+    {
+      "id": "prg.jtipi.g.ternario",
+      "termine": "operatore ternario",
+      "inglese": "conditional operator",
+      "docente": "«Sostituisce a volte `if` con sintassi compatta»: `variabile = (condizione) ? espr1 : espr2;`; il valore deve essere usato.",
+      "spiegato_in": "prg.jtipi.s23"
+    },
+    {
+      "id": "prg.jtipi.g.break-continue",
+      "termine": "break e continue",
+      "inglese": "break, continue",
+      "docente": "`break` «arresta il ciclo corrente (oltre che lo `switch`)»; `continue` «salta alla prossima iterazione del ciclo».",
+      "spiegato_in": "prg.jtipi.s23"
+    },
+    {
+      "id": "prg.jtipi.g.label",
+      "termine": "label",
+      "inglese": "label",
+      "docente": "«`nomeLabel:`», può precedere qualsiasi statement; con `break` e `continue` permette di agire su un ciclo esterno. Sconsigliata.",
+      "spiegato_in": "prg.jtipi.s23"
+    },
+    {
+      "id": "prg.jtipi.g.switch",
+      "termine": "switch statement",
+      "inglese": "switch statement",
+      "docente": "«Esegue rami diversi in base al valore del test (non una condizione booleana).»",
+      "spiegato_in": "prg.jtipi.s24"
+    },
+    {
+      "id": "prg.jtipi.g.fall-through",
+      "termine": "fall through",
+      "inglese": "fall-through",
+      "docente": "«Senza `break` si prosegue nei `case` successivi.»",
+      "spiegato_in": "prg.jtipi.s24"
+    },
+    {
+      "id": "prg.jtipi.g.notazione-freccia",
+      "termine": "notazione freccia",
+      "inglese": "arrow notation",
+      "docente": "`case … ->`: si usa anche negli statement; niente fall through, più valori per `case` separati da virgola.",
+      "spiegato_in": "prg.jtipi.s24"
+    },
+    {
+      "id": "prg.jtipi.g.switch-expression",
+      "termine": "switch expression",
+      "inglese": "switch expression",
+      "docente": "Uno switch che «restituisce un valore»; finisce con `;`.",
+      "spiegato_in": "prg.jtipi.s25"
+    },
+    {
+      "id": "prg.jtipi.g.yield",
+      "termine": "yield",
+      "inglese": "yield",
+      "docente": "Restituisce il valore di un ramo di una switch expression: nei blocchi dopo la freccia, o dopo i due punti.",
+      "spiegato_in": "prg.jtipi.s25"
+    },
+    {
+      "id": "prg.jtipi.g.poly-expression",
+      "termine": "poly expression",
+      "inglese": "poly expression",
+      "docente": "«Un costrutto che può definire più espressioni. Il tipo di ritorno può essere dedotto dal contesto (LHS o RHS).»",
+      "spiegato_in": "prg.jtipi.s25"
+    },
+    {
+      "id": "prg.jtipi.g.esaustivita",
+      "termine": "esaustività",
+      "inglese": "exhaustiveness",
+      "docente": "La switch expression è esaustiva: «il compilatore richiede che tutti i casi siano coperti».",
+      "spiegato_in": "prg.jtipi.s25"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.jtipi.s1",
+      "livello": "definizione",
+      "titolo": "Stile di codifica, schema libero e commenti",
+      "testo": "Questa lezione unisce due dispense: **m6-03** (i tipi di dato) e **m6-04** (array, operatori e flusso). Gran parte della sintassi è quella del C: qui ci si ferma su **che cosa cambia** e sulle trappole. Si comincia dalle regole di scrittura.\n\n### Lo stile di codifica\n**Definizione del docente:** con **stile di codifica** si intendono «un insieme di regole obbligatorie e convenzioni diffuse che caratterizzano tipicamente il codice Java». Le regole obbligatorie «non sono eludibili»: se le violi, il codice non compila. Le convenzioni non sono obbligatorie, ma le seguono tutti, e per questo rendono il codice leggibile a chiunque.\n\nLe **cinque caratteristiche** di Java che il docente elenca:\n1. è a **schema libero**, ma ha standard di formattazione;\n2. supporta **tre tipi di commento**;\n3. definisce **parole chiave** e altre parole speciali;\n4. è **case sensitive** ([[prg.java]]): `Classe` e `classe` sono due nomi diversi;\n5. impone **regole stringenti sui tipi** e propone convenzioni semplici per i nomi.\n\n### Schema libero non vuol dire senza regole\n**Schema libero** (*free-form*): spazi e a capo non contano per il compilatore. Lo stesso programma compila scritto su una sola riga o con un a capo dopo ogni parola; il problema è solo di chi legge. Come in C.\n\nLe regole sintattiche restano. Quelle che cita il docente: la dichiarazione `package` è la **prima** del file, gli `import` la **seguono**, la classe viene **dopo** tutte e due; classi e metodi stanno tra **graffe** (per `package` e `import`: [[prg.java]]).\n\nLo stile standard allinea la graffa di chiusura con la parola chiave che apre il blocco; gli IDE formattano da soli con una scorciatoia. I tre **errori tipici dei principianti**, per il docente: una **graffa** non chiusa, il **punto e virgola** dimenticato, le **parentesi tonde** dimenticate dopo l'invocazione di un metodo. Il suo consiglio: scrivere ogni costrutto completo (aprire e chiudere subito le graffe), poi formattare, poi riempire.\n\n### Tre tipi di commento\n`//` e `/* */` sono quelli del C. Java aggiunge il commento **Javadoc**, che inizia con `/**`:\n\n```java\n/** Un punto del piano. */\npublic class Commenti {\n    int x; // ascissa\n    /* int z;  spento: per il\n       compilatore non esiste */\n}\n```\n\n- riga 1: commento **Javadoc**. Lo strumento `javadoc` del JDK lo legge e genera la **documentazione in HTML** della classe (che cosa fa, i parametri dei metodi, il comportamento). Si scrive **subito prima** di ciò che descrive;\n- riga 3: commento su una riga, anche a fine riga;\n- righe 4-5: commento su più righe, qui usato per **spegnere** del codice senza cancellarlo.\n\nIl compilatore ignora tutti e tre i tipi: per `javac` anche il Javadoc è un commento qualsiasi, è `javadoc` che lo usa. Il docente consiglia a chi comincia di commentare ogni riga; per un esperto, codice ben astratto dovrebbe spiegarsi quasi da solo."
+    },
+    {
+      "id": "prg.jtipi.s2",
+      "livello": "definizione",
+      "titolo": "Identificatori, parole chiave e convenzioni dei nomi",
+      "testo": "Un **identificatore** è il nome di una classe, di un metodo, di una variabile, di una costante o di un package ([[prg.java]]). Il docente dà **due regole** che evitano gli errori di compilazione:\n1. **caratteri ammessi**: il primo può essere `A-Z`, `a-z`, `_`, `$`; i successivi anche le cifre `0-9`. Quindi `a2` va bene, `2a` no. Il `$` «praticamente non si usa»;\n2. un identificatore **non può coincidere con una parola chiave** (Tabella 1.1).\n\n**Al test:** il primo carattere può essere solo `A-Z`, `a-z`, `_` o `$`.\n**In realtà:** sono ammesse anche le lettere non inglesi: `int città = 1;` compila.\n**Perché:** per Java è una lettera ogni lettera Unicode; quella del docente è una buona pratica, non un limite del linguaggio.\n\n### La Tabella 1.1\nLa tabella delle parole chiave del docente ha **68 voci**. Oltre a quelle che conosci dal C ([[prg.tipi.s6]]) ci sono le parole della programmazione a oggetti (`class`, `new`, `this`, `super`, `extends`, `implements`, `interface`, `abstract`…), quelle delle eccezioni (`try`, `catch`, `finally`, `throw`, `throws`), quelle dei moduli (`module`, `exports`, `requires`…: i **moduli**, da Java 9, raggruppano più package; non sono nel programma) e alcune recenti: `var`, `yield`, `record`, `sealed`, `non-sealed`, `permits`, e il trattino basso `_` da solo.\n\nDue curiosità da test: **`goto` e `const` sono riservate ma non si usano**. In Java non esiste il salto `goto`, e la costante si fa con `final` ([[prg.jtipi.s7|sezione 7]]).\n\n**Al test:** tutte le 68 voci della Tabella 1.1 sono «parole chiave», e nessuna si può usare come nome.\n**In realtà:** alcune (`var`, `yield`, `record`, `sealed`, `permits`, `module`, `exports`…) sono **parole chiave contestuali**, speciali solo in certi punti del codice: `int var = 3;` e `int record = 4;` compilano. Mancano invece `true`, `false` e `null`, che sono valori riservati: `int null = 1;` non compila. `@interface` non è una parola: è `@` seguito da `interface`.\n**Perché:** le parole recenti sono state aggiunte al linguaggio senza rompere i programmi vecchi che le usavano già come nomi.\n\n### Le convenzioni dei nomi\nSono le convenzioni «ufficiali (Oracle/Sun)». La parola chiave è **CamelCase**: più parole attaccate, ognuna con l'iniziale maiuscola.\n\n| che cosa | convenzione | esempi del docente |\n| --- | --- | --- |\n| **classi** e tipi | iniziale maiuscola, **CamelCase** | `Persona`, `MacchinaDaCorsa` |\n| **variabili** | iniziale minuscola, **lowerCamelCase**; spesso sostantivi | `pesoSpecifico`, `x` |\n| **metodi** | come le variabili, con un **verbo** | `sommaDueNumeri(int a, int b)`, `stampa()` |\n| **costanti** | **tutte maiuscole**, parole separate da `_` | `PI_GRECO`, `NUMERO_LATI_DI_UN_QUADRATO` |\n| **package** | **minuscolo**; più parole con i sottopackage | `assistenza.clienti` |\n\nNon c'è un limite di lunghezza: meglio chiaro che breve. In C++ convivono più stili (per esempio lo `snake_case` della libreria standard); in Java la convenzione è una sola e la seguono tutti."
+    },
+    {
+      "id": "prg.jtipi.s3",
+      "livello": "definizione",
+      "titolo": "La memoria secondo il docente: byte, complemento a due, Unicode",
+      "testo": "Il docente apre il capitolo 2 con un ripasso che hai già fatto. Qui solo i punti che chiede, con i suoi esempi.\n\n- **Memoria.** La RAM è **volatile** e ci stanno i programmi e i dati in esecuzione; la memoria secondaria (il disco) è **permanente** ([[prg.mem.v2.s3]]). La memoria è una sequenza di **bit**; 8 bit fanno un **byte**, e ogni byte ha un **indirizzo**; un dato su più byte ha l'indirizzo del primo. In Java questi dettagli li gestisce la **JVM** ([[prg.java]]): il programmatore non lavora con gli indirizzi.\n- **Interi con segno**, in **complemento a due** ([[prg.bin.v2.s9]]). Il bit più a sinistra è il **bit del segno** (0 positivo, 1 negativo). In 8 bit ci sono 256 combinazioni, metà positive (zero compreso) e metà negative: da **−128 a +127**. Il negativo si ottiene **invertendo i bit e sommando 1**: 9 = `00001001` → `11110110` → `11110111` = −9. Per il docente il complemento a due è scelto «per efficienza nelle operazioni».\n- **Le basi**, con i suoi esempi: 127 = `1111111` in binario = `177` in ottale = `7F` in esadecimale; 2004 su 16 bit = `0000011111010100`.\n- **Caratteri.** Ogni carattere è un numero secondo lo standard **Unicode**, che codifica i caratteri di tutte le lingue, i simboli e le emoji ([[prg.bin.v2.s16]]). I caratteri usati in Italia stanno nei **primi 256 codici**.\n- **Numeri con la virgola**, in **virgola mobile** (*floating point*) secondo lo standard **IEEE-754** ([[prg.bin.v2.s12]]): risultati **approssimati**, ma intervalli ampi e buone prestazioni."
+    },
+    {
+      "id": "prg.jtipi.s4",
+      "livello": "definizione",
+      "titolo": "Gli otto tipi primitivi e i literal",
+      "testo": "Java ha **otto tipi primitivi** (*primitive types*), in **quattro categorie**. Una variabile di tipo primitivo contiene **direttamente il valore**, non un indirizzo (la differenza con gli oggetti è nella [[prg.jtipi.s10|sezione 10]]).\n\n| categoria | tipo | bit | intervallo | literal |\n| --- | --- | --- | --- | --- |\n| interi | `byte` | 8 | −128 … 127 | |\n| interi | `short` | 16 | −32 768 … 32 767 | |\n| interi | `int` | 32 | −2 147 483 648 … 2 147 483 647 | `26` (**default**) |\n| interi | `long` | 64 | $-2^{63}$ … $2^{63}-1$ | `26L` |\n| virgola mobile | `float` | 32 | IEEE-754 | `2.5F` |\n| virgola mobile | `double` | 64 | IEEE-754 | `2.5` (**default**) |\n| testuale | `char` | 16 | 0 … 65 535 (Unicode) | `'a'` |\n| logico-booleano | `boolean` | – | `true`, `false` | `true` |\n\nCon n bit gli interi vanno da $-2^{n-1}$ a $2^{n-1}-1$; per il docente lo zero «conta tra i positivi», per questo il massimo è uno in meno.\n\n### Che cosa cambia rispetto al C\nIn C ([[prg.tipi.s11]]) quanti byte occupano `int` e `long` dipende dalla macchina; in Java è **fisso** ovunque, perché il programma gira sulla JVM, che è uguale su ogni computer. In Java **non esistono tipi `unsigned`**: l'unico tipo numerico senza segno è `char`. E c'è `byte`, l'intero con segno a 8 bit.\n\n### I literal\nUn **literal** è, per il docente, «un valore scritto nel sorgente (anziché calcolato a runtime)» ([[prg.java]]): `26`, `2.5F`, `'a'`, `\"ciao\"`, `true`. Non è una variabile: non gli si assegna niente.\n\nDue regole sul **tipo** dei literal, che spiegano molti errori di compilazione:\n- un intero senza suffisso è un **`int`**. Per un `long` che non sta in un `int` serve il suffisso **`L`** (la `l` minuscola si confonde con `1`);\n- un numero con la virgola senza suffisso è un **`double`**. Per un `float` serve **`F`** (o `f`); `D` per il `double` è facoltativo.\n\nGli interi si scrivono in **quattro notazioni**: decimale, **binaria** con `0b` (o `0B`), **ottale** con uno `0` davanti, **esadecimale** con `0x` (o `0X`). Le conosci dal C ([[prg.tipi.s10]]), tranne `0b`:\n\n```java\npublic class Letterali {\n    public static void main(String[] args) {\n        int d = 26;\n        int b = 0b11010;\n        int o = 032;\n        int h = 0x1A;\n        long g = 26L;\n        System.out.println(d + \" \" + b + \" \"\n            + o + \" \" + h + \" \" + g);\n    }\n}\n```\n\n- riga 4: `0b11010` = 16 + 8 + 2 = 26;\n- riga 5: `032` = 3·8 + 2 = 26. Uno zero davanti cambia la base: `032` non è trentadue;\n- riga 6: `0x1A` = 16 + 10 = 26;\n- riga 7: `26L` è un literal `long`;\n- righe 8-9: `+` tra un numero e una stringa **concatena** ([[prg.jtipi.s20|sezione 20]]).\n\n```text\n26 26 26 26 26\n```\n\nIl compilatore controlla che il literal **entri** nel tipo: `byte b = 128;`, `short s = 32768;` e `int i = 2147483648;` non compilano."
+    },
+    {
+      "id": "prg.jtipi.s5",
+      "livello": "ragionamento",
+      "titolo": "Promozione e cast",
+      "testo": "In C un'espressione con tipi diversi si converte da sola, e un valore si può **restringere** in silenzio: `char d = 100; d = d * 3;` compila senza errori, e `d` vale 44 (300 non sta in 8 bit). Java è **più severo**: allargare va bene, restringere no, se non lo chiedi tu.\n\n### La promozione nelle espressioni\nL'esempio del docente:\n\n```java\nbyte b = 50;\nb = b * 2; // errore\n```\n\n`b * 2` non è un `byte`: è un **`int`**. Negli operatori binari Java applica la **promozione** (*promotion*), con **quattro regole, in ordine**:\n1. se un operando è `double`, l'altro diventa `double`;\n2. altrimenti, se il più ampio è `float`, l'altro diventa `float`;\n3. altrimenti, se il più ampio è `long`, l'altro diventa `long`;\n4. in **tutti gli altri casi**, tutti e due diventano **`int`**.\n\nNella regola 2 `float` conta come **più ampio** di `long`, anche se ha meno bit (32 contro 64): copre un intervallo molto più grande (fino a circa $3{,}4 \\cdot 10^{38}$), però con meno cifre esatte.\n\nLa regola 4 è quella che sorprende: `byte * int`, ma anche `byte + byte` e `short + short`, danno un **`int`**. Assegnare un `int` a un `byte` può perdere bit, quindi il compilatore rifiuta («possible lossy conversion from int to byte»), anche se il risultato, 100, ci starebbe: guarda il **tipo** dell'espressione, non il valore.\n\nUn'eccezione, solo verso **`byte`, `short` e `char`**: se a destra c'è una **costante intera** (un literal, o un'espressione fatta solo di literal, non `long`) che sta nel range, il compilatore la restringe da solo. Per questo `byte b = 50;` compila, anche se `50` è un literal `int`. Con i decimali e con `long` l'eccezione non vale: `float f = 2.5;` e `int i = 5L;` non compilano mai, anche se il valore ci starebbe.\n\n### Il cast\nPer forzare l'assegnazione si usa il **cast**, come in C ([[prg.lib.s6]]): `b = (byte) (b * 2);`. Per il docente il cast «segnala al compilatore che si accetta l'eventuale perdita di precisione», e «tronca i bit in eccesso».\n\n```java\npublic class Cast {\n    public static void main(String[] args) {\n        byte b = 60;\n        // b = b * 2;  non compila: b * 2 è int\n        b = (byte) (b * 2);\n        System.out.println(b);\n        b = (byte) (b * 2);\n        System.out.println(b);\n        long l = 5;\n        float f = 2.5F;\n        System.out.println(l * f);\n    }\n}\n```\n\n- riga 5: 60 · 2 = 120, un `int`; il cast lo riporta a `byte`, e 120 ci sta;\n- riga 7: 120 · 2 = 240, che in un `byte` non ci sta. Il cast tiene solo gli 8 bit bassi: 240 = `11110000`. Letto in complemento a due il bit del segno è 1, e `11110000` vale 240 − 256 = **−16**;\n- riga 11: `long` per `float`: regola 2, il risultato è un `float`.\n\n```text\n120\n-16\n12.5\n```\n\nIl cast **non arrotonda e non avvisa**: taglia. È lo stesso troncamento dell'esempio del docente `(byte) 128`, che dà **−128**.\n\nNella direzione opposta, da un tipo più piccolo a uno più grande (`int` → `long`, `float` → `double`, `char` → `int`, ma anche `int` e `long` → `float`), la conversione è **implicita**: non serve niente. Verso `float` però si possono **perdere cifre** senza avviso, come mostra 16 777 217 nella [[prg.jtipi.s7|sezione 7]]."
+    },
+    {
+      "id": "prg.jtipi.s6",
+      "livello": "ragionamento",
+      "titolo": "Overflow e divisione intera",
+      "testo": "Che cosa succede quando un risultato **non sta** nel tipo? In C, per gli interi con segno, è comportamento indefinito ([[prg.tipi.s13]]). In Java è **definito**: il valore **si avvolge** (*wrap around*), dal massimo al minimo.\n\n```java\npublic class Limiti {\n    public static void main(String[] args) {\n        int max = 2147483647;\n        System.out.println(max + 1);\n        System.out.println(-7 / 2);\n        System.out.println(-7 % 2);\n        System.out.println(7.0 / 0);\n        System.out.println(7 / 0);\n    }\n}\n```\n\n- riga 3: il massimo di un `int`, $2^{31}-1$;\n- riga 4: + 1 non ci sta e il valore si avvolge al **minimo**. Nessun errore, né in compilazione né in esecuzione: il risultato è solo sbagliato. È l'**overflow** del docente;\n- riga 5: la divisione tra interi **scarta la parte decimale**, verso lo zero: −3,5 diventa −3. L'esempio del docente: `3/2` dà `1`;\n- riga 6: il resto ha il **segno del dividendo**: −7 = (−3)·2 + (−1);\n- riga 7: un operando è `double`, quindi la divisione è in virgola mobile: per IEEE-754 il risultato è **infinito**, senza errori;\n- riga 8: tutti e due `int`: la divisione intera per zero **lancia un'eccezione** e il programma si ferma.\n\n```text\n-2147483648\n-3\n-1\nInfinity\nException in thread \"main\" java.lang.ArithmeticException: / by zero\n    at Limiti.main(Limiti.java:8)\n```\n\nUn'**eccezione** è un oggetto che segnala un errore durante l'esecuzione e interrompe il metodo, come in C++ ([[prg.exc.s1]]); quelle di Java hanno una lezione loro ([[prg.jexc]]). Se nessuno la gestisce, la JVM stampa il tipo, il messaggio e la riga, e termina il programma. In C la divisione intera per zero è comportamento indefinito.\n\nPer il docente `int` è il tipo intero più usato; quando i valori possono superare i 2 miliardi circa si passa a `long`, con i literal con la `L`."
+    },
+    {
+      "id": "prg.jtipi.s7",
+      "livello": "definizione",
+      "titolo": "Virgola mobile, classi wrapper e costanti",
+      "testo": "`float` (32 bit) e `double` (64 bit) seguono IEEE-754 ([[prg.bin.v2.s12]]). Si possono scrivere in notazione esponenziale: `1.26E-2` vale 0,0126. Ricorda la regola dei literal: un decimale è `double`, quindi `float f = 3.14;` non compila: serve il suffisso, `3.14F`, oppure il cast, `(float) 3.14`.\n\n### Le classi wrapper\nPer ogni tipo primitivo la libreria ha una **classe wrapper** («involucro»): `Integer` per `int`, `Double` per `double`, e poi `Byte`, `Short`, `Long`, `Float`, `Character`, `Boolean`. Un oggetto wrapper contiene un valore primitivo; la classe offre anche costanti e metodi sul tipo.\n\nLe costanti che cita il docente sono di `Float` e di `Double`: **`NaN`** (*Not a Number*, il risultato di un'operazione senza senso come 0/0), **`POSITIVE_INFINITY`** e **`NEGATIVE_INFINITY`**. Si scrivono `NomeClasse.nomeCostante`: `Double.NaN`.\n\nIl compilatore passa da solo dal primitivo al wrapper e ritorno: `Integer n = 4;` compila (*autoboxing*: il 4 viene messo dentro un oggetto `Integer`), e anche `int k = n;` (*unboxing*). Ti serviranno per lo `switch` ([[prg.jtipi.s24|sezione 24]]) e per i confronti con `==` ([[prg.jtipi.s18|sezione 18]]).\n\n### Le costanti: final\nPer il docente «una variabile `final` è una **costante**»: riceve un valore una volta sola, e ogni altra assegnazione è un errore di compilazione. È il `const` del C ([[prg.tipi.s9]]). Le costanti delle wrapper sono `static final`: **`static`** vuol dire che appartengono alla **classe** e non a un oggetto, per questo si scrivono con il nome della classe (per intero in [[prg.jinc]]). `final` davanti a una classe o a un metodo ha un altro significato ([[prg.jered]]).\n\n### La precisione\n\n```java\npublic class Virgola {\n    public static void main(String[] args) {\n        float f = 16777217F;\n        System.out.println(f);\n        System.out.println(0.1 + 0.2);\n        System.out.println(-10.0 / 0.0);\n        System.out.println(0.0 / 0.0);\n        System.out.println(Double.MAX_VALUE * 2);\n    }\n}\n```\n\n- righe 3-4: 16 777 217 = $2^{24}+1$. Un `float` ha 24 bit di mantissa ([[prg.bin.v2.s12]]): oltre $2^{24}$ non tutti gli interi sono rappresentabili, e questo diventa 16 777 216;\n- riga 5: 0,1 e 0,2 non sono esatti in binario ([[prg.bin.v2.s13]]): la somma ha un errore in fondo. Invece `0.1 + 0.3` stampa `0.4`: l'errore c'è, ma non sempre si vede;\n- righe 6-7: i valori speciali di IEEE-754 si stampano `-Infinity` e `NaN`;\n- riga 8: oltre il massimo di un `double` si va a infinito, anche qui senza errori.\n\n```text\n1.6777216E7\n0.30000000000000004\n-Infinity\nNaN\nInfinity\n```\n\n`println` scrive un numero in virgola mobile grande in notazione esponenziale: `1.6777216E7` vuol dire $1{,}6777216 \\cdot 10^7$.\n\n**Al test:** il docente scrive che `-10.0 / 0.0`, stampato, dà `NEGATIVE_INFINITY`; che `123456789.0F` stampato dà `1.23456792E8`; che il `float` è approssimato «specie oltre 9 cifre».\n**In realtà:** stampa `-Infinity` (il **valore** è `Double.NEGATIVE_INFINITY`, il **testo** stampato no); `123456789.0F` stampa `1.2345679E8` (mentre `(int)` di quel `float` dà davvero `123456792`, 3 in più); un `float` è esatto per circa **7 cifre**, non 9.\n**Perché:** `println` scrive solo le cifre che bastano a riconoscere il `float`; e 9 sono le cifre dell'esempio del docente, non il limite del tipo."
+    },
+    {
+      "id": "prg.jtipi.s8",
+      "livello": "definizione",
+      "titolo": "Underscore nei numeri e il tipo boolean",
+      "testo": "### Underscore nei literal\nPer leggere meglio i numeri lunghi si può mettere `_` tra le cifre: `1_000_000_000`, `0b1010_0001`. Il compilatore li ignora. Le **quattro restrizioni** del docente: l'underscore non va\n1. all'**inizio** o alla **fine** del numero;\n2. **accanto al punto** decimale;\n3. **prima dei suffissi** `F`, `D`, `L`;\n4. dove è atteso il **prefisso** (`0x`, `0b`): né dentro, né subito dopo.\n\n| literal | compila? | perché |\n| --- | --- | --- |\n| `5_2` | sì | tra due cifre |\n| `5__2` | sì | anche più di uno di fila (sconsigliato) |\n| `0x5_2` | sì | dopo il prefisso c'è già una cifra |\n| `0_52` | sì | è un ottale (vale 42): lo `0` iniziale è una cifra |\n| `52_` | no | alla fine |\n| `3._1415F` | no | accanto al punto |\n| `3.1415_F` | no | prima del suffisso |\n| `0x_52` | no | subito dopo il prefisso |\n| `0_x52` | no | dentro il prefisso |\n\n**Al test:** il docente mette tra gli errori di underscore anche `int x1 = _52;`.\n**In realtà:** non compila, ma per un altro motivo: `_52` è un **nome** di variabile valido (inizia con `_`), e quella variabile non esiste («cannot find symbol»).\n**Perché:** un literal numerico inizia sempre con una cifra; quello che inizia con `_` è un identificatore.\n\n### Il tipo boolean\n`boolean` contiene **solo** `true` o `false`; quanti bit occupa, per il docente, non interessa al programmatore. La differenza con il C è netta: in C lo 0 è falso e ogni altro numero è vero; in Java `boolean` e i numeri **non si convertono mai**, in nessuna direzione. `boolean ok = 1;` e `if (1)` non compilano («int cannot be converted to boolean»). Che cosa comporta per `if` e cicli è nella [[prg.jtipi.s21|sezione 21]]."
+    },
+    {
+      "id": "prg.jtipi.s9",
+      "livello": "definizione",
+      "titolo": "Il tipo char",
+      "testo": "`char` contiene **un carattere**. In Java occupa **16 bit** e va da **0 a 65 535**: è il codice **Unicode** del carattere (in C era un byte, con l'ASCII: [[prg.tipi.s18]]). Per il docente è un **tipo numerico** e partecipa ai conti. Lo chiama anche tipo **«letterale»**, nel senso di testuale: non c'entra con i literal della [[prg.jtipi.s4|sezione 4]].\n\nAttenzione agli apici: il `char` va tra apici **singoli**, la stringa tra apici **doppi**. `char c = \"a\";` e `String s = 'testo';` non compilano.\n\nI **tre modi** del docente per assegnare un `char`, sempre tra apici singoli:\n1. un carattere della tastiera: `'&'`;\n2. il codice **Unicode** in esadecimale, **4 cifre** dopo `\\u`: `'\\u0061'` è `'a'`; `'\\u0030'` è il carattere `'0'` (codice 48); `'\\u0000'` è il carattere nullo, che non stampa niente;\n3. un **carattere di escape**: `'\\n'`.\n\nGli escape «utili» sono cinque: `\\n` a capo, `\\t` tabulazione, `\\\\` barra rovesciata, `\\'` apice singolo, `\\\"` doppio apice; i «meno usati» tre: `\\b` backspace, `\\r` ritorno carrello, `\\f` avanzamento pagina. Sono quelli del C ([[prg.cintro.s19]]). `System.out.println('\\'');` stampa `'`: senza la barra, il secondo apice chiuderebbe il `char` e il compilatore darebbe errore.\n\n### Il char nei conti\n\n```java\npublic class Caratteri {\n    public static void main(String[] args) {\n        char c = 'C';\n        c++;\n        c += 2;\n        System.out.println(c);\n        System.out.println(c + 1);\n        System.out.println((char) (c + 1));\n        System.out.println('A' + 'B');\n    }\n}\n```\n\n- righe 4-5: `++` e `+=` funzionano anche su un `char`: `'C'` (67) diventa `'F'` (70). Perché qui non serve il cast lo vedi con gli operatori composti ([[prg.jtipi.s16|sezione 16]]);\n- riga 7: `c + 1` è un `int` (regola 4 della promozione): stampa il **numero** 71;\n- riga 8: il cast riporta a `char`: stampa la **lettera** `G`. È l'esempio del docente `(char) (a + i)`, con `a` = `'A'` e `i` = 1, che dà `'B'`;\n- riga 9: `char` più `char` è un `int`: 65 + 66 = 131. Non «AB».\n\n```text\nF\n71\nG\n131\n```\n\nOra metti alla prova le regole delle sezioni 4-9: per ogni riga decidi se il compilatore la accetta.\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.jtipi.x1\",\"titolo\":\"Il compilatore la accetta?\",\"come_si_usa\":\"Ogni riga sta dentro un metodo: scegli se compila o no.\",\"cosa_osservare\":\"1. Il compilatore guarda il **tipo** di un'espressione, non il suo valore: `b * 3` è un `int` anche se vale 30.\\n2. Una **costante intera** che sta nel range si restringe da sola, ma solo verso `byte`, `short` e `char`; un'espressione con variabili no.\\n3. Il tipo di un literal si decide prima di guardare la variabile: intero = `int`, decimale = `double`.\\n4. `boolean` e numeri non si convertono mai, in nessuna direzione.\",\"categorie\":[\"compila\",\"non compila\"],\"elementi\":[{\"testo\":\"`byte b = 100;`\",\"in\":\"compila\",\"perche\":\"100 è un literal `int`, ma è una **costante** che sta nel range di `byte` (−128…127): il compilatore la restringe da solo. Con 128 non compilerebbe.\"},{\"testo\":\"`boolean ok = 0;`\",\"in\":\"non compila\",\"perche\":\"In Java `boolean` e numeri non si convertono: 0 non vuol dire `false` come in C («int cannot be converted to boolean»).\"},{\"testo\":\"`float f = 2.5;`\",\"in\":\"non compila\",\"perche\":\"`2.5` è un literal **double**, il default dei decimali. Il restringimento automatico delle costanti vale solo per gli interi verso `byte`, `short` e `char`: da `double` a `float` serve `2.5F` (o un cast), anche se 2.5 ci starebbe.\"},{\"testo\":\"`int x = 1__000;`\",\"in\":\"compila\",\"perche\":\"Due underscore di fila sono permessi (sconsigliati): stanno tra due cifre. Vale 1000.\"},{\"testo\":\"`double d = 1_.5;`\",\"in\":\"non compila\",\"perche\":\"L'underscore è accanto al punto decimale: è una delle quattro restrizioni («illegal underscore»).\"},{\"testo\":\"`long l = 5000000000;`\",\"in\":\"non compila\",\"perche\":\"Il literal senza `L` è un **int**, e 5 miliardi non sta in un `int`: errore «integer number too large», anche se un `long` lo conterrebbe. Serve `5000000000L`.\",\"indizio\":\"Di che tipo è il literal, prima ancora di guardare la variabile?\"},{\"testo\":\"`byte b = 10; b = b * 3;`\",\"in\":\"non compila\",\"perche\":\"`b * 3` è promosso a **int** (regola 4) e contiene una variabile: non è una costante, quindi niente restringimento automatico. Che 30 ci stia non conta: serve il cast.\",\"indizio\":\"Di che tipo è `b * 3`? Non chiederti quanto vale.\"},{\"testo\":\"`char c = 66;`\",\"in\":\"compila\",\"perche\":\"`char` è un tipo numerico: una costante intera nel suo range (0…65 535) si assegna senza cast, e `c` vale `'B'`. I «tre modi» del docente, tutti con gli apici, non sono gli unici.\",\"indizio\":\"66 è una costante: sta nel range di un `char`?\"},{\"testo\":\"`char c = -1;`\",\"in\":\"non compila\",\"perche\":\"`char` è numerico ma **senza segno** (0…65 535): la costante −1 è fuori dal range, e il compilatore rifiuta.\",\"indizio\":\"Qual è il range di un `char`?\"},{\"testo\":\"`int k = 'A' + 1; char c = 'A' + 1;`\",\"in\":\"compila\",\"perche\":\"`'A' + 1` è fatta solo di literal: è una **costante** (66) che sta nel range di `char`, quindi si restringe da sola. Il cast dell'esempio del docente, `(char) (a + i)`, serve perché lì ci sono **variabili**.\",\"indizio\":\"`'A' + 1` contiene variabili, o solo literal?\"}]}\n```\n\n**Al test:** i modi per assegnare un `char` sono **tre**: il carattere, il codice Unicode, l'escape.\n**In realtà:** c'è anche una costante intera nel range: `char c = 66;` compila e vale `'B'`.\n**Perché:** `char` è un tipo numerico; il docente elenca solo le forme con gli apici."
+    },
+    {
+      "id": "prg.jtipi.s10",
+      "livello": "definizione",
+      "titolo": "Tipi complessi: il reference in memoria",
+      "testo": "Oltre ai primitivi ci sono i **tipi complessi**: ogni classe definisce un tipo. In [[prg.java]] hai visto come si crea un oggetto: `Data unGiorno = new Data();`. Il docente scompone questa riga in **tre** istruzioni, eseguite in quest'ordine:\n1. `Data unGiorno`: dichiara un **reference** di tipo `Data`;\n2. `new Data()`: crea l'oggetto (l'istanza);\n3. `unGiorno = …`: assegna al reference l'oggetto creato.\n\n**Definizione del docente:** «La variabile che rappresenta un oggetto è un **reference**». «Una variabile primitiva contiene direttamente il suo valore; un reference contiene un **indirizzo** che punta a un'altra area dove risiede l'oggetto.» Quell'area è lo **heap** ([[prg.din.s6]]): in Java **ogni** oggetto sta nello heap, mentre le variabili locali, primitive o reference, stanno nello stack frame del metodo ([[prg.din.s5]]).\n\nLa classe dell'esempio ha tre variabili d'istanza: `public int giorno; public int mese; public int anno;`. Nel programma `Data` sta nello stesso file di `Copie`, senza `public`: in un file può esserci **una sola** classe `public`, con il nome del file ([[prg.java]]); le altre si scrivono senza. Il programma ripete le copie del docente:\n\n```java\npublic class Copie {\n    public static void main(String[] args) {\n        double unNumero = 5.0;\n        double unAltroNumero = unNumero;\n        unAltroNumero = 7.0;\n        Data unGiorno = new Data();\n        Data unAltroGiorno = unGiorno;\n        unAltroGiorno.anno = 2024;\n        System.out.println(unNumero);\n        System.out.println(unGiorno.anno);\n    }\n}\nclass Data {\n    public int giorno;\n    public int mese;\n    public int anno;\n}\n```\n\nLo stato della memoria dopo la riga 8 (le Figure 1 e 2 del docente; `@A1` è un indirizzo inventato per il disegno):\n\n```text\n stack (frame di main)               heap\n ┌───────────────┬─────┐\n │ unNumero      │ 5.0 │\n ├───────────────┼─────┤\n │ unAltroNumero │ 7.0 │            ┌───────────────┐\n ├───────────────┼─────┤            │ Data      @A1 │\n │ unGiorno      │ @A1 ├───────────►│ giorno =    0 │\n ├───────────────┼─────┤       ┌───►│ mese   =    0 │\n │ unAltroGiorno │ @A1 ├───────┘    │ anno   = 2024 │\n └───────────────┴─────┘            └───────────────┘\n```\n\n- riga 4: copia il **valore** 5.0: due variabili indipendenti; la riga 5 cambia solo la copia;\n- riga 7: copia il **reference**, cioè l'indirizzo: **non** crea un secondo oggetto. Due variabili puntano allo **stesso** oggetto;\n- riga 8: modifica l'oggetto attraverso `unAltroGiorno`; `unGiorno` vede la modifica, perché l'oggetto è uno solo.\n\n```text\n5.0\n2024\n```\n\nIn Java gli indirizzi non si vedono e non si possono usare. Il reference è **come un puntatore** del C++ ([[prg.punt.s1]]), ma **senza** `*`, `&`, `->` e senza aritmetica: si usa solo il punto (`unGiorno.anno`). Non è nemmeno il riferimento del C++ (`int&`, [[prg.punt.s12]]), che è un altro nome della stessa variabile e non si sposta: un reference Java si può far puntare a un altro oggetto. In C++ un oggetto può stare nello stack, e `Data e = d;` copia l'oggetto intero; in Java `Data e = d;` copia **solo l'indirizzo**.\n\n### null e valori di default\nUn reference che non punta a nessun oggetto vale **`null`**. Quando nasce un oggetto, le sue variabili d'istanza partono dai **valori «nulli»** del tipo ([[prg.java]]): `0` per gli interi (`0L` per `long`), `0.0` per `float` e `double`, `'\\u0000'` per `char`, `false` per `boolean`, **`null`** per i tipi complessi. Per questo nel disegno `giorno` e `mese` valgono 0. Una variabile d'istanza **`final`**, invece, non riceve il valore di default: se nessuno le assegna un valore il programma non compila (vale anche per `static final`)."
+    },
+    {
+      "id": "prg.jtipi.s11",
+      "livello": "ragionamento",
+      "titolo": "Passare un reference a un metodo",
+      "testo": "In Java il passaggio dei parametri è **sempre per valore** ([[prg.java]]): il metodo riceve una **copia** di quello che c'è nella variabile. Per un primitivo è la copia del numero; per un reference è la copia dell'**indirizzo**. Gli esempi del docente, con la classe `Data`:\n\n| il metodo… | codice | il chiamante vede il cambiamento? | uscita |\n| --- | --- | --- | --- |\n| assegna un valore al parametro `int` | il chiamante ha `numero = 10`; nel metodo `valore = 1000;` | **no**: `numero` resta 10 | `il valore del numero è 10` |\n| assegna al parametro reference un **oggetto nuovo** | il chiamante ha la data 14-4-2004; nel metodo `data = new Data();` | **no**: la sua data resta com'era | `Data di nascita = 14-4-2004` |\n| modifica lo **stato** dell'oggetto attraverso il parametro | stessa data di partenza; nel metodo `data.giorno = 12; data.mese = 11; data.anno = 2006;` | **sì**: l'oggetto è lo stesso | `Data di nascita = 12-11-2006` |\n\nIl caso del mezzo è quello che inganna. Il parametro `data` è una copia dell'indirizzo: `data = new Data()` cambia **la copia**, e la variabile del chiamante resta dov'era. Il terzo caso invece passa **attraverso** l'indirizzo e arriva all'oggetto, che è lo stesso per tutti e due.\n\nPer il docente Java non ha il passaggio per riferimento «per ragioni di sicurezza e semplicità». Quindi in Java non si può scrivere un metodo che scambi due variabili `int` del chiamante, come faresti in C++ con `int&` ([[prg.punt.s12]]).\n\nOra un metodo che fa tutte e tre le cose, in un ordine che inganna:\n\n```java\npublic class Riferimenti {\n    static void cambia(Punto p, int n) {\n        p.x = 10;\n        n = 10;\n        p = new Punto();\n        p.x = 99;\n    }\n    public static void main(String[] args) {\n        Punto a = new Punto();\n        Punto b = a;\n        int n = 1;\n        b.y = 7;\n        cambia(a, n);\n        System.out.println(a.x + \" \" + a.y + \" \" + n);\n    }\n}\nclass Punto { int x; int y; }\n```\n\n`static` davanti a `cambia` vuol dire che il metodo si chiama senza un oggetto, come `main` ([[prg.java]]). Seguilo nello strumento prima di guardare l'uscita.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.jtipi.x2\",\"titolo\":\"Che cosa arriva al metodo, che cosa torna indietro\",\"come_si_usa\":\"Premi **Passo successivo**: in blu la riga eseguita, sotto lo stack e lo heap. Nei passi chiave prevedi prima che cosa succede.\",\"cosa_osservare\":\"1. Un parametro riceve la **copia** del contenuto della variabile: per un reference, l'indirizzo.\\n2. Con la copia dell'indirizzo si **modifica** l'oggetto del chiamante (`p.x = 10`).\\n3. **Riassegnare** il parametro (`p = new Punto()`) cambia solo la copia: il chiamante non se ne accorge.\",\"passi\":[{\"nota\":\"Righe 9-12, come nella sezione 10: `a` e `b` puntano allo **stesso** `Punto` (qui @P1, indirizzo inventato), che ha y = 7; `n` contiene direttamente 1.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"public class Riferimenti {\",\"    static void cambia(Punto p, int n) {\",\"        p.x = 10;\",\"        n = 10;\",\"        p = new Punto();\",\"        p.x = 99;\",\"    }\",\"    public static void main(String[] args) {\",\"        Punto a = new Punto();\",\"        Punto b = a;\",\"        int n = 1;\",\"        b.y = 7;\",\"        cambia(a, n);\",\"        System.out.println(a.x + \\\" \\\" + a.y + \\\" \\\" + n);\",\"    }\",\"}\",\"class Punto { int x; int y; }\"],\"evidenzia\":[11]},{\"titolo\":\"stack (in alto il metodo attivo)\",\"intestazione\":[\"metodo\",\"variabile\",\"contiene\"],\"righe\":[[\"main\",\"a\",\"@P1\"],[\"main\",\"b\",\"@P1\"],[\"main\",\"n\",\"1\"]],\"toni\":{\"cambia\":\"blu\",\"main\":\"grigio\"},\"celle\":[[0,2],[1,2]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"@P1\",\"0\",\"7\"]],\"toni\":{\"@P2 (irraggiungibile)\":\"grigio\"},\"celle\":[[0,2]]},{\"titolo\":\"uscita\",\"righe\":[\"(niente)\"]}]},{\"nota\":\"Chiamata `cambia(a, n)`: nasce il frame di `cambia`, con i parametri `p` e `n`, che ricevono **copie** dei valori di `a` e di `n`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"public class Riferimenti {\",\"    static void cambia(Punto p, int n) {\",\"        p.x = 10;\",\"        n = 10;\",\"        p = new Punto();\",\"        p.x = 99;\",\"    }\",\"    public static void main(String[] args) {\",\"        Punto a = new Punto();\",\"        Punto b = a;\",\"        int n = 1;\",\"        b.y = 7;\",\"        cambia(a, n);\",\"        System.out.println(a.x + \\\" \\\" + a.y + \\\" \\\" + n);\",\"    }\",\"}\",\"class Punto { int x; int y; }\"],\"evidenzia\":[1]},{\"titolo\":\"stack (in alto il metodo attivo)\",\"intestazione\":[\"metodo\",\"variabile\",\"contiene\"],\"righe\":[[\"cambia\",\"p\",\"@P1\"],[\"cambia\",\"n\",\"1\"],[\"main\",\"a\",\"@P1\"],[\"main\",\"b\",\"@P1\"],[\"main\",\"n\",\"1\"]],\"toni\":{\"cambia\":\"blu\",\"main\":\"grigio\"},\"celle\":[[0,2],[1,2]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"@P1\",\"0\",\"7\"]],\"toni\":{\"@P2 (irraggiungibile)\":\"grigio\"}},{\"titolo\":\"uscita\",\"righe\":[\"(niente)\"]}],\"prevedi\":{\"domanda\":\"Entra in `cambia(a, n)`. Che cosa riceve il parametro `p`?\",\"opzioni\":[{\"testo\":\"Una copia dell'indirizzo che c'è in `a`: @P1\",\"giusta\":true,\"perche\":\"Passaggio per valore: il valore di `a` è un indirizzo, e si copia quello. Ora due variabili, in due frame diversi, puntano a @P1.\"},{\"testo\":\"Una copia dell'oggetto @P1, con x = 0 e y = 7\",\"giusta\":false,\"perche\":\"Gli oggetti non vengono mai copiati da soli: si copia solo il contenuto della variabile, che è un indirizzo.\"},{\"testo\":\"La variabile `a` stessa, con un altro nome\",\"giusta\":false,\"perche\":\"Questo è il riferimento del C++ (`Punto&`), che Java non ha: `p` è una variabile nuova, nel frame di `cambia`.\"},{\"testo\":\"`null`, finché il metodo non fa `new`\",\"giusta\":false,\"perche\":\"Il parametro riceve subito il valore dell'argomento, prima che parta il corpo del metodo.\"}]}},{\"nota\":\"`p.x = 10`: attraverso la copia dell'indirizzo si arriva a @P1, lo stesso oggetto di `a`.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"public class Riferimenti {\",\"    static void cambia(Punto p, int n) {\",\"        p.x = 10;\",\"        n = 10;\",\"        p = new Punto();\",\"        p.x = 99;\",\"    }\",\"    public static void main(String[] args) {\",\"        Punto a = new Punto();\",\"        Punto b = a;\",\"        int n = 1;\",\"        b.y = 7;\",\"        cambia(a, n);\",\"        System.out.println(a.x + \\\" \\\" + a.y + \\\" \\\" + n);\",\"    }\",\"}\",\"class Punto { int x; int y; }\"],\"evidenzia\":[2]},{\"titolo\":\"stack (in alto il metodo attivo)\",\"intestazione\":[\"metodo\",\"variabile\",\"contiene\"],\"righe\":[[\"cambia\",\"p\",\"@P1\"],[\"cambia\",\"n\",\"1\"],[\"main\",\"a\",\"@P1\"],[\"main\",\"b\",\"@P1\"],[\"main\",\"n\",\"1\"]],\"toni\":{\"cambia\":\"blu\",\"main\":\"grigio\"}},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"@P1\",\"10\",\"7\"]],\"toni\":{\"@P2 (irraggiungibile)\":\"grigio\"},\"celle\":[[0,1]]},{\"titolo\":\"uscita\",\"righe\":[\"(niente)\"]}]},{\"nota\":\"`n = 10` cambia la `n` di `cambia`, che è una copia: la `n` di `main` resta 1.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"public class Riferimenti {\",\"    static void cambia(Punto p, int n) {\",\"        p.x = 10;\",\"        n = 10;\",\"        p = new Punto();\",\"        p.x = 99;\",\"    }\",\"    public static void main(String[] args) {\",\"        Punto a = new Punto();\",\"        Punto b = a;\",\"        int n = 1;\",\"        b.y = 7;\",\"        cambia(a, n);\",\"        System.out.println(a.x + \\\" \\\" + a.y + \\\" \\\" + n);\",\"    }\",\"}\",\"class Punto { int x; int y; }\"],\"evidenzia\":[3]},{\"titolo\":\"stack (in alto il metodo attivo)\",\"intestazione\":[\"metodo\",\"variabile\",\"contiene\"],\"righe\":[[\"cambia\",\"p\",\"@P1\"],[\"cambia\",\"n\",\"10\"],[\"main\",\"a\",\"@P1\"],[\"main\",\"b\",\"@P1\"],[\"main\",\"n\",\"1\"]],\"toni\":{\"cambia\":\"blu\",\"main\":\"grigio\"},\"celle\":[[1,2]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"@P1\",\"10\",\"7\"]],\"toni\":{\"@P2 (irraggiungibile)\":\"grigio\"}},{\"titolo\":\"uscita\",\"righe\":[\"(niente)\"]}]},{\"nota\":\"`new Punto()` crea un **secondo** oggetto, @P2, e il suo indirizzo va in `p`. Cambia solo la copia.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"public class Riferimenti {\",\"    static void cambia(Punto p, int n) {\",\"        p.x = 10;\",\"        n = 10;\",\"        p = new Punto();\",\"        p.x = 99;\",\"    }\",\"    public static void main(String[] args) {\",\"        Punto a = new Punto();\",\"        Punto b = a;\",\"        int n = 1;\",\"        b.y = 7;\",\"        cambia(a, n);\",\"        System.out.println(a.x + \\\" \\\" + a.y + \\\" \\\" + n);\",\"    }\",\"}\",\"class Punto { int x; int y; }\"],\"evidenzia\":[4]},{\"titolo\":\"stack (in alto il metodo attivo)\",\"intestazione\":[\"metodo\",\"variabile\",\"contiene\"],\"righe\":[[\"cambia\",\"p\",\"@P2\"],[\"cambia\",\"n\",\"10\"],[\"main\",\"a\",\"@P1\"],[\"main\",\"b\",\"@P1\"],[\"main\",\"n\",\"1\"]],\"toni\":{\"cambia\":\"blu\",\"main\":\"grigio\"},\"celle\":[[0,2]]},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"@P1\",\"10\",\"7\"],[\"@P2\",\"0\",\"0\"]],\"toni\":{\"@P2 (irraggiungibile)\":\"grigio\"},\"celle\":[[1,0]]},{\"titolo\":\"uscita\",\"righe\":[\"(niente)\"]}],\"prevedi\":{\"domanda\":\"Dopo `p = new Punto();`, a che cosa punta `a` nel `main`?\",\"opzioni\":[{\"testo\":\"Ancora a @P1\",\"giusta\":true,\"perche\":\"`p` è una copia dell'indirizzo: riassegnarla non tocca la variabile del chiamante. È il caso `data = new Data()` del docente.\"},{\"testo\":\"Al nuovo oggetto @P2\",\"giusta\":false,\"perche\":\"Sarebbe vero con il passaggio per riferimento, che Java non ha: `p` e `a` sono due variabili diverse.\"},{\"testo\":\"A `null`: il vecchio oggetto è stato sostituito\",\"giusta\":false,\"perche\":\"Nessun oggetto viene sostituito o cancellato: ne nasce un secondo, e @P1 resta com'era.\"}]}},{\"nota\":\"`p.x = 99` scrive in @P2, l'oggetto nuovo: @P1 non cambia.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"public class Riferimenti {\",\"    static void cambia(Punto p, int n) {\",\"        p.x = 10;\",\"        n = 10;\",\"        p = new Punto();\",\"        p.x = 99;\",\"    }\",\"    public static void main(String[] args) {\",\"        Punto a = new Punto();\",\"        Punto b = a;\",\"        int n = 1;\",\"        b.y = 7;\",\"        cambia(a, n);\",\"        System.out.println(a.x + \\\" \\\" + a.y + \\\" \\\" + n);\",\"    }\",\"}\",\"class Punto { int x; int y; }\"],\"evidenzia\":[5]},{\"titolo\":\"stack (in alto il metodo attivo)\",\"intestazione\":[\"metodo\",\"variabile\",\"contiene\"],\"righe\":[[\"cambia\",\"p\",\"@P2\"],[\"cambia\",\"n\",\"10\"],[\"main\",\"a\",\"@P1\"],[\"main\",\"b\",\"@P1\"],[\"main\",\"n\",\"1\"]],\"toni\":{\"cambia\":\"blu\",\"main\":\"grigio\"}},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"@P1\",\"10\",\"7\"],[\"@P2\",\"99\",\"0\"]],\"toni\":{\"@P2 (irraggiungibile)\":\"grigio\"},\"celle\":[[1,1]]},{\"titolo\":\"uscita\",\"righe\":[\"(niente)\"]}]},{\"nota\":\"`cambia` finisce: il suo frame sparisce. Nessuno punta più a @P2: lo libererà il garbage collector ([[prg.smart.s2]]).\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"public class Riferimenti {\",\"    static void cambia(Punto p, int n) {\",\"        p.x = 10;\",\"        n = 10;\",\"        p = new Punto();\",\"        p.x = 99;\",\"    }\",\"    public static void main(String[] args) {\",\"        Punto a = new Punto();\",\"        Punto b = a;\",\"        int n = 1;\",\"        b.y = 7;\",\"        cambia(a, n);\",\"        System.out.println(a.x + \\\" \\\" + a.y + \\\" \\\" + n);\",\"    }\",\"}\",\"class Punto { int x; int y; }\"],\"evidenzia\":[6]},{\"titolo\":\"stack (in alto il metodo attivo)\",\"intestazione\":[\"metodo\",\"variabile\",\"contiene\"],\"righe\":[[\"main\",\"a\",\"@P1\"],[\"main\",\"b\",\"@P1\"],[\"main\",\"n\",\"1\"]],\"toni\":{\"cambia\":\"blu\",\"main\":\"grigio\"}},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"@P1\",\"10\",\"7\"],[\"@P2 (irraggiungibile)\",\"99\",\"0\"]],\"toni\":{\"@P2 (irraggiungibile)\":\"grigio\"}},{\"titolo\":\"uscita\",\"righe\":[\"(niente)\"]}]},{\"nota\":\"La stampa: `a.x` è 10 (scritto quando `p` puntava ancora a @P1), `a.y` è 7, `n` è 1.\",\"pannelli\":[{\"titolo\":\"codice\",\"righe\":[\"public class Riferimenti {\",\"    static void cambia(Punto p, int n) {\",\"        p.x = 10;\",\"        n = 10;\",\"        p = new Punto();\",\"        p.x = 99;\",\"    }\",\"    public static void main(String[] args) {\",\"        Punto a = new Punto();\",\"        Punto b = a;\",\"        int n = 1;\",\"        b.y = 7;\",\"        cambia(a, n);\",\"        System.out.println(a.x + \\\" \\\" + a.y + \\\" \\\" + n);\",\"    }\",\"}\",\"class Punto { int x; int y; }\"],\"evidenzia\":[13]},{\"titolo\":\"stack (in alto il metodo attivo)\",\"intestazione\":[\"metodo\",\"variabile\",\"contiene\"],\"righe\":[[\"main\",\"a\",\"@P1\"],[\"main\",\"b\",\"@P1\"],[\"main\",\"n\",\"1\"]],\"toni\":{\"cambia\":\"blu\",\"main\":\"grigio\"}},{\"titolo\":\"heap\",\"intestazione\":[\"oggetto\",\"x\",\"y\"],\"righe\":[[\"@P1\",\"10\",\"7\"],[\"@P2 (irraggiungibile)\",\"99\",\"0\"]],\"toni\":{\"@P2 (irraggiungibile)\":\"grigio\"}},{\"titolo\":\"uscita\",\"righe\":[\"10 7 1\"]}],\"prevedi\":{\"domanda\":\"Che cosa stampa la riga 14?\",\"opzioni\":[{\"testo\":\"`10 7 1`\",\"giusta\":true,\"perche\":\"@P1 ha ricevuto x = 10 dal metodo e y = 7 da `b`; la `n` del `main` non è mai cambiata.\"},{\"testo\":\"`99 7 1`\",\"giusta\":false,\"perche\":\"99 è stato scritto in @P2, l'oggetto nuovo, che `a` non vede.\"},{\"testo\":\"`0 7 1`\",\"giusta\":false,\"perche\":\"`p.x = 10` è avvenuto quando `p` puntava ancora a @P1, lo stesso oggetto di `a`.\"},{\"testo\":\"`10 7 10`\",\"giusta\":false,\"perche\":\"La `n` di `cambia` era una copia del valore 1: assegnarle 10 non tocca la `n` del `main`.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.jtipi.s12",
+      "livello": "definizione",
+      "titolo": "La classe String",
+      "testo": "In Java una stringa non è un array di `char` con `'\\0'` come in C ([[prg.tipi.s20]]): è un oggetto della classe **`String`**, una classe «speciale e molto usata». Due modi di crearla:\n\n```java\nString nome = new String(\"Salvatore Quasimodo\");\nString nome = \"Salvatore Quasimodo\";\n```\n\n**Al test:** le stringhe «di norma» si istanziano con `new`; la forma letterale è una semplificazione, e le due forme «sono equivalenti all'uso».\n**In realtà:** di norma si usa il **literal**. `new String(…)` crea **un oggetto in più**, e con `==` le due forme si comportano diversamente ([[prg.jtipi.s18|sezione 18]]).\n**Perché:** `new` crea sempre un oggetto nuovo, mentre i literal uguali sono un solo oggetto condiviso ([[prg.jtipi.s18|sezione 18]]).\n\n### Immutabile\n**Definizione del docente:** le stringhe sono **immutabili**: «i metodi restituiscono nuove istanze senza cambiare l'originale». La classe ha molti metodi, ma **nessuno modifica l'oggetto**.\n\n```java\npublic class Stringhe {\n    public static void main(String[] args) {\n        String s = \"Java\";\n        String t = s.toUpperCase();\n        s.concat(\"!\");\n        System.out.println(s + \" \" + t);\n        System.out.println(s.charAt(0) + \" \"\n            + s.indexOf(\"va\") + \" \" + s.length());\n        String niente = null;\n        System.out.println(\"valore: \" + niente);\n    }\n}\n```\n\n- riga 4: `toUpperCase()` restituisce una **nuova** stringa, in maiuscolo; `s` resta `\"Java\"`;\n- riga 5: `concat` attacca `\"!\"`, ma in una stringa nuova che nessuno conserva: `s` non cambia. Per cambiare `s` bisogna riassegnarla: `s = s.concat(\"!\");`;\n- righe 7-8: `charAt(i)` restituisce il `char` in posizione `i` (da 0); `indexOf(x)` la posizione della prima occorrenza di `x` (−1 se non c'è); `length()` la lunghezza. È un **metodo**, con le parentesi;\n- riga 10: concatenare un reference `null` scrive `null`, senza errori.\n\n```text\nJava JAVA\nJ 2 4\nvalore: null\n```\n\nIl **reference** invece non è costante: `s = \"Python\";` lo fa puntare a un'altra stringa. Per vietarlo lo si dichiara `final`: dopo `final String s1 = \"Elliot\";`, la riga `s1 = \"Alderson\";` non compila. `final` blocca il **reference**, non l'oggetto (come `T* const` in C++, [[prg.punt.s9]]); per una `String` l'oggetto è già immutabile di suo.\n\nIn C++ `std::string` è modificabile (`s[0] = 'X'`); in Java `s.charAt(0) = 'X'` non compila, e ogni metodo che «cambia» una stringa ne crea una nuova."
+    },
+    {
+      "id": "prg.jtipi.s13",
+      "livello": "definizione",
+      "titolo": "var: il tipo dedotto dal compilatore",
+      "testo": "La **Local Variable Type Inference** è, per il docente, «una novità introdotta in **Java 10**»: al posto del tipo di una **variabile locale** si scrive **`var`**, e il compilatore **deduce** il tipo dall'inizializzazione. È come `auto` del C++, che hai visto nel codice dei template, ma limitato alle variabili locali.\n\nIl tipo si deduce dalla **RHS** (*right-hand side*, la parte **destra** dell'assegnazione); la **LHS** (*left-hand side*) è la parte sinistra, che con `var` non dice niente. Il tipo dedotto poi è **fisso**: `var` non rende la variabile dinamica come in Python. Dopo `var n = 8;`, la riga `n = \"otto\";` non compila.\n\n| dichiarazione | tipo dedotto |\n| --- | --- |\n| `var bool = false;` | `boolean` |\n| `var string = \"Foqus\";` | `String` |\n| `var character = 'J';` | `char` |\n| `var integer = 8;` | `int` |\n| `var byteInteger = (byte) 8;` | `byte` |\n| `var longInteger = 8L;` | `long` |\n| `var floatingPoint = 3.14F;` | `float` |\n| `var doublePrecision = 3.14;` | `double` |\n| `var ogg1 = new LibroSuJava();` | `LibroSuJava` |\n\nIl docente avverte: con `var ogg2 = getIstanza();` il tipo viene dedotto, ma chi legge non lo vede senza aprire il metodo `getIstanza`. Meno parole non deve voler dire meno leggibilità: con `var` i **nomi** delle variabili contano ancora di più.\n\nLe **cinque limitazioni**:\n1. solo per **variabili locali**: non per variabili d'istanza, tipi di ritorno, parametri dei metodi;\n2. serve l'**inizializzazione** nella stessa riga: `var x;` è un errore;\n3. non con **`null`**: `var x = null;` è un errore (da `null` non si deduce nessun tipo);\n4. non in una **dichiarazione multipla**: `var a = 1, b = 2;` è un errore;\n5. non con le quadre sul nome: `var arr[] = new int[3];` è un errore; si scrive `var arr = new int[3];`, e il tipo dedotto è `int[]`. Con le quadre a sinistra il tipo verrebbe in parte dalla LHS, mentre `var` lo prende tutto dalla RHS (gli array sono nella prossima sezione).\n\n`var` si può usare anche per l'indice di un `for` ([[prg.jtipi.s22|sezione 22]])."
+    },
+    {
+      "id": "prg.jtipi.s14",
+      "livello": "definizione",
+      "titolo": "Gli array: oggetti con length",
+      "testo": "**Definizione del docente:** un **array** è «una collezione indicizzata di elementi primitivi, complessi o di altri array». E soprattutto: «In Java gli array sono **oggetti**». L'idea è quella del C ([[prg.sd.s8]]); cambia quasi tutto il resto.\n\nPer usarli si attraversano **tre fasi**:\n\n| fase | esempio del docente | che cosa succede |\n| --- | --- | --- |\n| **dichiarazione** | `char[] alfabeto;` | nasce un reference, ancora senza array |\n| **creazione** | `alfabeto = new char[21];` | `new` crea l'oggetto array nello heap; gli elementi valgono il valore nullo del tipo (`'\\u0000'`, `0`, `null`) |\n| **inizializzazione** | `alfabeto[0] = 'a';` … | si assegnano gli elementi, con indici da **0** a **dimensione − 1** |\n\nLa dimensione va nella **creazione**, non nella dichiarazione: `int a[3];` del C, in Java, non compila. Le quadre si possono mettere dopo il tipo (`char[] alfabeto`) o dopo il nome (`char alfabeto[]`): è uguale, ma il docente **preferisce la prima**. Le tre fasi si possono fondere in una riga con le graffe: `char[] v = {'a', 'b'};` oppure, in forma esplicita, `new char[]{'a', 'b'}`.\n\nUn array di primitivi contiene direttamente i valori; un array di oggetti contiene **reference**: `new File[3]` crea tre reference a `null`, non tre file (`File` è una classe della libreria che rappresenta un percorso nel file system).\n\n### length e la dimensione fissa\nOgni array ha un **campo pubblico `length`** con la dimensione, senza parentesi (per una `String` è invece il metodo `length()`). La dimensione è **immutabile**: `length` non si può assegnare. Si può però far puntare la variabile a un **altro** array:\n\n```java\npublic class Array {\n    public static void main(String[] args) {\n        int[] v = new int[3];\n        v[0] = 4;\n        int[] w = v;\n        w[1] = 5;\n        System.out.println(v[1] + \" \" + v.length);\n        v = new int[]{7, 8};\n        System.out.println(v.length + \" \" + w.length);\n        System.out.println(w[3]);\n    }\n}\n```\n\n- riga 5: copia il reference: `v` e `w` sono **lo stesso array**, come gli oggetti della [[prg.jtipi.s10|sezione 10]]; la scrittura della riga 6 si vede anche da `v`;\n- riga 8: `v` punta a un array nuovo, di 2 elementi. Il vecchio non cambia dimensione ed è ancora raggiungibile da `w`. Un array (o un oggetto) che nessuno raggiunge più lo libera il **garbage collector** ([[prg.smart.s2]]);\n- riga 10: l'indice 3 non esiste. In C leggeresti memoria a caso ([[prg.sd.s12]]); in Java ogni accesso è **controllato**, e parte l'eccezione **`ArrayIndexOutOfBoundsException`** (indice fuori dai limiti).\n\n```text\n5 3\n2 3\nException in thread \"main\" java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3\n    at Array.main(Array.java:10)\n```"
+    },
+    {
+      "id": "prg.jtipi.s15",
+      "livello": "ragionamento",
+      "titolo": "Array di array e gli argomenti di main",
+      "testo": "**Definizione del docente:** un array multidimensionale è «un **array di array**». In C `int m[4][8]` è un blocco rettangolare e contiguo ([[prg.sd.s14]]). In Java la «matrice» è un array di **reference**, ognuno verso un array che fa da riga: per questo le righe **non devono essere lunghe uguali**. L'esempio del docente, con qualche stampa:\n\n```java\npublic class Scaletta {\n    public static void main(String[] args) {\n        int[][] a = new int[4][];\n        System.out.println(a[0]);\n        a[0] = new int[2];\n        a[1] = new int[4];\n        a[2] = new int[6];\n        a[3] = new int[8];\n        a[3][7] = 10;\n        for (int i = 0; i < a.length; i++) {\n            System.out.print(a[i].length + \" \");\n        }\n        System.out.println();\n        int[][] m = new int[2][3];\n        System.out.println(m[1].length);\n    }\n}\n```\n\n- riga 3: `new int[4][]` dà solo la **prima** dimensione: crea un array di 4 reference, tutti `null`. Nessuna riga esiste ancora;\n- riga 4: lo conferma: stampa `null`;\n- righe 5-8: ogni riga è un array creato a parte, con la sua lunghezza;\n- riga 9: l'ultimo elemento dell'ultima riga (indici da 0 a 7);\n- righe 10-12: `a.length` è il numero di righe, `a[i].length` la lunghezza della riga `i`. `print` scrive senza andare a capo;\n- riga 14: con **tutte e due** le dimensioni si ottiene una matrice rettangolare: 2 righe da 3.\n\n```text\nnull\n2 4 6 8 \n3\n```\n\nIn memoria, dopo la riga 9 (`@R…` sono indirizzi inventati):\n\n```text\n a ──►┌─────┐\n      │ @R0 ├──► [ 0 0 ]\n      │ @R1 ├──► [ 0 0 0 0 ]\n      │ @R2 ├──► [ 0 0 0 0 0 0 ]\n      │ @R3 ├──► [ 0 0 0 0 0 0 0 10 ]\n      └─────┘\n```\n\n**Al test:** il docente presenta anche una «forma equivalente letterale» con le graffe, la cui ultima riga è `{0,0,0,0,0,0,10}`.\n**In realtà:** quella riga ha **7** elementi, non 8: non è equivalente, e lì `a[3][7]` lancerebbe `ArrayIndexOutOfBoundsException`.\n**Perché:** nella dispensa manca uno zero; con sette zeri e il 10 sarebbe uguale.\n\n### args: gli argomenti da riga di comando\n`main` riceve un array di stringhe, `args` ([[prg.java]]): sono le parole scritte dopo il nome della classe quando si lancia il programma. La JVM dimensiona `args` sul numero di argomenti.\n\n```java\npublic class TestArgs {\n    public static void main(String[] args) {\n        System.out.println(args.length);\n        System.out.println(args[0]);\n    }\n}\n```\n\n| comando | contenuto di `args` | uscita |\n| --- | --- | --- |\n| `java TestArgs Andrea \"De Sio Cesari\"` | `Andrea`, `De Sio Cesari` | `2`, poi `Andrea` |\n| `java TestArgs Andrea De Sio Cesari` | `Andrea`, `De`, `Sio`, `Cesari` | `4`, poi `Andrea` |\n| `java TestArgs` | nessun elemento | `0`, poi `ArrayIndexOutOfBoundsException` |\n\nGli spazi separano gli argomenti, le virgolette li tengono insieme. La differenza con il C (`int main(int argc, char *argv[])`): lì `argv[0]` è il **nome del programma**; in Java `args[0]` è il **primo argomento**, e `args.length` fa la parte di `argc`."
+    },
+    {
+      "id": "prg.jtipi.s16",
+      "livello": "definizione",
+      "titolo": "Operatori: che cosa c'è di nuovo",
+      "testo": "Gli operatori di Java sono quasi tutti quelli del C, con la stessa precedenza ([[prg.fun.s9]]). Qui le definizioni del docente e le **differenze**; incremento, `==` e operatori logici hanno una sezione ciascuno, perché lì stanno le trappole.\n\nPer il docente gli operatori sono **unari** (un operando) e **binari** (due operandi), e c'è un **ternario** (`?:`, [[prg.jtipi.s23|sezione 23]]). Sono operatori anche alcune parole chiave, come `new`; tra un operatore scritto con una parola e l'operando serve almeno uno spazio (`new Punto()`, non `newPunto()`).\n\n### Assegnazione e aritmetica\n`=` è binario: il primo operando è una variabile, il secondo un valore compatibile; l'assegnazione mette nella variabile una **copia** del secondo (per un reference, la copia dell'indirizzo). Gli **aritmetici** sono cinque: `+ - * / %`. Il **modulo** `%` «restituisce il resto della divisione»: `5 % 3` = 2, `10 % 2` = 0. A differenza del C, in Java `%` funziona **anche sui decimali**: `5.5 % 3.3` = 2.2. `+` e `-` sono anche unari, per il segno.\n\n### Gli operatori di assegnazione composti\nSono cinque: `+=`, `-=`, `*=`, `/=`, `%=`. Per il docente il compilatore traduce `i += 2;` in `i = (i + 2);`. Ma c'è una differenza con la forma lunga: l'operatore composto contiene un **cast implicito** al tipo della variabile. `byte b = 0; b += 8;` diventa `b = (byte) (b + 8);`, e per questo compila, mentre `b = b + 8;` no ([[prg.jtipi.s5|sezione 5]]). Lo stesso vale per `++` e `--`. Il docente elenca **quattro modi** di aumentare `i` di 1: `i = i + 1;`, `i += 1;`, `i++;`, `++i;`.\n\n```java\npublic class Composti {\n    public static void main(String[] args) {\n        System.out.println(7.5 % 2);\n        byte b = 127;\n        b += 1;\n        System.out.println(b);\n        b++;\n        System.out.println(b);\n    }\n}\n```\n\n- riga 3: 7,5 = 3·2 + 1,5: il resto di una divisione tra decimali;\n- riga 5: 127 + 1 = 128, e il cast nascosto lo tronca a **−128** (è l'esempio del docente): il cast implicito **cambia il risultato**, in silenzio;\n- riga 7: −128 + 1 = −127.\n\n```text\n1.5\n-128\n-127\n```\n\nGli operatori **bitwise** (`&`, `|`, `^`, `~`, `<<`, `>>`), per il docente, Java li eredita dal C, ma «quasi mai» si usano, perché lavorano a basso livello sui bit ([[prg.fun.s15]])."
+    },
+    {
+      "id": "prg.jtipi.s17",
+      "livello": "ragionamento",
+      "titolo": "Pre e post incremento: x = x++",
+      "testo": "Il meccanismo lo conosci: `++x` (pre) restituisce il valore **nuovo**, `x++` (post) restituisce il valore **vecchio**; tutti e due aumentano `x` di 1 ([[prg.fun.s16]]). Gli esempi del docente, con `x = 5`: `y = ++x;` dà x = 6, y = 6; `y = x++;` dà x = 6, y = 5.\n\n**Al test:** per il docente la differenza nasce «per via della priorità: il pre ha precedenza su `=`; il post è valutato **dopo** `=`». Se una domanda chiede **quando** si valuta il post, la sua risposta è «dopo `=`»; i suoi esempi sui valori (x = 6, y = 5) sono giusti.\n**In realtà:** **anche il post è valutato prima** dell'assegnazione (`++` e `--` hanno priorità più alta di `=`). La differenza è solo il **valore** che restituiscono: quello nuovo (pre) o quello vecchio (post).\n**Perché:** «dopo `=`» descrive l'effetto su `y` in `y = x++`, ma come regola è falsa: lo dimostra `x = x++`.\n\n### La prova: x = x++\nSe il post-incremento avvenisse dopo l'assegnazione, `x = x++;` con x = 5 darebbe 6. Il programma:\n\n```java\npublic class Incremento {\n    public static void main(String[] args) {\n        int x = 5;\n        int y = x++;\n        System.out.println(x + \" \" + y);\n        x = 5;\n        x = x++;\n        System.out.println(x);\n        x = 5;\n        y = x++ + ++x;\n        System.out.println(x + \" \" + y);\n    }\n}\n```\n\nJava valuta le espressioni **da sinistra a destra**, e ogni `++` aumenta la variabile **subito**. La riga 7, al rallentatore:\n\n| passo | che cosa succede | x | valore messo da parte |\n| --- | --- | --- | --- |\n| 1 | `x++` legge x e mette da parte il valore **vecchio** | 5 | 5 |\n| 2 | `x++` aumenta x | **6** | 5 |\n| 3 | `=` scrive in x il valore messo da parte | **5** | – |\n\nL'incremento c'è stato (passo 2), ma l'assegnazione lo **sovrascrive** con il valore vecchio. Riga 10, da sinistra: `x++` vale 5 e porta x a 6; poi `++x` porta x a 7 e vale 7; la somma è 12.\n\n```text\n6 5\n5\n7 12\n```\n\nIn C `x = x++` e `x++ + ++x` sono **comportamento indefinito**: il risultato dipende dal compilatore (l'avviso «evita `x++ + x++`» di [[prg.fun.s16]]). In Java l'ordine è **definito**, e il risultato è sempre questo. Resta codice da non scrivere; ma al test può comparire."
+    },
+    {
+      "id": "prg.jtipi.s18",
+      "livello": "ragionamento",
+      "titolo": "== tra reference ed equals",
+      "testo": "Gli **operatori relazionali** (o di confronto) sono sei: `==`, `!=`, `>`, `<`, `>=`, `<=`. Sono binari e il risultato è un **`boolean`**: `boolean b = (9 == 9);` vale `true`. Attenzione a non confondere `=` e `==`; l'assegnazione ha priorità più bassa di quasi tutti gli altri operatori, e le parentesi aiutano a leggere. Un esempio del docente con tipi misti: con `int i = 10` e `double d = 10.0`, `i != d` è `false`, perché l'`int` viene promosso a `double` e si confronta 10.0 con 10.0.\n\n### == confronta il contenuto delle variabili\n`==` confronta **quello che c'è nelle due variabili**. Per i primitivi è il valore. Per i reference è l'**indirizzo**: per il docente, «confrontando due reference con `==` si ottiene `true` solo se puntano allo **stesso oggetto**», anche se due oggetti diversi hanno lo stesso contenuto. Per confrontare il **contenuto** di due stringhe si usa il metodo **`equals`**.\n\n```java\npublic class Uguali {\n    public static void main(String[] args) {\n        Alunno a1 = new Alunno(\"Simone\");\n        Alunno a2 = new Alunno(\"Simone\");\n        Alunno a3 = a1;\n        System.out.println(a1 == a2);\n        System.out.println(a1 == a3);\n        String s1 = new String(\"Simone\");\n        String s2 = new String(\"Simone\");\n        System.out.println(s1 == s2);\n        System.out.println(s1.equals(s2));\n    }\n}\nclass Alunno {\n    String nome;\n    Alunno(String n) { nome = n; }\n}\n```\n\n- righe 3-4: due `new`, quindi **due oggetti**, con lo stesso nome dentro: `a1 == a2` è `false` (è l'esempio del docente);\n- riga 5: copia il reference: `a1 == a3` è `true`;\n- righe 8-10: anche le stringhe sono oggetti: due `new String` sono due oggetti, e `==` dà `false`;\n- riga 11: `equals` di `String` confronta i **caratteri**: `true`.\n\n```text\nfalse\ntrue\nfalse\ntrue\n```\n\nIn C++ `==` tra due `std::string` confronta il testo, perché la classe ridefinisce l'operatore ([[prg.poli.s11]]); in Java gli operatori non si ridefiniscono, e `==` tra due oggetti confronta sempre gli indirizzi. Gli altri relazionali (`<`, `>`…) tra oggetti non compilano, tranne tra **wrapper numerici**: `Integer` e simili vengono spacchettati (unboxing, [[prg.jtipi.s7|sezione 7]]) e confrontati per valore. `equals` c'è in ogni classe, anche in `Alunno` che non lo dichiara: ogni classe eredita da **`Object`**, la classe da cui discendono tutte, un `equals` che di base confronta gli indirizzi come `==`. Confronta il contenuto solo se la classe lo ridefinisce, come `String` (come si fa: [[prg.jered]]).\n\nOra decidi tu, caso per caso: alcuni si comportano in modo inaspettato.\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.jtipi.x3\",\"titolo\":\"true o false?\",\"come_si_usa\":\"Leggi le dichiarazioni e l'espressione, e scegli che cosa vale.\",\"cosa_osservare\":\"1. `==` confronta il **contenuto delle variabili**: il valore per i primitivi, l'**indirizzo** per i reference.\\n2. Due literal stringa uguali sono **lo stesso oggetto**; una stringa costruita mentre il programma gira è un oggetto nuovo.\\n3. Per gli `Integer` `==` funziona «per caso» solo tra −128 e 127. Per il contenuto, sempre `equals`.\",\"categorie\":[\"true\",\"false\"],\"elementi\":[{\"testo\":\"`new Alunno(\\\"Ada\\\") == new Alunno(\\\"Ada\\\")`\",\"in\":\"false\",\"perche\":\"Due `new`, due oggetti, due indirizzi diversi: `false`, anche con lo stesso contenuto.\"},{\"testo\":\"`Alunno p = new Alunno(\\\"Ada\\\"); Alunno q = p;` poi `p == q`\",\"in\":\"true\",\"perche\":\"`q = p` copia l'indirizzo: puntano allo stesso oggetto.\"},{\"testo\":\"`int x = 1000, y = 1000;` poi `x == y`\",\"in\":\"true\",\"perche\":\"Sono primitivi: le variabili contengono i valori, e `==` confronta 1000 con 1000.\",\"indizio\":\"Che cosa c'è dentro una variabile `int`: un valore o un indirizzo?\"},{\"testo\":\"`String u = new String(\\\"ciao\\\"); String s = \\\"ciao\\\";` poi `u.equals(s)`\",\"in\":\"true\",\"perche\":\"`equals` di `String` confronta i caratteri: sono uguali.\"},{\"testo\":\"Stesse `u` e `s`, poi `u == s`\",\"in\":\"false\",\"perche\":\"`new String` crea sempre un oggetto nuovo, diverso da quello del literal: indirizzi diversi.\"},{\"testo\":\"`String s = \\\"ciao\\\", t = \\\"ciao\\\";` poi `s == t`\",\"in\":\"true\",\"perche\":\"I literal uguali sono **lo stesso oggetto**: Java li tiene in un'area comune (lo *string pool*) e li riusa, cosa possibile solo perché le `String` sono immutabili. Quindi `==` dà `true`. Non contarci: con stringhe costruite durante l'esecuzione non vale.\",\"indizio\":\"Quanti oggetti servono per due literal identici, se nessuno può modificarli?\"},{\"testo\":\"`String a = \\\"Ja\\\"; String b = a + \\\"va\\\";` poi `b == \\\"Java\\\"`\",\"in\":\"false\",\"perche\":\"`b` viene costruita mentre il programma gira (`a` è una variabile): è un oggetto nuovo, non il literal `\\\"Java\\\"`. Il contenuto è uguale (`equals` dà `true`), l'indirizzo no.\",\"indizio\":\"`b` è un literal, o un oggetto creato dalla concatenazione durante l'esecuzione?\"},{\"testo\":\"`Integer i1 = 127, i2 = 127;` poi `i1 == i2`\",\"in\":\"true\",\"perche\":\"Con l'autoboxing Java non crea un oggetto nuovo per i valori da −128 a 127: usa oggetti `Integer` già pronti. `i1` e `i2` sono lo stesso oggetto.\"},{\"testo\":\"`Integer j1 = 128, j2 = 128;` poi `j1 == j2`\",\"in\":\"false\",\"perche\":\"128 è fuori dagli oggetti già pronti (−128…127): l'autoboxing crea due oggetti diversi, e `==` confronta gli indirizzi. Per il valore serve `equals` (che qui dà `true`).\",\"indizio\":\"`Integer` è un primitivo o una classe? E che cosa confronta `==` tra due oggetti?\"}]}\n```"
+    },
+    {
+      "id": "prg.jtipi.s19",
+      "livello": "definizione",
+      "titolo": "Operatori logici: & contro &&",
+      "testo": "Gli **operatori logico-booleani** lavorano su `boolean` e restituiscono un `boolean`: NOT `!`, AND `&`, OR `|`, XOR `^`, **AND short-circuit `&&`**, **OR short-circuit `||`**, e i composti `&=`, `|=`, `^=`. AND è vero solo se tutti e due gli operandi sono veri, OR se almeno uno è vero, **XOR** se i due sono **diversi** ([[prg.bool.v2.s8]]). In pratica si usano `&&`, `||` e `!`.\n\nLa novità rispetto al C: in Java `&`, `|` e `^` tra due `boolean` sono operatori **logici**, che valutano **sempre tutti e due** gli operandi; `&&` e `||` sono le versioni **short-circuit**, che «non valutano il secondo operando quando il primo basta a determinare il risultato» ([[prg.fun.s14]]). In C `&` e `|` sono solo bitwise. Il docente consiglia le versioni short-circuit.\n\n```java\npublic class Logici {\n    public static void main(String[] args) {\n        int a = 0, b = 50;\n        boolean f1 = (a != 0) && (b / a > 10);\n        System.out.println(f1);\n        boolean f2 = (a != 0) & (b / a > 10);\n        System.out.println(f2);\n    }\n}\n```\n\n- riga 4: `a != 0` è falso, quindi `&&` sa già che il risultato è falso e **non calcola** `b / a`. È l'uso del docente: evitare la divisione per zero;\n- riga 6: `&` calcola anche il secondo operando: `50 / 0` tra interi lancia l'eccezione, e la riga 7 non arriva mai.\n\n```text\nfalse\nException in thread \"main\" java.lang.ArithmeticException: / by zero\n    at Logici.main(Logici.java:6)\n```\n\n### L'esempio del docente sui logici\nIl docente esegue sei assegnazioni e scrive il risultato di ognuna in un commento. Due commenti sono sbagliati:\n\n| riga | il commento del docente | valore vero |\n| --- | --- | --- |\n| `boolean and = true & false;` | `false` | `false` |\n| `boolean or = and \\| !false;` | `true` | `true` |\n| `boolean xor = and ^ or;` | `true` | `true` |\n| `and = !(xor \\| and);` | `true` | **`false`** |\n| `or = !(xor \\| and);` | `false` | `false` |\n| `xor = (and ^ !or);` | `false` | **`true`** |\n\n**Al test:** il docente dà `true` e `false`.\n**In realtà:** valgono `false` e `true`.\n**Perché:** il primo commento è sbagliato (`xor | and` è `true`), e il secondo parte da quell'errore."
+    },
+    {
+      "id": "prg.jtipi.s20",
+      "livello": "ragionamento",
+      "titolo": "Concatenazione e priorità",
+      "testo": "`+` con almeno una **stringa** è la **concatenazione** ([[prg.java]]): l'altro operando, di qualsiasi tipo, viene convertito in stringa. `\"Mr. \" + nome + \" \" + cognome` dà `\"Mr. James Gosling\"`. La trappola è l'**ordine**: i `+` si valutano **da sinistra a destra**, e a ogni passo si decide se è una somma o una concatenazione guardando **i due operandi di quel momento**.\n\n```java\npublic class Concatena {\n    public static void main(String[] args) {\n        System.out.println(1 + 1 + \"3\" + 7);\n        System.out.println(\"\" + 1 + 1 + \"3\" + 7);\n        System.out.println(\"x\" + (1 + 1));\n        System.out.println('a' + 'b' + \"c\");\n    }\n}\n```\n\n| riga | passo 1 | passo 2 | passo 3 | stampa |\n| --- | --- | --- | --- | --- |\n| 3 | `1 + 1` = 2 (somma) | `2 + \"3\"` = `\"23\"` | `\"23\" + 7` = `\"237\"` | `237` |\n| 4 | `\"\" + 1` = `\"1\"` | `\"1\" + 1` = `\"11\"` | `\"11\" + \"3\"` = `\"113\"`, poi `+ 7` | `1137` |\n| 5 | `(1 + 1)` = 2: prima le parentesi | `\"x\" + 2` = `\"x2\"` | | `x2` |\n| 6 | `'a' + 'b'` = 97 + 98 = 195 (due `char`: somma) | `195 + \"c\"` = `\"195c\"` | | `195c` |\n\nLa riga 3 è l'esempio del docente: «Prima si somma 1+1=2, poi concatenato con \"3\" diventa \"23\", quindi con 7 si ottiene \"237\"». Da quando compare una stringa, tutto quello che segue viene concatenato.\n\n```text\n237\n1137\nx2\n195c\n```\n\n### Priorità degli operatori\nPer il docente la tabella delle priorità di Java «è lunga, ma non è essenziale»: nel dubbio si usano le **parentesi tonde**, come in matematica (quadre e graffe hanno altri usi). È quella del C ([[prg.fun.s18]]). I suoi esempi:\n\n| espressione | risultato |\n| --- | --- |\n| `5 + 6 * 2 - 3` | 14 |\n| `(5 + 6) * (2 - 3)` | −11 |\n| `5 + (6 * (2 - 3))` | −1 |\n| `a *= a + b`, con a = 2 e b = 10 | **24** |\n\nL'ultima è la trappola: un operatore composto si traduce in **due** operazioni, e l'assegnazione viene per ultima. `a *= a + b` diventa `a = a * (a + b)` = 2 · 12 = 24, **non** `a = a * a + b` = 14."
+    },
+    {
+      "id": "prg.jtipi.s21",
+      "livello": "definizione",
+      "titolo": "if e while: la condizione è un boolean",
+      "testo": "I **costrutti** di programmazione, per il docente, «governano la sequenza di esecuzione di istruzioni». Si dividono in due gruppi:\n- **condizioni** (strutture decisionali), che scelgono a runtime quali istruzioni eseguire in base a un'espressione booleana: `if`, `switch` e l'operatore ternario;\n- **cicli** (strutture iterative), che decidono a runtime quante volte ripetere: `while`, `for`, `do-while` e il `for` migliorato (**foreach**).\n\n`if` e `while` da soli bastano per qualsiasi logica (è il teorema di Böhm e Jacopini, [[prg.flux.s2]]): per questo il docente li chiama **costrutti semplici**. La sintassi è quella del C ([[prg.flux.s3]], [[prg.flux.s12]]); ogni ripetizione del ciclo è un'**iterazione**.\n\n### La condizione deve essere boolean\nIn Java la condizione di `if`, `while`, `for` e `do` deve essere un **`boolean`** ([[prg.jtipi.s8|sezione 8]]): `if (x)` con un `int` non compila. Così l'errore classico del C, `if (x = 5)` al posto di `if (x == 5)` ([[prg.flux.s20]]), lo ferma il compilatore: `x = 5` vale 5, un `int`. Resta possibile solo con le variabili `boolean`: `if (ok = true)` compila, ed è sempre vero.\n\n### Le regole del docente sull'if\n- con **una sola istruzione** le graffe si possono omettere, ma è meglio tenerle, per leggibilità e per le modifiche future;\n- con `else if` si esegue il **primo** ramo con la condizione vera, poi si esce dal costrutto ([[prg.flux.s8]]). Il docente lo chiama «short-circuit del flusso», ma il termine vero riguarda `&&` e `||` ([[prg.jtipi.s19|sezione 19]]);\n- **scope**: una variabile dichiarata nel blocco di un `if` esiste solo lì dentro;\n- `if (true) {}` e `if (false);` sono leciti ma inutili;\n- un **`;` dopo la condizione** chiude l'`if`, e il blocco che segue diventa indipendente: si esegue **sempre**. Con `int number = 0;`, `if (number != 0); { System.out.println(\"The number is \" + number); }` stampa comunque `The number is 0`.\n\n### L'else dangling\nIl docente nomina l'**«else dangling»** (l'else «penzolante»): con due `if` annidati e un solo `else`, a quale `if` appartiene l'`else`? La regola, in Java come in C: l'`else` si lega all'**`if` più vicino** che non ha già un `else`. L'indentazione non conta.\n\n```java\npublic class Dangling {\n    public static void main(String[] args) {\n        int a = 5, b = -1;\n        if (a > 0)\n            if (b > 0)\n                System.out.println(\"tutti e due positivi\");\n        else\n            System.out.println(\"a non positivo?\");\n    }\n}\n```\n\n- riga 7: l'`else` è allineato al primo `if`, ma appartiene al **secondo** (riga 5), il più vicino;\n- quindi: `a > 0` è vero e si entra; `b > 0` è falso, e si esegue l'`else` del secondo `if`.\n\n```text\na non positivo?\n```\n\nIl messaggio è sbagliato rispetto all'intenzione di chi ha indentato. Con le graffe intorno al secondo `if` l'ambiguità sparisce: è un altro motivo per non ometterle."
+    },
+    {
+      "id": "prg.jtipi.s22",
+      "livello": "definizione",
+      "titolo": "for, do-while e foreach",
+      "testo": "### for\nLe **tre parti** tra parentesi sono quelle del C ([[prg.flux.s16]]): **inizializzazione**, **condizione**, **aggiornamento** (eseguito dopo ogni iterazione). Le regole del docente:\n- l'indice dichiarato nel `for` esiste **solo nel ciclo**; se serve dopo, lo si dichiara prima (`int i; for (i = 0; …)`);\n- l'indice può essere dichiarato con `var` (`for (var i = 0; …)`);\n- si possono dichiarare **più variabili**, ma dello **stesso tipo**, e mettere più aggiornamenti, anche chiamate di metodi: `for (int i = 0, j = 10; i < 5 || j > 5; i++, j--)`;\n- il `for` è ideale per scorrere un array con l'indice; il `while` quando il numero di iterazioni non si conosce prima;\n- tre modi di scrivere un **ciclo infinito**: `while (true)`, `for (; true ;)`, `for (;;)`.\n\nLa virgola in `i++, j--` è solo un separatore del `for`: in Java non c'è l'operatore virgola del C.\n\n**Al test:** il `for` è «unico nel limitare lo scope dell'indice al ciclo».\n**In realtà:** è l'unico ciclo che **dichiara** l'indice nell'intestazione; anche la variabile del foreach e ogni variabile dichiarata in un blocco esistono solo lì.\n**Perché:** il docente confronta solo `for` e `while`, dove l'indice va dichiarato prima del ciclo.\n\n### do-while\nIl corpo viene eseguito **almeno una volta**, perché la condizione si controlla alla fine; il **`;`** dopo `while (condizione)` è obbligatorio ([[prg.flux.s15]]).\n\n### Il for migliorato (foreach)\nIl **foreach** «semplifica l'iterazione su collezioni/array»: `for (variabile_temporanea : oggetto_iterabile)`, che si legge «per ogni elemento di». A ogni iterazione la variabile riceve **una copia** dell'elemento successivo. È il `for (auto e : v)` del C++.\n\n```java\npublic class Cicli {\n    public static void main(String[] args) {\n        int[] v = {1, 2, 3};\n        for (int e : v) {\n            e = e * 10;\n        }\n        System.out.println(v[0]);\n        for (int i = 0; i < v.length; i++) {\n            v[i] = v[i] * 10;\n        }\n        System.out.println(v[0]);\n        int k = 10;\n        do {\n            System.out.println(\"giro con k = \" + k);\n        } while (k < 10);\n    }\n}\n```\n\n- righe 4-6: `e` è una copia dell'elemento: cambiarla **non** cambia l'array (in C++ servirebbe `auto&`, che in Java non esiste);\n- righe 8-10: con l'indice si scrive davvero nell'array;\n- righe 13-15: `k < 10` è falsa già all'inizio, ma il `do` esegue il corpo una volta (come l'esempio del docente con 10).\n\n```text\n1\n10\ngiro con k = 10\n```\n\nI **tre limiti** del foreach, per il docente: non si scorre **all'indietro**, non si scorrono **più insiemi insieme**, non si ha l'**indice** (si può tenere un contatore a parte). La variabile può essere `final` o `var`. `final` non le impedisce di ricevere l'elemento successivo, perché la variabile è **nuova a ogni iterazione**: è locale all'iterazione, mentre l'indice del `for` è locale all'intero ciclo."
+    },
+    {
+      "id": "prg.jtipi.s23",
+      "livello": "ragionamento",
+      "titolo": "Ternario, break, continue e label",
+      "testo": "### L'operatore ternario\n`variabile = (condizione) ? espr1 : espr2;` vale `espr1` se la condizione è vera, altrimenti `espr2` ([[prg.fun.s17]]). Le regole del docente: i tipi di `espr1` ed `espr2` devono essere compatibili con la variabile (e non `void`), e il valore **deve essere usato**: assegnato, passato a un metodo, restituito. Da solo, `x > 0 ? 1 : 2;` non compila («not a statement»), mentre in C++ si può scrivere come istruzione. L'esempio del docente costruisce una query (una richiesta a un database; qui conta solo che è una stringa): `\"select * from table \" + (condition != null ? \" where \" + condition : \"\")` aggiunge il filtro solo se c'è.\n\n### break, continue e le label\n`break` **esce** dal ciclo (o dallo `switch`); `continue` **salta** all'iterazione successiva ([[prg.flux.s18]]). La novità: una **label** (`nomeLabel:`) davanti a un ciclo permette a `break` e `continue` di agire su un ciclo **esterno**. In C, per uscire da due cicli insieme, servono `goto` o una variabile di controllo; in Java `goto` non esiste, e la label serve solo a questo.\n\n```java\npublic class Etichette {\n    public static void main(String[] args) {\n        esterno:\n        for (int i = 1; i <= 3; i++) {\n            for (int j = 1; j <= 3; j++) {\n                if (j == 2) continue esterno;\n                if (i == 3) break esterno;\n                System.out.println(i + \",\" + j);\n            }\n        }\n        int n = -4;\n        String segno = n >= 0 ? \"positivo\" : \"negativo\";\n        System.out.println(segno);\n    }\n}\n```\n\n| i | j | che cosa succede |\n| --- | --- | --- |\n| 1 | 1 | nessuna condizione vera: stampa `1,1` |\n| 1 | 2 | `continue esterno`: abbandona il ciclo di `j` e passa al prossimo `i` |\n| 2 | 1 | stampa `2,1` |\n| 2 | 2 | `continue esterno`: prossimo `i` |\n| 3 | 1 | `j == 2` è falso; `i == 3` è vero: `break esterno` esce da **tutti e due** i cicli |\n\nPoi la riga 12: −4 ≥ 0 è falso, quindi il ternario vale `\"negativo\"`.\n\n```text\n1,1\n2,1\nnegativo\n```\n\nLe regole: una label può stare davanti a qualsiasi istruzione, ma `continue` con label vuole una label su un **ciclo**; `break` e `continue` con label devono stare **dentro** il blocco etichettato. Il docente le considera **sconsigliate**: rendono il codice poco leggibile.\n\n### continue nel do-while\nNel `do-while`, `continue` salta alla **condizione**, che sta in fondo. L'esempio del docente:\n\n```java\npublic class Continue {\n    public static void main(String[] args) {\n        int i = 0;\n        do {\n            i++;\n            if (i == 5) {\n                continue;\n            }\n            System.out.print(i + \" \");\n        } while (i <= 10);\n        System.out.println();\n    }\n}\n```\n\nStampa `1 2 3 4 6 7 8 9 10 11`. Manca il 5: con i = 5 il `continue` salta la stampa. E c'è l'**11**: con i = 10 la condizione `i <= 10` è ancora vera, il corpo riparte, porta i a 11 e lo stampa; solo allora `11 <= 10` è falsa."
+    },
+    {
+      "id": "prg.jtipi.s24",
+      "livello": "definizione",
+      "titolo": "switch: tipi, fall through e freccia",
+      "testo": "Lo `switch` «esegue rami diversi in base al valore del test (**non una condizione booleana**)». La forma tradizionale (*switch statement*, cioè istruzione) è quella del C ([[prg.flux.s9]]): i `case` hanno valori **costanti** e diversi tra loro, `default` è «l'else dello switch», `break` esce subito. Senza `break` l'esecuzione prosegue nei `case` successivi: è il **fall through** ([[prg.flux.s10]]).\n\n### Di che tipo può essere il test\nPer il docente: `byte`, `short`, `char`, `int` (**non `long`**), le loro **wrapper** (`Byte`, `Short`, `Character`, `Integer`), **`String`** e le **enumerazioni**. Rispetto al C sono nuove le `String`; sono esclusi `long`, `boolean`, `float` e `double`.\n- Con `String` il confronto è sul **contenuto**, ed è **case-sensitive**: `\"Monday\"` e `\"monday\"` sono due casi diversi. Nell'esempio del docente, con `\"monday\"` si finisce nel `default` («Indefinito!»). Attenzione anche agli spazi e ai refusi.\n- Con una wrapper (`Integer month = 4;`) lo switch usa il valore dentro l'oggetto (unboxing, [[prg.jtipi.s7|sezione 7]]).\n- Un'**enumerazione** (`enum`) è un tipo con un insieme fisso di valori con nome, come `Month.APRIL` della libreria (`java.time.Month`) o un `Colore` con `VERDE`, `GIALLO`, `ROSSO`; la spiega [[prg.jenum]]. Nei `case` basta il nome: `case APRIL:` (fino a Java 20 era obbligatorio; da Java 21 si può scrivere anche `case Month.APRIL:`).\n\n**Al test:** i tipi ammessi sono quelli dell'elenco del docente.\n**In realtà:** con **Java 21**, la versione attuale a supporto lungo, il test può essere **qualsiasi oggetto**, con `case` che controllano il tipo (*pattern matching*, per esempio `case Integer i when i > 40 ->`: quel `case` controlla che l'oggetto sia un `Integer` e lo chiama `i`; il pattern matching con `instanceof` è in [[prg.jpoli]]). Restano vietati `long`, `boolean`, `float` e `double`.\n**Perché:** la dispensa descrive lo switch di prima di questa estensione; al test vale il suo elenco.\n\n### La notazione freccia\nAl posto dei due punti si può usare la freccia **`->`**, anche nello statement:\n- dopo la freccia c'è **una** istruzione, o un blocco tra graffe: **niente fall through** e niente `break`;\n- un `case` può avere **più valori**, separati da virgole.\n\n```java\npublic class Giorni {\n    public static void main(String[] args) {\n        String g = \"sab\";\n        switch (g) {\n            case \"sab\", \"dom\" -> System.out.println(\"weekend\");\n            case \"lun\" -> System.out.println(\"inizio\");\n            default -> System.out.println(\"feriale\");\n        }\n        Integer mese = 4;\n        switch (mese) {\n            case 3: case 4: case 5:\n                System.out.println(\"primavera\");\n            case 6:\n                System.out.println(\"estate\");\n                break;\n            default:\n                System.out.println(\"altro\");\n        }\n    }\n}\n```\n\n- riga 5: `\"sab\"` corrisponde: stampa `weekend`, e lo switch finisce senza bisogno di `break`;\n- riga 9: un `Integer`: lo switch usa il valore 4;\n- righe 11-14: con i due punti, dopo `case 4` manca il `break`, e l'esecuzione «cade» anche nel `case 6`.\n\n```text\nweekend\nprimavera\nestate\n```\n\nLe **cinque buone pratiche** del docente:\n1. evitare il fall through: usare `break` o la freccia;\n2. mettere sempre il `default`, per i casi imprevisti e per le estensioni future;\n3. tenere i `case` in un ordine logico;\n4. mettere `break` anche nel `default`, per sicurezza se in futuro si aggiungono `case` dopo;\n5. attenzione allo **scope** delle variabili locali tra i `case`: con i due punti tutto lo switch è un unico blocco, e la stessa variabile dichiarata in due `case` dà errore. Si usano blocchi `{ }`."
+    },
+    {
+      "id": "prg.jtipi.s25",
+      "livello": "definizione",
+      "titolo": "switch expression: yield, poly expression, esaustività",
+      "testo": "Una **switch expression** «restituisce un valore»: lo switch diventa un'espressione, che si assegna o si passa a un metodo. Cambia il modo di leggerlo: non più «esegui questo ramo», ma «il valore è questo».\n\n```java\npublic class Semaforo {\n    enum Colore { VERDE, GIALLO, ROSSO }\n    public static void main(String[] args) {\n        Colore c = Colore.GIALLO;\n        String azione = switch (c) {\n            case VERDE -> \"passa\";\n            case GIALLO -> {\n                String s = \"rallenta\";\n                yield s.toUpperCase();\n            }\n            case ROSSO -> \"fermati\";\n        };\n        System.out.println(azione);\n    }\n}\n```\n\n- riga 2: l'enumerazione dell'esempio, con tre valori;\n- riga 5: il valore dello switch va in `azione`;\n- righe 6 e 11: dopo la freccia c'è direttamente il **valore**;\n- righe 7-10: se servono più istruzioni, un blocco; il valore si restituisce con **`yield`** («produci»);\n- riga 12: il **`;`** finale: tutto, dalla riga 5 alla 12, è un'unica assegnazione;\n- nessun `default`: non serve, perché i `case` coprono **tutti** i valori di `Colore`.\n\n```text\nRALLENTA\n```\n\nLe regole del docente:\n- da una switch expression si esce **solo con un valore o con un'eccezione**: dentro non sono ammessi `return`, `break` e `continue`;\n- si può usare anche la notazione con i **due punti**, con `yield`: `case DECEMBER, JANUARY, FEBRUARY: yield \"winter\";`. Con i due punti il fall through torna possibile;\n- con la freccia, `yield` si usa **solo nei blocchi**: `case 1 -> yield 10;` non compila;\n- freccia e due punti **non si mescolano** nello stesso switch (vale anche per lo statement).\n\n### Poly expression\nPer il docente la switch expression è una **poly expression**: «un costrutto che può definire più espressioni» (una per `case`), il cui tipo si deduce dal **contesto**. Se la **LHS** dichiara il tipo, tutti i `case` devono dare valori compatibili con quello. L'esempio del docente (qui `integer` è una **`String`**, nonostante il nome):\n\n```java\npublic class PolyL58 {\n    public static void main(String[] args) {\n        String integer = \"2\";\n        int index = switch (integer) {\n            case \"1\" -> { byte b = 1; yield b; }\n            case \"2\" -> { short s = 2; yield s; }\n            case \"3\" -> 3;\n            default -> -1;\n        };\n        System.out.println(index);\n    }\n}\n```\n\n- righe 5-7: i `case` restituiscono un `byte`, uno `short` e un `int`;\n- riga 4: la LHS è `int`, e tutti i valori diventano `int`. Con `\"2\"` si entra nel `case` della riga 6: `index` vale 2.\n\n```text\n2\n```\n\nCon **`var index = switch …`** la LHS non dice niente, e il tipo si deduce dalle espressioni dei `case`, cioè dalla RHS: con quegli stessi `case`, ancora `int`. La switch expression si può anche passare direttamente come **argomento** di un metodo.\n\n### Esaustività\n**Definizione del docente:** la switch expression è **esaustiva**: «il compilatore richiede che tutti i casi siano coperti». Deve **sempre** produrre un valore, quindi:\n- con un'**enumerazione**: tutti i valori, oppure `default`;\n- con i tipi «a dominio infinito» (`String`, `int`, le wrapper): il **`default` è obbligatorio**.\n\nCon un enum il docente consiglia di **elencare tutti i valori** invece di usare `default`: se un giorno l'enum riceve un valore nuovo (per esempio `NERO`), il compilatore segnala ogni switch da aggiornare. Con `default`, il valore nuovo ci finirebbe dentro in silenzio. In C++ uno `switch` su un enum senza tutti i casi compila (al massimo con un avviso).\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.jtipi.x4\",\"titolo\":\"Questo switch compila?\",\"come_si_usa\":\"`Colore` è l'enum con `VERDE`, `GIALLO`, `ROSSO`; `n` è un `int`. Scegli se lo switch compila.\",\"cosa_osservare\":\"1. Prima il **tipo del test**: niente `long`, `boolean`, `float`, `double`.\\n2. Poi la **forma**: freccia o due punti, mai mescolati; nelle expression `yield` e nessun `return` o `break`.\\n3. Solo la **expression** deve essere esaustiva (con i tipi dell'elenco del docente): con un enum basta coprire tutti i valori, con `int` e `String` serve `default`.\",\"categorie\":[\"compila\",\"non compila\"],\"elementi\":[{\"testo\":\"`switch (s) { case \\\"a\\\": System.out.println(1); }` con `String s`\",\"in\":\"compila\",\"perche\":\"Il test può essere una `String`, e uno statement non deve coprire tutti i casi.\"},{\"testo\":\"`switch (l) { case 1: System.out.println(1); }` con `long l`\",\"in\":\"non compila\",\"perche\":\"`long` non è tra i tipi ammessi: «selector type long is not allowed».\"},{\"testo\":\"`switch (ok) { case true -> …; default -> …; }` con `boolean ok`\",\"in\":\"non compila\",\"perche\":\"Il test non può essere un `boolean`: per due casi c'è l'`if`.\"},{\"testo\":\"`String r = switch (c) { case VERDE -> \\\"v\\\"; case GIALLO -> \\\"g\\\"; case ROSSO -> \\\"r\\\"; };`\",\"in\":\"compila\",\"perche\":\"I `case` coprono tutti e tre i valori di `Colore`: la expression è esaustiva anche senza `default`.\",\"indizio\":\"Quali valori può avere `c`? Sono tutti coperti?\"},{\"testo\":\"`String r = switch (c) { case VERDE -> \\\"v\\\"; case GIALLO -> \\\"g\\\"; };`\",\"in\":\"non compila\",\"perche\":\"Manca `ROSSO`: la switch expression non è esaustiva («does not cover all possible input values»).\"},{\"testo\":\"`int k = switch (n) { case 1 -> 10; case 2 -> 20; };`\",\"in\":\"non compila\",\"perche\":\"Con un `int` i valori possibili sono miliardi: in una expression il `default` è obbligatorio.\"},{\"testo\":\"`switch (n) { case 1 -> System.out.println(\\\"uno\\\"); }`\",\"in\":\"compila\",\"perche\":\"È uno **statement**, non un'espressione: non deve produrre un valore, quindi non deve essere esaustivo. Con `n` diverso da 1 non fa niente.\",\"indizio\":\"Questo switch deve produrre un valore?\"},{\"testo\":\"`int k = switch (n) { case 1: case 2: yield 12; default: yield 0; };`\",\"in\":\"compila\",\"perche\":\"Nelle expression si possono usare i due punti, con `yield`; il fall through da `case 1` a `case 2` è permesso.\",\"indizio\":\"Con i due punti, nelle expression, come si restituisce il valore?\"},{\"testo\":\"`switch (n) { case 1 -> System.out.println(1); case 2: System.out.println(2); }`\",\"in\":\"non compila\",\"perche\":\"Freccia e due punti nello stesso switch: «different case kinds used in the switch».\"},{\"testo\":\"`int k = switch (n) { case 1 -> { break; } default -> 0; };`\",\"in\":\"non compila\",\"perche\":\"Da una switch expression si esce solo con un valore o con un'eccezione: `break` non è ammesso.\",\"indizio\":\"Dove andrebbe il valore di `k`, se `break` uscisse dallo switch?\"}]}\n```"
+    },
+    {
+      "id": "prg.jtipi.s26",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "### Le trappole\n1. `byte b = 10; b = b * 2;` non compila; `b *= 2;` sì (cast implicito dei composti).\n2. `x = x++;` lascia `x` com'era: il post restituisce il valore vecchio, e l'assegnazione viene dopo l'incremento (il docente dice il contrario: [[prg.jtipi.s17|sezione 17]]).\n3. `==` tra due oggetti confronta gli indirizzi: due `new` con lo stesso contenuto danno `false`.\n4. `1 + 1 + \"3\" + 7` = `\"237\"`: da sinistra a destra.\n5. `a *= a + b` è `a = a * (a + b)`.\n6. `&` e `|` valutano sempre tutti e due gli operandi; `&&` e `||` no.\n7. L'`else` si lega all'`if` più vicino, qualunque sia l'indentazione.\n8. Il `do-while` esegue il corpo almeno una volta, e il suo `continue` salta alla condizione.\n9. Uno switch con i due punti senza `break` cade nei `case` successivi; con la freccia no.\n10. Una switch expression su `String` o `int` senza `default` non compila.\n11. `args[0]` è il primo argomento, non il nome del programma.\n12. Intero diviso per zero: `ArithmeticException`; decimale diviso per zero: `Infinity`."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.jtipi.t1",
+      "nome": "Trovare il tipo di un'espressione mista",
+      "quando": "Quando una domanda chiede il tipo di un'espressione con tipi diversi, o se un'assegnazione compila senza cast.",
+      "esempio": {
+        "testo": "Con `byte b; short s; long l; float f;`: di che tipo sono `b + s`, `s * l`, `l + f`, `f * 2.0`?",
+        "passi": [
+          "Applica le quattro regole **in ordine**, per ogni operatore binario.",
+          "`f * 2.0`: `2.0` è un `double` (regola 1): **double**.",
+          "`l + f`: niente `double`, il più ampio è `float` (regola 2): **float**.",
+          "`s * l`: niente decimali, c'è un `long` (regola 3): **long**.",
+          "`b + s`: nessuno dei casi precedenti (regola 4): **int**, anche se nessuno dei due operandi è `int`.",
+          "Per assegnare il risultato a un tipo più stretto serve un cast, tranne che con un operatore composto o con una costante intera (non `long`) nel range di `byte`, `short` o `char`."
+        ]
+      }
+    },
+    {
+      "id": "prg.jtipi.t2",
+      "nome": "Valutare un'espressione con ++ e --",
+      "quando": "Quando una domanda chiede il valore di variabili dopo istruzioni come `y = x++ * 2 + --x;` o `x = x++;`.",
+      "esempio": {
+        "testo": "`int x = 2; int y = x++ * 2 + --x;` Quanto valgono x e y?",
+        "passi": [
+          "Leggi gli operandi **da sinistra a destra**; ogni `++`/`--` cambia la variabile **subito**.",
+          "`x++` vale 2 (il vecchio) e porta x a 3; `2 * 2` = 4.",
+          "`--x` porta x a 2 e vale 2 (il nuovo).",
+          "Somma: 4 + 2 = 6. L'assegnazione viene **per ultima**: y = 6, x = 2.",
+          "Se la variabile a sinistra di `=` è la stessa (`x = x++`), l'assegnazione sovrascrive l'incremento."
+        ]
+      }
+    },
+    {
+      "id": "prg.jtipi.t3",
+      "nome": "Decidere se uno switch compila",
+      "quando": "Quando una domanda mostra uno switch e chiede se compila o che cosa produce.",
+      "esempio": {
+        "testo": "`String r = switch (n) { case 1 -> \"a\"; case 2 -> \"b\"; };` con `int n`.",
+        "passi": [
+          "Il tipo del test: `byte`, `short`, `char`, `int`, wrapper, `String`, enum sì; `long`, `boolean`, `float`, `double` no. Qui `int`: va bene.",
+          "La forma: tutta freccia o tutti due punti, mai mescolati. Qui tutta freccia: va bene.",
+          "È un'espressione (il valore va in `r`)? Allora: `yield` nei blocchi, niente `return`, `break`, `continue`, e `;` finale. Qui sì: va bene.",
+          "Esaustività: con un enum tutti i valori o `default`; con `int` e `String` serve `default`. Qui manca: **non compila**.",
+          "Uno statement (senza valore) non deve essere esaustivo, con i tipi dell'elenco del docente."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.jtipi.e01",
+      "livello": "base",
+      "testo": "Quante di queste dichiarazioni compilano, dentro un metodo?\n\n```java\nint _x = 1;\nint 3d = 1;\nint $soldi = 1;\nint goto = 1;\nint Class = 1;\nint class = 1;\nint numeroLati2 = 1;\n```\n\nPoi: quale nome segue la convenzione per una **costante** con il numero massimo di studenti?",
+      "suggerimento": "Per ogni nome: il primo carattere è ammesso? È nella Tabella 1.1? Ricorda che Java distingue maiuscole e minuscole.",
+      "passi": [
+        "`_x`: il primo carattere può essere `_`. Compila.",
+        "`3d`: il primo carattere non può essere una cifra. Non compila.",
+        "`$soldi`: `$` è ammesso (anche se non si usa quasi mai). Compila.",
+        "`goto`: è riservata, anche se in Java non fa niente. Non compila.",
+        "`Class`: con la C maiuscola non è la parola chiave `class` (case sensitive). Compila.",
+        "`class`: parola chiave. Non compila.",
+        "`numeroLati2`: lettere e una cifra non iniziale. Compila. Totale: 4.",
+        "Le costanti sono tutte maiuscole, con `_` tra le parole: `MAX_STUDENTI`."
+      ],
+      "soluzione": "Compilano 4 dichiarazioni (`_x`, `$soldi`, `Class`, `numeroLati2`). La costante: `MAX_STUDENTI`.",
+      "dopo_sezione": "prg.jtipi.s2",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Quante compilano",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "3": "Una di quelle che hai scartato compila: `Class` con la maiuscola non è la parola chiave `class`, e `_` e `$` sono ammessi come primo carattere.",
+              "5": "Una di quelle che hai accettato non va: `goto` è riservata anche se non si usa, e un nome non può iniziare con una cifra.",
+              "2": "`_` e `$` sono ammessi come primo carattere; `Class` non è `class`."
+            }
+          },
+          {
+            "etichetta": "Nome della costante",
+            "tipo": "scelta",
+            "opzioni": [
+              "maxStudenti",
+              "MAX_STUDENTI",
+              "StudentiMax"
+            ],
+            "accettate": [
+              "MAX_STUDENTI"
+            ],
+            "errori": {
+              "StudentiMax": "Iniziale maiuscola e parole attaccate (CamelCase): è la convenzione delle classi.",
+              "maxStudenti": "lowerCamelCase è per variabili e metodi; le costanti sono tutte maiuscole, con `_` tra le parole."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jtipi.e02",
+      "livello": "medio",
+      "testo": "Che cosa stampano le tre `println`?\n\n```java\nshort s = (short) (30000 + 30000);\nSystem.out.println(s);\nint m = 2147483647;\nm = m + 2;\nSystem.out.println(m);\nSystem.out.println(7 / 2 * 2);\n```",
+      "suggerimento": "Uno `short` ha 16 bit con segno; un `int` che supera il massimo si avvolge; la divisione tra interi scarta i decimali prima della moltiplicazione.",
+      "passi": [
+        "60000 non sta in uno `short` (massimo 32 767). Il cast tiene 16 bit: 60000 − 65536 = −5536.",
+        "Il massimo di un `int` più 1 dà il minimo, −2147483648; più 2 dà il minimo più 1: −2147483647.",
+        "`7 / 2` tra interi vale 3; 3 · 2 = 6."
+      ],
+      "soluzione": "−5536, −2147483647, 6.",
+      "dopo_sezione": "prg.jtipi.s6",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima println",
+            "tipo": "numero",
+            "accettate": [
+              -5536
+            ],
+            "errori": {
+              "60000": "Il cast a `short` tiene 16 bit: 60000 non ci sta, il massimo è 32 767.",
+              "5536": "Il bit del segno è 1: il valore è negativo (60000 − 65536)."
+            }
+          },
+          {
+            "etichetta": "Seconda println",
+            "tipo": "testo",
+            "accettate": [
+              "-2147483647"
+            ],
+            "errori": {
+              "2147483649": "Un `int` non va oltre 2 147 483 647: il valore si avvolge, senza errori.",
+              "-2147483648": "Così hai sommato 1: dal massimo, +1 dà il minimo, +2 il minimo più 1."
+            }
+          },
+          {
+            "etichetta": "Terza println",
+            "tipo": "numero",
+            "accettate": [
+              6
+            ],
+            "errori": {
+              "7": "`7 / 2` tra interi dà 3, non 3,5: la parte decimale si perde prima della moltiplicazione."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jtipi.e03",
+      "livello": "medio",
+      "testo": "```java\nchar c = 'A';\nc += 1;\nSystem.out.println(c);\nSystem.out.println('1' + 2);\nSystem.out.println(\"\" + '1' + 2);\n```\n\nChe cosa stampano le tre `println`? E se alla riga 2 si scrivesse `c = c + 1;`?",
+      "suggerimento": "Nei conti un `char` vale il suo codice (`'0'` è 48); `+` con una stringa concatena; ricorda di che tipo è `char + int`.",
+      "passi": [
+        "Riga 2: `+=` contiene il cast a `char`: `c` diventa `'B'`. La riga 3 stampa `B`.",
+        "Riga 4: `'1'` vale 49 (il codice di `'0'` è 48); `49 + 2` è un `int`: stampa 51.",
+        "Riga 5: `\"\" + '1'` è la stringa `\"1\"`; poi `+ 2` concatena: `12`.",
+        "`c = c + 1;` non compila: `c + 1` è un `int` (regola 4), e senza cast non si assegna a un `char`."
+      ],
+      "soluzione": "`B`, `51`, `12`; con `c = c + 1;` non compila.",
+      "dopo_sezione": "prg.jtipi.s9",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima println",
+            "tipo": "testo",
+            "accettate": [
+              "B"
+            ],
+            "errori": {
+              "66": "`c` è un `char`: `println` di un `char` stampa la lettera."
+            }
+          },
+          {
+            "etichetta": "Seconda println",
+            "tipo": "numero",
+            "accettate": [
+              51
+            ],
+            "errori": {
+              "3": "`'1'` non vale 1: vale il suo codice, 49.",
+              "12": "Qui non c'è nessuna stringa: `'1' + 2` è una somma tra numeri."
+            }
+          },
+          {
+            "etichetta": "Terza println",
+            "tipo": "testo",
+            "accettate": [
+              "12"
+            ],
+            "errori": {
+              "51": "La stringa vuota all'inizio trasforma tutto in concatenazione, da sinistra a destra.",
+              "3": "`\"\" + '1'` è già una stringa: `+ 2` concatena, non somma."
+            }
+          },
+          {
+            "etichetta": "Con c = c + 1",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila, stampa B",
+              "non compila"
+            ],
+            "accettate": [
+              "non compila"
+            ],
+            "errori": {
+              "compila, stampa B": "`c + 1` è un `int`: solo gli operatori composti (`+=`, `-=`…) e `++`, `--` contengono il cast implicito."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jtipi.e04",
+      "livello": "medio",
+      "testo": "Con `class Contatore { int valore; }`:\n\n```java\nContatore c1 = new Contatore();\nContatore c2 = c1;\nc2.valore = 5;\nc1 = new Contatore();\nc1.valore = 8;\nSystem.out.println(c2.valore);\n```\n\nChe cosa stampa, e quanti oggetti `Contatore` esistono alla fine?",
+      "suggerimento": "Disegna le variabili e gli oggetti dopo ogni riga: un `new` crea un oggetto, un'assegnazione tra reference copia un indirizzo.",
+      "passi": [
+        "Riga 1: un oggetto, chiamiamolo O1; `c1` punta a O1.",
+        "Riga 2: `c2` riceve lo stesso indirizzo: punta a O1.",
+        "Riga 3: O1.valore = 5.",
+        "Riga 4: un secondo oggetto, O2; ora `c1` punta a O2. `c2` resta su O1.",
+        "Riga 5: O2.valore = 8. Riga 6: `c2.valore` è O1.valore = 5. Oggetti: 2."
+      ],
+      "soluzione": "Stampa 5; gli oggetti sono 2.",
+      "dopo_sezione": "prg.jtipi.s10",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Che cosa stampa",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "8": "Dopo la riga 4 `c1` punta a un oggetto nuovo: `c2` è rimasto sul primo.",
+              "0": "La riga 3 ha scritto 5 nel primo oggetto, e `c2` punta ancora lì."
+            }
+          },
+          {
+            "etichetta": "Quanti oggetti",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Ogni `new` crea un oggetto: la riga 4 ne crea un secondo.",
+              "3": "La riga 2 non crea niente: copia solo l'indirizzo."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jtipi.e05",
+      "livello": "medio",
+      "testo": "Quali righe compilano? E di che tipo sono `d` e `h`?\n\n```java\nvar a = 10;\nvar b;\nvar c = null;\nvar d = 'x' + 1;\nvar e = 1, f = 2;\nvar g = 10L * 2;\nvar h = 3 / 2.0F;\n```",
+      "suggerimento": "Ripassa le cinque limitazioni; per il tipo, applica la promozione alla RHS.",
+      "passi": [
+        "`a`: compila, `int`.",
+        "`b`: manca l'inizializzazione.",
+        "`c`: da `null` non si deduce un tipo.",
+        "`d`: compila; `char + int` è promosso a `int` (regola 4).",
+        "`e`, `f`: dichiarazione multipla, vietata.",
+        "`g`: compila, `long` (regola 3).",
+        "`h`: compila; `int / float` è un `float` (regola 2). Compilano 4 righe."
+      ],
+      "soluzione": "Compilano 4 righe (`a`, `d`, `g`, `h`); `d` è `int`, `h` è `float`.",
+      "dopo_sezione": "prg.jtipi.s13",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Righe che compilano",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "3": "Hai scartato una riga che compila: guarda bene `d` o `h`, hanno un'inizializzazione da cui si deduce il tipo.",
+              "5": "Una delle righe accettate viola una limitazione: `var` senza valore, con `null`, o in una dichiarazione multipla."
+            }
+          },
+          {
+            "etichetta": "Tipo di d",
+            "tipo": "scelta",
+            "opzioni": [
+              "char",
+              "int",
+              "String",
+              "long"
+            ],
+            "accettate": [
+              "int"
+            ],
+            "errori": {
+              "char": "`'x' + 1` è un'espressione: `char + int` viene promosso a `int`.",
+              "String": "Non c'è nessuna stringa: `'x'` è un `char`, tra apici singoli."
+            }
+          },
+          {
+            "etichetta": "Tipo di h",
+            "tipo": "scelta",
+            "opzioni": [
+              "int",
+              "float",
+              "double",
+              "long"
+            ],
+            "accettate": [
+              "float"
+            ],
+            "errori": {
+              "int": "Un operando è `float`: per la regola 2 il risultato è `float`.",
+              "double": "`2.0F` ha il suffisso `F`: è un `float`, non un `double`."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jtipi.e06",
+      "livello": "medio",
+      "testo": "```java\nint[][] m = new int[3][];\nm[0] = new int[4];\nm[1] = new int[]{5, 6};\nm[2] = m[1];\nm[2][0] = 9;\nSystem.out.println(m.length + \" \" + m[0].length + \" \" + m[1][0]);\nSystem.out.println(m[0][4]);\n```\n\nChe cosa stampa la prima `println`? Che cosa succede alla seconda?",
+      "suggerimento": "`m` è un array di reference a righe; la riga 4 copia un reference, non una riga.",
+      "passi": [
+        "`m.length` è il numero di righe: 3.",
+        "`m[0].length` è 4.",
+        "La riga 4 fa puntare `m[2]` allo **stesso** array di `m[1]`: scrivere `m[2][0] = 9` cambia anche `m[1][0]`.",
+        "`m[0]` ha indici da 0 a 3: `m[0][4]` lancia `ArrayIndexOutOfBoundsException`."
+      ],
+      "soluzione": "Stampa `3 4 9`; poi `ArrayIndexOutOfBoundsException`.",
+      "dopo_sezione": "prg.jtipi.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima println",
+            "tipo": "testo",
+            "accettate": [
+              "3 4 9"
+            ],
+            "errori": {
+              "3 4 5": "La riga 4 copia il reference: `m[2]` e `m[1]` sono lo stesso array.",
+              "4 4 9": "`m.length` conta le righe: 3.",
+              "3 3 9": "`m[0]` è stato creato con 4 elementi: `length` è 4, l'ultimo indice è 3."
+            }
+          },
+          {
+            "etichetta": "Seconda println",
+            "tipo": "scelta",
+            "opzioni": [
+              "stampa 0",
+              "ArrayIndexOutOfBoundsException",
+              "errore di compilazione",
+              "stampa null"
+            ],
+            "accettate": [
+              "ArrayIndexOutOfBoundsException"
+            ],
+            "errori": {
+              "stampa 0": "Gli indici di `m[0]` vanno da 0 a 3: l'indice 4 non esiste, e Java controlla ogni accesso.",
+              "errore di compilazione": "Il compilatore non conosce la lunghezza delle righe: l'errore arriva durante l'esecuzione."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jtipi.e07",
+      "livello": "medio",
+      "testo": "Quanto valgono `a` e `b` alla fine?\n\n```java\nint a = 3;\na = a++ + a;\nint b = 3;\nb = ++b + b++;\n```",
+      "suggerimento": "Da sinistra a destra, ogni `++` agisce subito; l'assegnazione viene per ultima e sovrascrive.",
+      "passi": [
+        "`a++` vale 3 e porta a a 4; poi `a` vale 4: 3 + 4 = 7. L'assegnazione scrive 7.",
+        "`++b` porta b a 4 e vale 4; `b++` vale 4 e porta b a 5; la somma è 8.",
+        "L'assegnazione scrive 8 sopra il 5: b = 8."
+      ],
+      "soluzione": "a = 7, b = 8.",
+      "dopo_sezione": "prg.jtipi.s17",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "a",
+            "tipo": "numero",
+            "accettate": [
+              7
+            ],
+            "errori": {
+              "6": "La seconda `a` si legge dopo l'incremento di `a++`: vale 4, non 3.",
+              "8": "Dopo la somma l'assegnazione scrive 7: l'incremento è già avvenuto prima, non dopo."
+            }
+          },
+          {
+            "etichetta": "b",
+            "tipo": "numero",
+            "accettate": [
+              8
+            ],
+            "errori": {
+              "9": "Il `b++` porta b a 5, ma poi l'assegnazione scrive la somma, 8, sopra quel 5.",
+              "7": "`++b` vale già 4, e anche `b++` vale 4 (il valore prima del suo incremento)."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jtipi.e09",
+      "livello": "medio",
+      "testo": "```java\nint i = 0;\nboolean a = (i++ > 0) && (i++ > 0);\nboolean b = (i++ > 0) | (i++ > 0);\nSystem.out.println(a + \" \" + b + \" \" + i);\n```\n\nChe cosa valgono `a`, `b` e `i`?",
+      "suggerimento": "`i++ > 0` confronta il valore vecchio; `&&` può fermarsi dopo il primo operando, `|` no.",
+      "passi": [
+        "Riga 2: `i++ > 0` confronta 0 > 0, falso, e porta i a 1. `&&` si ferma: il secondo `i++` non avviene. a = false, i = 1.",
+        "Riga 3: `i++ > 0` confronta 1 > 0, vero, i = 2. `|` valuta comunque il secondo: 2 > 0, vero, i = 3.",
+        "b = true, i = 3."
+      ],
+      "soluzione": "a = false, b = true, i = 3.",
+      "dopo_sezione": "prg.jtipi.s19",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "a",
+            "tipo": "scelta",
+            "opzioni": [
+              "true",
+              "false"
+            ],
+            "accettate": [
+              "false"
+            ],
+            "errori": {
+              "true": "`i++ > 0` confronta il valore vecchio di i, cioè 0: è falso, e allora `&&` è falso."
+            }
+          },
+          {
+            "etichetta": "b",
+            "tipo": "scelta",
+            "opzioni": [
+              "true",
+              "false"
+            ],
+            "accettate": [
+              "true"
+            ],
+            "errori": {
+              "false": "Alla riga 3 i vale già 1: `1 > 0` è vero."
+            }
+          },
+          {
+            "etichetta": "i",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "4": "`&&` alla riga 2 non ha valutato il secondo operando: il primo era già falso.",
+              "2": "`|` non è short-circuit: valuta sempre tutti e due gli operandi."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jtipi.e08",
+      "livello": "medio",
+      "testo": "Che cosa stampano le tre `println`?\n\n```java\nSystem.out.println(2 + 3 + \"x\" + 2 + 3);\nSystem.out.println(\"x\" + 2 * 3);\nint a = 3;\na -= a * 2 - 1;\nSystem.out.println(a);\n```",
+      "suggerimento": "`+` da sinistra a destra, ma `*` ha la precedenza; un operatore composto calcola prima tutta l'espressione a destra.",
+      "passi": [
+        "`2 + 3` = 5 (due numeri); `5 + \"x\"` = \"5x\"; poi `+ 2` e `+ 3` concatenano: \"5x23\".",
+        "`2 * 3` si calcola prima del `+`: \"x\" + 6 = \"x6\".",
+        "`a -= a * 2 - 1` è `a = a - (a * 2 - 1)` = 3 − 5 = −2."
+      ],
+      "soluzione": "`5x23`, `x6`, `-2`.",
+      "dopo_sezione": "prg.jtipi.s20",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima println",
+            "tipo": "testo",
+            "accettate": [
+              "5x23",
+              "\"5x23\""
+            ],
+            "errori": {
+              "5x5": "Dopo la `x` c'è già una stringa: `+ 2` e `+ 3` concatenano, non sommano.",
+              "23x23": "All'inizio ci sono due numeri: `2 + 3` è una somma."
+            }
+          },
+          {
+            "etichetta": "Seconda println",
+            "tipo": "testo",
+            "accettate": [
+              "x6",
+              "\"x6\""
+            ],
+            "errori": {
+              "x23": "`*` ha priorità su `+`: `2 * 3` si calcola prima, e vale 6."
+            }
+          },
+          {
+            "etichetta": "Terza println",
+            "tipo": "numero",
+            "accettate": [
+              -2
+            ],
+            "errori": {
+              "-4": "Hai tolto le parentesi: `a -= a * 2 - 1` è `a = a - (a * 2 - 1)`.",
+              "5": "5 è l'espressione a destra; poi va sottratta da a: 3 − 5."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jtipi.e10",
+      "livello": "medio",
+      "testo": "```java\nint i = 0;\ndo {\n    i += 2;\n    if (i == 6) continue;\n    System.out.print(i + \" \");\n} while (i < 10);\n```\n\nChe cosa stampa? Quante volte viene eseguito il corpo del ciclo?",
+      "suggerimento": "Nel `do-while` `continue` salta alla condizione, che sta in fondo.",
+      "passi": [
+        "Giro 1: i = 2, stampa 2. Giro 2: i = 4, stampa 4.",
+        "Giro 3: i = 6, `continue`: niente stampa, si va alla condizione, 6 < 10 vera.",
+        "Giro 4: i = 8, stampa 8. Giro 5: i = 10, stampa 10; la condizione 10 < 10 è falsa: fine."
+      ],
+      "soluzione": "Stampa `2 4 8 10`; il corpo viene eseguito 5 volte.",
+      "dopo_sezione": "prg.jtipi.s23",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Che cosa stampa",
+            "tipo": "testo",
+            "accettate": [
+              "2 4 8 10"
+            ],
+            "errori": {
+              "2 4 8": "Con i = 8 la condizione 8 < 10 è vera: il corpo riparte e stampa 10, poi la condizione è falsa.",
+              "2 4": "`continue` non esce dal ciclo: salta solo il resto di quel giro.",
+              "2 4 6 8 10": "Con i = 6 il `continue` salta la stampa."
+            }
+          },
+          {
+            "etichetta": "Giri del corpo",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "4": "Conta anche il giro con i = 6: il corpo parte, poi `continue` salta la stampa."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jtipi.e11",
+      "livello": "medio",
+      "testo": "```java\nint k = 2, tot = 0;\nswitch (k) {\n    case 1: tot += 1;\n    case 2: tot += 10;\n    case 3: tot += 100; break;\n    default: tot += 1000;\n}\n```\n\nQuanto vale `tot`? E se si riscrive lo stesso switch con le frecce (`case 1 -> tot += 1;` e così via, senza `break`)?\n\nInfine, quanto vale `ore`?\n\n```java\nString g = \"sab\";\nint ore = switch (g) {\n    case \"lun\", \"mar\" -> 8;\n    case \"sab\" -> { int base = 4; yield base + 1; }\n    default -> 0;\n};\n```",
+      "suggerimento": "Con i due punti l'esecuzione cade nei `case` successivi fino a un `break`; con la freccia esegue solo il suo ramo.",
+      "passi": [
+        "Due punti: si entra da `case 2` (+10), si cade in `case 3` (+100), poi `break`. tot = 110.",
+        "Frecce: solo il ramo di `case 2`: tot = 10.",
+        "`\"sab\"` entra nel blocco: base = 4, `yield 5`. ore = 5."
+      ],
+      "soluzione": "110 con i due punti, 10 con le frecce; ore = 5.",
+      "dopo_sezione": "prg.jtipi.s25",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "tot con i due punti",
+            "tipo": "numero",
+            "accettate": [
+              110
+            ],
+            "errori": {
+              "10": "Con i due punti, senza `break`, si cade nei `case` successivi fino al `break`.",
+              "1110": "Il `break` del `case 3` ferma lo switch: il `default` non si esegue.",
+              "111": "Si entra da `case 2`: il `case 1` sta sopra e non si esegue."
+            }
+          },
+          {
+            "etichetta": "tot con le frecce",
+            "tipo": "numero",
+            "accettate": [
+              10
+            ],
+            "errori": {
+              "110": "Con la freccia non c'è fall through: si esegue solo il ramo che corrisponde."
+            }
+          },
+          {
+            "etichetta": "ore",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "4": "`yield` restituisce `base + 1`, non `base`."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jtipi.f01",
+      "livello": "difficile",
+      "titolo": "Tre modi di scambiare",
+      "testo": "Un collega vuole un metodo che scambi due cose, e ne scrive tre versioni (con `class Punto { int x; }`):\n\n```java\nstatic void scambiaRif(Punto a, Punto b) {\n    Punto t = a; a = b; b = t;\n}\nstatic void scambiaCampi(Punto a, Punto b) {\n    int t = a.x; a.x = b.x; b.x = t;\n}\nstatic void scambiaArray(int[] v) {\n    int t = v[0]; v[0] = v[1]; v[1] = t;\n}\n```\n\nNel `main` crea `p` con `p.x = 1` e `q` con `q.x = 2`; chiama `scambiaRif(p, q)`, poi `scambiaCampi(p, q)`. Infine `int[] v = {1, 2};` e `scambiaArray(v);`.\n\nIl suo ragionamento:\n1. Quando passi un oggetto a un metodo, l'oggetto non viene copiato: il metodo raggiunge l'oggetto del chiamante.\n2. `scambiaRif` scambia `a` e `b`, quindi dopo la chiamata `p` è il vecchio `q`, e `p.x` vale 2.\n3. `scambiaCampi` scambia di nuovo, quindi `p.x` torna a 1.\n4. `int[]` contiene `int`, che sono primitivi: `scambiaArray` lavora su una copia e `v` non cambia.\n\nQuanto valgono davvero `p.x` dopo `scambiaRif`, `p.x` dopo `scambiaCampi`, `v[0]` alla fine? Qual è il primo passo sbagliato?",
+      "suggerimento": "Per ogni metodo chiediti: assegna ai parametri (cambia le copie) o passa attraverso i parametri (cambia gli oggetti)?",
+      "passi": [
+        "Passo 1: vero. Si copia il reference, non l'oggetto: il metodo può raggiungere l'oggetto del chiamante.",
+        "Passo 2: falso. `a = b; b = t;` scambia le **copie** dei reference, nel frame di `scambiaRif`; `p` e `q` del `main` non cambiano. `p.x` resta 1.",
+        "`scambiaCampi` passa attraverso i reference e scambia i campi degli oggetti: ora `p.x` = 2 e `q.x` = 1.",
+        "Passo 4: falso anche lui. Un array è un **oggetto**, anche se contiene primitivi: il metodo riceve una copia del reference e scrive nello stesso array. `v[0]` = 2.",
+        "Il primo passo sbagliato è il 2."
+      ],
+      "soluzione": "`p.x` = 1 dopo `scambiaRif`, 2 dopo `scambiaCampi`; `v[0]` = 2. Il primo passo sbagliato è il 2.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "p.x dopo scambiaRif",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "2": "`scambiaRif` assegna ai parametri: scambia le copie dei reference, e le variabili del `main` non cambiano."
+            }
+          },
+          {
+            "etichetta": "p.x dopo scambiaCampi",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "`scambiaCampi` passa attraverso i reference e cambia i campi degli oggetti del chiamante: lo scambio si vede."
+            }
+          },
+          {
+            "etichetta": "v[0] alla fine",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Un array è un oggetto: il metodo riceve una copia del reference e scrive nello stesso array."
+            }
+          },
+          {
+            "etichetta": "Primo passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "1",
+              "2",
+              "3",
+              "4"
+            ],
+            "accettate": [
+              "2"
+            ],
+            "errori": {
+              "1": "Il passo 1 è vero: si copia il reference, non l'oggetto, quindi il metodo raggiunge l'oggetto del chiamante.",
+              "4": "Il passo 4 è sbagliato, ma ce n'è uno prima.",
+              "3": "Anche il 3 è sbagliato (dopo `scambiaCampi` `p.x` vale 2), ma parte dal risultato del passo 2: l'errore nasce prima."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jtipi.f02",
+      "livello": "difficile",
+      "titolo": "Il byte che non arriva a 200",
+      "testo": "```java\nbyte b = 120;\nint giri = 0;\nwhile (b > 0) {\n    b += 5;\n    giri++;\n}\nSystem.out.println(b + \" \" + giri);\nfor (byte c = 0; c < 200; c++) {\n    System.out.println(c);\n}\n```\n\nChe cosa stampa la prima `println`? Il `for` termina? E se alla riga 4 si scrivesse `b = b + 5;`?",
+      "suggerimento": "Segui `b` giro per giro con il cast nascosto di `+=`; per il `for`, chiediti quale valore di `c` renderebbe falsa `c < 200`.",
+      "passi": [
+        "Giro 1: 120 + 5 = 125, sta in un `byte`; giri = 1; 125 > 0, si continua.",
+        "Giro 2: 125 + 5 = 130, che non sta in un `byte`: il cast implicito di `+=` lo tronca a 130 − 256 = −126; giri = 2; −126 > 0 è falso: fine. Stampa `-126 2`.",
+        "Nel `for`, `c < 200` confronta un `byte` (promosso a `int`) con 200: un `byte` arriva al massimo a 127, e `c++` (con il suo cast) da 127 passa a −128. La condizione è sempre vera: il ciclo non termina.",
+        "`b = b + 5;` non compila: `b + 5` è un `int`, e senza il cast dei composti non si assegna a un `byte`."
+      ],
+      "soluzione": "Stampa `-126 2`; il `for` non termina mai; con `b = b + 5;` non compila.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima println",
+            "tipo": "testo",
+            "accettate": [
+              "-126 2"
+            ],
+            "errori": {
+              "130 2": "130 non sta in un `byte`: `+=` contiene un cast che tronca a 8 bit.",
+              "125 1": "Dopo il primo giro b = 125 è ancora positivo: il ciclo continua.",
+              "-126 1": "`giri` è aumentato anche nel secondo giro, prima del controllo."
+            }
+          },
+          {
+            "etichetta": "Il for termina?",
+            "tipo": "scelta",
+            "opzioni": [
+              "sì, dopo 200 giri",
+              "sì, dopo 128 giri",
+              "no, non termina mai",
+              "non compila"
+            ],
+            "accettate": [
+              "no, non termina mai"
+            ],
+            "errori": {
+              "sì, dopo 200 giri": "Un `byte` non arriva mai a 200: il massimo è 127.",
+              "sì, dopo 128 giri": "Dopo 127, `c++` non dà errore: si avvolge a −128, e la condizione resta vera.",
+              "non compila": "`c < 200` compila (il `byte` viene promosso a `int`), e anche `c++` (cast implicito)."
+            }
+          },
+          {
+            "etichetta": "Con b = b + 5",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila, stesso risultato",
+              "non compila",
+              "compila e non termina"
+            ],
+            "accettate": [
+              "non compila"
+            ],
+            "errori": {
+              "compila, stesso risultato": "`b + 5` è promosso a `int`: senza il cast implicito dei composti l'assegnazione a `byte` non compila."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jtipi.f03",
+      "livello": "difficile",
+      "titolo": "La modernizzazione del collega",
+      "testo": "Un collega «modernizza» questo metodo:\n\n```java\nstatic int vecchio(String voto) {\n    int punti = 0;\n    switch (voto) {\n        case \"A\": punti += 3;\n        case \"B\": punti += 2;\n        case \"C\": punti += 1; break;\n        default: punti = -1;\n    }\n    return punti;\n}\n```\n\ncosì:\n\n```java\nstatic int nuovo(String voto) {\n    return switch (voto) {\n        case \"A\" -> 3;\n        case \"B\" -> 2;\n        case \"C\" -> 1;\n        default -> -1;\n    };\n}\n```\n\nDice: «È lo stesso metodo, più compatto. E il `default` posso toglierlo, tanto i voti sono solo A, B, C.»\n\nQuanto restituiscono `vecchio(\"A\")`, `nuovo(\"A\")` e `vecchio(\"B\")`? Che cosa succede togliendo `default -> -1;`?",
+      "suggerimento": "Nella versione vecchia cerca i `break`; nella nuova ricorda che la freccia non cade. Per il `default`: di che tipo è il test?",
+      "passi": [
+        "`vecchio(\"A\")`: entra da `case \"A\"` (+3), senza `break` cade in `\"B\"` (+2) e in `\"C\"` (+1), poi `break`: 6.",
+        "`nuovo(\"A\")`: con la freccia solo il suo ramo: 3. Le due versioni **non** sono equivalenti.",
+        "`vecchio(\"B\")`: entra da `\"B\"` (+2), cade in `\"C\"` (+1): 3.",
+        "Senza `default`, la switch expression su una `String` non è esaustiva: non compila («does not cover all possible input values»). Che i voti «siano solo» A, B, C lo sa il collega, non il compilatore."
+      ],
+      "soluzione": "6, 3, 3; senza `default` non compila.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "vecchio(\"A\")",
+            "tipo": "numero",
+            "accettate": [
+              6
+            ],
+            "errori": {
+              "3": "Nella versione vecchia dopo `case \"A\"` non c'è `break`: si cade in `\"B\"` e `\"C\"`.",
+              "5": "Il `break` sta dopo `case \"C\"`: anche il suo +1 viene eseguito."
+            }
+          },
+          {
+            "etichetta": "nuovo(\"A\")",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "6": "Con la freccia non c'è fall through: si esegue solo il ramo di `\"A\"`."
+            }
+          },
+          {
+            "etichetta": "vecchio(\"B\")",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "2": "Da `case \"B\"` si cade in `case \"C\"`: 2 + 1."
+            }
+          },
+          {
+            "etichetta": "Senza default",
+            "tipo": "scelta",
+            "opzioni": [
+              "compila; con \"Z\" restituisce 0",
+              "non compila",
+              "compila; con \"Z\" lancia un'eccezione"
+            ],
+            "accettate": [
+              "non compila"
+            ],
+            "errori": {
+              "compila; con \"Z\" restituisce 0": "Una switch expression deve sempre produrre un valore: con una `String` serve il `default`.",
+              "compila; con \"Z\" lancia un'eccezione": "Il problema si vede prima di eseguire: il compilatore richiede l'esaustività."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jtipi.f04",
+      "livello": "difficile",
+      "titolo": "Argomenti e concatenazione",
+      "testo": "```java\npublic class F04 {\n    public static void main(String[] args) {\n        System.out.println(args.length);\n        System.out.println(args[0] + args[2] + 1);\n        System.out.println(args.length + 1 + args[0]);\n        System.out.println(args[1].length());\n        System.out.println(args[2] + args.length * 2);\n        System.out.println((args[0] + args[2]).length());\n    }\n}\n```\n\nLo lanci con `java F04 3 \"4 5\" 6`. Che cosa stampano le sei `println`?",
+      "suggerimento": "Gli spazi separano gli argomenti, le virgolette li uniscono; gli elementi di `args` sono stringhe; `+` da sinistra a destra.",
+      "passi": [
+        "Gli argomenti sono tre: `\"3\"`, `\"4 5\"`, `\"6\"`. Stampa 3.",
+        "`\"3\" + \"6\"` = \"36\", poi `+ 1` concatena: 361.",
+        "`args.length + 1` sono due `int`: 4; poi `4 + \"3\"` = \"43\".",
+        "`\"4 5\"` ha tre caratteri, spazio compreso: 3.",
+        "`*` viene prima di `+`: `args.length * 2` = 6; poi `\"6\" + 6` concatena: 66.",
+        "`args[0] + args[2]` = `\"36\"`, una stringa di due caratteri: 2."
+      ],
+      "soluzione": "`3`, `361`, `43`, `3`, `66`, `2`.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Riga 3",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "4": "Le virgolette tengono insieme `4 5`: è un argomento solo.",
+              "5": "Il nome della classe non è un argomento: `args` contiene solo quello che viene dopo."
+            }
+          },
+          {
+            "etichetta": "Riga 4",
+            "tipo": "testo",
+            "accettate": [
+              "361"
+            ],
+            "errori": {
+              "10": "Gli elementi di `args` sono `String`, non numeri: `+` li concatena.",
+              "37": "`\"3\" + \"6\"` dà `\"36\"`; poi `+ 1` concatena ancora: non è una somma."
+            }
+          },
+          {
+            "etichetta": "Riga 5",
+            "tipo": "testo",
+            "accettate": [
+              "43"
+            ],
+            "errori": {
+              "313": "All'inizio ci sono due `int`: `args.length + 1` è una somma, 4.",
+              "53": "`args.length` vale 3, non 4."
+            }
+          },
+          {
+            "etichetta": "Riga 6",
+            "tipo": "numero",
+            "accettate": [
+              3
+            ],
+            "errori": {
+              "2": "Anche lo spazio è un carattere: `\"4 5\"` ne ha 3."
+            }
+          },
+          {
+            "etichetta": "Riga 7",
+            "tipo": "testo",
+            "accettate": [
+              "66"
+            ],
+            "errori": {
+              "18": "`args[2]` è la stringa `\"6\"`: con una stringa `+` concatena, non somma.",
+              "63": "`*` ha priorità su `+`: prima `args.length * 2` = 6, poi la concatenazione.",
+              "632": "`*` ha priorità su `+`: `args.length * 2` si calcola prima, e vale 6."
+            }
+          },
+          {
+            "etichetta": "Riga 8",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "9": "`args[0] + args[2]` è una concatenazione di stringhe, non una somma: `\"36\"`.",
+              "36": "`length()` restituisce il numero di caratteri della stringa `\"36\"`, non il suo valore."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega perché `x = x++;` lascia `x` com'era, e che cosa c'è di sbagliato nella frase «il post-incremento è valutato dopo l'assegnazione».",
+      "Spiega che cosa copia `Data b = a;` e che cosa riceve un metodo a cui passi `a`; poi perché riassegnare il parametro non cambia niente per il chiamante, mentre modificarne un campo sì.",
+      "Spiega le differenze tra switch statement e switch expression: valore, `;` finale, `yield`, esaustività, fall through con i due punti e con la freccia."
+    ],
+    "quiz": [
+      {
+        "id": "prg.jtipi.q1",
+        "domanda": "Quanti sono i tipi primitivi di Java?",
+        "opzioni": [
+          "Sei",
+          "Otto",
+          "Nove",
+          "Quattro"
+        ],
+        "corretta": 1,
+        "spiegazione": "Otto, in quattro categorie: interi (`byte`, `short`, `int`, `long`), virgola mobile (`float`, `double`), testuale (`char`), logico-booleano (`boolean`). Quattro sono le **categorie**; `String` non è un primitivo ma una classe, per questo non sono nove."
+      },
+      {
+        "id": "prg.jtipi.q2",
+        "domanda": "Un commento Javadoc inizia con:",
+        "opzioni": [
+          "`/*`",
+          "`//`",
+          "`/*!`",
+          "`/**`"
+        ],
+        "corretta": 3,
+        "spiegazione": "Il commento Javadoc inizia con `/**` e lo strumento `javadoc` ne ricava la documentazione HTML. `/*` apre un commento normale su più righe, `//` un commento di una riga; `/*!` non ha un significato speciale in Java."
+      },
+      {
+        "id": "prg.jtipi.q3",
+        "domanda": "Secondo il docente, il test di uno switch tradizionale NON può essere di tipo:",
+        "opzioni": [
+          "`long`",
+          "`char`",
+          "`String`",
+          "`Integer`"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il docente ammette `byte`, `short`, `char`, `int`, le loro wrapper (come `Integer`), `String` ed enumerazioni: **non `long`** («selector type long is not allowed»)."
+      },
+      {
+        "id": "prg.jtipi.q4",
+        "domanda": "Quanti bit occupa un `char` in Java?",
+        "opzioni": [
+          "8",
+          "32",
+          "16",
+          "64"
+        ],
+        "corretta": 2,
+        "spiegazione": "16 bit, da 0 a 65 535: è il codice Unicode del carattere. 8 bit è il `char` del C (e il `byte` di Java); 32 e 64 sono `int` e `long`."
+      },
+      {
+        "id": "prg.jtipi.q5",
+        "domanda": "Due reference `a` e `b`: quando `a == b` vale `true`?",
+        "opzioni": [
+          "se gli oggetti hanno lo stesso stato",
+          "se puntano allo stesso oggetto",
+          "se sono della stessa classe",
+          "se `equals` restituisce true"
+        ],
+        "corretta": 1,
+        "spiegazione": "`==` confronta gli indirizzi: è `true` solo se le due variabili puntano allo **stesso oggetto** (l'esempio del docente: due `new Alunno(\"Simone\")` danno `false`). Lo stato uguale lo controlla `equals`, se la classe lo prevede; la classe uguale non basta."
+      },
+      {
+        "id": "prg.jtipi.q6",
+        "domanda": "Che cosa vuol dire che una `String` è immutabile?",
+        "opzioni": [
+          "I suoi metodi non la modificano",
+          "Il reference non si può riassegnare",
+          "Non si può passare a un metodo",
+          "Va dichiarata sempre `final`"
+        ],
+        "corretta": 0,
+        "spiegazione": "Per il docente i metodi di `String` «restituiscono nuove istanze senza cambiare l'originale». Il **reference** invece si può riassegnare (`s = \"altro\"`), a meno che sia `final`; e una `String` si passa ai metodi come ogni oggetto."
+      },
+      {
+        "id": "prg.jtipi.q7",
+        "domanda": "Quale dichiarazione con `var` compila?",
+        "opzioni": [
+          "`var x;`",
+          "`var x = null;`",
+          "`var a = 1, b = 2;`",
+          "`var s = \"Java\";`"
+        ],
+        "corretta": 3,
+        "spiegazione": "`var` vuole un'inizializzazione da cui dedurre il tipo: `\"Java\"` dà `String`. Le altre violano tre delle cinque limitazioni: senza inizializzazione, con `null`, in una dichiarazione multipla."
+      },
+      {
+        "id": "prg.jtipi.q8",
+        "domanda": "Quale affermazione sulla switch expression è vera, secondo il docente?",
+        "opzioni": [
+          "Può contenere `return`",
+          "Può mescolare `->` e `:`",
+          "Deve essere esaustiva",
+          "Non ha bisogno del `;` finale"
+        ],
+        "corretta": 2,
+        "spiegazione": "Il compilatore richiede che tutti i casi siano coperti (con `String` e `int` serve `default`). Da una switch expression si esce solo con un valore o un'eccezione (niente `return`); freccia e due punti non si mescolano; essendo un'espressione, la riga finisce con `;`."
+      },
+      {
+        "id": "prg.jtipi.q9",
+        "domanda": "Con `java Prova a b`, `args[0]` vale:",
+        "opzioni": [
+          "`\"a\"`",
+          "`\"Prova\"`",
+          "`\"java\"`",
+          "`\"b\"`"
+        ],
+        "corretta": 0,
+        "spiegazione": "`args` contiene solo gli argomenti scritti dopo il nome della classe: `args[0]` è il primo, `\"a\"`. In C `argv[0]` è il nome del programma, in Java no; `\"b\"` è `args[1]`."
+      },
+      {
+        "id": "prg.jtipi.q10",
+        "domanda": "Per il docente, un array multidimensionale in Java è:",
+        "opzioni": [
+          "un blocco rettangolare contiguo",
+          "un array di array",
+          "una matrice di righe uguali",
+          "un oggetto con due indici fissi"
+        ],
+        "corretta": 1,
+        "spiegazione": "«Un array multidimensionale è un array di array»: ogni elemento è un reference a una riga, e le righe possono avere lunghezze diverse (`new int[4][]`). Il blocco rettangolare contiguo è la matrice del C."
+      }
+    ]
+  }
+}

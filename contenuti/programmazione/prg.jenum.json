@@ -1,0 +1,1395 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "prg",
+  "id": "prg.jenum",
+  "titolo": "Java: enumerazioni e record",
+  "fonte": "Dispensa M6 L59 (prof. R. Pietrini), «Enumerazioni e Record», paragrafi 1 (1.1-1.2), 2 (2.1-2.5), 3 (3.1-3.2), 4 (4.1-4.2); bibliografia del docente: C. De Sio Cesari, «Il nuovo Java», Hoepli 2020. Javadoc di java.lang.Object, java.lang.Enum e java.lang.Record (JDK 21). Programmi compilati ed eseguiti con il JDK 21.",
+  "incerto": [
+    "p. 4: «Ereditano metodi come … `static valueOf(String)` … `static values()`». Questi due non sono in `java.lang.Enum`: li genera il compilatore in ogni enum (verificato con `javap` su `Enum` e su un'enum compilata). Al test vale «ereditati». Riquadro nella sezione 4.",
+    "p. 4: «Le enum sono implicitamente `final`: non possono estendere altre classi». Non possono estendere perché estendono già `Enum`; `final` dice che nessuno può estendere loro. In più un'enum con un valore che ha un corpo `{ … }` non è `final` (verificato con `javap`; caso non trattato nella lezione). Riquadro nella sezione 4.",
+    "p. 4: il listato «concettuale» `public final class MiaEnumerazione extends Enum` non compila (`classes cannot directly extend java.lang.Enum`): il docente lo dice «concettualmente simile». Nella sezione 3 c'è il `javap` vero.",
+    "p. 3 e p. 6: il `;` dopo i valori è prima «consigliato», poi «deve» chiudere la lista. È obbligatorio solo se seguono membri (verificato). Riquadro nella sezione 6.",
+    "p. 5-6: l'esempio `MiaEnumerazione3` ha `setValore` pubblico, che rende modificabile un valore condiviso da tutto il programma (verificato: `UNO` diventa 99). Compila, ma è sconsigliabile; detto nella sezione 6.",
+    "p. 8: il listato con la classe `Azione` chiama `fermo()`; negli altri due listati il metodo è `fermati()`: così non compila. Corretto nella sezione 8.",
+    "p. 8: la classe `Azione` è presentata come «una forma più robusta», ma con il costruttore `public` e `setNome` si creano costanti nuove e si modificano quelle esistenti (verificato). Detto nella tabella della sezione 8, senza riquadro: il docente parla probabilmente solo del tipo del parametro.",
+    "Sezione 8: il nome `\"azione\"` nel messaggio della `NullPointerException` compare compilando con `javac -g`; senza, il messaggio dice `\"<parameter1>\"`. Dettaglio di strumento, tolto dal testo.",
+    "p. 9: l'enum dà «robustezza di compilazione», ma `esegui(null)` compila e lancia `NullPointerException` (verificato). Riquadro nella sezione 8.",
+    "p. 11: nell'uscita di `javap Quadro.class` della dispensa `toString` non è `final`; con il JDK 21 è `public final java.lang.String toString();`. Detto in una riga nella sezione 11; non so con quale JDK sia stata fatta quella della dispensa.",
+    "p. 12: «La classe `Record` ridefinisce `toString`, `equals` e `hashCode`»: in `java.lang.Record` i tre metodi sono astratti (verificato con `javap java.lang.Record`). Riquadro nella sezione 12.",
+    "p. 13: «un `int` che identifica un oggetto»: l'hash non è univoco (lo dice la regola 2 dello stesso docente). Riquadro nella sezione 13.",
+    "p. 13, regola 3: la Javadoc di `Object.hashCode` (JDK 21, letta nel sorgente) aggiunge «purché non cambino le informazioni usate da `equals`». Citata nella sezione 13.",
+    "p. 14: `Objects` «nel package `java.lang`»: è `java.util.Objects` (senza import il listato non compila). Riquadro nella sezione 14.",
+    "p. 14: `31 * Objects.hash(x, y)` è presentata come «forma ancora più compatta» della precedente, ma dà un valore diverso (con \"a\" e null: 123008 contro 3007). Tutte e due rispettano il contratto. Detto nella sezione 14.",
+    "p. 15: nel `toString` personalizzato di `Quadro` c'è una virgoletta di troppo dopo l'autore. Corretto nella sezione 15.",
+    "p. 18: l'«Output atteso» di `Bilancia` non ha le due righe vuote prima di «Peso:» che l'uscita vera ha (tre a capo di fila: il primo chiude la riga di «Cavo USB»). Riquadro nella sezione 16.",
+    "p. 18: «Il compilatore genera sempre un costruttore canonico»: lo genera solo se non lo scrivi tu (il docente lo dice subito dopo). E «si possono definire metodi, variabili e inizializzatori statici» è ambiguo: i metodi d'istanza sono permessi. Precisato nella sezione 17.",
+    "p. 10: record «immutabili»: solo in superficie (Javadoc di `Record`: *shallowly immutable*); un array in un componente resta modificabile e l'`equals` generato lo confronta per riferimento (verificato). Sezione 16.",
+    "Versioni: la lezione 55 dice record «da Java 14». Verificato con javac 21 (`--release`): i record sono accettati da Java 16, `sealed` da Java 17. Che in Java 14-15 fossero un'anteprima (*preview*) lo scrivo a memoria: da verificare. Riquadro nella sezione 10 (al test: 14).",
+    "Il confronto C/Java dello strumento della sezione 3: la colonna C è stata compilata con `zig cc -std=c11 -Wall -Wextra -pedantic`, senza avvisi; stampa 0, 4, 1 come nello strumento.",
+    "Sezione 14, perché il moltiplicatore 31 (dispari, così la moltiplicazione con overflow non perde informazione; primo, per mescolare): spiegazione abituale, scritta a memoria, non dalla dispensa.",
+    "Sezione 3: che il compilatore passi nome e posizione al costruttore `protected Enum(String, int)` viene dal sorgente di `java.lang.Enum` (JDK 21); javap non lo mostra."
+  ],
+  "prossimo_passo": "Leggi le sezioni 1-4 e fai lo strumento «Lo stesso enum in C e in Java»; poi la parte sui record dalla sezione 10, con lo strumento «Stessi dati, due oggetti». Gli esercizi difficili sono in fondo.",
+  "mappa": "**Dove siamo:** penultima lezione del modulo 6 (Java). Due **tipi speciali** che il compilatore trasforma in classi: l'**enumerazione** (un insieme chiuso di oggetti costanti) e il **record** (un contenitore di dati immutabili). Usano quello che hai visto nelle lezioni prima: classi `final`, costruttori, interfacce, la classe `Object` ([[prg.jered]]); `equals` e `hashCode` li vediamo qui.\n\n```text\n tipi speciali di Java\n ├─ enum    un insieme FINITO di istanze\n │          → classe final, estende java.lang.Enum\n │          → valori = oggetti public static final\n │          → campi, costruttori privati, metodi\n │          → implements sì, extends no\n │          → switch, import static\n └─ record  un contenitore di dati IMMUTABILI\n            → classe final, estende java.lang.Record\n            → generati: campi private final,\n              costruttore canonico, accessor x(),\n              equals, hashCode, toString\n            → il contratto equals / hashCode\n            → costruttore compatto e non canonico\n```\nPer il docente i **tipi Java** sono cinque: classi, interfacce, enumerazioni, record, annotazioni. Questa lezione fa la terza e la quarta. Il filo della prima metà è un confronto: **in C un'enum è un intero con un nome, in Java è una classe**.",
+  "prerequisiti": [
+    {
+      "rif": "prg.file.s13",
+      "perche": "L'enum del C: nomi simbolici per costanti intere. È il termine di confronto di tutta la prima metà."
+    },
+    {
+      "rif": "prg.tipi.s9",
+      "perche": "`#define` e `const`: le costanti del C, l'altra strada di prima delle enum."
+    },
+    {
+      "rif": "prg.flux.s9",
+      "perche": "`switch` e `case`: in Java si usano anche con le enum."
+    },
+    {
+      "rif": "prg.java",
+      "perche": "Classe, oggetto, `new`, variabile riferimento, costruttore e `package` in Java."
+    },
+    {
+      "rif": "prg.jinc",
+      "perche": "`private`, `static`, classe immutabile, blocchi statici e `import static`."
+    },
+    {
+      "rif": "prg.jered",
+      "perche": "`extends`, classe `final`, `interface` e `implements`, `sealed`, la classe `Object`."
+    },
+    {
+      "rif": "prg.jpoli",
+      "perche": "Polimorfismo per dati, `@Override`, varargs, `instanceof` con il pattern matching."
+    },
+    {
+      "rif": "prg.jexc",
+      "perche": "`throw` e `IllegalArgumentException`: i record le usano per rifiutare dati sbagliati."
+    },
+    {
+      "rif": "prg.tmpl.s19",
+      "perche": "Che cosa fa una funzione hash (la `unordered_map`): serve per `hashCode`."
+    }
+  ],
+  "termini": [
+    {
+      "id": "prg.jenum.g.enumerazione",
+      "termine": "enumerazione (enum)",
+      "inglese": "enum",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "in C e C++: nomi simbolici per costanti intere",
+        "in Java: una classe final, che estende java.lang.Enum, con un numero fisso di istanze"
+      ],
+      "docente": "«Un'enumerazione definisce un tipo con un insieme finito e prestabilito di istanze costanti.»",
+      "nota": "I valori (o elementi) sono oggetti public static final; non si possono crearne altri con new.",
+      "spiegato_in": "prg.jenum.s2"
+    },
+    {
+      "id": "prg.jenum.g.java-lang-enum",
+      "termine": "java.lang.Enum",
+      "tipo": "ufficiale",
+      "docente": "«il compilatore le traduce in classi che estendono `java.lang.Enum`»",
+      "nota": "La superclasse di ogni enum. Ha name(), ordinal(), compareTo(), equals() e hashCode() final; non ha values() né valueOf(String). Il suo costruttore protected Enum(String, int) riceve nome e posizione.",
+      "spiegato_in": "prg.jenum.s3"
+    },
+    {
+      "id": "prg.jenum.g.name",
+      "termine": "name()",
+      "tipo": "ufficiale",
+      "docente": "«restituisce il nome del valore»",
+      "nota": "Metodo final di java.lang.Enum: restituisce sempre il nome dichiarato, anche se toString() è ridefinito.",
+      "spiegato_in": "prg.jenum.s4"
+    },
+    {
+      "id": "prg.jenum.g.ordinal",
+      "termine": "ordinal()",
+      "tipo": "ufficiale",
+      "docente": "«posizione del valore (da 0)»",
+      "nota": "Metodo final di java.lang.Enum.",
+      "spiegato_in": "prg.jenum.s4"
+    },
+    {
+      "id": "prg.jenum.g.values",
+      "termine": "values()",
+      "tipo": "ufficiale",
+      "docente": "«restituisce un array con tutti i valori in ordine dichiarativo»",
+      "nota": "Statico. Per il docente è ereditato da Enum; in realtà lo genera il compilatore in ogni enum.",
+      "spiegato_in": "prg.jenum.s4"
+    },
+    {
+      "id": "prg.jenum.g.valueof",
+      "termine": "valueOf(String)",
+      "tipo": "ufficiale",
+      "docente": "«converte il nome in valore enum»",
+      "nota": "Statico, generato dal compilatore. Il nome deve essere identico; altrimenti IllegalArgumentException.",
+      "spiegato_in": "prg.jenum.s4"
+    },
+    {
+      "id": "prg.jenum.g.interfaccia-di-costanti",
+      "termine": "interfaccia di costanti",
+      "inglese": "constant interface",
+      "tipo": "uso_comune",
+      "docente": "«Esempio sconsigliato (interfaccia di costanti)»",
+      "nota": "Un'interfaccia che contiene solo costanti public static final int: il compilatore non può limitare i valori leciti.",
+      "spiegato_in": "prg.jenum.s1"
+    },
+    {
+      "id": "prg.jenum.g.record",
+      "termine": "record",
+      "inglese": "record class",
+      "tipo": "ufficiale",
+      "docente": "«I record sono classi speciali per modellare contenitori di dati immutabili con sintassi estremamente concisa.»",
+      "ufficiale": "A record class is a shallowly immutable, transparent carrier for a fixed set of values, called the record components.",
+      "fonte": "Javadoc di java.lang.Record, JDK 21 (sorgente in lib/src.zip del JDK)",
+      "nota": "Il compilatore lo traduce in una classe final che estende java.lang.Record. Immutabile solo in superficie (shallowly).",
+      "spiegato_in": "prg.jenum.s10"
+    },
+    {
+      "id": "prg.jenum.g.header",
+      "termine": "header (del record)",
+      "inglese": "record header",
+      "tipo": "ufficiale",
+      "docente": "«Gli identificatori nello header definiscono le variabili d'istanza del record.»",
+      "nota": "Gli elementi dell'header si chiamano ufficialmente componenti (record components).",
+      "spiegato_in": "prg.jenum.s10"
+    },
+    {
+      "id": "prg.jenum.g.costruttore-canonico",
+      "termine": "costruttore canonico",
+      "inglese": "canonical constructor",
+      "tipo": "ufficiale",
+      "docente": "«costruttore con parametri pari all'header»; «l'unico autorizzato a impostare i campi d'istanza»",
+      "nota": "Generato se non lo scrivi; se lo scrivi (in forma esplicita o compatta) il tuo lo sostituisce.",
+      "spiegato_in": "prg.jenum.s17"
+    },
+    {
+      "id": "prg.jenum.g.costruttore-compatto",
+      "termine": "costruttore compatto",
+      "inglese": "compact canonical constructor",
+      "tipo": "ufficiale",
+      "docente": "«Forma compatta (senza lista parametri; l'assegnazione ai campi è implicita)»",
+      "nota": "Le assegnazioni ai campi le aggiunge il compilatore alla fine; i parametri si possono riassegnare, i campi no.",
+      "spiegato_in": "prg.jenum.s17"
+    },
+    {
+      "id": "prg.jenum.g.costruttore-non-canonico",
+      "termine": "costruttore non canonico",
+      "inglese": "non-canonical constructor",
+      "tipo": "ufficiale",
+      "docente": "«hanno una lista parametri diversa e devono invocare, come prima istruzione, un altro costruttore (in ultima analisi il canonico)»",
+      "nota": "Si scrive this(...) come prima istruzione; dopo non si possono assegnare i campi.",
+      "spiegato_in": "prg.jenum.s17"
+    },
+    {
+      "id": "prg.jenum.g.java-lang-record",
+      "termine": "java.lang.Record",
+      "tipo": "ufficiale",
+      "docente": "«i record sono trasformati in classi dal compilatore, che qui estendono `java.lang.Record`»",
+      "nota": "La superclasse di ogni record. I suoi equals, hashCode e toString sono astratti: le implementazioni le genera il compilatore in ogni record.",
+      "spiegato_in": "prg.jenum.s11"
+    },
+    {
+      "id": "prg.jenum.g.equals",
+      "termine": "equals",
+      "tipo": "ufficiale",
+      "docente": "«In `Object`, `equals` confronta le referenze»; «Nelle classi \"di dato\" si ridefinisce per confrontare i contenuti»",
+      "nota": "Dichiarato in Object con un parametro Object. Nei record il compilatore lo genera confrontando i campi.",
+      "spiegato_in": "prg.jenum.s12"
+    },
+    {
+      "id": "prg.jenum.g.javap",
+      "termine": "javap",
+      "tipo": "ufficiale",
+      "docente": "«il comando di JDK javap» per ispezionare la classe compilata",
+      "nota": "Mostra i membri di un file .class; con -p anche quelli privati.",
+      "spiegato_in": "prg.jenum.s3"
+    },
+    {
+      "id": "prg.jenum.g.hash-code",
+      "termine": "hash code (codice hash)",
+      "inglese": "hash code",
+      "tipo": "ufficiale",
+      "docente": "«Un hash code (tradotto in italiano codice hash) non è altro che un int che identifica un oggetto.»",
+      "nota": "Non è univoco: oggetti diversi possono avere lo stesso hash. Serve alle tabelle hash (HashMap, HashSet).",
+      "spiegato_in": "prg.jenum.s13"
+    },
+    {
+      "id": "prg.jenum.g.contratto-hashcode",
+      "termine": "contratto di hashCode",
+      "inglese": "hashCode contract",
+      "tipo": "ufficiale",
+      "docente": "4 regole: equals ⇒ stesso hashCode; il viceversa non è richiesto; stesso valore nella stessa esecuzione; stessi campi di equals.",
+      "ufficiale": "If two objects are equal according to the equals method, then calling the hashCode method on each of the two objects must produce the same integer result.",
+      "fonte": "Javadoc di java.lang.Object.hashCode, JDK 21 (sorgente in lib/src.zip del JDK)",
+      "spiegato_in": "prg.jenum.s13"
+    },
+    {
+      "id": "prg.jenum.g.collisione",
+      "termine": "collisione",
+      "inglese": "collision",
+      "tipo": "uso_comune",
+      "docente": "usata senza definizione: «hash diversi riducono collisioni»",
+      "nota": "Due oggetti non equals con lo stesso hash code: lecita (regola 2), ma rallenta le tabelle hash.",
+      "spiegato_in": "prg.jenum.s13"
+    },
+    {
+      "id": "prg.jenum.g.objects",
+      "termine": "Objects",
+      "tipo": "ufficiale",
+      "docente": "classe «che offre metodi statici»: hashCode «restituisce il suo hash code, oppure 0 se l'oggetto è null»; hash «accetta un varargs di Object»",
+      "nota": "Sta in java.util (la dispensa scrive java.lang). Anche Objects.equals(a, b), che accetta null.",
+      "spiegato_in": "prg.jenum.s14"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "prg.jenum.s1",
+      "livello": "intuizione",
+      "titolo": "Il problema: un insieme chiuso di valori",
+      "testo": "Molti dati hanno **pochi valori possibili, fissati in anticipo**: le direzioni di un robot (avanti, indietro, fermo), i giorni della settimana, i semi delle carte. Il programma dovrebbe accettare **solo quelli**.\n\nIn C hai due strade, tutte e due fatte di interi: le costanti con `#define` o `const` ([[prg.tipi.s9]]) e l'`enum`, che dà **nomi simbolici a costanti intere** ([[prg.file.s13]]). In Java, prima delle enum (arrivate con Java 5), si usavano allo stesso modo costanti numeriche o stringhe, «talvolta raccolte in interfacce». Il docente mostra questa versione come **esempio sconsigliato**, l'**interfaccia di costanti**:\n\n```java\npublic interface Azione {\n    public static final int AVANTI = 0;\n    public static final int INDIETRO = 1;\n    public static final int FERMO = 2;\n}\n```\n- righe 2-4: tre costanti `int`. `public static final` vuol dire visibile ovunque, una sola copia per tutto il programma (`static`, [[prg.jinc]]), non modificabile (`final`, [[prg.jtipi]]).\n\nChi le usa riceve un `int`:\n\n```java\npublic void esegui(int azione) {\n    switch (azione) {\n        case Azione.AVANTI:\n            vaiAvanti();\n            break;\n        case Azione.INDIETRO:\n            vaiIndietro();\n            break;\n        case Azione.FERMO:\n            fermati();\n            break;\n    }\n}\n```\n- riga 1: il parametro è un `int` qualsiasi;\n- righe 3, 6, 9: i `case` confrontano con le tre costanti (lo `switch` è quello del C, [[prg.flux.s9]]);\n- `vaiAvanti()`, `vaiIndietro()`, `fermati()`: metodi della stessa classe, qui non mostrati.\n\n### Il punto debole\n```java\noggetto.esegui(3);\n```\n(`oggetto` è un'istanza della classe che contiene `esegui`.) Compila e, quando gira, **non fa niente**: nessun `case` vale 3, nessun errore, nessun avviso. Per il docente la soluzione è debole perché «il compilatore non può imporre vincoli forti sui valori leciti». Un `default` nello `switch` intercetterebbe il 3, ma **solo a runtime**, cioè mentre il programma gira.\n\nServe un **tipo** che abbia esattamente quei tre valori, controllato **dal compilatore**. In Java è l'**enumerazione**."
+    },
+    {
+      "id": "prg.jenum.s2",
+      "livello": "definizione",
+      "titolo": "L'enumerazione: definizione e sintassi",
+      "testo": "**Definizione del docente:** «Un'enumerazione definisce un tipo con un insieme finito e prestabilito di istanze costanti.» (*istanza* = oggetto di quel tipo.)\n\nLe enum sono «tipi Java al pari di classi, interfacce, record e annotazioni, e si salvano in file `.java`»: per il docente i tipi Java sono quindi **cinque** (le *annotazioni* sono le etichette con la `@`, come `@Override`). Vanno scelte quando il dominio ammette un numero limitato di istanze (punti cardinali, giorni della settimana): **non si possono aggiungere valori** oltre a quelli definiti.\n\nLa sintassi, con le parti facoltative tra quadre:\n\n```java\n[public] enum Identificatore [implements NomeInterfaccia] {\n  VALORE_1[, VALORE_2, ... , VALORE_N];\n  // [costruttori]\n  // [variabili]\n  // [metodi]\n}\n```\nL'esempio minimo:\n\n```java\npublic enum MiaEnumerazione {\n  UNO, DUE, TRE;\n}\n```\nUn valore si usa con l'operatore punto: `MiaEnumerazione.UNO`. Il docente chiama le costanti dell'enum **valori** o **elementi** (in inglese *enum constants*).\n\n### Le 4 caratteristiche dei valori (elenco del docente)\n1. sono implicitamente di tipo `MiaEnumerazione`;\n2. sono le **uniche istanze possibili** del tipo: non se ne possono creare altre;\n3. sono separati da **virgole**;\n4. sono **costanti pubbliche statiche**; per convenzione si scrivono in **maiuscolo**.\n\nDalla caratteristica 2: un tentativo di istanziazione esplicita fallisce **in compilazione**.\n\n```java\nMiaEnumerazione m = new MiaEnumerazione(); // ERRORE\n```\njavac risponde `error: enum classes may not be instantiated`.\n\nSul `;` dopo l'ultimo valore il docente scrive che «è consigliato», soprattutto se seguono metodi, campi o costruttori: la regola esatta è nella sezione 6."
+    },
+    {
+      "id": "prg.jenum.s3",
+      "livello": "ragionamento",
+      "titolo": "Che cosa ne fa il compilatore: una classe",
+      "testo": "Ecco il confronto chiave della lezione. In C un'enum è un **intero con un nome**: `AVANTI` è 0, e una variabile `enum Azione` contiene un intero. In Java un'enum è una **classe**, e i suoi valori sono **oggetti**.\n\nLe enum sono arrivate in **Java 5** «senza introdurre rotture di retrocompatibilità»: la JVM non ha dovuto imparare niente di nuovo, perché è il **compilatore** a tradurre ogni enum in una classe che estende **`java.lang.Enum`**. Il docente lo mostra così, «concettualmente»:\n\n```java\npublic final class MiaEnumerazione extends Enum {\n  public static final MiaEnumerazione\n      UNO = new MiaEnumerazione(),\n      DUE = new MiaEnumerazione(),\n      TRE = new MiaEnumerazione();\n  private MiaEnumerazione() {}\n}\n```\nÈ un modello, non codice da scrivere: compilato davvero dà `classes cannot directly extend java.lang.Enum` (solo il compilatore può farlo).\n\n### Le 3 conseguenze (docente)\n- la classe è **`final`**: non si può estendere ([[prg.jered]]);\n- il costruttore è **privato**: fuori dall'enum non si può fare `new`;\n- i valori sono **costanti statiche**: campi `public static final`, ognuno punta a un oggetto creato una volta sola.\n\n### La traduzione vera, vista con javap\n**`javap`** è lo strumento del JDK che mostra che cosa contiene un file `.class` (il docente lo usa per i record, sezione 11). Per `enum Azione { AVANTI, INDIETRO, FERMO }`, con l'opzione `-p` che mostra anche i membri privati (JDK 21):\n\n```text\nfinal class Azione extends java.lang.Enum<Azione> {\n  public static final Azione AVANTI;\n  public static final Azione INDIETRO;\n  public static final Azione FERMO;\n  private static final Azione[] $VALUES;\n  public static Azione[] values();\n  public static Azione valueOf(java.lang.String);\n  private Azione();\n  private static Azione[] $values();\n  static {};\n}\n```\n- riga 1: `final` ed `extends java.lang.Enum`, come nel modello; `<Azione>` funziona come l'argomento di un template C++ (`Enum<Azione>`): in Java si chiamano generici ([[prg.jgen]]);\n- righe 6-7: `values()` e `valueOf(String)`, che il compilatore **aggiunge** (sezione 4);\n- riga 10: il blocco statico ([[prg.jinc]]) che, al caricamento della classe, crea i tre oggetti.\n\nIl costruttore della riga 8, `private Azione();`, è **senza parametri**: allora chi mette nell'oggetto il nome e la posizione? Il compilatore li passa **di nascosto** al costruttore `protected Enum(String, int)` di `java.lang.Enum`; javap non li mostra.\n\n### In memoria\n```text\n C     enum Azione a = AVANTI;\n\n       a ┌─────┐\n         │  0  │  un int: AVANTI È il numero 0\n         └─────┘\n\n Java  Azione a = Azione.AVANTI;\n\n       a ┌─────┐      oggetto Azione\n         │  ●──┼────► ┌──────────────┐\n         └─────┘      │ \"AVANTI\"     │\n                      │ posizione 0  │\n Azione.AVANTI ─────► └──────────────┘\n (campo static final: stesso oggetto)\n```\nIn C la variabile contiene il numero. In Java contiene un **riferimento** ([[prg.java]]): `a` e `Azione.AVANTI` puntano allo **stesso** oggetto, che esiste in una sola copia.\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.jenum.x1\",\"titolo\":\"Lo stesso enum in C e in Java, riga per riga\",\"colonne\":[\"C\",\"Java\"],\"come_si_usa\":\"Premi **Passo successivo**: a sinistra la riga in C, a destra la stessa in Java. In tre passi ti chiedo prima che cosa farà Java. Ogni riga si prova da sola: se in Java non compila, si toglie e si va avanti.\",\"cosa_osservare\":\"1. In C `AVANTI` **è** il numero 0, e `a` contiene un `int`.\\n2. In Java `a` contiene un **riferimento** a un oggetto: stampandolo esce il nome.\\n3. Le operazioni da intero (assegnare 3, sommare 1) in Java **non compilano**: la posizione si chiede con `ordinal()`.\\n4. `==` tra due valori di un'enum è affidabile: ogni valore esiste in **un solo oggetto**.\",\"passi\":[{\"note\":[\"Il compilatore dà ai tre nomi i valori 0, 1, 2. I nomi non occupano memoria: il compilatore li sostituisce con 0, 1, 2.\",\"Quando la classe `Azione` viene caricata nascono **tre oggetti**; i nomi sono campi `public static final` che li puntano.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"enum Azione {AVANTI, INDIETRO, FERMO};\",\"enum Azione a = AVANTI;\",\"printf(\\\"%d\\\\n\\\", a);\",\"a = 3;\",\"printf(\\\"%d\\\\n\\\", a + 1);\",\"a = FERMO;\",\"printf(\\\"%d\\\\n\\\", a == FERMO);\"],\"evidenzia\":[0]},{\"titolo\":\"memoria\",\"intestazione\":[\"nome\",\"che cos'è\",\"valore\"],\"righe\":[[\"AVANTI\",\"costante int\",\"0\"],[\"INDIETRO\",\"costante int\",\"1\"],[\"FERMO\",\"costante int\",\"2\"]]},{\"titolo\":\"uscita\",\"righe\":[\"compila\"]}],[{\"titolo\":\"codice\",\"righe\":[\"enum Azione { AVANTI, INDIETRO, FERMO }\",\"Azione a = Azione.AVANTI;\",\"System.out.println(a);\",\"a = 3;\",\"System.out.println(a + 1);\",\"a = Azione.FERMO;\",\"System.out.println(a == Azione.FERMO);\"],\"evidenzia\":[0]},{\"titolo\":\"memoria\",\"intestazione\":[\"nome\",\"che cos'è\",\"valore\"],\"righe\":[[\"AVANTI\",\"campo static final\",\"→ oggetto «AVANTI», pos. 0\"],[\"INDIETRO\",\"campo static final\",\"→ oggetto «INDIETRO», pos. 1\"],[\"FERMO\",\"campo static final\",\"→ oggetto «FERMO», pos. 2\"]]},{\"titolo\":\"uscita\",\"righe\":[\"compila\"]}]]},{\"note\":[\"`a` è una variabile intera che vale 0.\",\"`a` è un riferimento: punta allo **stesso** oggetto di `Azione.AVANTI` (nessuna copia).\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"enum Azione {AVANTI, INDIETRO, FERMO};\",\"enum Azione a = AVANTI;\",\"printf(\\\"%d\\\\n\\\", a);\",\"a = 3;\",\"printf(\\\"%d\\\\n\\\", a + 1);\",\"a = FERMO;\",\"printf(\\\"%d\\\\n\\\", a == FERMO);\"],\"evidenzia\":[1]},{\"titolo\":\"memoria\",\"intestazione\":[\"nome\",\"che cos'è\",\"valore\"],\"righe\":[[\"a\",\"variabile int\",\"0\"]],\"celle\":[[0,2]]},{\"titolo\":\"uscita\",\"righe\":[\"compila\"]}],[{\"titolo\":\"codice\",\"righe\":[\"enum Azione { AVANTI, INDIETRO, FERMO }\",\"Azione a = Azione.AVANTI;\",\"System.out.println(a);\",\"a = 3;\",\"System.out.println(a + 1);\",\"a = Azione.FERMO;\",\"System.out.println(a == Azione.FERMO);\"],\"evidenzia\":[1]},{\"titolo\":\"memoria\",\"intestazione\":[\"nome\",\"che cos'è\",\"valore\"],\"righe\":[[\"a\",\"riferimento\",\"→ oggetto «AVANTI»\"]],\"celle\":[[0,2]]},{\"titolo\":\"uscita\",\"righe\":[\"compila\"]}]]},{\"note\":[\"`%d` stampa l'intero contenuto in `a`: 0.\",\"`println` chiama `toString()` sull'oggetto puntato da `a`; per un'enum restituisce il **nome** (sezione 4).\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"enum Azione {AVANTI, INDIETRO, FERMO};\",\"enum Azione a = AVANTI;\",\"printf(\\\"%d\\\\n\\\", a);\",\"a = 3;\",\"printf(\\\"%d\\\\n\\\", a + 1);\",\"a = FERMO;\",\"printf(\\\"%d\\\\n\\\", a == FERMO);\"],\"evidenzia\":[2]},{\"titolo\":\"memoria\",\"intestazione\":[\"nome\",\"che cos'è\",\"valore\"],\"righe\":[[\"a\",\"variabile int\",\"0\"]]},{\"titolo\":\"uscita\",\"righe\":[\"0\"]}],[{\"titolo\":\"codice\",\"righe\":[\"enum Azione { AVANTI, INDIETRO, FERMO }\",\"Azione a = Azione.AVANTI;\",\"System.out.println(a);\",\"a = 3;\",\"System.out.println(a + 1);\",\"a = Azione.FERMO;\",\"System.out.println(a == Azione.FERMO);\"],\"evidenzia\":[2]},{\"titolo\":\"memoria\",\"intestazione\":[\"nome\",\"che cos'è\",\"valore\"],\"righe\":[[\"a\",\"riferimento\",\"→ oggetto «AVANTI»\"]]},{\"titolo\":\"uscita\",\"righe\":[\"AVANTI\"]}]],\"prevedi\":{\"domanda\":\"In Java, che cosa stampa `System.out.println(a);`?\",\"opzioni\":[{\"testo\":\"AVANTI\",\"giusta\":true,\"perche\":\"Sì: `a` punta a un oggetto, e stampare un oggetto vuol dire chiamare il suo `toString()`. Per le enum restituisce il nome del valore.\"},{\"testo\":\"0\",\"giusta\":false,\"perche\":\"È quello che stampa il C, dove `a` contiene un numero. In Java `a` non contiene un numero ma un riferimento a un oggetto: che cosa si stampa, quando si stampa un oggetto?\"},{\"testo\":\"Azione@ seguito da un numero esadecimale\",\"giusta\":false,\"perche\":\"Quella è la stampa di `Object` (nome della classe, `@` e un numero: la vedrai nella sezione 12), per le classi che non ridefiniscono `toString()`. `Enum` la ridefinisce.\"}]}},{\"note\":[\"Compila senza avvisi: `a` vale 3, che **non corrisponde a nessun nome**; `a + 1` è aritmetica tra interi e stampa 4.\",\"Tutte e due le righe danno errore: `incompatible types: int cannot be converted to Azione` e `bad operand types for binary operator '+'`. Si tolgono: `a` punta ancora ad `AVANTI`. La posizione si chiede in modo esplicito: `a.ordinal() + 1` vale 1.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"enum Azione {AVANTI, INDIETRO, FERMO};\",\"enum Azione a = AVANTI;\",\"printf(\\\"%d\\\\n\\\", a);\",\"a = 3;\",\"printf(\\\"%d\\\\n\\\", a + 1);\",\"a = FERMO;\",\"printf(\\\"%d\\\\n\\\", a == FERMO);\"],\"evidenzia\":[3,4]},{\"titolo\":\"memoria\",\"intestazione\":[\"nome\",\"che cos'è\",\"valore\"],\"righe\":[[\"a\",\"variabile int\",\"3\"]],\"celle\":[[0,2]]},{\"titolo\":\"uscita\",\"righe\":[\"4\"]}],[{\"titolo\":\"codice\",\"righe\":[\"enum Azione { AVANTI, INDIETRO, FERMO }\",\"Azione a = Azione.AVANTI;\",\"System.out.println(a);\",\"a = 3;\",\"System.out.println(a + 1);\",\"a = Azione.FERMO;\",\"System.out.println(a == Azione.FERMO);\"],\"evidenzia\":[3,4]},{\"titolo\":\"memoria\",\"intestazione\":[\"nome\",\"che cos'è\",\"valore\"],\"righe\":[[\"a\",\"riferimento\",\"→ oggetto «AVANTI»\"]]},{\"titolo\":\"uscita\",\"righe\":[\"errore di compilazione\"]}]],\"prevedi\":{\"domanda\":\"In Java, che cosa succede con `a = 3;`?\",\"opzioni\":[{\"testo\":\"Errore di compilazione\",\"giusta\":true,\"perche\":\"Sì: `a` è di tipo `Azione`, un riferimento; un `int` non è un `Azione` e non esiste nessuna conversione. Il controllo lo fa il compilatore.\"},{\"testo\":\"Compila: a vale 3, come in C\",\"giusta\":false,\"perche\":\"In C funziona perché l'enum è un intero. In Java di che tipo è `a`? Un `int` ci può entrare?\"},{\"testo\":\"Compila, poi lancia un'eccezione a runtime\",\"giusta\":false,\"perche\":\"I tipi `int` e `Azione` sono incompatibili: lo vede già il compilatore, il programma non parte nemmeno.\"},{\"testo\":\"Compila: a diventa il valore in posizione 3\",\"giusta\":false,\"perche\":\"Non c'è conversione da `int` a enum, né per posizione né in altro modo (e la posizione 3 qui non esiste: si va da 0 a 2).\"}]}},{\"note\":[\"`a` riceve il numero 2.\",\"`a` ora punta all'oggetto `FERMO`; l'oggetto `AVANTI` non cambia.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"enum Azione {AVANTI, INDIETRO, FERMO};\",\"enum Azione a = AVANTI;\",\"printf(\\\"%d\\\\n\\\", a);\",\"a = 3;\",\"printf(\\\"%d\\\\n\\\", a + 1);\",\"a = FERMO;\",\"printf(\\\"%d\\\\n\\\", a == FERMO);\"],\"evidenzia\":[5]},{\"titolo\":\"memoria\",\"intestazione\":[\"nome\",\"che cos'è\",\"valore\"],\"righe\":[[\"a\",\"variabile int\",\"2\"]],\"celle\":[[0,2]]},{\"titolo\":\"uscita\",\"righe\":[\"compila\"]}],[{\"titolo\":\"codice\",\"righe\":[\"enum Azione { AVANTI, INDIETRO, FERMO }\",\"Azione a = Azione.AVANTI;\",\"System.out.println(a);\",\"a = 3;\",\"System.out.println(a + 1);\",\"a = Azione.FERMO;\",\"System.out.println(a == Azione.FERMO);\"],\"evidenzia\":[5]},{\"titolo\":\"memoria\",\"intestazione\":[\"nome\",\"che cos'è\",\"valore\"],\"righe\":[[\"a\",\"riferimento\",\"→ oggetto «FERMO»\"]],\"celle\":[[0,2]]},{\"titolo\":\"uscita\",\"righe\":[\"compila\"]}]]},{\"note\":[\"Confronto tra due interi: 2 == 2, in C vale 1 (vero).\",\"`==` tra riferimenti chiede: puntano allo **stesso oggetto**? Sì, perché di `FERMO` ne esiste uno solo.\"],\"colonne\":[[{\"titolo\":\"codice\",\"righe\":[\"enum Azione {AVANTI, INDIETRO, FERMO};\",\"enum Azione a = AVANTI;\",\"printf(\\\"%d\\\\n\\\", a);\",\"a = 3;\",\"printf(\\\"%d\\\\n\\\", a + 1);\",\"a = FERMO;\",\"printf(\\\"%d\\\\n\\\", a == FERMO);\"],\"evidenzia\":[6]},{\"titolo\":\"memoria\",\"intestazione\":[\"nome\",\"che cos'è\",\"valore\"],\"righe\":[[\"a\",\"variabile int\",\"2\"]]},{\"titolo\":\"uscita\",\"righe\":[\"1\"]}],[{\"titolo\":\"codice\",\"righe\":[\"enum Azione { AVANTI, INDIETRO, FERMO }\",\"Azione a = Azione.AVANTI;\",\"System.out.println(a);\",\"a = 3;\",\"System.out.println(a + 1);\",\"a = Azione.FERMO;\",\"System.out.println(a == Azione.FERMO);\"],\"evidenzia\":[6]},{\"titolo\":\"memoria\",\"intestazione\":[\"nome\",\"che cos'è\",\"valore\"],\"righe\":[[\"a\",\"riferimento\",\"→ oggetto «FERMO»\"]]},{\"titolo\":\"uscita\",\"righe\":[\"true\"]}]],\"prevedi\":{\"domanda\":\"In Java `==` tra due riferimenti confronta gli **oggetti puntati**, non i contenuti. Che cosa stampa `a == Azione.FERMO`?\",\"opzioni\":[{\"testo\":\"true\",\"giusta\":true,\"perche\":\"Sì: i valori di un'enum sono le **uniche istanze** del tipo, create una volta sola. `a` e `Azione.FERMO` puntano allo stesso oggetto.\"},{\"testo\":\"false\",\"giusta\":false,\"perche\":\"Sarebbe falso con due oggetti distinti. Quanti oggetti `FERMO` esistono in tutto il programma?\"},{\"testo\":\"Non compila: tra enum serve equals\",\"giusta\":false,\"perche\":\"`==` tra due riferimenti dello stesso tipo compila sempre. Per le enum dà la stessa risposta di `equals`.\"}]}}]}\n```"
+    },
+    {
+      "id": "prg.jenum.s4",
+      "livello": "definizione",
+      "titolo": "Ereditarietà: Enum e i metodi pronti",
+      "testo": "Le enum sono **implicitamente `final`** e **già estendono `java.lang.Enum`**: non possono estendere altre classi né altre enum (in Java una classe ha **una sola** superclasse, [[prg.jered]]).\n\n- **Al test:** «Le enum sono implicitamente `final`: non possono estendere altre classi».\n- **In realtà:** `final` vuol dire che **nessuno può estendere l'enum**; l'enum non può estendere un'altra classe perché **estende già `Enum`**.\n- **Perché:** sono due fatti veri, ma il secondo non dipende dal primo.\n\n### I metodi «ereditati» (elenco del docente, 5)\n| metodo | che cosa fa | con `Azione` |\n| --- | --- | --- |\n| `name()` | restituisce il **nome** del valore | `Azione.FERMO.name()` → `\"FERMO\"` |\n| `toString()` | di default restituisce il nome; **sovrascrivibile** | `println(Azione.FERMO)` → `FERMO` |\n| `ordinal()` | **posizione** del valore, **da 0** | `Azione.FERMO.ordinal()` → `2` |\n| `static valueOf(String)` | converte il **nome** nel valore | `Azione.valueOf(\"FERMO\")` → `Azione.FERMO` |\n| `static values()` | **array** con tutti i valori, in ordine di dichiarazione | `Azione.values().length` → `3` |\n\n`valueOf` vuole il nome **scritto esattamente** come nella dichiarazione; con un nome che non c'è lancia `IllegalArgumentException` ([[prg.jexc]]): `Azione.valueOf(\"SALTA\")` → `No enum constant Azione.SALTA`.\n\n- **Al test:** le enum «ereditano» da `Enum` anche `static valueOf(String)` e `static values()`.\n- **In realtà:** questi due **non sono in `java.lang.Enum`**: il compilatore li **aggiunge** a ogni enum (li hai visti nel `javap` della sezione 3). `Enum` ha solo un `valueOf(Class, String)` con due parametri.\n- **Perché:** `values()` deve restituire un array del tipo preciso (`Azione[]`), che `Enum`, comune a tutte le enum, non conosce.\n\n### L'esempio del docente: scorrere i valori\n```java\nfor (MiaEnumerazione e : MiaEnumerazione.values()) {\n  System.out.println(e + \" è in posizione \" + e.ordinal());\n}\n```\n- riga 1: il for migliorato ([[prg.jtipi]]) scorre l'array restituito da `values()`;\n- riga 2: `e + \" è…\"` concatena: per farlo chiama `e.toString()`, cioè il nome.\n\n```text\nUNO è in posizione 0\nDUE è in posizione 1\nTRE è in posizione 2\n```\nDue cose che in C e C++ non ci sono: il **nome** di un valore come testo e l'**elenco** di tutti i valori. Il C++11 ha anche l'`enum class`, che nel modulo 5 non hai studiato: i nomi si scrivono `Tipo::Click` e non si convertono da soli in `int` (per il numero serve `static_cast<int>`), ma resta un intero sotto un altro nome. In Java la posizione si chiede con `ordinal()`.\n\nInfine, `==` tra due valori della stessa enum è sicuro (lo hai visto nello strumento): ogni valore è un oggetto solo. `equals` di `Enum` è `final` e fa lo stesso confronto."
+    },
+    {
+      "id": "prg.jenum.s5",
+      "livello": "definizione",
+      "titolo": "Enum e interfacce: il polimorfismo",
+      "testo": "Un'enum non può usare `extends`, ma può implementare **una o più interfacce** con `implements` ([[prg.jered]]). Per il docente il **polimorfismo per dati** (un riferimento di tipo più generale che punta all'oggetto, [[prg.jpoli]]) con le enum passa quindi «solo tramite interfacce (o reference di tipo `Enum`)».\n\n```java\npublic interface Numeratore {\n  void stampaIndice();\n}\n\npublic enum MiaEnumerazione2 implements Numeratore {\n  UNO, DUE, TRE;\n\n  @Override\n  public void stampaIndice() {\n    System.out.println(\"Indice: \" + this.ordinal());\n  }\n}\n```\n- righe 1-3: l'interfaccia dichiara un metodo senza corpo;\n- riga 5: l'enum la implementa; riga 6: il `;` serve, perché dopo i valori c'è un metodo;\n- riga 8: `@Override` chiede al compilatore di controllare che il metodo esista nell'interfaccia ([[prg.jpoli]]);\n- riga 9: `public` serve anche se nell'interfaccia non c'è scritto: i metodi di un'interfaccia sono implicitamente `public`, e chi li implementa non può restringerli ([[prg.jered]]);\n- riga 10: `this` è il valore su cui si chiama il metodo; `ordinal()` la sua posizione.\n\n```java\nNumeratore n = MiaEnumerazione2.DUE;\nn.stampaIndice(); // Indice: 1\n```\nUscita: `Indice: 1`. Il riferimento è di tipo `Numeratore`, l'oggetto è `DUE`: il metodo eseguito è quello dell'enum.\n\n### Con un riferimento di tipo Enum\n```java\nEnum e = MiaEnumerazione2.UNO;\n```\nCompila (ogni enum **è un** `Enum`), ma con `e` si chiamano «solo i metodi definiti in `java.lang.Enum`»: `name()`, `ordinal()`, `compareTo()` (confronta le posizioni), `equals()`, `hashCode()`. `e.stampaIndice()` **non compila** (`cannot find symbol`): il compilatore vede la variabile come `Enum`, che quel metodo non lo dichiara. È la regola del **tipo statico** che conosci dal C++ ([[prg.ered.s13]]): conta il tipo del riferimento, non quello dell'oggetto."
+    },
+    {
+      "id": "prg.jenum.s6",
+      "livello": "definizione",
+      "titolo": "Campi, costruttori e metodi in un'enum",
+      "testo": "Un'enum è una classe, quindi può avere **campi, metodi e costruttori**; i costruttori sono **implicitamente privati**. L'esempio del docente:\n\n```java\npublic enum MiaEnumerazione3 {\n  ZERO(), UNO(1), DUE(2), TRE(3);\n\n  private int valore;\n\n  private MiaEnumerazione3() { }\n\n  MiaEnumerazione3(int valore) {\n    setValore(valore);\n  }\n\n  public void setValore(int valore) { this.valore = valore; }\n\n  public int getValore() { return this.valore; }\n\n  @Override\n  public String toString() { return \"\" + valore; }\n}\n```\n- riga 2: ogni valore **chiama un costruttore**: `UNO(1)` quello con l'`int`, `ZERO()` quello senza parametri (le parentesi vuote si possono omettere: `ZERO` è lo stesso);\n- riga 4: un campo d'istanza: ogni valore-oggetto ha il suo `valore`;\n- riga 6: `private` scritto: **ridondante**, è già privato; riga 8: senza modificatore, privato lo stesso;\n- riga 17: `toString()` ridefinito restituisce il numero (`\"\" + valore` trasforma l'`int` in stringa).\n\nCon un ciclo che stampa `e.name() + \" -> \" + e` l'uscita è:\n\n```text\nZERO -> 0\nUNO -> 1\nDUE -> 2\nTRE -> 3\n```\n`name()` dà ancora il nome (in `Enum` è `final`: non si ridefinisce); `println` usa il `toString` nuovo. `ZERO` vale 0 perché il suo costruttore non imposta niente e un campo `int` parte da 0 ([[prg.java]]).\n\nAttenzione a `setValore` `public`: `MiaEnumerazione3.UNO.setValore(99)` cambia `UNO` **in tutto il programma** (l'oggetto è uno solo), e da lì `UNO` stampa 99. Di solito i campi di un'enum sono `final`, come in `Misura` (sezione 16).\n\n### Le 3 regole (docente)\n1. **Qualsiasi dichiarazione deve comparire dopo l'elenco degli elementi**, e l'elenco si chiude con `;`. Un campo prima dei valori è un errore di compilazione.\n2. **Numero arbitrario di costruttori** (overload), implicitamente privati: `public` o `protected` danno errore. Se non ne scrivi nessuno, il compilatore inserisce il **costruttore di default** (senza parametri); se ne scrivi uno, non lo inserisce più ([[prg.java]]).\n3. **I valori usano i costruttori dichiarati**: se l'unico costruttore riceve un `int`, tutti i valori devono passargli un intero.\n\n- **Al test:** a p. 3 terminare i valori con `;` «è consigliato»; a p. 6 la lista «deve concludersi esplicitamente» con `;` ed «è una buona pratica».\n- **In realtà:** se dopo i valori c'è qualcosa il `;` è **obbligatorio** (senza: `',', '}', or ';' expected`); se non c'è niente è facoltativo, e `enum Livello { ALTO, MEDIO, BASSO }` compila.\n- **Perché:** il `;` è il segnale con cui il compilatore capisce che l'elenco è finito: serve solo se dopo viene altro.\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.jenum.x2\",\"titolo\":\"Compila o no? Le regole delle enum\",\"come_si_usa\":\"Leggi il pezzo di codice e scegli se compila. `Numeratore` è l'interfaccia della sezione 5 (un metodo `stampaIndice()`).\",\"cosa_osservare\":\"1. I valori sono le uniche istanze: niente `new`, niente costruttori `public` o `protected`.\\n2. Prima l'elenco dei valori, poi tutto il resto; il `;` serve solo se dopo i valori c'è qualcosa.\\n3. Ogni valore deve chiamare un costruttore che **esiste**: se ne scrivi uno, quello senza parametri non c'è più.\\n4. Il compilatore guarda il tipo del **riferimento**: con `Enum e` vedi solo i metodi di `Enum`.\",\"categorie\":[\"Compila\",\"Errore di compilazione\"],\"elementi\":[{\"testo\":\"`Seme s = new Seme();` (`Seme` è un'enum)\",\"in\":\"Errore di compilazione\",\"perche\":\"I valori sono le uniche istanze possibili e il costruttore è privato. javac: `enum classes may not be instantiated`.\"},{\"testo\":\"`enum Livello { ALTO, MEDIO, BASSO }` (senza `;`)\",\"in\":\"Compila\",\"perche\":\"Dopo i valori non c'è nessun membro: il `;` è facoltativo. Il docente lo consiglia, ma qui non serve.\",\"indizio\":\"Dopo l'ultimo valore c'è qualche campo, costruttore o metodo?\"},{\"testo\":\"`enum Taglia { S, M; private Taglia() { } }`\",\"in\":\"Compila\",\"perche\":\"Il costruttore è già implicitamente privato: scrivere `private` è **ridondante**, non sbagliato.\",\"indizio\":\"Che cosa vieta la regola 2: `private` o `public`?\"},{\"testo\":\"`enum Taglia { S(36), M(40); private final int eu; public Taglia(int eu) { this.eu = eu; } }`\",\"in\":\"Errore di compilazione\",\"perche\":\"Costruttore `public` in un'enum: `modifier public not allowed here` (regola 2).\"},{\"testo\":\"`enum Taglia { private int eu; S, M; }`\",\"in\":\"Errore di compilazione\",\"perche\":\"Regola 1: ogni dichiarazione va **dopo** l'elenco dei valori. javac si aspetta un valore: `enum constant expected here`.\"},{\"testo\":\"`enum Cifra implements Numeratore { UNO, DUE; public void stampaIndice() { System.out.println(ordinal()); } }`\",\"in\":\"Compila\",\"perche\":\"Un'enum può implementare interfacce con `implements`, purché scriva i loro metodi.\"},{\"testo\":\"`enum Taglia { S, M int eu() { return 0; } }`\",\"in\":\"Errore di compilazione\",\"perche\":\"Dopo i valori c'è un metodo, ma manca il `;` che chiude l'elenco: `',', '}', or ';' expected`.\",\"indizio\":\"Come capisce il compilatore che l'elenco dei valori è finito?\"},{\"testo\":\"`Numeratore n = Cifra.DUE; n.stampaIndice();`\",\"in\":\"Compila\",\"perche\":\"Il riferimento è di tipo `Numeratore`, che dichiara `stampaIndice()`: polimorfismo tramite l'interfaccia.\"},{\"testo\":\"`Enum e = Cifra.UNO; e.stampaIndice();`\",\"in\":\"Errore di compilazione\",\"perche\":\"Il compilatore guarda il tipo del riferimento, `Enum`, che non ha `stampaIndice()`: `cannot find symbol`. Con `e` si chiamano solo i metodi di `Enum`.\",\"indizio\":\"Quale tipo guarda il compilatore: quello dell'oggetto o quello della variabile?\"},{\"testo\":\"`enum Taglia { S(36), M; private final int eu; Taglia(int eu) { this.eu = eu; } }`\",\"in\":\"Errore di compilazione\",\"perche\":\"`M` usa il costruttore senza parametri, che non esiste: c'è un costruttore scritto da te, quindi quello di default non viene generato (regole 2 e 3). javac: `constructor Taglia in enum Taglia cannot be applied to given types`.\",\"indizio\":\"Quale costruttore chiama `M`, scritto senza parentesi? Esiste?\"}]}\n```"
+    },
+    {
+      "id": "prg.jenum.s7",
+      "livello": "definizione",
+      "titolo": "Enum e switch",
+      "testo": "«Un'espressione `switch` può essere una enum; i `case` usano direttamente i suoi valori.»\n\n```java\npublic enum Livello { ALTO, MEDIO, BASSO }\n\nswitch (getLivello()) {\n  case ALTO:\n    System.out.println(Livello.ALTO);\n    break;\n  case MEDIO:\n    System.out.println(Livello.MEDIO);\n    break;\n  case BASSO:\n    System.out.println(Livello.BASSO);\n    break;\n  // default consigliato per robustezza futura\n}\n```\n- riga 1: niente `;` dopo `BASSO`: dopo i valori non c'è niente;\n- riga 3: `getLivello()` è un metodo (non mostrato) che restituisce un `Livello`; con `MEDIO` il programma stampa `MEDIO`;\n- righe 4, 7, 10: nel `case` si scrive il valore **senza** il nome del tipo (`case ALTO:`, non `case Livello.ALTO:`): il tipo lo dà già l'espressione dello `switch`. Da Java 21 è accettata anche la forma lunga, ma al test vale quella del docente;\n- `break` come in C ([[prg.flux.s10]]): senza, l'esecuzione prosegue nel `case` dopo.\n\nIl consiglio del docente: «È buona norma prevedere `default`, anche se al momento esaustivo, per gestire evoluzioni dell'enum. Gli IDE possono segnalare *warning* se non si coprono tutti i `case`.» *Esaustivo* = che copre tutti i valori; il `default` servirà quando qualcuno aggiungerà un quarto valore.\n\nVale per lo `switch` **istruzione**, quello qui sopra. Nella **switch expression** (quella con `->` che produce un valore, [[prg.jtipi]]) su un'enum il controllo lo fa il **compilatore**: se manca un valore, `the switch expression does not cover all possible input values`."
+    },
+    {
+      "id": "prg.jenum.s8",
+      "livello": "ragionamento",
+      "titolo": "Tre soluzioni a confronto: int, classe, enum",
+      "testo": "Il docente arriva all'enum in tre tappe. La prima è l'interfaccia di costanti `int` della sezione 1. La seconda è una **classe che contiene le costanti di sé stessa**:\n\n```java\npublic class Azione {\n    private String nome;\n    public static final Azione AVANTI = new Azione(\"AVANTI\");\n    public static final Azione INDIETRO = new Azione(\"INDIETRO\");\n    public static final Azione FERMO = new Azione(\"FERMO\");\n\n    public Azione(String nome) {\n        setNome(nome);\n    }\n    public void setNome(String nome) { this.nome = nome; }\n    public String getNome() { return this.nome; }\n}\n```\n```java\npublic void esegui(Azione azione) {\n    if (azione == Azione.AVANTI) {\n        vaiAvanti();\n    } else if (azione == Azione.INDIETRO) {\n        vaiIndietro();\n    } else if (azione == Azione.FERMO) {\n        fermati();\n    }\n}\n```\n- righe 3-5 della classe: tre oggetti `Azione` in campi `public static final`, come fa il compilatore con le enum;\n- `esegui` riceve un `Azione`: `esegui(3)` non compila più. Il confronto con `==` funziona finché ogni costante è un oggetto solo.\n\n- **Al test:** nell'ultimo ramo il listato del docente chiama `fermo()`.\n- **In realtà:** negli altri due listati il metodo si chiama `fermati()`: con quei metodi la riga non compila (`cannot find symbol`). Qui è scritta con `fermati()`.\n- **Perché:** è un refuso.\n\nPer il docente «rimane comunque il problema che potremmo passare `null`». La terza tappa è l'enum:\n\n```java\npublic enum Azione {\n  AVANTI, INDIETRO, FERMO;\n}\n\npublic void esegui(Azione azione) {\n  switch (azione) {\n    case AVANTI:   vaiAvanti();   break;\n    case INDIETRO: vaiIndietro(); break;\n    case FERMO:    fermati();     break;\n  }\n}\n```\n«Così si guadagna robustezza di compilazione e chiarezza semantica.» Le tre versioni messe alla prova (programmi compilati):\n\n| prova | costanti `int` | classe `Azione` | `enum Azione` |\n| --- | --- | --- | --- |\n| `esegui(3)` | compila, **non fa niente** | non compila | non compila |\n| creare un valore nuovo: `new Azione(\"SALTA\")` | basta un altro numero | **compila** (costruttore `public`) | non compila |\n| cambiare una costante: `Azione.AVANTI.setNome(\"INDIETRO\")` | impossibile (`final int`) | **compila** | non c'è nessun setter |\n| `esegui(null)` | non compila (un `int` non è un riferimento) | compila, **non fa niente** | compila, **`NullPointerException`** |\n\nLa classe del docente si potrebbe chiudere davvero rendendo il costruttore `private` e togliendo il setter: è proprio quello che il compilatore fa con un'enum.\n\n- **Al test:** con l'enum «si guadagna robustezza di compilazione».\n- **In realtà:** vale per i valori sbagliati (`esegui(3)` non compila), non per `null`: `esegui(null)` compila e lo `switch` lancia `NullPointerException` a runtime.\n- **Perché:** una variabile di tipo enum è un riferimento, e un riferimento può sempre valere `null`.\n\nIl messaggio vero mostra anche come lavora lo `switch` su un'enum: chiede la **posizione** del valore con `ordinal()`, e su `null` non può farlo.\n\n```text\nException in thread \"main\" java.lang.NullPointerException:\nCannot invoke \"Azione.ordinal()\" because \"azione\" is null\n```"
+    },
+    {
+      "id": "prg.jenum.s9",
+      "livello": "definizione",
+      "titolo": "Import statici con le enum",
+      "testo": "Gli **import statici** (`import static`, [[prg.jinc]]), introdotti con **Java 5** come le enum, permettono di usare i membri statici di una classe **senza il prefisso** del tipo. Per il docente «si sposano bene con le enum per ridurre verbosità».\n\n```java\npackage com.cdsc.tempo;\npublic enum GiornoDellaSettimana {\n  LUNEDI, MARTEDI, MERCOLEDI, GIOVEDI, VENERDI, SABATO, DOMENICA;\n}\n```\n```java\npackage com.cdsc.tempo.test;\n\nimport static com.cdsc.tempo.GiornoDellaSettimana.*;\n\npublic class TestGiorniDellaSettimana {\n  public static void main(String[] args) {\n    System.out.println(\"Oggi è \" + SABATO);\n  }\n}\n```\n- riga 1 di tutti e due: il `package` ([[prg.java]]); l'enum e il test stanno in due package diversi;\n- riga 3 del test: importa **tutti** i membri statici dell'enum (l'asterisco), cioè i sette valori (e anche `values()` e `valueOf`);\n- riga 7: `SABATO` al posto di `GiornoDellaSettimana.SABATO`.\n\nUscita: `Oggi è SABATO`. In C++ l'effetto è quello di `using`."
+    },
+    {
+      "id": "prg.jenum.s10",
+      "livello": "definizione",
+      "titolo": "I record: contenitori di dati immutabili",
+      "testo": "**Definizione del docente:** «I record sono classi speciali per modellare contenitori di dati immutabili con sintassi estremamente concisa.» *Immutabile* = che dopo la creazione non cambia più.\n\nLa differenza con le enum, sempre del docente: le enumerazioni rappresentano «un numero definito di istanze costanti dello stesso tipo»; i record invece «contenitori di dati immutabili». Di un record crei **quanti oggetti vuoi** con `new`, ognuno con i suoi dati; di un'enum esistono solo i valori dichiarati.\n\nLa forma generale:\n\n```java\n[modificatori] record Identificatore(header) { [membri] }\n```\n«Gli identificatori nello **header** definiscono le variabili d'istanza del record.» L'header è la lista tra parentesi tonde dopo il nome; la documentazione ufficiale chiama i suoi elementi **componenti** del record (*record components*, Javadoc di `java.lang.Record`, JDK 21).\n\nL'esempio del docente, un'asta di quadri, «per loro natura immutabili»:\n\n```java\npublic record Quadro(String titolo, String autore, int prezzo) { }\n```\n```java\nQuadro q = new Quadro(\"Camaleón\", \"Leonardo Furino\", 10000);\nSystem.out.println(q);\n```\n- riga 1 del record: tre componenti nell'header, corpo vuoto `{ }`: tutto il resto lo scrive il compilatore;\n- riga 1 dell'uso: `new` con tre argomenti, **nello stesso ordine** dell'header;\n- riga 2: `println` chiama il `toString()` generato.\n\n```text\nQuadro[titolo=Camaleón, autore=Leonardo Furino, prezzo=10000]\n```\nIl formato: nome del record, **parentesi quadre**, `nome=valore` separati da virgola e spazio.\n\n- **Al test:** i record ci sono «da Java in versione 14» (lezione 55, [[prg.jinc]]): se la domanda chiede la versione, rispondi 14.\n- **In realtà:** in Java 14 e 15 erano un'anteprima; sono definitivi da **Java 16**.\n- **Perché:** in 14 c'erano già, ma si compilavano solo attivando le funzioni in anteprima.\n\n**Dal C++:** la cosa più vicina è una `struct` con membri `const` ([[prg.cla.s8]], [[prg.cla.s15]]), ma lì niente scrive da solo la stampa, il confronto o l'hash."
+    },
+    {
+      "id": "prg.jenum.s11",
+      "livello": "ragionamento",
+      "titolo": "Che cosa genera il compilatore, e che cosa no",
+      "testo": "Come le enum, anche i record il compilatore li trasforma in classi, che qui estendono **`java.lang.Record`**. Secondo il docente genera una classe che (4 voci):\n\n1. è dichiarata **`final`**;\n2. ha un costruttore con parametri pari all'header: il **costruttore canonico**;\n3. ha i metodi **accessor** per ciascun campo, con **lo stesso nome del campo** (`titolo()`, non `getTitolo()`);\n4. ha l'**override** dei metodi `toString`, `equals`, `hashCode`.\n\n*Accessor* = metodo che restituisce il valore di un campo (il getter: [[prg.jinc]]).\n\nIl docente lo verifica con `javap Quadro.class`. Con `-p` si vedono anche i campi privati (JDK 21):\n\n```text\npublic final class Quadro extends java.lang.Record {\n  private final java.lang.String titolo;\n  private final java.lang.String autore;\n  private final int prezzo;\n  public Quadro(java.lang.String, java.lang.String, int);\n  public final java.lang.String toString();\n  public final int hashCode();\n  public final boolean equals(java.lang.Object);\n  public java.lang.String titolo();\n  public java.lang.String autore();\n  public int prezzo();\n}\n```\n- righe 2-4: un campo **`private final`** per ogni componente: da fuori non si legge, e non si può riassegnare;\n- riga 5: il costruttore canonico; righe 6-8: i tre metodi; righe 9-11: gli accessor.\n\nNella dispensa `toString` compare senza `final`; con il JDK 21 javap lo mostra `final`. Non è materia da test.\n\n### Generato e non generato\n| il compilatore genera | il compilatore **non** genera |\n| --- | --- |\n| un campo `private final` per componente | altri campi d'istanza (vietati: sezione 17) |\n| il **costruttore canonico** | un costruttore senza parametri: `new Quadro()` non compila |\n| gli **accessor** `titolo()` | getter `getTitolo()` e **setter** |\n| `equals` sui contenuti | `extends`: il record è `final` ed estende già `Record` |\n| `hashCode` coerente con `equals` | un ordinamento (`compareTo`) |\n| `toString` nel formato `Quadro[…]` | immutabilità in profondità: un array dentro un record resta modificabile (sezione 16) |\n\n### La classe «equivalente» scritta a mano\nIl docente mostra la classe che servirebbe senza record: circa 60 righe con tre campi privati, il costruttore, `getTitolo()`, `getAutore()`, `getPrezzo()`, un `hashCode` con il numero 31 e un `equals` come quelli che genera un IDE (sezioni 12 e 14), un `toString`. Il docente scrive «equivalente» tra virgolette, e infatti tre cose cambiano:\n\n| | classe a mano | record |\n| --- | --- | --- |\n| campi | `private`, **non** `final` | `private final` |\n| accessor | `getTitolo()` | `titolo()` |\n| `toString` | `Quadro (titolo=…, …)` | `Quadro[titolo=…, …]` |\n\nChe cosa cambia nel confrontare due oggetti con gli stessi dati lo vediamo nella sezione 12, con `equals`."
+    },
+    {
+      "id": "prg.jenum.s12",
+      "livello": "definizione",
+      "titolo": "Record ed ereditarietà; il metodo equals",
+      "testo": "«I record sono `final` e non possono essere estesi, né estendere altre classi oltre a `Record`. Questa scelta è coerente con l'immutabilità prevista»: una sottoclasse potrebbe aggiungere campi modificabili. `record R(int x) extends Base { }` è un errore di sintassi (`'{' expected`): per i record la parola `extends` non è prevista.\n\n- **Al test:** «La classe `Record` ridefinisce `toString`, `equals` e `hashCode`».\n- **In realtà:** in `java.lang.Record` i tre metodi sono **astratti** (lo mostra `javap java.lang.Record`); le implementazioni le scrive il compilatore **in ogni record**.\n- **Perché:** `Record` non conosce i campi dei singoli record, quindi non saprebbe che cosa confrontare o stampare.\n\n### equals: referenze o contenuti\n`equals` è dichiarato in `Object`, la classe da cui discendono tutte le classi Java ([[prg.jered]]). Lì, dice il docente, «`equals` confronta le referenze»:\n\n```java\npublic boolean equals(Object obj) {\n  return (this == obj);\n}\n```\nDue oggetti distinti con gli stessi dati sono quindi **diversi**: è come confrontare due puntatori in C++. «Nelle classi \"di dato\" si ridefinisce per confrontare i contenuti», come in C++ si ridefinisce `operator==` ([[prg.poli.s11]]). Per una classe `Punto` con campi `int x, y`:\n\n```java\n@Override\npublic boolean equals(Object altro) {\n  if (!(altro instanceof Punto)) return false;\n  Punto p = (Punto) altro;\n  return this.x == p.x && this.y == p.y;\n}\n```\n- riga 2: il parametro è un `Object`, come in `Object`: altrimenti non sarebbe un override;\n- riga 3: `instanceof` controlla che l'oggetto sia un `Punto` ([[prg.jpoli]]); se `altro` è `null` il risultato è `false`, senza eccezioni;\n- riga 4: il cast al tipo `Punto`, per leggere `x` e `y`;\n- riga 5: confronta i campi.\n\nLa versione «con pattern matching» unisce controllo e cast: `altro instanceof Punto p` dichiara `p` già convertito ([[prg.jpoli]]).\n\n```java\n@Override\npublic boolean equals(Object altro) {\n  if (!(altro instanceof Punto p)) return false;\n  return this.x == p.x && this.y == p.y;\n}\n```\n```java\nPunto p1 = new Punto(5,6);\nPunto p2 = new Punto(5,2);\nPunto p3 = new Punto(5,6);\nSystem.out.println(p1.equals(p2)); // false\nSystem.out.println(p1.equals(p3)); // true\nSystem.out.println(p1.equals(\"\")); // false\nSystem.out.println(p1.equals(null)); // false\n```\nUscita: `false`, `true`, `false`, `false`. Una stringa non è un `Punto`; `null` neppure.\n\n«Scrivere un metodo `equals` non è sempre semplice»: cresce con il numero di campi. Gli IDE generano versioni robuste, con controlli su identità, `null` e tipo; «nei record, il compilatore fornisce automaticamente un'implementazione corretta e coerente».\n\nOra puoi confrontare, con lo stesso `main`, una classe che usa i metodi di `Object` e un record che usa quelli generati. L'ultimo passo tocca `hashCode`, che vediamo subito dopo (sezione 13).\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"prg.jenum.x3\",\"titolo\":\"Stessi dati, due oggetti: classe normale contro record\",\"colonne\":[\"classe normale\",\"record\"],\"come_si_usa\":\"Premi **Passo successivo**: lo stesso `main` gira con una classe scritta a mano (a sinistra) e con un record (a destra). Le due definizioni sono nel primo passo. `println` sta per `System.out.println`.\",\"cosa_osservare\":\"1. In tutte e due le colonne `new` crea **due oggetti distinti**: `a == b` è falso.\\n2. La differenza la fanno i metodi che il compilatore genera nel record: `toString`, `equals`, `hashCode` lavorano sui **contenuti**.\\n3. La classe normale usa quelli ereditati da `Object`: nome@numero, confronto dei riferimenti.\",\"passi\":[{\"nota\":\"Due `new`, due oggetti con gli stessi dati, in tutte e due le colonne.\",\"colonne\":[[{\"titolo\":\"la definizione\",\"righe\":[\"class PuntoC {\",\"  private final int x, y;\",\"  PuntoC(int x, int y) {\",\"    this.x = x; this.y = y;\",\"  }\",\"}\"]},{\"titolo\":\"main\",\"righe\":[\"var a = new PuntoC(1, 2);\",\"var b = new PuntoC(1, 2);\",\"println(a);\",\"println(a == b);\",\"println(a.equals(b));\",\"println(a.hashCode() == b.hashCode());\"],\"evidenzia\":[1]},{\"titolo\":\"memoria\",\"intestazione\":[\"variabile\",\"punta a\"],\"righe\":[[\"a\",\"→ oggetto n. 1: x = 1, y = 2\"],[\"b\",\"→ oggetto n. 2: x = 1, y = 2\"]]},{\"titolo\":\"uscita\",\"righe\":[]}],[{\"titolo\":\"la definizione\",\"righe\":[\"record Punto(int x, int y) { }\"]},{\"titolo\":\"main\",\"righe\":[\"var a = new Punto(1, 2);\",\"var b = new Punto(1, 2);\",\"println(a);\",\"println(a == b);\",\"println(a.equals(b));\",\"println(a.hashCode() == b.hashCode());\"],\"evidenzia\":[1]},{\"titolo\":\"memoria\",\"intestazione\":[\"variabile\",\"punta a\"],\"righe\":[[\"a\",\"→ oggetto n. 1: x = 1, y = 2\"],[\"b\",\"→ oggetto n. 2: x = 1, y = 2\"]]},{\"titolo\":\"uscita\",\"righe\":[]}]]},{\"note\":[\"`toString()` di `Object`: nome della classe, `@`, l'hash code in esadecimale (il numero cambia da un computer all'altro).\",\"`toString()` generato: nome del record e i campi tra **parentesi quadre**, `nome=valore`.\"],\"colonne\":[[{\"titolo\":\"main\",\"righe\":[\"var a = new PuntoC(1, 2);\",\"var b = new PuntoC(1, 2);\",\"println(a);\",\"println(a == b);\",\"println(a.equals(b));\",\"println(a.hashCode() == b.hashCode());\"],\"evidenzia\":[2]},{\"titolo\":\"memoria\",\"intestazione\":[\"variabile\",\"punta a\"],\"righe\":[[\"a\",\"→ oggetto n. 1: x = 1, y = 2\"],[\"b\",\"→ oggetto n. 2: x = 1, y = 2\"]]},{\"titolo\":\"uscita\",\"righe\":[\"PuntoC@2f92e0f4\"]}],[{\"titolo\":\"main\",\"righe\":[\"var a = new Punto(1, 2);\",\"var b = new Punto(1, 2);\",\"println(a);\",\"println(a == b);\",\"println(a.equals(b));\",\"println(a.hashCode() == b.hashCode());\"],\"evidenzia\":[2]},{\"titolo\":\"memoria\",\"intestazione\":[\"variabile\",\"punta a\"],\"righe\":[[\"a\",\"→ oggetto n. 1: x = 1, y = 2\"],[\"b\",\"→ oggetto n. 2: x = 1, y = 2\"]]},{\"titolo\":\"uscita\",\"righe\":[\"Punto[x=1, y=2]\"]}]],\"prevedi\":{\"domanda\":\"Che cosa stampa `println(a)` per il **record**?\",\"opzioni\":[{\"testo\":\"Punto[x=1, y=2]\",\"giusta\":true,\"perche\":\"Sì: è il formato del `toString` generato dal compilatore, con le parentesi quadre.\"},{\"testo\":\"Punto@ seguito da un numero esadecimale\",\"giusta\":false,\"perche\":\"Questo lo stampa la classe normale, con il `toString` di `Object`. Il record ne ha uno suo: quale?\"},{\"testo\":\"Punto(x=1, y=2)\",\"giusta\":false,\"perche\":\"Le parentesi tonde sono del `toString` scritto a mano dal docente nella classe «equivalente». Quello generato usa un'altra forma.\"}]}},{\"note\":[\"`==` confronta i riferimenti: due oggetti diversi.\",\"Anche per il record `==` confronta i riferimenti: due `new`, due oggetti.\"],\"colonne\":[[{\"titolo\":\"main\",\"righe\":[\"var a = new PuntoC(1, 2);\",\"var b = new PuntoC(1, 2);\",\"println(a);\",\"println(a == b);\",\"println(a.equals(b));\",\"println(a.hashCode() == b.hashCode());\"],\"evidenzia\":[3]},{\"titolo\":\"memoria\",\"intestazione\":[\"variabile\",\"punta a\"],\"righe\":[[\"a\",\"→ oggetto n. 1: x = 1, y = 2\"],[\"b\",\"→ oggetto n. 2: x = 1, y = 2\"]]},{\"titolo\":\"uscita\",\"righe\":[\"PuntoC@2f92e0f4\",\"false\"]}],[{\"titolo\":\"main\",\"righe\":[\"var a = new Punto(1, 2);\",\"var b = new Punto(1, 2);\",\"println(a);\",\"println(a == b);\",\"println(a.equals(b));\",\"println(a.hashCode() == b.hashCode());\"],\"evidenzia\":[3]},{\"titolo\":\"memoria\",\"intestazione\":[\"variabile\",\"punta a\"],\"righe\":[[\"a\",\"→ oggetto n. 1: x = 1, y = 2\"],[\"b\",\"→ oggetto n. 2: x = 1, y = 2\"]]},{\"titolo\":\"uscita\",\"righe\":[\"Punto[x=1, y=2]\",\"false\"]}]],\"prevedi\":{\"domanda\":\"Che cosa stampa `a == b` per il **record**?\",\"opzioni\":[{\"testo\":\"false\",\"giusta\":true,\"perche\":\"Sì: `==` non chiama `equals`, chiede se `a` e `b` puntano allo **stesso** oggetto. I `new` sono due.\"},{\"testo\":\"true\",\"giusta\":false,\"perche\":\"Il record confronta i contenuti con `equals`, non con `==`. Che cosa confronta `==` tra due riferimenti?\"},{\"testo\":\"Non compila\",\"giusta\":false,\"perche\":\"`==` tra due riferimenti dello stesso tipo compila sempre.\"}]}},{\"note\":[\"`equals` di `Object`: `this == obj`. Due oggetti, quindi `false`.\",\"`equals` generato: confronta i campi uno per uno. Stessi valori, quindi `true`.\"],\"colonne\":[[{\"titolo\":\"main\",\"righe\":[\"var a = new PuntoC(1, 2);\",\"var b = new PuntoC(1, 2);\",\"println(a);\",\"println(a == b);\",\"println(a.equals(b));\",\"println(a.hashCode() == b.hashCode());\"],\"evidenzia\":[4]},{\"titolo\":\"memoria\",\"intestazione\":[\"variabile\",\"punta a\"],\"righe\":[[\"a\",\"→ oggetto n. 1: x = 1, y = 2\"],[\"b\",\"→ oggetto n. 2: x = 1, y = 2\"]]},{\"titolo\":\"uscita\",\"righe\":[\"PuntoC@2f92e0f4\",\"false\",\"false\"]}],[{\"titolo\":\"main\",\"righe\":[\"var a = new Punto(1, 2);\",\"var b = new Punto(1, 2);\",\"println(a);\",\"println(a == b);\",\"println(a.equals(b));\",\"println(a.hashCode() == b.hashCode());\"],\"evidenzia\":[4]},{\"titolo\":\"memoria\",\"intestazione\":[\"variabile\",\"punta a\"],\"righe\":[[\"a\",\"→ oggetto n. 1: x = 1, y = 2\"],[\"b\",\"→ oggetto n. 2: x = 1, y = 2\"]]},{\"titolo\":\"uscita\",\"righe\":[\"Punto[x=1, y=2]\",\"false\",\"true\"]}]],\"prevedi\":{\"domanda\":\"`a.equals(b)`: che cosa stampano la classe normale e il record?\",\"opzioni\":[{\"testo\":\"false e true\",\"giusta\":true,\"perche\":\"Sì: la classe usa l'`equals` di `Object` (riferimenti), il record quello generato (contenuti).\"},{\"testo\":\"true e true\",\"giusta\":false,\"perche\":\"`PuntoC` non ridefinisce `equals`: quale versione usa, e che cosa confronta?\"},{\"testo\":\"false e false\",\"giusta\":false,\"perche\":\"Il record ha un `equals` generato dal compilatore: che cosa confronta?\"},{\"testo\":\"true e false\",\"giusta\":false,\"perche\":\"È il contrario: chi dei due ha un `equals` che guarda i dati?\"}]}},{\"note\":[\"Hash code di `Object`: in pratica uno diverso per ogni oggetto (qui 798154996 e 769287236).\",\"Hash code generato: calcolato dai campi, quindi uguale (33 per tutti e due). È la regola 1 del contratto (sezione 13).\"],\"colonne\":[[{\"titolo\":\"main\",\"righe\":[\"var a = new PuntoC(1, 2);\",\"var b = new PuntoC(1, 2);\",\"println(a);\",\"println(a == b);\",\"println(a.equals(b));\",\"println(a.hashCode() == b.hashCode());\"],\"evidenzia\":[5]},{\"titolo\":\"memoria\",\"intestazione\":[\"variabile\",\"punta a\"],\"righe\":[[\"a\",\"→ oggetto n. 1: x = 1, y = 2\"],[\"b\",\"→ oggetto n. 2: x = 1, y = 2\"]]},{\"titolo\":\"uscita\",\"righe\":[\"PuntoC@2f92e0f4\",\"false\",\"false\",\"false\"]}],[{\"titolo\":\"main\",\"righe\":[\"var a = new Punto(1, 2);\",\"var b = new Punto(1, 2);\",\"println(a);\",\"println(a == b);\",\"println(a.equals(b));\",\"println(a.hashCode() == b.hashCode());\"],\"evidenzia\":[5]},{\"titolo\":\"memoria\",\"intestazione\":[\"variabile\",\"punta a\"],\"righe\":[[\"a\",\"→ oggetto n. 1: x = 1, y = 2\"],[\"b\",\"→ oggetto n. 2: x = 1, y = 2\"]]},{\"titolo\":\"uscita\",\"righe\":[\"Punto[x=1, y=2]\",\"false\",\"true\",\"true\"]}]]}]}\n```"
+    },
+    {
+      "id": "prg.jenum.s13",
+      "livello": "definizione",
+      "titolo": "hashCode e il suo contratto",
+      "testo": "«`hashCode` è strettamente legato a `equals`.» **Definizione del docente:** «Un hash code (tradotto in italiano codice hash) non è altro che un `int` che identifica un oggetto.»\n\n**A che cosa serve.** Le **tabelle hash** di Java (`HashMap`, `HashSet`, [[prg.jgen]]) funzionano come la `unordered_map` del C++ ([[prg.tmpl.s19]]): l'hash dell'oggetto sceglie il «posto» in cui cercarlo, e solo tra gli oggetti con lo stesso hash si usa `equals`. La documentazione di `Object.hashCode` (Javadoc, JDK 21) lo dice così: esiste «for the benefit of hash tables».\n\n- **Al test:** l'hash code è «un `int` che identifica un oggetto».\n- **In realtà:** non lo identifica in modo univoco: oggetti diversi possono avere lo stesso hash (lo ammette la regola 2 qui sotto).\n- **Perché:** gli `int` possibili sono circa 4 miliardi, gli oggetti possibili molti di più.\n\n### Il contratto (4 regole del docente)\n1. se due oggetti sono `equals`, **devono** avere lo stesso `hashCode`;\n2. il viceversa **non** è richiesto (stesso hash non implica `equals` vero), ma hash diversi riducono le collisioni;\n3. durante la stessa esecuzione, chiamate ripetute devono restituire **lo stesso valore**;\n4. il calcolo usa **gli stessi campi significativi** usati in `equals`.\n\nUna **collisione** è proprio il caso della regola 2: due oggetti non uguali con lo stesso hash. È lecita, ma rallenta le tabelle hash, che devono provare `equals` su più oggetti.\n\nLa versione ufficiale (Javadoc di `Object.hashCode`, JDK 21) ha le regole 1-3 e precisa la 3: il valore resta lo stesso «provided no information used in equals comparisons on the object is modified», cioè finché non cambiano i campi usati da `equals`; da un'esecuzione all'altra può cambiare.\n\n### Esempi semplici per Punto (docente)\n```java\npublic int hashCode() { return x + y; }\n// oppure\npublic int hashCode() { return x ^ y; }\n// oppure\npublic int hashCode() { return 31 * (x + y); }\n```\n`^` è lo XOR bit a bit ([[prg.jtipi]]). Tutti e tre usano solo `x` e `y`, i campi di `equals`: due punti uguali danno lo stesso numero. Con `x + y`, `Punto(5, 6)` e `Punto(6, 5)` hanno tutti e due hash 11 ma non sono `equals`: una collisione, lecita.\n\nEcco perché chi ridefinisce `equals` deve ridefinire anche `hashCode`: quello di `Object` dà, in pratica, un numero diverso a ogni oggetto, e due oggetti `equals` avrebbero hash diversi (regola 1 violata). Il compilatore avvisa solo se lo chiedi (`javac -Xlint`: `overrides equals, but neither it nor any superclass overrides hashCode`).\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"prg.jenum.x4\",\"titolo\":\"Rispetta il contratto di hashCode?\",\"come_si_usa\":\"Una classe `Punto` con due campi `int x, y` e `equals` che confronta x e y (se non è detto altro). Scegli se l'`hashCode` descritto rispetta il contratto.\",\"cosa_osservare\":\"1. La regola che si viola di solito è la 1: due oggetti `equals` con hash **diversi**.\\n2. Hash uguali per oggetti diversi (collisioni) sono **leciti**: al massimo rallentano.\\n3. Un hash che cambia senza che cambino i dati viola la regola 3.\\n4. Per trovare una violazione cerca **due oggetti equals** e confronta i loro hash.\",\"categorie\":[\"Rispetta il contratto\",\"Viola il contratto\"],\"elementi\":[{\"testo\":\"`hashCode` restituisce `x + y`.\",\"in\":\"Rispetta il contratto\",\"perche\":\"Due punti `equals` hanno x e y uguali, quindi la stessa somma (regola 1). Le collisioni come (5, 6) e (6, 5) sono permesse.\"},{\"testo\":\"`hashCode` restituisce `31 * x + y`.\",\"in\":\"Rispetta il contratto\",\"perche\":\"Usa solo i campi di `equals`: due punti uguali danno lo stesso numero. In più (5, 6) e (6, 5) ora hanno hash diversi: meno collisioni.\"},{\"testo\":\"`equals` è ridefinito su x e y, `hashCode` non è ridefinito (resta quello di `Object`).\",\"in\":\"Viola il contratto\",\"perche\":\"L'hash di `Object` è in pratica diverso per ogni oggetto: due `Punto(1, 2)` sono `equals` ma hanno hash diversi. Regola 1 violata.\"},{\"testo\":\"`hashCode` restituisce sempre `42`.\",\"in\":\"Rispetta il contratto\",\"perche\":\"Oggetti uguali hanno lo stesso hash (42), quindi la regola 1 regge; tutto il resto sono collisioni, che la regola 2 permette. È corretto ma pessimo: una tabella hash diventa lenta.\",\"indizio\":\"Riesci a trovare due oggetti `equals` con hash diversi?\"},{\"testo\":\"Due oggetti diversi, `Punto(5, 6)` e `Punto(6, 5)`, hanno lo stesso `hashCode`.\",\"in\":\"Rispetta il contratto\",\"perche\":\"È una collisione: la regola 2 dice che hash uguali **non** richiedono `equals`. Lecita.\",\"indizio\":\"Il contratto chiede qualcosa a chi ha lo stesso hash, o a chi è `equals`?\"},{\"testo\":\"`equals` confronta solo x; `hashCode` restituisce `x + y`.\",\"in\":\"Viola il contratto\",\"perche\":\"`Punto(1, 2)` e `Punto(1, 3)` sono `equals` (stessa x) ma hanno hash 3 e 4. L'hash usa un campo che `equals` non usa (regola 4), e così rompe la regola 1.\",\"indizio\":\"Trova due punti `equals`: hanno la stessa somma?\"},{\"testo\":\"`hashCode` restituisce `(int) (Math.random() * 100)` (un numero a caso tra 0 e 99).\",\"in\":\"Viola il contratto\",\"perche\":\"Due chiamate sullo stesso oggetto danno numeri diversi: regola 3 violata (e anche la 1).\"},{\"testo\":\"`record Punto(int x, int y) { }`, senza niente nel corpo.\",\"in\":\"Rispetta il contratto\",\"perche\":\"Il compilatore genera `equals` e `hashCode` dagli stessi campi, coerenti tra loro.\"}]}\n```"
+    },
+    {
+      "id": "prg.jenum.s14",
+      "livello": "definizione",
+      "titolo": "Calcolare l'hash: il 31, null e la classe Objects",
+      "testo": "Se i campi sono oggetti, per esempio stringhe, possono valere `null`, e `x.hashCode()` su `null` lancia `NullPointerException`. Il docente li controlla «tramite l'operatore ternario» (`?:`, [[prg.flux.s7]]):\n\n```java\npublic int hashCode() {\n    final int prime = 31;\n    int result = prime * (((x == null) ? 0 : x.hashCode())\n                        + ((y == null) ? 0 : y.hashCode()));\n    return result;\n}\n```\n- righe 3-4: per ogni campo, 0 se è `null`, altrimenti il suo hash; poi la somma per 31.\n\n### La classe Objects\n`Objects` offre **metodi statici** di servizio. `Objects.hashCode(o)` restituisce l'hash di `o`, **oppure 0 se `o` è `null`**: il controllo di prima in una chiamata.\n\n```java\npublic int hashCode() {\n    return 31 * (Objects.hashCode(x) + Objects.hashCode(y));\n}\n```\n`Objects.hash(...)` accetta un **varargs** di `Object` (un numero qualsiasi di argomenti, [[prg.jpoli]]): «una forma ancora più compatta».\n\n```java\npublic int hashCode() {\n    return 31 * Objects.hash(x, y);\n}\n```\n- **Al test:** «la classe `Objects` (nel package `java.lang`)».\n- **In realtà:** è **`java.util.Objects`**: serve `import java.util.Objects;`, altrimenti `cannot find symbol … variable Objects`. Il docente stesso, più avanti, scrive `java.util.Objects.equals(...)`.\n- **Perché:** il nome ricorda `Object`, che invece sta in `java.lang` (importato da solo).\n\nLe ultime due versioni rispettano tutte e due il contratto, ma **non** danno lo stesso numero: con `x = \"a\"` e `y = null` la prima dà 3007, la seconda 123008.\n\n### Moltiplicare a ogni passo: il 31\nLa classe scritta a mano del docente (sezione 11) calcola così, un campo alla volta:\n\n```java\npublic int hashCode() {\n    final int prime = 31;\n    int result = 1;\n    result = prime * result + ((autore == null) ? 0 : autore.hashCode());\n    result = prime * result + prezzo;\n    result = prime * result + ((titolo == null) ? 0 : titolo.hashCode());\n    return result;\n}\n```\n- riga 3: si parte da 1; righe 4-6: a ogni campo, `result = 31 * result + hash del campo` (0 se il campo è `null`).\n\nA ogni passo il risultato precedente viene moltiplicato: il **primo** campo pesa più del secondo. Per due interi 5 e 6:\n\n| ordine | calcolo | hash |\n| --- | --- | --- |\n| x = 5, y = 6 | (31 · 1 + 5) · 31 + 6 | 1122 |\n| x = 6, y = 5 | (31 · 1 + 6) · 31 + 5 | 1152 |\n\nCon `31 * (x + y)` i due punti collidono (341 e 341); così no. `Objects.hash(5, 6)` usa lo stesso schema e dà proprio 1122.\n\nPerché proprio 31? È **dispari**: quando la moltiplicazione supera il limite di un `int` (overflow), moltiplicare per un numero pari sposta i bit verso sinistra e quelli che escono dall'`int` si perdono: dopo abbastanza campi il primo non conterebbe più niente. Moltiplicando per un dispari questo non succede. È **primo**, e si usa perché mescola bene i valori. Non è una regola: è la scelta abituale degli esempi del docente, degli IDE e di `Objects.hash`."
+    },
+    {
+      "id": "prg.jenum.s15",
+      "livello": "ragionamento",
+      "titolo": "Ridefinire toString, equals e gli accessor in un record",
+      "testo": "I record, dice il docente, possono (2 voci):\n- **sovrascrivere** gli accessor e i metodi `toString`, `equals`, `hashCode`;\n- **implementare interfacce**, anche *sealed* (sezione 16).\n\n### Un toString diverso\n```java\npublic record Quadro(String titolo, String autore, int prezzo) {\n  @Override\n  public String toString() {\n    return \"Il quadro \\\"\" + titolo + \"\\\" di \" + autore\n        + \" costa \" + prezzo;\n  }\n}\n```\n- riga 4: `\\\"` è la virgoletta dentro una stringa, come in C; nel corpo del record i campi si usano per nome (`titolo`).\n\nUscita con il quadro della sezione 10: `Il quadro \"Camaleón\" di Leonardo Furino costa 10000`.\n\n- **Al test:** nella dispensa la riga è `\"\\\" di \" + autore + \"\\\" costa \"`.\n- **In realtà:** così stampa `…di Leonardo Furino\" costa 10000`, con una virgoletta in più dopo l'autore.\n- **Perché:** è un refuso; qui la riga è corretta.\n\n### equals e hashCode su un solo campo\n«In alcuni casi potremmo voler coinvolgere solo alcune specifiche variabili d'istanza»: due contribuenti sono la stessa persona se hanno lo stesso **codice fiscale**, anche se il cognome è scritto in due modi.\n\n```java\npublic record Contribuente(String codiceFiscale,\n                           String nome, String cognome) {\n\n  @Override\n  public boolean equals(Object altro) {\n    if (!(altro instanceof Contribuente c)) return false;\n    return java.util.Objects.equals(this.codiceFiscale,\n                                    c.codiceFiscale);\n  }\n\n  @Override\n  public int hashCode() {\n    final int prime = 31;\n    int result = 1;\n    result = prime * result\n           + java.util.Objects.hashCode(codiceFiscale);\n    return result;\n  }\n}\n```\n- righe 6-8: `Objects.equals(a, b)` confronta due oggetti anche se uno è `null`; qui solo il codice fiscale;\n- righe 12-17: l'hash usa **lo stesso** campo (regola 4): il contratto è rispettato.\n\n```java\nvar c1 = new Contribuente(\"SFHHJE56A22Y678T\", \"Bruno\", \"Mountain\");\nvar c2 = new Contribuente(\"SFHHJE56A22Y678T\", \"Bruno\", \"Montagna\");\nvar c3 = new Contribuente(\"MNTBRN80A19Y777W\", \"Bruno\", \"Montagna\");\n\nSystem.out.println(c1.equals(c2));\nSystem.out.println(c1.equals(c3));\nSystem.out.println(c2.equals(c3));\n```\n`var` lascia al compilatore il tipo ([[prg.jtipi]]). Uscita: `true`, `false`, `false`.\n\n### Accessor ridefiniti\nSi aggiungono al corpo di `Contribuente`:\n\n```java\n@Override public String nome() { return nome.toUpperCase(); }\n@Override public String cognome() { return cognome.toUpperCase(); }\n```\n`toUpperCase()` restituisce una copia della stringa in maiuscolo. `System.out.println(c2.nome() + \" \" + c2.cognome());` stampa `BRUNO MONTAGNA`.\n\nIl campo però **non cambia**: `nome()` trasforma solo quello che restituisce. E il `toString` generato legge i **campi**, non gli accessor: `System.out.println(c2)` stampa\n\n```text\nContribuente[codiceFiscale=SFHHJE56A22Y678T, nome=Bruno, cognome=Montagna]\n```"
+    },
+    {
+      "id": "prg.jenum.s16",
+      "livello": "ragionamento",
+      "titolo": "Enum e record insieme: la bilancia",
+      "testo": "L'esempio finale del docente mette insieme un'interfaccia **sealed**, un'enum e due record. Due cose da avere in mente:\n- **`sealed`** ([[prg.jered]]): `sealed interface Pesabile permits Imballaggio, Articolo, Misura` vuol dire che **solo** quei tre tipi possono implementarla; una classe non elencata dà `class is not allowed to extend sealed class: Pesabile`. Record ed enum sono già `final`, quindi vanno bene come tipi permessi;\n- **varargs** ([[prg.jpoli]]): `Pesabile... pesabili` accetta zero o più argomenti; dentro il metodo è un **array**.\n\n```albero\n{\"titolo\":\"Chi può implementare Pesabile\",\"radice\":{\"t\":\"Pesabile\",\"nota\":\"sealed interface … permits Imballaggio, Articolo, Misura\",\"figli\":[{\"t\":\"Misura\",\"nota\":\"enum: SMALL, MEDIUM, LARGE, EXTRA_LARGE\"},{\"t\":\"Articolo\",\"nota\":\"record (descrizione, peso)\"},{\"t\":\"Imballaggio\",\"nota\":\"record (misura, Pesabile... pesabili)\"}]}}\n```\n\n```java\npublic sealed interface Pesabile\n    permits Imballaggio, Articolo, Misura {\n  String UNITA_DI_MISURA = \"kg\";\n  double getPeso();\n}\n\npublic enum Misura implements Pesabile {\n  SMALL(0.05), MEDIUM(0.1), LARGE(0.5), EXTRA_LARGE(0.7);\n\n  private final double peso;\n\n  Misura(double peso) { this.peso = peso; }\n\n  public double getPeso() { return peso; }\n}\n\npublic record Articolo(String descrizione, double peso)\n    implements Pesabile {\n  public double getPeso() { return peso; }\n\n  @Override\n  public String toString() { return descrizione; }\n}\n\npublic record Imballaggio(Misura misura, Pesabile... pesabili)\n    implements Pesabile {\n\n  public double getPeso() {\n    double totale = misura.getPeso();\n    for (Pesabile p : pesabili) totale += p.getPeso();\n    return totale;\n  }\n\n  @Override\n  public String toString() {\n    StringBuilder sb = new StringBuilder(\n        \"Imballaggio Misura: \" + misura + \"\\n\");\n    sb.append(\"Contenuto:\\n\");\n    for (Pesabile p : pesabili)\n      sb.append(\"\\t\").append(p.toString()).append(\"\\n\");\n    return sb.toString();\n  }\n}\n```\n- riga 3: una costante d'interfaccia (implicitamente `public static final`);\n- righe 7-15: un'enum con un campo **`final`** e un costruttore: ogni taglia ha il suo peso fisso;\n- righe 17-23: un record che implementa l'interfaccia; `getPeso()` restituisce il campo `peso`;\n- riga 25: un componente **varargs**: un imballaggio contiene un numero qualsiasi di `Pesabile`, **anche altri imballaggi**;\n- righe 28-32: il peso è quello della misura più quello di ogni contenuto. `p.getPeso()` chiama il metodo del tipo vero di `p` (binding dinamico, [[prg.jpoli]]): se `p` è un imballaggio, la somma scende dentro di lui;\n- righe 35-41: **`StringBuilder`** è una stringa modificabile per costruire testo a pezzi: `append` aggiunge in fondo, `toString()` restituisce la `String` finale; `\\t` è la tabulazione.\n\n```java\npublic class Bilancia {\n  public static void main(String[] args) {\n    var scarpe = new Articolo(\"Scarpe\", 0.8);\n    var cavoUSB = new Articolo(\"Cavo USB\", 0.1);\n    var imballaggioCavoUSB = new Imballaggio(Misura.SMALL, cavoUSB);\n    var occhiali = new Articolo(\"Occhiali\", 0.2);\n    var imballaggioLarge = new Imballaggio(Misura.LARGE,\n        scarpe, occhiali, imballaggioCavoUSB);\n\n    pesa(imballaggioLarge);\n  }\n\n  public static void pesa(Pesabile pesabile) {\n    System.out.println(pesabile);\n    System.out.println(\"Peso:\");\n    System.out.println(pesabile.getPeso());\n  }\n}\n```\n- riga 5: un imballaggio piccolo con un solo elemento nel varargs;\n- righe 7-8: tre elementi, e il terzo è un imballaggio: si può annidare «perché la classe `Imballaggio` implementa l'interfaccia `Pesabile`»;\n- riga 13: `pesa` riceve un `Pesabile` qualsiasi (polimorfismo per dati).\n\n```albero\n{\"titolo\":\"Che cosa c'è in imballaggioLarge (peso in kg)\",\"nota\":\"getPeso() di un imballaggio = peso della sua misura + getPeso() di ogni contenuto: 0,5 + 0,8 + 0,2 + (0,05 + 0,1) = 1,65.\",\"radice\":{\"t\":\"imballaggioLarge: LARGE 0,5\",\"figli\":[{\"t\":\"scarpe 0,8\"},{\"t\":\"occhiali 0,2\"},{\"t\":\"imballaggioCavoUSB: SMALL 0,05\",\"figli\":[{\"t\":\"cavoUSB 0,1\"}]}]}}\n```\n\nL'uscita vera (`→` segna una tabulazione):\n\n```text\nImballaggio Misura: LARGE\nContenuto:\n→Scarpe\n→Occhiali\n→Imballaggio Misura: SMALL\nContenuto:\n→Cavo USB\n\n\nPeso:\n1.65\n```\n- **Al test:** nell'«Output atteso» del docente non ci sono righe vuote prima di `Peso:`.\n- **In realtà:** ce ne sono **due**, perché dopo `Cavo USB` arrivano **tre** a capo di fila: il primo (il `\"\\n\"` del `toString` dell'imballaggio piccolo) chiude la riga di `Cavo USB`; quello del `toString` dell'imballaggio grande e quello di `println` fanno le due righe vuote.\n- **Perché:** sono a capo che a occhio non si notano. Al test conta il peso, e 1.65 è giusto.\n\n### Due regole e un limite\n- «Poiché i record (come le enum) sono `final`, non possono essere `abstract`»: `abstract record` dà `modifier abstract not allowed here`. Quando implementano un'interfaccia devono quindi scrivere **tutti** i suoi metodi.\n- **Immutabile in superficie.** La documentazione di `java.lang.Record` (JDK 21) dice *shallowly immutable*: i campi non si riassegnano, ma un oggetto modificabile dentro un campo resta modificabile. `pesabili` è un array: `imballaggioCavoUSB.pesabili()[0] = scarpe;` compila e cambia il peso di un imballaggio già creato, che passa da circa 0,15 a circa 0,85 (Java stampa `0.15000000000000002` e `0.8500000000000001`: i `double` non sono esatti). E l'`equals` generato confronta l'array come **riferimento**: due imballaggi con lo stesso contenuto in due array diversi non sono `equals`."
+    },
+    {
+      "id": "prg.jenum.s17",
+      "livello": "definizione",
+      "titolo": "I costruttori dei record: canonico, compatto, non canonico",
+      "testo": "«Nei record non si possono dichiarare variabili o inizializzatori d'istanza (per preservare l'immutabilità). Si possono però definire metodi, variabili e inizializzatori *statici*, e soprattutto i costruttori.» Un **inizializzatore** è un blocco `{ … }` (d'istanza) o `static { … }` scritto nel corpo della classe ([[prg.jinc]]).\n\nPer essere precisi: anche i **metodi d'istanza** sono permessi (li hai appena visti: `getPeso()`, `toString()`). Vietati sono solo i campi e i blocchi d'istanza:\n\n| nel corpo di un record | compila? | messaggio |\n| --- | --- | --- |\n| `private int y;` | **no** | `field declaration must be static` |\n| `static int conta = 0;` | sì | |\n| `{ System.out.println(\"init\"); }` | **no** | `instance initializers not allowed in records` |\n| `int doppio() { return 2 * x; }` | sì | |\n\n### Il costruttore canonico\nIl compilatore genera il **costruttore canonico** (parametri = header), che è «l'unico autorizzato a impostare i campi d'istanza». Per controllare i dati in ingresso le opzioni sono due (docente):\n1. ridefinire esplicitamente il costruttore canonico, **preferibilmente in forma compatta**;\n2. definire **costruttori non canonici** che invocano il canonico come prima istruzione.\n\nSe lo ridefinisci, il tuo sostituisce quello generato. La **forma esplicita** è un costruttore normale, con i parametri e le assegnazioni:\n\n```java\npublic record Foto(String formato, boolean aColori) {\n  public Foto(String formato, boolean aColori) {\n    if (formato.length() < 5)\n      throw new IllegalArgumentException(\n          \"Descrizione del formato troppo breve\");\n    this.formato = formato;\n    this.aColori = aColori;\n  }\n}\n```\n- riga 3: `length()` è la lunghezza della stringa; righe 4-5: se è sotto i 5 caratteri, l'oggetto non nasce ([[prg.jexc]]).\n\n### La forma compatta\n«Senza lista parametri; l'assegnazione ai campi è implicita»:\n\n```java\npublic record Foto(String formato, boolean aColori) {\n  public Foto {\n    if (formato.length() < 5)\n      throw new IllegalArgumentException(\n          \"Descrizione del formato troppo breve\");\n  }\n}\n```\nIl meccanismo: dentro il compatto `formato` e `aColori` sono i **parametri**; il compilatore aggiunge **alla fine** del corpo le assegnazioni `this.formato = formato; this.aColori = aColori;`. Quindi:\n- scrivere tu `this.formato = formato;` non compila (`cannot assign a value to final variable formato`): il campo `final` verrà assegnato dopo, e una seconda volta non si può;\n- puoi invece **riassegnare il parametro**, per esempio per normalizzare il dato (`formato = formato.trim();`, che toglie gli spazi in testa e in coda): il campo riceve il valore che il parametro ha alla fine. La Javadoc di `Record` cita proprio la normalizzazione tra gli usi del canonico esplicito.\n\n«Un costruttore compatto vuoto è equivalente a non dichiararne alcuno»: farebbe solo le assegnazioni, che avvengono già.\n\n### Il costruttore non canonico\nHa una lista di parametri diversa e **deve** invocare, come **prima istruzione**, un altro costruttore (alla fine il canonico) con `this(...)`. Dopo non può assegnare i campi, già assegnati dal canonico.\n\n```java\npublic record Foto(String formato, boolean aColori) {\n\n  public Foto(String formato, boolean aColori, String msg) {\n    this(formato, aColori); // invoca il canonico\n    if (formato.length() < 5) throw new IllegalArgumentException(msg);\n  }\n}\n```\n- riga 4: senza `this(...)` come prima istruzione: `constructor is not canonical, so its first statement must invoke another constructor`;\n- un `this.formato = …` dopo la riga 4: `variable formato might already have been assigned`.\n\nIn C++11 esiste la stessa idea, il **costruttore delegante**, che nel modulo 5 non hai visto: nella lista di inizializzazione si chiama un altro costruttore della stessa classe, `Foto(a, b, m) : Foto(a, b) { … }`.\n\n```java\nvar f1 = new Foto(\"Foto 1\", true); // costruttore canonico\nSystem.out.println(f1);\n\nvar f2 = new Foto(\"Foto 2\", false, \"Errore!\"); // non canonico\nSystem.out.println(f2);\n\nvar f3 = new Foto(\"Foto\", true, \"Errore!\"); // non canonico, lancia\n```\n```text\nFoto[formato=Foto 1, aColori=true]\nFoto[formato=Foto 2, aColori=false]\nException in thread \"main\" java.lang.IllegalArgumentException: Errore!\n```\n`\"Foto 2\"` ha 6 caratteri e passa; `\"Foto\"` ne ha 4. Qui il canonico è quello generato, senza controlli: `new Foto(\"Foto\", true)` creerebbe l'oggetto senza errori."
+    },
+    {
+      "id": "prg.jenum.s18",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "| | `enum` | `record` | classe normale |\n| --- | --- | --- | --- |\n| estende | `java.lang.Enum` | `java.lang.Record` | `Object` o una a scelta |\n| `final` | sì, implicito | sì, implicito | solo se lo scrivi |\n| istanze | **solo i valori** dichiarati | quante vuoi, con `new` | quante vuoi |\n| costruttori | sempre **privati** | canonico (anche compatto), non canonici con `this(...)` | liberi |\n| campi d'istanza | sì, **dopo** i valori | solo i componenti dell'header | sì |\n| `implements` | sì | sì | sì |\n| il compilatore aggiunge | `values()`, `valueOf(String)` | campi `private final`, canonico, accessor, `equals`, `hashCode`, `toString` | il costruttore di default, se non ne scrivi uno |\n\n### Trappole del test\n- `ordinal()` parte da **0**; `values()` restituisce un **array** in ordine di dichiarazione.\n- Per il docente `values()` e `valueOf(String)` sono «ereditati» da `Enum` (in realtà li genera il compilatore).\n- `new` su un'enum: errore **di compilazione**, non a runtime.\n- Costruttori di un'enum `public` o `protected`: errore; `private` è ridondante.\n- Le dichiarazioni vanno **dopo** i valori; il `;` è obbligatorio se dopo c'è qualcosa.\n- Nel `case` il valore **senza** il nome del tipo: `case ALTO:`.\n- L'interfaccia di costanti è l'esempio **sconsigliato**: `esegui(3)` compila.\n- Record: accessor **`titolo()`**, non `getTitolo()`; `toString` con le parentesi **quadre**; si ispeziona con **`javap`**.\n- `equals` di `Object` confronta le **referenze**; tra due record con gli stessi dati `==` è `false` ed `equals` è `true`.\n- Contratto di `hashCode`, 4 regole: equals ⇒ stesso hash, **non** il viceversa.\n- `Objects.hashCode(null)` vale **0**; `Objects.hash` accetta un varargs. Per il docente `Objects` è in `java.lang` (in realtà `java.util`).\n- Nei record: niente campi né inizializzatori **d'istanza**; sì a quelli **statici** e ai costruttori.\n- Forma **compatta**: niente lista dei parametri, niente `this.x = x`.\n- Non canonico: `this(...)` come **prima** istruzione.\n- Record ed enum: niente `extends`, niente `abstract`; possono implementare interfacce, anche `sealed`."
+    }
+  ],
+  "tecniche": [
+    {
+      "id": "prg.jenum.t1",
+      "nome": "Prevedere che cosa stampa un'enum",
+      "quando": "Domande su values(), ordinal(), valueOf(), name() e toString().",
+      "esempio": {
+        "testo": "`enum Voto { INSUFF, SUFF, BUONO; public String toString() { return name().toLowerCase(); } }` e `println(Voto.values()[1] + \" \" + Voto.BUONO.ordinal() + Voto.valueOf(\"SUFF\").name())`.",
+        "passi": [
+          "`values()` è un array nell'ordine di dichiarazione: l'indice 1 è `SUFF`; nella concatenazione si usa `toString()`, qui ridefinito: `suff`.",
+          "`ordinal()` conta da 0: `BUONO` è 2.",
+          "`name()` restituisce sempre il nome dichiarato (è `final`), anche se `toString()` è ridefinito: `SUFF`.",
+          "`valueOf` vuole il nome identico (`valueOf(\"suff\")` lancerebbe `IllegalArgumentException`). Qui: `suff 2SUFF`."
+        ]
+      }
+    },
+    {
+      "id": "prg.jenum.t2",
+      "nome": "Decidere se un record compila",
+      "quando": "Domande «quale riga non compila» su un record.",
+      "esempio": {
+        "testo": "`record R(int x) { public R() { this(0); this.x = 1; } }`",
+        "passi": [
+          "Campi o blocchi `{ }` d'istanza nel corpo? Vietati (quelli `static` no).",
+          "Forma compatta: c'è `this.x = …`? Non compila.",
+          "Costruttore non canonico: la prima istruzione è `this(...)`? Dopo, ci sono assegnazioni ai campi? Qui sì: `variable x might already have been assigned`.",
+          "`extends` o `abstract`? Non compila. `implements`: tutti i metodi dell'interfaccia devono esserci."
+        ]
+      }
+    },
+    {
+      "id": "prg.jenum.t3",
+      "nome": "Controllare equals e hashCode",
+      "quando": "Domande sul contratto, o su che cosa succede in un HashSet.",
+      "esempio": {
+        "testo": "Una classe `Rettangolo` con campi `int base, altezza, colore`; `equals` confronta `base` e `altezza`; `hashCode` restituisce `base * altezza + colore`.",
+        "passi": [
+          "Scrivi quali campi usa `equals`: `base` e `altezza`.",
+          "Controlla che `hashCode` usi solo campi di `equals`: usa anche `colore`.",
+          "Cerca due oggetti `equals` con hash diversi: base 2, altezza 3, colore 0 e colore 1 sono `equals`, ma hanno hash 6 e 7. Regola 1 violata.",
+          "Hash uguali per oggetti non `equals` sono collisioni: lecite."
+        ]
+      }
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "prg.jenum.e01",
+      "livello": "base",
+      "testo": "Con questa enum:\n```java\nenum Seme { CUORI, QUADRI, FIORI, PICCHE }\n```\nche cosa stampano le quattro righe?\n```java\nSystem.out.println(Seme.valueOf(\"FIORI\").ordinal()); // (1)\nSystem.out.println(Seme.values().length);            // (2)\nSystem.out.println(Seme.values()[3]);                // (3)\nSystem.out.println(Seme.valueOf(\"fiori\"));           // (4)\n```",
+      "suggerimento": "Le posizioni partono da 0; `values()` è un array; `valueOf` vuole il nome scritto esattamente.",
+      "passi": [
+        "(1) `valueOf(\"FIORI\")` restituisce il valore `FIORI`, terzo nella dichiarazione: posizione 2.",
+        "(2) l'array contiene i 4 valori: `length` vale 4.",
+        "(3) l'elemento di indice 3 è `PICCHE`; `println` di un valore chiama `toString()`, che restituisce il nome.",
+        "(4) «fiori» non è il nome di nessun valore (le maiuscole contano): `valueOf` lancia `IllegalArgumentException: No enum constant Seme.fiori`."
+      ],
+      "soluzione": "(1) `2`; (2) `4`; (3) `PICCHE`; (4) nessuna stampa: `IllegalArgumentException`.",
+      "dopo_sezione": "prg.jenum.s4",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) che cosa stampa",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "3": "`ordinal()` conta da 0: CUORI è 0."
+            }
+          },
+          {
+            "etichetta": "(2) che cosa stampa",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ],
+            "errori": {
+              "3": "`length` è il numero di elementi, non l'ultimo indice."
+            }
+          },
+          {
+            "etichetta": "(3) che cosa stampa",
+            "tipo": "testo",
+            "accettate": [
+              "PICCHE"
+            ],
+            "errori": {
+              "3": "Si stampa il valore, non la sua posizione: `toString()` restituisce il nome.",
+              "fiori": "L'indice 3 è il quarto elemento: si conta da 0."
+            }
+          },
+          {
+            "etichetta": "(4) che cosa succede",
+            "tipo": "scelta",
+            "opzioni": [
+              "Stampa FIORI",
+              "Stampa null",
+              "Lancia un'eccezione"
+            ],
+            "accettate": [
+              "Lancia un'eccezione"
+            ],
+            "errori": {
+              "Stampa FIORI": "`valueOf` non corregge le maiuscole: il nome deve essere identico a quello dichiarato.",
+              "Stampa null": "Per un nome che non esiste `valueOf` non restituisce `null`: segnala l'errore."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jenum.e02",
+      "livello": "medio",
+      "testo": "```java\nenum Taglia {\n    S(36), M(), L(44);\n\n    private int eu;\n\n    Taglia() { }\n\n    Taglia(int eu) { this.eu = eu; }\n\n    @Override\n    public String toString() { return name() + \"=\" + eu; }\n}\n```\n```java\nfor (Taglia t : Taglia.values())\n    System.out.print(t + \" \");\nSystem.out.println();\nSystem.out.println(Taglia.L.ordinal() + Taglia.valueOf(\"M\").name());\n```\n`System.out.print` stampa senza andare a capo. Che cosa stampano le due righe? E che cosa succede se si cancella il costruttore `Taglia() { }`?",
+      "suggerimento": "Quale costruttore chiama ogni valore? Che cosa restituisce `name()` e che cosa `toString()`? Un `int` più una `String` che cosa dà?",
+      "passi": [
+        "`S(36)` e `L(44)` usano il costruttore con l'`int`; `M()` quello vuoto, che non imposta `eu`: resta 0.",
+        "`print(t + \" \")` usa il `toString()` ridefinito: `nome=eu`. Prima riga: `S=36 M=0 L=44`.",
+        "`Taglia.L.ordinal()` vale 2; `name()` di `M` è `\"M\"` (`name()` non usa il `toString` ridefinito). `2 + \"M\"` è una concatenazione: `2M`.",
+        "Senza `Taglia() { }` c'è solo il costruttore con l'`int` (quello di default non viene generato): `M()` non ha un costruttore da chiamare, errore di compilazione."
+      ],
+      "soluzione": "`S=36 M=0 L=44` e `2M`; senza il costruttore vuoto, errore di compilazione su `M()`.",
+      "dopo_sezione": "prg.jenum.s6",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Prima riga",
+            "tipo": "testo",
+            "accettate": [
+              "S=36 M=0 L=44"
+            ],
+            "errori": {
+              "S M L": "`toString()` è ridefinito: `print` usa quello, che aggiunge `=` e il numero.",
+              "S=36 M=null L=44": "`eu` è un `int`: se nessuno lo imposta vale 0, non `null`.",
+              "36 0 44": "Il `toString()` ridefinito restituisce `name() + \"=\" + eu`: c'è anche il nome."
+            }
+          },
+          {
+            "etichetta": "Seconda riga",
+            "tipo": "testo",
+            "accettate": [
+              "2M"
+            ],
+            "errori": {
+              "3M": "`ordinal()` conta da 0: L è in posizione 2.",
+              "2M=0": "`name()` restituisce solo il nome: il `toString` ridefinito qui non entra.",
+              "3": "Un `int` più una `String` non è una somma: è una concatenazione."
+            }
+          },
+          {
+            "etichetta": "Senza `Taglia() { }`",
+            "tipo": "scelta",
+            "opzioni": [
+              "Compila, e M ha eu = 0",
+              "Errore di compilazione su M()",
+              "Eccezione a runtime su M"
+            ],
+            "accettate": [
+              "Errore di compilazione su M()"
+            ],
+            "errori": {
+              "Compila, e M ha eu = 0": "C'è già un costruttore scritto da te: quello senza parametri non viene più generato (regola 2).",
+              "Eccezione a runtime su M": "Il problema si vede senza eseguire: `M()` chiama un costruttore che non esiste."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jenum.e03",
+      "livello": "medio",
+      "testo": "Con `enum Azione { AVANTI, INDIETRO, FERMO }` e l'`esegui(Azione azione)` con lo `switch` della sezione 8, che cosa succede in ognuno di questi casi (provati uno alla volta)?\n```java\nesegui(Azione.values()[2]);        // (1)\nesegui(2);                         // (2)\nesegui(Azione.valueOf(\"Fermo\"));   // (3)\nesegui(Azione.values()[3]);        // (4)\n```",
+      "suggerimento": "Per ogni riga chiediti: il tipo dell'argomento è `Azione`? Se sì, il valore può risultare sbagliato solo mentre il programma gira?",
+      "passi": [
+        "(1) `values()` è un `Azione[]`; l'indice 2 esiste ed è `FERMO`: si esegue `fermati()`.",
+        "(2) l'argomento è un `int`: `int cannot be converted to Azione`, il programma non si compila.",
+        "(3) il tipo è giusto (`valueOf` restituisce un `Azione`), ma «Fermo» non è il nome di nessun valore: `IllegalArgumentException: No enum constant Azione.Fermo`.",
+        "(4) il tipo è giusto, ma l'array ha 3 elementi: `ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3`."
+      ],
+      "soluzione": "(1) funziona; (2) errore di compilazione; (3) e (4) eccezione a runtime. L'enum fa controllare al compilatore solo i valori scritti nel codice; quelli che arrivano da una stringa o da un indice si scoprono quando il programma gira.",
+      "dopo_sezione": "prg.jenum.s8",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Funziona",
+              "Errore di compilazione",
+              "Eccezione a runtime"
+            ],
+            "accettate": [
+              "Funziona"
+            ],
+            "errori": {
+              "Errore di compilazione": "`values()` restituisce un `Azione[]`: un suo elemento è un `Azione`, il tipo giusto.",
+              "Eccezione a runtime": "L'array ha 3 elementi, indici da 0 a 2: il 2 esiste."
+            }
+          },
+          {
+            "etichetta": "(2)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Funziona",
+              "Errore di compilazione",
+              "Eccezione a runtime"
+            ],
+            "accettate": [
+              "Errore di compilazione"
+            ],
+            "errori": {
+              "Funziona": "`esegui` vuole un `Azione`, e da `int` a enum non c'è conversione.",
+              "Eccezione a runtime": "Il controllo dei tipi lo fa il compilatore: il programma non parte nemmeno."
+            }
+          },
+          {
+            "etichetta": "(3)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Funziona",
+              "Errore di compilazione",
+              "Eccezione a runtime"
+            ],
+            "accettate": [
+              "Eccezione a runtime"
+            ],
+            "errori": {
+              "Funziona": "Il nome deve essere identico, maiuscole comprese: «Fermo» non è «FERMO».",
+              "Errore di compilazione": "Il compilatore vede solo una stringa: che cosa contenga si sa mentre il programma gira."
+            }
+          },
+          {
+            "etichetta": "(4)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Funziona",
+              "Errore di compilazione",
+              "Eccezione a runtime"
+            ],
+            "accettate": [
+              "Eccezione a runtime"
+            ],
+            "errori": {
+              "Funziona": "L'array ha 3 elementi: indici da 0 a 2.",
+              "Errore di compilazione": "L'indice è un numero qualsiasi: i limiti dell'array si controllano a runtime."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jenum.e04",
+      "livello": "base",
+      "testo": "```java\npublic record Moneta(String valuta, int centesimi) { }\n```\nIn un'altra classe c'è `Moneta a = new Moneta(\"EUR\", 50);`. Quali di queste righe compilano?\n```java\nint c = a.getCentesimi();      // (1)\nint d = a.centesimi();         // (2)\na.centesimi = 10;              // (3)\nMoneta b = new Moneta();       // (4)\nint n = a.valuta().length();   // (5)\n```",
+      "suggerimento": "Ripassa la tabella «generato e non generato»: nomi degli accessor, visibilità dei campi, costruttori.",
+      "passi": [
+        "(1) gli accessor hanno il nome del campo: `getCentesimi` non esiste (`cannot find symbol`).",
+        "(2) è l'accessor generato: compila.",
+        "(3) il campo è `private final`: `centesimi has private access in Moneta`.",
+        "(4) c'è solo il costruttore canonico con due parametri: `constructor Moneta in record Moneta cannot be applied to given types`.",
+        "(5) `valuta()` restituisce la `String`; `length()` è un metodo di `String`: compila."
+      ],
+      "soluzione": "Compilano solo (2) e (5).",
+      "dopo_sezione": "prg.jenum.s11",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Compila",
+              "Non compila"
+            ],
+            "accettate": [
+              "Non compila"
+            ],
+            "errori": {
+              "Compila": "Gli accessor si chiamano come il campo, senza `get`."
+            }
+          },
+          {
+            "etichetta": "(2)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Compila",
+              "Non compila"
+            ],
+            "accettate": [
+              "Compila"
+            ],
+            "errori": {
+              "Non compila": "È proprio l'accessor generato per il componente `centesimi`."
+            }
+          },
+          {
+            "etichetta": "(3)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Compila",
+              "Non compila"
+            ],
+            "accettate": [
+              "Non compila"
+            ],
+            "errori": {
+              "Compila": "Il campo generato è `private final`: da fuori non si vede, e comunque non si riassegna."
+            }
+          },
+          {
+            "etichetta": "(4)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Compila",
+              "Non compila"
+            ],
+            "accettate": [
+              "Non compila"
+            ],
+            "errori": {
+              "Compila": "Il compilatore genera solo il canonico, con un parametro per componente: niente costruttore vuoto."
+            }
+          },
+          {
+            "etichetta": "(5)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Compila",
+              "Non compila"
+            ],
+            "accettate": [
+              "Compila"
+            ],
+            "errori": {
+              "Non compila": "`valuta()` restituisce una `String`, e su una `String` si chiama `length()`."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jenum.e05",
+      "livello": "medio",
+      "testo": "Una classe `Punto` con campi `int x, y` e l'`equals` della sezione 12 (confronta x e y).\n\n**Prima parte.** Con `hashCode() { return 31 * (x + y); }`, quanto vale l'hash di `new Punto(4, 9)`?\n\n**Seconda parte.** Ora l'`hashCode` diventa:\n```java\n@Override\npublic int hashCode() { return x * y; }\n```\nCon `c = new Punto(2, 6)` e `d = new Punto(3, 4)`:\n- che cosa stampa `c.hashCode() == d.hashCode()`?\n- che cosa stampa `c.equals(d)`?\n- questo `hashCode` rispetta il contratto?\n\n**Terza parte.** Quanto vale `31 * (Objects.hashCode(\"ab\") + Objects.hashCode(null))`, sapendo che `\"ab\".hashCode()` vale 3105?",
+      "suggerimento": "Per il contratto: quali campi usa `hashCode`, e quali `equals`? Riesci a trovare due punti `equals` con hash diversi? Per la terza parte: che cosa restituisce `Objects.hashCode` con `null`?",
+      "passi": [
+        "Prima parte: 31 · (4 + 9) = 31 · 13 = 403. Le parentesi contano: 31 · 4 + 9 farebbe 133.",
+        "Seconda parte: 2 · 6 = 12 e 3 · 4 = 12, stesso hash: `true`.",
+        "`equals` confronta x con x e y con y: 2 ≠ 3, quindi `false`.",
+        "Il contratto è rispettato: `x * y` usa solo i campi di `equals` (regola 4), quindi due punti uguali hanno lo stesso hash (regola 1). `c` e `d` sono una collisione, permessa dalla regola 2.",
+        "Terza parte: `Objects.hashCode(null)` vale 0: 31 · (3105 + 0) = 96255."
+      ],
+      "soluzione": "403; `true`; `false`; sì, `c` e `d` sono solo una collisione; 96255.",
+      "dopo_sezione": "prg.jenum.s14",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "prima parte: l'hash",
+            "tipo": "numero",
+            "accettate": [
+              403
+            ],
+            "errori": {
+              "13": "Manca la moltiplicazione per 31.",
+              "133": "Il calcolo è 31 · (x + y): prima la somma, poi la moltiplicazione."
+            }
+          },
+          {
+            "etichetta": "c.hashCode() == d.hashCode()",
+            "tipo": "scelta",
+            "opzioni": [
+              "true",
+              "false"
+            ],
+            "accettate": [
+              "true"
+            ],
+            "errori": {
+              "false": "Calcola i due prodotti: 2 · 6 e 3 · 4."
+            }
+          },
+          {
+            "etichetta": "c.equals(d)",
+            "tipo": "scelta",
+            "opzioni": [
+              "true",
+              "false"
+            ],
+            "accettate": [
+              "false"
+            ],
+            "errori": {
+              "true": "`equals` confronta i campi, non gli hash: (2, 6) e (3, 4) sono punti diversi."
+            }
+          },
+          {
+            "etichetta": "rispetta il contratto?",
+            "tipo": "scelta",
+            "opzioni": [
+              "No, viola la regola 1",
+              "No, viola la regola 4",
+              "Sì, è solo una collisione"
+            ],
+            "accettate": [
+              "Sì, è solo una collisione"
+            ],
+            "errori": {
+              "No, viola la regola 1": "La regola 1 parla di oggetti `equals`: `c` e `d` non lo sono. E due punti `equals` hanno gli stessi x e y, quindi lo stesso prodotto.",
+              "No, viola la regola 4": "`x * y` usa x e y, cioè proprio i campi di `equals`."
+            }
+          },
+          {
+            "etichetta": "terza parte: il valore",
+            "tipo": "numero",
+            "accettate": [
+              96255
+            ],
+            "errori": {
+              "3105": "Manca la moltiplicazione per 31.",
+              "0": "`Objects.hashCode(null)` vale 0, ma l'altro addendo resta 3105."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jenum.e06",
+      "livello": "medio",
+      "testo": "```java\nrecord Studente(String matricola, String nome) {\n    @Override\n    public String nome() { return nome.toUpperCase(); }\n}\n```\n```java\nvar a = new Studente(\"M1\", \"anna\");\nvar b = new Studente(\"M1\", \"ANNA\");\nSystem.out.println(a.nome().equals(b.nome()));       // (1)\nSystem.out.println(a.equals(b));                     // (2)\nSystem.out.println(a.hashCode() == b.hashCode());    // (3)\n```\nQui `equals` e `hashCode` **non** sono ridefiniti: solo l'accessor `nome()`. Che cosa stampano le tre righe? E il contratto di `hashCode` è rispettato?",
+      "suggerimento": "L'`equals` generato confronta i valori restituiti dagli accessor o i campi?",
+      "passi": [
+        "(1) tutti e due gli accessor restituiscono il nome in maiuscolo: `\"ANNA\".equals(\"ANNA\")` è `true`.",
+        "(2) l'`equals` generato confronta i **campi**, non gli accessor: il campo `nome` di `a` è «anna», quello di `b` «ANNA». `false`.",
+        "(3) anche l'`hashCode` generato usa i campi: «anna» e «ANNA» danno hash diversi. `false`.",
+        "Contratto: `a` e `b` non sono `equals`, quindi la regola 1 non chiede niente; `equals` e `hashCode` generati usano gli stessi campi. Rispettato."
+      ],
+      "soluzione": "`true`, `false`, `false`; il contratto è rispettato.",
+      "dopo_sezione": "prg.jenum.s15",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1)",
+            "tipo": "scelta",
+            "opzioni": [
+              "true",
+              "false"
+            ],
+            "accettate": [
+              "true"
+            ],
+            "errori": {
+              "false": "Tutti e due passano dall'accessor ridefinito, che mette il nome in maiuscolo."
+            }
+          },
+          {
+            "etichetta": "(2)",
+            "tipo": "scelta",
+            "opzioni": [
+              "true",
+              "false"
+            ],
+            "accettate": [
+              "false"
+            ],
+            "errori": {
+              "true": "Se l'`equals` generato usasse gli accessor sarebbe `true`. Ma confronta i campi: «anna» e «ANNA» sono diversi."
+            }
+          },
+          {
+            "etichetta": "(3)",
+            "tipo": "scelta",
+            "opzioni": [
+              "true",
+              "false"
+            ],
+            "accettate": [
+              "false"
+            ],
+            "errori": {
+              "true": "L'`hashCode` generato usa gli stessi campi di `equals`: i due nomi, scritti in modo diverso, danno hash diversi."
+            }
+          },
+          {
+            "etichetta": "il contratto",
+            "tipo": "scelta",
+            "opzioni": [
+              "Rispettato",
+              "Violato: regola 1",
+              "Violato: regola 3"
+            ],
+            "accettate": [
+              "Rispettato"
+            ],
+            "errori": {
+              "Violato: regola 1": "La regola 1 vale per due oggetti `equals`: `a` e `b` non lo sono.",
+              "Violato: regola 3": "La regola 3 parla di chiamate ripetute sullo **stesso** oggetto: qui gli oggetti sono due."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jenum.e07",
+      "livello": "medio",
+      "testo": "Con `Pesabile`, `Misura`, `Articolo` e `Imballaggio` della sezione 16:\n```java\nvar libro = new Articolo(\"Libro\", 0.6);\nvar penna = new Articolo(\"Penna\", 0.02);\nvar astuccio = new Imballaggio(Misura.SMALL, penna, penna);\nvar pacco = new Imballaggio(Misura.MEDIUM, libro, astuccio);\nvar vuoto = new Imballaggio(Misura.EXTRA_LARGE);\nSystem.out.println(pacco.getPeso());        // (1)\nSystem.out.println(vuoto.getPeso());        // (2)\nSystem.out.println(pacco.pesabili().length); // (3)\n```\nQuanto pesa `pacco` in kg (il valore esatto del calcolo)? Quanto `vuoto`? Quanto vale (3)?",
+      "suggerimento": "Disegna l'albero di `pacco` come quello della sezione 16. La stessa penna passata due volte quante volte conta?",
+      "passi": [
+        "`astuccio`: SMALL 0,05 + penna 0,02 + penna 0,02 = 0,09 (il varargs ha due elementi, anche se sono lo stesso oggetto).",
+        "`pacco`: MEDIUM 0,1 + libro 0,6 + astuccio 0,09 = 0,79.",
+        "`vuoto`: il varargs è vuoto, il ciclo non gira: resta il peso della misura, 0,7.",
+        "`pacco.pesabili()` è l'array passato al varargs: `libro` e `astuccio`, 2 elementi (il contenuto dell'astuccio non conta qui)."
+      ],
+      "soluzione": "0,79 kg (Java stampa `0.7899999999999999`: le somme tra `double` non sono esatte, [[prg.bin.v2.s12]]), 0,7 e 2.",
+      "dopo_sezione": "prg.jenum.s16",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) peso di pacco, kg",
+            "tipo": "numero",
+            "accettate": [
+              0.79
+            ],
+            "tolleranza": 0.0005,
+            "errori": {
+              "0.77": "La penna è passata due volte: il varargs ha due elementi, anche se sono lo stesso oggetto.",
+              "0.74": "Anche l'astuccio ha una misura: SMALL vale 0,05.",
+              "0.69": "Anche il pacco ha una misura: MEDIUM vale 0,1."
+            }
+          },
+          {
+            "etichetta": "(2) peso di vuoto, kg",
+            "tipo": "numero",
+            "accettate": [
+              0.7
+            ],
+            "tolleranza": 0.0005,
+            "errori": {
+              "0": "Il varargs può essere vuoto, ma `getPeso()` parte dal peso della misura."
+            }
+          },
+          {
+            "etichetta": "(3) pesabili().length",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "3": "Gli elementi passati a `pacco` sono `libro` e `astuccio`: le penne stanno dentro l'astuccio.",
+              "4": "Gli elementi passati a `pacco` sono `libro` e `astuccio`: le penne stanno dentro l'astuccio."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jenum.e08",
+      "livello": "medio",
+      "testo": "```java\nrecord Intervallo(int min, int max) {\n    public Intervallo {\n        if (min > max)\n            throw new IllegalArgumentException(min + \" > \" + max);\n    }\n\n    public Intervallo(int max) {\n        this(0, max);\n    }\n}\n```\n```java\nSystem.out.println(new Intervallo(3, 7));   // (1)\nSystem.out.println(new Intervallo(5));      // (2)\nSystem.out.println(new Intervallo(-2));     // (3)\nSystem.out.println(\"fine\");                 // (4)\n```\nChe cosa stampano (1) e (2)? Che cosa succede alla (3)? Viene stampato «fine»?",
+      "suggerimento": "Il costruttore con un parametro da dove passa prima di finire?",
+      "passi": [
+        "(1) il canonico compatto controlla 3 > 7: falso; i campi vengono assegnati. `Intervallo[min=3, max=7]`.",
+        "(2) il non canonico chiama `this(0, 5)`: passa dal compatto (0 > 5 è falso). `Intervallo[min=0, max=5]`.",
+        "(3) `this(0, -2)`: il compatto trova 0 > -2 e lancia `IllegalArgumentException: 0 > -2`.",
+        "(4) l'eccezione non è catturata: il programma si ferma alla (3), «fine» non esce."
+      ],
+      "soluzione": "`Intervallo[min=3, max=7]`, `Intervallo[min=0, max=5]`, poi `IllegalArgumentException: 0 > -2` e il programma si ferma.",
+      "dopo_sezione": "prg.jenum.s17",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1)",
+            "tipo": "testo",
+            "accettate": [
+              "Intervallo[min=3, max=7]"
+            ],
+            "errori": {
+              "Intervallo(min=3, max=7)": "Il `toString` generato usa le parentesi quadre."
+            }
+          },
+          {
+            "etichetta": "(2)",
+            "tipo": "testo",
+            "accettate": [
+              "Intervallo[min=0, max=5]"
+            ],
+            "errori": {
+              "Intervallo[max=5]": "Il non canonico passa dal canonico: il record ha sempre tutti e due i componenti.",
+              "Intervallo[min=5, max=0]": "In `this(0, max)` il primo argomento va in `min`."
+            }
+          },
+          {
+            "etichetta": "(3)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Stampa Intervallo[min=0, max=-2]",
+              "Lancia IllegalArgumentException",
+              "Non compila"
+            ],
+            "accettate": [
+              "Lancia IllegalArgumentException"
+            ],
+            "errori": {
+              "Stampa Intervallo[min=0, max=-2]": "`this(0, max)` chiama il canonico compatto, che controlla `min > max`: 0 > -2.",
+              "Non compila": "I tipi sono giusti: l'errore dipende dai valori, quindi si vede a runtime."
+            }
+          },
+          {
+            "etichetta": "(4) «fine» viene stampato?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "Sì": "L'eccezione non è catturata da nessun `catch`: il programma si ferma lì."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jenum.f01",
+      "livello": "difficile",
+      "titolo": "Enum, record o classe?",
+      "testo": "Quattro casi al confine. Per ognuno scegli la soluzione giusta con i criteri del docente: **enum** per un insieme finito e prestabilito di istanze, **record** per un contenitore di dati immutabili, **classe normale** per uno stato che cambia.\n\n1. Le coordinate GPS di un punto (latitudine e longitudine), lette da un file e usate come chiave in una `HashMap`: due punti con le stesse coordinate devono essere la stessa chiave.\n2. Un ordine già chiuso: il numero e un **array** con i codici degli articoli. Dopo la creazione nessuno deve poter cambiare gli articoli.\n3. Le valute accettate da un negozio, EUR, USD e GBP. Il cambio con l'euro si aggiorna ogni giorno.\n4. Un punto del piano con `x` e `y`. Due punti vanno considerati uguali se hanno la stessa `x`, qualunque sia la `y`.",
+      "suggerimento": "Per ogni caso: i possibili oggetti sono pochi e noti prima? Che cosa deve restare fisso e che cosa cambia? E che cosa il compilatore genera da solo, e se basta.",
+      "passi": [
+        "1. Tanti punti, che non cambiano e devono essere uguali per contenuto, con un hash coerente: è il caso del **record**, che genera `equals` e `hashCode`. Una classe normale funzionerebbe solo scrivendoli a mano.",
+        "2. Un record da solo non basta: è immutabile **in superficie** (sezione 16). Il campo `final` impedisce di cambiare l'array, non il suo contenuto: `ordine.articoli()[0] = \"X\"` compila. Serve copiare l'array nel costruttore compatto (`articoli = articoli.clone();`, sezione 17) e restituire una copia dall'accessor ridefinito (sezione 15).",
+        "3. Le valute sono tre e fisse: **enum**. Il cambio invece cambia ogni giorno: non può stare in un campo `final` dell'enum, che si fissa una volta per tutte. Sta fuori, per esempio in una classe normale che si aggiorna.",
+        "4. Un **record**, ma con `equals` **e** `hashCode` ridefiniti tutti e due sulla sola `x`. Se ridefinisci solo `equals`, `Punto(1, 2)` e `Punto(1, 3)` sono `equals` ma l'`hashCode` generato usa anche `y`: hash diversi, regola 1 violata."
+      ],
+      "soluzione": "1 record; 2 record che copia l'array; 3 enum con il cambio fuori; 4 record con `equals` e `hashCode` sulla sola x.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "1. coordinate GPS",
+            "tipo": "scelta",
+            "opzioni": [
+              "enum",
+              "record",
+              "classe normale senza equals"
+            ],
+            "accettate": [
+              "record"
+            ],
+            "errori": {
+              "enum": "I punti possibili non sono un elenco fissato prima di scrivere il programma.",
+              "classe normale senza equals": "Senza `equals` e `hashCode` ridefiniti due punti uguali sarebbero due chiavi diverse: si confrontano i riferimenti."
+            }
+          },
+          {
+            "etichetta": "2. ordine chiuso",
+            "tipo": "scelta",
+            "opzioni": [
+              "record così com'è: i campi sono final",
+              "record che copia l'array nel compatto e nell'accessor",
+              "enum"
+            ],
+            "accettate": [
+              "record che copia l'array nel compatto e nell'accessor"
+            ],
+            "errori": {
+              "record così com'è: i campi sono final": "`final` blocca il riferimento, non il contenuto dell'array: `ordine.articoli()[0] = \"X\"` compila e cambia l'ordine (sezione 16).",
+              "enum": "Gli ordini non sono un insieme fisso noto prima."
+            }
+          },
+          {
+            "etichetta": "3. valute",
+            "tipo": "scelta",
+            "opzioni": [
+              "enum con il cambio in un campo final",
+              "enum per le valute, il cambio fuori",
+              "record"
+            ],
+            "accettate": [
+              "enum per le valute, il cambio fuori"
+            ],
+            "errori": {
+              "enum con il cambio in un campo final": "Un campo `final` si assegna una volta sola, nel costruttore: il cambio di domani non ci entrerebbe.",
+              "record": "Le valute sono tre e fisse: con un record chiunque ne creerebbe altre con `new`."
+            }
+          },
+          {
+            "etichetta": "4. punto uguale per x",
+            "tipo": "scelta",
+            "opzioni": [
+              "record senza niente nel corpo",
+              "record che ridefinisce solo equals",
+              "record che ridefinisce equals e hashCode"
+            ],
+            "accettate": [
+              "record che ridefinisce equals e hashCode"
+            ],
+            "errori": {
+              "record senza niente nel corpo": "L'`equals` generato confronta tutti i componenti: `Punto(1, 2)` e `Punto(1, 3)` risulterebbero diversi.",
+              "record che ridefinisce solo equals": "L'`hashCode` generato usa anche `y`: due punti `equals` avrebbero hash diversi (regola 1)."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jenum.f02",
+      "livello": "difficile",
+      "titolo": "Fall through tra i valori",
+      "testo": "```java\nenum Livello {\n    BASSO(1), MEDIO(5), ALTO(10);\n\n    private final int peso;\n\n    Livello(int peso) { this.peso = peso; }\n\n    int peso() { return peso; }\n\n    @Override\n    public String toString() { return name().toLowerCase(); }\n}\n```\n```java\nint tot = 0;\nfor (Livello l : Livello.values()) {\n    switch (l) {\n        case BASSO:\n            tot += l.peso();\n        case MEDIO:\n            tot += l.peso() + l.ordinal();\n            break;\n        case ALTO:\n            tot *= l.peso();\n    }\n}\nSystem.out.println(tot + \" \" + Livello.valueOf(\"ALTO\"));\n```\n`toLowerCase()` restituisce una copia della stringa in minuscolo. Quanto vale `tot` alla fine? Che cosa si stampa dopo il numero?",
+      "suggerimento": "Segui il ciclo un valore alla volta. Nel `case BASSO` c'è un `break`?",
+      "passi": [
+        "Giro BASSO: `tot += 1` → 1. Manca il `break`: si prosegue nel `case MEDIO` (fall through) con `l` che è ancora BASSO: `tot += 1 + 0` → 2, poi `break`.",
+        "Giro MEDIO: `tot += 5 + 1` → 8.",
+        "Giro ALTO: `tot *= 10` → 80.",
+        "`Livello.valueOf(\"ALTO\")` restituisce il valore ALTO (si cerca per **nome**, che è `ALTO`); nella concatenazione si chiama il `toString()` ridefinito: `alto`."
+      ],
+      "soluzione": "`80 alto`.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "tot alla fine",
+            "tipo": "numero",
+            "accettate": [
+              80
+            ],
+            "errori": {
+              "70": "Nel `case BASSO` manca il `break`: l'esecuzione prosegue nel `case MEDIO` anche per BASSO.",
+              "100": "`ordinal()` conta da 0: BASSO è 0, MEDIO è 1.",
+              "8": "Il ciclo ha un terzo giro, ALTO, che moltiplica per 10."
+            }
+          },
+          {
+            "etichetta": "Dopo il numero",
+            "tipo": "scelta",
+            "opzioni": [
+              "alto, in minuscolo",
+              "ALTO, in maiuscolo",
+              "10",
+              "2"
+            ],
+            "accettate": [
+              "alto, in minuscolo"
+            ],
+            "errori": {
+              "ALTO, in maiuscolo": "`valueOf` trova il valore usando il nome `ALTO`, ma la stampa chiama il suo `toString()`, che è ridefinito.",
+              "10": "Si stampa il valore, non il suo peso: quale metodo usa la concatenazione?",
+              "2": "Qui `ordinal()` non viene chiamato: si stampa il valore."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jenum.f03",
+      "livello": "difficile",
+      "titolo": "L'hash che non torna",
+      "testo": "Un collega scrive questo record e vuole metterlo in un `HashSet` (un insieme che non tiene doppioni, [[prg.jgen]]: per decidere se un elemento c'è già, calcola il suo `hashCode` e confronta con `equals` **solo** gli elementi che hanno lo stesso hash).\n```java\nrecord Contribuente(String codiceFiscale, String nome,\n                    String cognome) {\n    @Override\n    public boolean equals(Object altro) {\n        if (!(altro instanceof Contribuente c)) return false;\n        return java.util.Objects.equals(this.codiceFiscale,\n                                        c.codiceFiscale);\n    }\n}\n```\nIl suo ragionamento:\n1. «`equals` confronta solo il codice fiscale: `c1` e `c2`, con lo stesso codice e cognomi diversi, sono `equals`.»\n2. «Non ho scritto `hashCode`, ma il record ne ha uno generato dal compilatore.»\n3. «Il compilatore genera `hashCode` coerente con l'`equals` del record, quindi con il mio.»\n4. «Allora `c1` e `c2` hanno lo stesso hash, e nel `HashSet` contano una volta sola.»\n\nCon `c1 = (\"SFHHJE56A22Y678T\", \"Bruno\", \"Mountain\")` e `c2 = (\"SFHHJE56A22Y678T\", \"Bruno\", \"Montagna\")`: quale passo è sbagliato? Che cosa stampa `c1.hashCode() == c2.hashCode()`? Dopo `set.add(c1); set.add(c2);`, quanto vale `set.size()`? Quale regola del contratto è violata?",
+      "suggerimento": "Il compilatore, quando genera `hashCode`, sa che hai ridefinito `equals`? Da quali campi calcola l'hash?",
+      "passi": [
+        "Il passo 1 è vero: è quello che fa il suo `equals`. Il passo 2 è vero: se non lo scrivi, il compilatore genera `hashCode`.",
+        "Il passo 3 è falso: il `hashCode` generato è calcolato da **tutti** i componenti (Javadoc di `Record`: «derived from all of the component fields»). Non guarda il tuo `equals`.",
+        "Quindi `c1` e `c2`, con cognomi diversi, hanno hash diversi: `false` (provato). Sono `equals` con hash diversi: **regola 1** violata. E `javac -Xlint:all` non avvisa, perché un `hashCode` c'è.",
+        "Nel `HashSet` gli hash diversi fanno sì che `equals` non venga nemmeno chiamato: entrano tutti e due, `size()` = 2.",
+        "La correzione: ridefinire anche `hashCode` sul solo codice fiscale, come nel `Contribuente` della sezione 15."
+      ],
+      "soluzione": "Sbagliato il passo 3; `false`; `2`; regola 1.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "1",
+              "2",
+              "3",
+              "4"
+            ],
+            "accettate": [
+              "3"
+            ],
+            "errori": {
+              "1": "Il passo 1 è vero: il suo `equals` guarda solo il codice fiscale.",
+              "2": "Il passo 2 è vero: senza `hashCode` scritto, il compilatore lo genera.",
+              "4": "Il 4 seguirebbe dal 3, se il 3 fosse vero. Dov'è l'ipotesi falsa?"
+            }
+          },
+          {
+            "etichetta": "c1.hashCode() == c2.hashCode()",
+            "tipo": "scelta",
+            "opzioni": [
+              "true",
+              "false"
+            ],
+            "accettate": [
+              "false"
+            ],
+            "errori": {
+              "true": "Il `hashCode` generato usa tutti i componenti, e i cognomi sono diversi."
+            }
+          },
+          {
+            "etichetta": "set.size()",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "1": "Il `HashSet` confronta con `equals` solo gli elementi con lo stesso hash: qui gli hash sono diversi."
+            }
+          },
+          {
+            "etichetta": "Regola violata",
+            "tipo": "scelta",
+            "opzioni": [
+              "regola 1",
+              "regola 2",
+              "regola 3",
+              "nessuna"
+            ],
+            "accettate": [
+              "regola 1"
+            ],
+            "errori": {
+              "regola 2": "La regola 2 permette hash uguali per oggetti non `equals`: qui succede il contrario.",
+              "regola 3": "L'hash di ogni oggetto resta lo stesso a ogni chiamata.",
+              "nessuna": "`c1` e `c2` sono `equals`: che cosa chiede il contratto ai loro hash?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prg.jenum.f04",
+      "livello": "difficile",
+      "titolo": "Il codice normalizzato",
+      "testo": "```java\nrecord Codice(String valore) {\n    public Codice {\n        valore = valore.trim().toUpperCase();\n        if (valore.length() < 3)\n            throw new IllegalArgumentException(\"corto: \" + valore);\n    }\n\n    public Codice(int n) {\n        this(\"c\" + n);\n    }\n}\n```\n```java\nvar a = new Codice(\"  ab1 \");\nvar b = new Codice(\"AB1\");\nSystem.out.println(a + \" \" + a.equals(b));   // (1)\nSystem.out.println(new Codice(42).valore()); // (2)\nSystem.out.println(new Codice(7));           // (3)\n```\n`trim()` toglie gli spazi in testa e in coda; `toUpperCase()` restituisce la copia in maiuscolo; `\"c\" + n` attacca il numero alla stringa. Che cosa stampano (1) e (2)? Che cosa succede alla (3)?",
+      "suggerimento": "Nel compatto `valore` è il parametro: quando viene copiato nel campo? E il costruttore con l'`int` passa dal compatto?",
+      "passi": [
+        "Riga 3 del record: si riassegna il **parametro** `valore`, permesso nel compatto; alla fine il compilatore copia il valore finale nel campo.",
+        "(1) `\"  ab1 \"` diventa `\"AB1\"`, lungo 3: va bene. `b` è già `\"AB1\"`. L'`equals` generato confronta i campi: uguali. Stampa `Codice[valore=AB1] true`.",
+        "(2) `this(\"c\" + 42)` chiama il compatto con `\"c42\"`, che diventa `\"C42\"`: stampa `C42`.",
+        "(3) `this(\"c7\")`: diventa `\"C7\"`, lungo 2: `IllegalArgumentException: corto: C7`."
+      ],
+      "soluzione": "(1) `Codice[valore=AB1] true`; (2) `C42`; (3) `IllegalArgumentException: corto: C7`.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(1) il campo valore di a",
+            "tipo": "scelta",
+            "opzioni": [
+              "AB1, normalizzato",
+              "  ab1 , com'è stato passato",
+              "Non compila: valore è final"
+            ],
+            "accettate": [
+              "AB1, normalizzato"
+            ],
+            "errori": {
+              "  ab1 , com'è stato passato": "Nel compatto si può riassegnare il parametro: il campo riceve il valore che il parametro ha alla fine.",
+              "Non compila: valore è final": "Qui `valore` è il parametro, non il campo: riassegnarlo è permesso. Vietato è `this.valore = …`."
+            }
+          },
+          {
+            "etichetta": "(1) a.equals(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "true",
+              "false"
+            ],
+            "accettate": [
+              "true"
+            ],
+            "errori": {
+              "false": "Dopo la normalizzazione `a` e `b` hanno lo stesso valore, e l'`equals` generato confronta i campi."
+            }
+          },
+          {
+            "etichetta": "(2)",
+            "tipo": "scelta",
+            "opzioni": [
+              "C42, in maiuscolo",
+              "c42, in minuscolo",
+              "42"
+            ],
+            "accettate": [
+              "C42, in maiuscolo"
+            ],
+            "errori": {
+              "c42, in minuscolo": "`this(...)` passa dal canonico compatto, che normalizza anche questo valore.",
+              "42": "Il costruttore con l'`int` attacca la `c` davanti al numero."
+            }
+          },
+          {
+            "etichetta": "(3)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Stampa il codice C7",
+              "Stampa il codice c7, senza normalizzare",
+              "Lancia IllegalArgumentException"
+            ],
+            "accettate": [
+              "Lancia IllegalArgumentException"
+            ],
+            "errori": {
+              "Stampa il codice C7": "Dopo la normalizzazione la lunghezza è 2: il controllo del compatto scatta.",
+              "Stampa il codice c7, senza normalizzare": "Il non canonico passa dal compatto: normalizzazione e controllo valgono anche qui."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega che cosa fa il compilatore con `enum Azione { AVANTI, INDIETRO, FERMO }` e perché, a differenza del C, `esegui(3)` non compila mentre `esegui(null)` sì.",
+      "Spiega perché chi ridefinisce `equals` deve ridefinire anche `hashCode`, con un esempio di due oggetti che romperebbero il contratto.",
+      "Spiega la differenza tra costruttore canonico, compatto e non canonico in un record, e che cosa può fare ognuno con i campi."
+    ],
+    "quiz": [
+      {
+        "id": "prg.jenum.q1",
+        "domanda": "Secondo il docente, un'enumerazione definisce un tipo con…",
+        "opzioni": [
+          "un insieme di costanti intere con un nome simbolico",
+          "un insieme finito e prestabilito di istanze costanti",
+          "un numero qualsiasi di istanze con dati immutabili",
+          "un elenco di costanti stringa, una per ogni valore"
+        ],
+        "corretta": 1,
+        "spiegazione": "È la definizione del docente. «Costanti intere con un nome» è l'enum del C; «istanze con dati immutabili» descrive il record; le costanti stringa erano una delle soluzioni deboli di prima delle enum."
+      },
+      {
+        "id": "prg.jenum.q2",
+        "domanda": "Il compilatore traduce ogni enum in una classe che estende…",
+        "opzioni": [
+          "`java.lang.Object`",
+          "`java.lang.Record`",
+          "`java.util.Enumeration`",
+          "`java.lang.Enum`"
+        ],
+        "corretta": 3,
+        "spiegazione": "Le enum estendono `java.lang.Enum` (e quindi, indirettamente, `Object`). `java.lang.Record` è la superclasse dei record; `Enumeration` è un'interfaccia che non c'entra."
+      },
+      {
+        "id": "prg.jenum.q3",
+        "domanda": "Che cosa restituisce `ordinal()`?",
+        "opzioni": [
+          "la posizione del valore, contando da 0",
+          "la posizione del valore, contando da 1",
+          "il numero passato al costruttore del valore",
+          "il numero di valori dichiarati nell'enum"
+        ],
+        "corretta": 0,
+        "spiegazione": "«Posizione del valore (da 0)». Il numero passato al costruttore è un campo tuo (come `valore` in `MiaEnumerazione3`); il numero di valori è `values().length`."
+      },
+      {
+        "id": "prg.jenum.q4",
+        "domanda": "Secondo il docente, i metodi `static values()` e `static valueOf(String)` di un'enum…",
+        "opzioni": [
+          "vanno scritti a mano in ogni enum",
+          "sono metodi d'istanza di ogni valore",
+          "sono ereditati da `java.lang.Enum`",
+          "esistono solo nelle enum con un costruttore"
+        ],
+        "corretta": 2,
+        "spiegazione": "Al test vale la risposta del docente: le enum li «ereditano» da `Enum`. In realtà li aggiunge il compilatore a ogni enum (riquadro della sezione 4). Non si scrivono a mano, sono statici e ci sono in tutte le enum."
+      },
+      {
+        "id": "prg.jenum.q5",
+        "domanda": "I costruttori di un'enum sono…",
+        "opzioni": [
+          "implicitamente pubblici",
+          "implicitamente privati",
+          "implicitamente protected",
+          "vietati: un'enum non ne ha"
+        ],
+        "corretta": 1,
+        "spiegazione": "Sono implicitamente privati; scrivere `private` è ridondante, `public` o `protected` danno errore. Un'enum può averne quanti vuole, in overload."
+      },
+      {
+        "id": "prg.jenum.q6",
+        "domanda": "Secondo il docente, la classe `Objects` (con `hash` e `hashCode`) si trova nel package…",
+        "opzioni": [
+          "`java.lang`",
+          "`java.util`",
+          "`java.io`",
+          "`java.lang.reflect`"
+        ],
+        "corretta": 0,
+        "spiegazione": "Al test vale la risposta del docente, `java.lang`. In realtà è `java.util.Objects` e serve l'import (riquadro della sezione 14): il nome ricorda `Object`, che sta davvero in `java.lang`."
+      },
+      {
+        "id": "prg.jenum.q7",
+        "domanda": "Quale affermazione è vera secondo il contratto di `hashCode`?",
+        "opzioni": [
+          "lo stesso hash implica sempre equals",
+          "oggetti non equals devono avere hash diversi",
+          "due oggetti equals possono avere hash diversi",
+          "lo stesso hash non implica equals"
+        ],
+        "corretta": 3,
+        "spiegazione": "Regola 2: il viceversa della regola 1 non è richiesto, quindi lo stesso hash non implica `equals` (collisione). Hash diversi per oggetti diversi sono solo consigliati; due oggetti `equals` devono avere lo stesso hash (regola 1)."
+      },
+      {
+        "id": "prg.jenum.q8",
+        "domanda": "Che cosa restituisce `Objects.hashCode(null)`?",
+        "opzioni": [
+          "`null`",
+          "lancia `NullPointerException`",
+          "`0`",
+          "`-1`"
+        ],
+        "corretta": 2,
+        "spiegazione": "`Objects.hashCode` restituisce l'hash dell'oggetto, «oppure 0 se l'oggetto è `null`»: per questo evita i controlli con il ternario. Restituisce un `int`, quindi mai `null`."
+      },
+      {
+        "id": "prg.jenum.q9",
+        "domanda": "Che cosa NON si può dichiarare nel corpo di un record?",
+        "opzioni": [
+          "una variabile d'istanza",
+          "una variabile statica",
+          "un metodo d'istanza",
+          "un costruttore non canonico"
+        ],
+        "corretta": 0,
+        "spiegazione": "Nei record non si possono dichiarare variabili o inizializzatori d'istanza, per preservare l'immutabilità (`field declaration must be static`). Variabili statiche, metodi e costruttori non canonici sono permessi."
+      },
+      {
+        "id": "prg.jenum.q10",
+        "domanda": "Che cosa distingue la forma compatta del costruttore canonico?",
+        "opzioni": [
+          "invoca this(...) come prima istruzione",
+          "non ha la lista dei parametri",
+          "assegna i campi con this.x = x",
+          "non può lanciare eccezioni"
+        ],
+        "corretta": 1,
+        "spiegazione": "La forma compatta è «senza lista parametri; l'assegnazione ai campi è implicita»: scrivere `this.x = x` non compila. `this(...)` come prima istruzione è la regola dei costruttori non canonici; il compatto di solito lancia proprio `IllegalArgumentException`."
+      }
+    ]
+  }
+}
