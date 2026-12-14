@@ -10,6 +10,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#EEF1F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0E131D" media="(prefers-color-scheme: dark)">
+<script>
+/* v39 (direzione artistica, tappa 2): «il tuo modo di studiare» (tema, testo, righe, movimento), salvato sul dispositivo in st-modo.
+   Si applica qui, prima che la pagina si disegni, così il tema scelto non «lampeggia». Solo valori ammessi. */
+(function(){try{var m=JSON.parse(localStorage.getItem('st-modo')||'{}')||{},d=document.documentElement,
+  ok={tema:['chiaro','scuro','carta'],testo:['grande','molto'],riga:['stretta'],moto:['si','no']};
+  for(var k in ok)if(ok[k].indexOf(m[k])>=0)d.setAttribute('data-'+k,m[k])}catch(e){}})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -37,7 +44,8 @@
   --tr0:#2F5BD3; --tr1:#13836B; --tr2:#B4520F; --tr3:#7B3FC4; --tr4:#B0306A;
   color-scheme:light;
 }
-@media (prefers-color-scheme: dark){:root{
+/* v39: il tema si può anche scegliere (Dati → Il tuo modo di studiare). Senza scelta segue il sistema. */
+@media (prefers-color-scheme: dark){:root:not([data-tema]){
   --bg:#0E131D; --surface:#171E2B; --surface-2:#1D2535; --ink:#E6EBF4; --muted:#97A2B8; --line:#2A3446;
   --accent:#86A6F4; --accent-ink:#0A1530; --accent-soft:#1C2A4A;
   --ok:#5CCB8E; --ok-soft:#173527; --warn:#F0AB45; --warn-soft:#3A2B12; --urgent:#F07D6D; --urgent-soft:#3F201C;
@@ -46,6 +54,23 @@
   --tr0:#86A6F4; --tr1:#4FC9A8; --tr2:#F2A057; --tr3:#B892F2; --tr4:#F08DB8;
   color-scheme:dark;
 }}
+:root[data-tema="scuro"]{
+  --bg:#0E131D; --surface:#171E2B; --surface-2:#1D2535; --ink:#E6EBF4; --muted:#97A2B8; --line:#2A3446;
+  --accent:#86A6F4; --accent-ink:#0A1530; --accent-soft:#1C2A4A;
+  --ok:#5CCB8E; --ok-soft:#173527; --warn:#F0AB45; --warn-soft:#3A2B12; --urgent:#F07D6D; --urgent-soft:#3F201C;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);
+  --backdrop:rgba(0,0,0,.6);
+  --tr0:#86A6F4; --tr1:#4FC9A8; --tr2:#F2A057; --tr3:#B892F2; --tr4:#F08DB8;
+  color-scheme:dark;
+}
+/* carta: fondo caldo e contrasto morbido, per leggere a lungo (testo 12:1 invece di 16:1; secondario e colori ≥ 4,5:1) */
+:root[data-tema="carta"]{
+  --bg:#F2ECDF; --surface:#FBF8F1; --surface-2:#F0E9DB; --ink:#2C2721; --muted:#665D50; --line:#E0D6C3;
+  --accent:#2A4C9C; --accent-ink:#FFFFFF; --accent-soft:#E2E3EA;
+  --ok-soft:#DCEBD7; --warn-soft:#F6E3C2; --urgent-soft:#F4DBD2;
+  --shadow:0 1px 2px rgba(60,45,20,.06),0 6px 18px rgba(60,45,20,.07);
+  color-scheme:light;
+}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 :root{padding-top:env(safe-area-inset-top,0px)}
@@ -166,7 +191,8 @@ h1,h2,h3,h4{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spaci
 @media (min-width:900px){.sim-bar{top:calc(env(safe-area-inset-top,0px) + var(--topbar-h,70px))}}
 /* segno di lettura (v29): la riga dove sei arrivato, con il fondo giallo e una linea sotto */
 #segno{position:absolute;z-index:4;pointer-events:none;border-radius:6px;background:rgba(255,196,0,.28);box-shadow:inset 0 -3px 0 var(--warn)}
-@media (prefers-color-scheme: dark){#segno{background:rgba(255,196,60,.17)}}
+@media (prefers-color-scheme: dark){:root:not([data-tema]) #segno{background:rgba(255,196,60,.17)}}
+:root[data-tema="scuro"] #segno{background:rgba(255,196,60,.17)}
 #segno-ctl{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:19;display:flex;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:14px;padding:4px 4px 4px 12px}
 #segno-ctl span{font-size:13px;font-weight:700;color:var(--muted);margin-right:4px}
 #segno-ctl button{width:42px;height:42px;border-radius:10px;font-size:18px;font-weight:800;background:var(--surface-2);color:var(--ink)}
@@ -530,7 +556,7 @@ textarea.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;f
 .sheet .foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .sheet .foot .btn{flex:1}
 
-.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;max-width:calc(100% - 32px);box-shadow:var(--shadow)}
+.toast{position:fixed;left:50%;width:max-content;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;max-width:calc(100% - 32px);box-shadow:var(--shadow)}
 
 /* collegamenti interni, riquadro di ripasso, glossario, «Prima di iniziare», mappa */
 .xref{display:inline;font-weight:650;color:var(--accent);text-decoration:underline;text-decoration-style:dotted;text-decoration-thickness:2px;text-underline-offset:3px;text-align:left}
@@ -853,7 +879,41 @@ textarea.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;f
   .toc .jump{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
   .toc .jump button{font-weight:700;color:var(--muted)}
 }
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){:root:not([data-moto="si"]) *{animation:none!important;transition:none!important}}
+:root[data-moto="no"] *{animation:none!important;transition:none!important}
+
+/* ---------- v39 (direzione artistica, tappa 2): il tuo modo di studiare ---------- */
+/* grandezza del testo delle lezioni (solo il testo di studio: lezione e riquadro di ripasso) */
+:root{--md-base:16px}
+@media (min-width:900px){:root{--md-base:17px}}
+:root[data-testo="grande"]{--ts:1.12}
+:root[data-testo="molto"]{--ts:1.25}
+:root[data-testo] .topic .md,:root[data-testo] .sheet .md{font-size:calc(var(--md-base)*var(--ts))}
+/* righe strette */
+:root[data-riga="stretta"] .md>p,:root[data-riga="stretta"] .md>ul,:root[data-riga="stretta"] .md>ol,:root[data-riga="stretta"] .md>.mh{max-width:28em}
+/* la scheda in Dati */
+.modo-r{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+.modo-grid>.modo-r:first-child{border-top:0;padding-top:2px}
+@media (min-width:1200px){#v-dati>#modo{grid-column:1/-1}.modo-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}.modo-grid>.modo-r:nth-child(2){border-top:0;padding-top:2px}}
+.modo-r>b{font-size:15px}
+.segm{display:flex;flex-wrap:wrap;gap:6px}
+.segm button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;background:var(--surface-2);font-weight:700;font-size:15px}
+.segm button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.segm .sw{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line);flex:none}
+@media (hover:hover) and (pointer:fine){.segm button[aria-pressed="false"]:hover{filter:brightness(.96)}}
+/* i tasti al PC */
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;margin:4px 0}
+.keys kbd{display:inline-grid;place-items:center;min-width:34px;height:32px;padding:0 8px;border-radius:8px;border:1.5px solid var(--line);border-bottom-width:3px;background:var(--surface-2);font:700 14px var(--f-body)}
+.kbd-hint{font-size:12.5px;font-weight:700;color:var(--muted);border:1.5px solid var(--line);border-radius:6px;padding:0 6px}
+@media (pointer:coarse){.kbd-hint,.only-pc{display:none!important}}
+/* modalità concentrazione: nella lezione resta solo la sezione aperta, con la barra in alto */
+.tb-fc[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+:root.focus{--tb-top:0px}
+.focus .topbar,.focus .toc,.focus .topic .stack>*:not(.tbar):not(.sec-list),.focus .sec-list>:not(.acc.open):not(.fc-note){display:none!important}
+.focus .topic{display:block;width:100%;max-width:820px;margin:0 auto}
+.focus .acc.open{box-shadow:none;border:1px solid var(--line)}
+.fc-note{font-size:13.5px;color:var(--muted);text-align:center;margin:-4px 0 0}
+@media (max-width:560px){.tb-fc{display:none}.focus .tb-fc{display:grid}.focus .tb-pn{display:none}}
 </style>
 </head>
 <body>
@@ -899,10 +959,21 @@ const IC={
   left:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>',
   down:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
-  clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>'
+  clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  focus:'<svg viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="2.6"/></svg>'
 };
 /* v38: lo scorrimento «morbido» solo se il sistema non chiede di ridurre il movimento */
-const SMOOTH=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
+const SMOOTH=()=>{const m=document.documentElement.dataset.moto;if(m==='no')return 'auto';if(m==='si')return 'smooth';
+  return window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'};
+/* v39 (direzione artistica, tappa 2): il tuo modo di studiare. Salvato in localStorage st-modo (letto anche dallo script in testa). */
+const LS_MODO='st-modo';
+const MODO_OK={tema:['chiaro','scuro','carta'],testo:['grande','molto'],riga:['stretta'],moto:['si','no']};
+function modoGet(){let m={};try{m=JSON.parse(lsGet(LS_MODO)||'{}')||{}}catch(e){}const o={};for(const k in MODO_OK)if(MODO_OK[k].includes(m[k]))o[k]=m[k];return o}
+function modoApply(m){const d=document.documentElement;for(const k in MODO_OK){if(m[k])d.setAttribute('data-'+k,m[k]);else d.removeAttribute('data-'+k)}
+  /* il colore della barra del sistema segue il tema scelto */
+  const bg={chiaro:'#EEF1F7',scuro:'#0E131D',carta:'#F2ECDF'}[m.tema];
+  document.querySelectorAll('meta[name="theme-color"]').forEach((x,i)=>{if(!x.dataset.orig)x.dataset.orig=x.content;x.content=bg||x.dataset.orig})}
+function modoSet(k,v){const m=modoGet();if(v)m[k]=v;else delete m[k];if(Object.keys(m).length)lsSet(LS_MODO,JSON.stringify(m));else{try{localStorage.removeItem(LS_MODO)}catch(e){}}modoApply(modoGet())}
 /* v38 (direzione artistica, tappa 1): il tempo di una sezione, stimato dal testo.
    85 parole al minuto (lettura di studio), 3 minuti per strumento o laboratorio, 1 per blocco di codice o disegno,
    3 per esercizio dentro la sezione. Tarato il 14/12/2026 sui minuti del piano (sic.l21 ≈ 55, prg.stor ≈ 90). */
@@ -1906,7 +1977,7 @@ const S={esami:new Map(),arg:new Map(),prog:new Map(),imp:{},
   tab:'adesso',route:{esame:null,arg:null},open:null,tech:{},ex:{},exAns:{},exPos:{},exOld:new Set(),qzRedo:new Set(),spDraft:{},more:new Set(),planPage:false,
   draft:'',checked:null,exportAll:false,
   /* collegamenti (pila del riquadro di ripasso), mappe aperte, ricerca nel glossario, stato degli strumenti interattivi */
-  refStack:[],maps:new Set(),lh:{},glq:'',tool:{},play:null,
+  refStack:[],maps:new Set(),lh:{},focus:false,glq:'',tool:{},play:null,
   /* contenuti sul sito: l'esito dell'ultimo controllo di contenuti/indice.json (file sul sito, file saltati con il motivo);
      pend: la versione nuova della lezione che stai leggendo, che aspetta «Ricarica» */
   remote:{ts:0,err:'',busy:false,n:0,bad:[],net:0},pend:null};
@@ -3444,9 +3515,10 @@ function topicBar(a,e,secs,tm){
   const [pv,nx]=topicNeighbours(a,e),oi=secs.findIndex(s=>s.id===S.open),rd=secs.filter(s=>isRead(s.id)).length;
   const exs=arr(a.esercizi),secIds=new Set(secs.map(s=>s.id)),fine=exs.filter(x=>!(x.dopo_sezione&&secIds.has(x.dopo_sezione)));
   const quiz=arr(obj(a.verifica).quiz);
-  const nav=(x,dir)=>x?`<button class="tb-ic" data-act="open-topic" data-id="${esc(x.id)}" title="${dir<0?'Lezione precedente':'Lezione successiva'}: ${esc(x.titolo)}" aria-label="${dir<0?'Lezione precedente':'Lezione successiva'}: ${esc(x.titolo)}">${dir<0?IC.left:IC.right}</button>`
-    :`<button class="tb-ic" disabled aria-label="${dir<0?'Nessuna lezione prima':'Nessuna lezione dopo'}">${dir<0?IC.left:IC.right}</button>`;
+  const nav=(x,dir)=>x?`<button class="tb-ic tb-pn" data-act="open-topic" data-id="${esc(x.id)}" title="${dir<0?'Lezione precedente':'Lezione successiva'}: ${esc(x.titolo)}" aria-label="${dir<0?'Lezione precedente':'Lezione successiva'}: ${esc(x.titolo)}">${dir<0?IC.left:IC.right}</button>`
+    :`<button class="tb-ic tb-pn" disabled aria-label="${dir<0?'Nessuna lezione prima':'Nessuna lezione dopo'}">${dir<0?IC.left:IC.right}</button>`;
   const pop=`<div class="tb-pop" id="tb-pop" hidden>
+    <button class="tb-i" data-act="focus"><span class="tb-l"><b>${S.focus?'Esci dalla concentrazione':'Modalità concentrazione'}</b><br><span class="muted small">${S.focus?'torna a vedere tutta la lezione':'resta solo la sezione che stai leggendo'}</span></span><span class="kbd-hint">F</span></button>
     <div class="tb-g"><span class="eyebrow">Spiegazione</span><span class="muted small">${rd} di ${secs.length} lette${tm.left?` · mancano circa ${fmtMin(tm.left)}`:''}</span></div>
     ${secs.map((s,i)=>`<button class="tb-i${S.open===s.id?' cur':''}" data-act="goto-sec" data-id="${esc(s.id)}"><span class="dot${isRead(s.id)?' on':''}">${IC.check}</span><span class="tb-n">${i+1}</span><span class="tb-l">${esc(s.titolo)}</span></button>`).join('')}
     ${fine.length?`<div class="tb-g"><span class="eyebrow">Esercizi di fine lezione</span><span class="muted small">${fine.filter(x=>exDone(x)==='fatto').length} di ${fine.length} risolti</span></div>
@@ -3460,6 +3532,7 @@ function topicBar(a,e,secs,tm){
   return `<div class="tbar" id="tbar">
     ${(()=>{const to=S.route.labs?'Laboratori':e?e.nome:'Esame';return `<button class="tb-back" data-act="back" title="Torna a ${esc(to)}" aria-label="Torna a ${esc(to)}">${IC.left}<span>${esc(to)}</span></button>`})()}
     <div class="tb-mid"><div class="tb-t">${esc(a.titolo)}</div><div class="tb-s">${oi>=0?`Sezione ${oi+1} di ${secs.length}`:`${secs.length} sezioni`} · ${secs.length&&rd===secs.length?'tutte lette ✓':`mancano circa ${fmtMin(tm.left)}`}</div></div>
+    <button class="tb-ic tb-fc" data-act="focus" aria-pressed="${!!S.focus}" title="${S.focus?'Esci dalla concentrazione (F o Esc)':'Modalità concentrazione (F)'}" aria-label="${S.focus?'Esci dalla concentrazione':'Modalità concentrazione'}">${IC.focus}</button>
     <button class="tb-go" data-act="tb-menu" aria-expanded="false" aria-controls="tb-pop">Vai a<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
     ${nav(pv,-1)}${nav(nx,1)}${pop}</div>`;
 }
@@ -3494,7 +3567,7 @@ function renderTopic(v,a){
       ${secs.length?`<span class="ltime${done?' done':''}">${done?IC.check+'Tutte le sezioni lette':IC.clock+`mancano circa ${fmtMin(tm.left)}`}</span>`:''}</div>`:''}
     ${panel}</div>`;
   if(secs.length){
-    h+=`<h2 class="sec-h">Spiegazione</h2><p class="note seg-hint">Tocca una riga per tenere il segno: resta evidenziata finché non la sposti.</p><div class="stack-s">`+limited('sez:'+a.id,secs,(s,i)=>{
+    h+=`<h2 class="sec-h">Spiegazione</h2><p class="note seg-hint">Tocca una riga per tenere il segno: resta evidenziata finché non la sposti.</p><div class="stack-s sec-list">${S.focus&&S.open?`<p class="fc-note">Concentrazione: c'è solo questa sezione. <span class="only-pc">F o Esc per uscire, J e K per cambiare sezione.</span></p>`:''}`+limited('sez:'+a.id,secs,(s,i)=>{
       const open=S.open===s.id,read=isRead(s.id),mine=after[s.id]||[];
       return `<div class="acc${open?' open':''}"><button class="acc-h" data-act="toggle-sec" data-id="${esc(s.id)}" aria-expanded="${open}">
         <span class="dot${read?' on':''}">${IC.check}</span><span class="txt"><span class="eyebrow">Sezione ${i+1} di ${secs.length} · ${esc(LEVELS[s.livello]||s.livello)}${read?'':` · ${tm.per[s.id]} min`}</span><span class="t">${esc(s.titolo)}</span>
@@ -3539,6 +3612,8 @@ function renderTopic(v,a){
   const pend=S.pend&&S.pend.id===a.id?S.pend:null;
   v.innerHTML=`<div class="topic"><div class="stack">${h}</div>${toc}</div>`+(pend?`<div id="upd-bar" role="status"><span>${pend.rec?'<b>Questa lezione è stata aggiornata</b> da Claude.':"<b>Claude ha tolto questa lezione</b> dall'app."}</span><button class="btn primary" data-act="upd-reload">${pend.rec?'Ricarica':"Torna all'esame"}</button></div>`:'');
   if(pend)document.body.classList.add('has-updbar');
+  /* v39: concentrazione solo se c'è una sezione aperta (finita la spiegazione si vede di nuovo tutta la lezione) */
+  document.documentElement.classList.toggle('focus',!!(S.focus&&S.open&&secs.some(s=>s.id===S.open)));
   const nt=v.querySelector('.toc');if(nt)nt.scrollTop=keep;
 }
 
@@ -3573,7 +3648,19 @@ function renderDati(){
   const last=S.imp.ultimo_export,pending=buildExport(false).count,spNew=buildSpiegazioni(false).count,spAll=buildSpiegazioni(true).count;
   const TN={lezione:'lezione',esame:'esame',piano:'piano di studio',prove:'guida alle prove',simulazioni:"simulazione d'esame"};
   const nome=x=>x.tipo==='lezione'?(obj(S.arg.get(x.id)).titolo||x.id):x.tipo==='esame'?examName(x.id):x.tipo==='simulazioni'?(obj(fixGet(x.id)).titolo||x.id):TN[x.tipo]||x.tipo;
+  const M=modoGet(),opt=(k,v,t,sw)=>`<button data-act="modo" data-k="${k}" data-v="${v}" aria-pressed="${(M[k]||'')===v}">${sw?`<span class="sw" style="background:${sw}"></span>`:''}${t}</button>`;
   v.innerHTML=`<h1 class="page-h">Dati</h1>
+  <section class="card stack-s" id="modo"><div class="eyebrow">Il tuo modo di studiare</div>
+    <div class="muted small">Vale su questo dispositivo. Poche scelte, apposta: si sistemano una volta e poi si studia.</div>
+    <div class="modo-grid"><div class="modo-r"><b>Tema</b><div class="segm" role="group" aria-label="Tema">${opt('tema','','Automatico')}${opt('tema','chiaro','Chiaro','#EEF1F7')}${opt('tema','scuro','Scuro','#0E131D')}${opt('tema','carta','Carta','#F2ECDF')}</div>
+      <div class="muted small">Automatico segue il computer o il telefono. Carta: fondo caldo e meno contrasto, per leggere a lungo.</div></div>
+    <div class="modo-r"><b>Testo delle lezioni</b><div class="segm" role="group" aria-label="Grandezza del testo">${opt('testo','','Normale')}${opt('testo','grande','Grande')}${opt('testo','molto','Molto grande')}</div></div>
+    <div class="modo-r"><b>Righe di testo</b><div class="segm" role="group" aria-label="Larghezza delle righe">${opt('riga','','Medie')}${opt('riga','stretta','Strette')}</div>
+      <div class="muted small">Strette: meno parole per riga, l'occhio va a capo più spesso ma si perde meno.</div></div>
+    <div class="modo-r"><b>Movimento</b><div class="segm" role="group" aria-label="Movimento">${opt('moto','','Automatico')}${opt('moto','si','Sì')}${opt('moto','no','No')}</div>
+      <div class="muted small">No: niente scorrimenti morbidi e niente comparse; le cose cambiano di colpo. Automatico segue l'impostazione «riduci il movimento» del sistema.</div></div>
+    <div class="modo-r"><b>Modalità concentrazione</b><div class="muted small">Nella lezione resta solo la sezione che stai leggendo, senza menu e indice. Si accende con il pulsante <b>a cornice</b> nella barra in alto${matchMedia('(pointer:fine)').matches?' o con il tasto <b>F</b>':''}, oppure dal menu «Vai a».</div></div></div>
+    <div class="btnrow">${matchMedia('(pointer:fine)').matches?'<button class="btn" data-act="keys">I tasti al PC</button>':''}${Object.keys(M).length?'<button class="btn ghost" data-act="modo-reset">Rimetti com\'era</button>':''}</div></section>
   <section class="card stack-s"><div class="eyebrow">Da Claude all'app</div>
     <p style="margin:0">I contenuti arrivano da soli: quando Claude corregge o aggiunge una lezione, l'app la scarica e sostituisce quella vecchia. I tuoi progressi restano.</p>
     <div class="muted small">${esc(remoteStatus())} Nell'app: ${pl(sito,'file dal sito','file dal sito')}${mano.length?` e ${pl(mano.length,'importato a mano','importati a mano')}`:''}.</div>
@@ -3607,6 +3694,7 @@ function render(){
   /* sei uscito dalla lezione che era stata aggiornata mentre la leggevi: adesso prende la versione nuova */
   if(S.pend&&!(S.tab==='esami'&&S.route.arg===S.pend.id))applyPend();
   document.body.classList.remove('has-updbar');
+  document.documentElement.classList.remove('focus');
   for(const t of TABS){$('#v-'+t).hidden=t!==S.tab;document.querySelector(`.nav [data-tab="${t}"]`).setAttribute('aria-selected',String(t===S.tab))}
   ({adesso:renderAdesso,esami:renderEsami,prove:renderProve,vittorie:renderVittorie,dati:renderDati})[S.tab]();
   segApply();
@@ -3738,6 +3826,12 @@ const ACT={
     const el=r.k==='sez'?document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(r.item.id)}"]`):r.k==='tec'?$('#h-tec'):r.k==='ese'?$('#h-ese'):null;
     if(el)el.scrollIntoView({block:'start',behavior:SMOOTH()});else window.scrollTo(0,0)},
   'open-gloss':b=>{closeSheet();S.route={esame:b.dataset.id,arg:null,gloss:b.dataset.id};S.tab='esami';lsSet(LS_TAB,'esami');render();window.scrollTo(0,0)},
+  /* v39: il tuo modo di studiare, concentrazione, tasti */
+  modo:b=>{modoSet(b.dataset.k,b.dataset.v||'');render()},
+  'modo-reset':()=>{try{localStorage.removeItem(LS_MODO)}catch(e){}modoApply({});render();toast('Rimesso tutto come prima')},
+  focus:()=>{tbClose();S.focus=!S.focus;render();const el=S.open&&document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(S.open)}"]`);
+    if(el)el.scrollIntoView({block:'start'});toast(S.focus?'Concentrazione: resta solo la sezione aperta':'Di nuovo tutta la lezione')},
+  keys:()=>openSheet(keysHTML()),
   /* v38: i chip dell'inizio lezione, uno aperto alla volta */
   lhead:b=>{const id=b.dataset.id,k=b.dataset.k;S.lh[id]=S.lh[id]===k?'':k;render()},
   'toggle-map':b=>{const id=b.dataset.id;if(S.maps.has(id))S.maps.delete(id);else S.maps.add(id);render()},
@@ -3870,6 +3964,28 @@ document.addEventListener('keydown',e=>{if(!S.segno||!$('#backdrop').hidden||e.c
 {let raf=0;const again=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(S.segno)segApply()})};
   window.addEventListener('resize',again);try{new ResizeObserver(again).observe($('#v-esami'))}catch(e){}
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(again)}
+/* v39: tasti della lezione al PC. J / K sezione dopo / prima, Invio «Ho letto», F concentrazione, Esc esce, ? l'elenco */
+function keysHTML(){return `<h2 style="font-size:21px">I tasti al PC</h2>
+  <p class="muted small" style="margin:4px 0 10px">Funzionano nella lezione, quando non stai scrivendo in una casella.</p>
+  <div class="keys"><kbd>J</kbd><span>sezione dopo</span><kbd>K</kbd><span>sezione prima</span><kbd>Invio</kbd><span>«Ho letto» sulla sezione aperta</span>
+  <kbd>F</kbd><span>modalità concentrazione: resta solo la sezione aperta</span><kbd>Esc</kbd><span>esce dalla concentrazione, chiude menu e riquadri</span>
+  <kbd>↑</kbd><span>sposta il segno di lettura (quando c'è); anche <kbd>↓</kbd></span><kbd>?</kbd><span>questo elenco</span></div>
+  <p class="muted small" style="margin:10px 0 0">Nella simulazione d'esame: A–D (o 1–4) per rispondere, frecce ← → per spostarti.</p>
+  <button class="btn big" style="margin-top:14px" data-act="close">Chiudi</button>`}
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+  const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;
+  if(e.key==='?'){e.preventDefault();if($('#backdrop').hidden)openSheet(keysHTML());else closeSheet();return}
+  if(!$('#backdrop').hidden||e.shiftKey)return;
+  const inTopic=S.tab==='esami'&&S.route.arg&&!S.route.gloss&&S.arg.has(S.route.arg);if(!inTopic)return;
+  const k=e.key.toLowerCase();
+  if(k==='f'){e.preventDefault();ACT.focus();return}
+  if(e.key==='Escape'&&S.focus){const pop=$('#tb-pop'),seg=$('#segno');if((pop&&!pop.hidden)||(seg&&!seg.hidden&&S.segno))return;ACT.focus();return}
+  const a=S.arg.get(S.route.arg),secs=sortedSections(a),i=secs.findIndex(s=>s.id===S.open);
+  if(k==='j'||k==='k'){const j=i<0?(k==='j'?secs.findIndex(s=>!isRead(s.id)):secs.length-1):i+(k==='j'?1:-1);
+    if(j>=0&&j<secs.length){e.preventDefault();ACT['goto-sec']({dataset:{id:secs[j].id}})}return}
+  if(e.key==='Enter'&&(t===document.body||!t||t===document.documentElement)&&i>=0&&!isRead(secs[i].id)){
+    const b=document.querySelector(`[data-act="read"][data-id="${CSS.escape(secs[i].id)}"]`);if(b){e.preventDefault();b.click()}}});
 /* simulazione al PC: A–D (o 1–4) per rispondere, frecce per spostarsi */
 document.addEventListener('keydown',e=>{if(S.tab!=='prove'||!simRun()||!S.sim||!$('#backdrop').hidden||e.ctrlKey||e.metaKey||e.altKey)return;
   const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
