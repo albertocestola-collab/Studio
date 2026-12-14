@@ -1,0 +1,746 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sicr",
+  "id": "sicr.l05",
+  "titolo": "Lezione 5: Cifratura a blocchi",
+  "fonte": "Dispensa prof. R. Caldelli, lezione 5 «Cifratura a blocchi» (10 pagine). Libro indicato dal docente: W. Stallings, Crittografia e sicurezza delle reti, 2ª ed., McGraw-Hill, capitolo 3.",
+  "incerto": [
+    "Dispensa p. 3: «le tipologie di cifratura viste finora fanno parte della prima categoria» (a flussi). Riquadro in s1: vale per le tecniche che lavorano un elemento alla volta; la Playfair cifra coppie, le trasposizioni lavorano su tutto il messaggio.",
+    "Dispensa p. 6: il testo dice che REi va in LEi+1 e che LEi va in XOR con F(REi, Ki); la figura (p. 7) usa LEi = REi-1 e Ki nella fase i. Gli indici della sottochiave sono sfasati di uno. Tabella e riquadro in s5: al test conta la forma.",
+    "Blocco 64, chiave 128, 16 fasi: la dispensa li elenca come caratteristiche della cifratura di Feistel; nella lezione sono presentati come valori tipici (in Stallings sono le scelte tipiche dei parametri).",
+    "Lo scambio finale delle metà (LE17 = RE16) è nella figura della dispensa, non nel testo.",
+    "«F può non essere invertibile»: deduzione dalle formule della decifratura (s6), non scritta nella dispensa.",
+    "«Effetto valanga» e «S-box» come esempio di sostituzione (x2): termini non presenti in quel punto della dispensa, indicati come tali. «Obiettivi (diffusione, confusione) e mezzi (sostituzioni, permutazioni)» e «la diffusione nasce dalla combinazione su più fasi»: sintesi nostra, coerente con Stallings.",
+    "Il riferimento a AES come standard di oggi rimanda a sic.l04.s9 e al riquadro di sicr.l04.s7; non verificato su una fonte nuova oggi.",
+    "Triple DES «nel 1999»: è la data della dispensa (in quell'anno il Triple DES entrò nello standard del NIST); il Triple DES era in uso anche prima.",
+    "«148 milioni di terabyte» per 2^70 bit: 2^67 byte ≈ 1,48 × 10^20 byte; calcolato dallo script.",
+    "Esempi nostri: le tabelle da 2 bit, il Feistel giocattolo (F = R OR K, tre fasi, K1 = 1011, K2 = 0110, K3 = 1100, chiaro 0110 1001 → 0011 0110), gli esercizi. Tutti calcolati dallo script che genera la lezione (assert).",
+    "Il 14/12/2026, con il sì dello studente, lette le 10 domande del test di fine lezione 5 prima di scrivere (senza rispondere): tutti gli argomenti sono coperti con esempi diversi."
+  ],
+  "prossimo_passo": "Leggi la mappa, poi le sezioni 1 e 2: l'idea della cifratura ideale come monoalfabetica gigante regge tutta la lezione.",
+  "mappa": "**Dove sei:** nella lezione 4 hai visto le tecniche classiche. Qui comincia la crittografia moderna: si cifra **un blocco di bit alla volta**. Da Sicurezza informatica sai già che cos'è un cifrario a blocchi e conosci DES e AES di nome ([[sic.l04.s6]]); qui vedi **come è fatto dentro**.\n\n```albero\n{\"titolo\": \"Lezione 5: cifratura a blocchi\", \"radice\": {\"t\": \"Cifratura a blocchi\", \"figli\": [{\"t\": \"Flussi o blocchi\", \"nota\": \"come si elabora il testo\"}, {\"t\": \"Cifratura ideale a blocchi\", \"nota\": \"perfetta ma impraticabile: chiave di $n \\\\cdot 2^n$ bit\"}, {\"t\": \"Cifratura di Feistel\", \"nota\": \"l'approssimazione praticabile\", \"figli\": [{\"t\": \"confusione e diffusione\"}, {\"t\": \"fasi (di solito 16), metà sinistra e destra\"}, {\"t\": \"decifrare = stesso algoritmo, sottochiavi al contrario\"}]}, {\"t\": \"DES\", \"nota\": \"un algoritmo vero costruito con Feistel\"}]}}\n```\n\n**Il filo della lezione:** la cifratura perfetta a blocchi esiste, ma la sua chiave è enorme. Feistel trova un compromesso: una struttura semplice, ripetuta molte volte, che si avvicina all'ideale con una chiave di dimensione normale. E ha una proprietà comodissima: **si decifra con lo stesso algoritmo**.\n\n**Che cosa ritrovi:** la monoalfabetica e le frequenze ([[sicr.l04.s1]]), lo XOR ([[sicr.l04.s3]]), DES e Triple DES ([[sic.l04.s7]], [[sic.l04.s8]]).\n\n**Che cosa viene dopo:** la lezione 6, il DES nei dettagli.",
+  "prerequisiti": [
+    {
+      "rif": "sicr.l03.s4",
+      "perche": "A blocchi o a flussi: il terzo aspetto di un sistema crittografico."
+    },
+    {
+      "rif": "sicr.l04.s1",
+      "perche": "La monoalfabetica e l'analisi delle frequenze: la cifratura ideale a blocchi ne è una versione gigante."
+    },
+    {
+      "rif": "sicr.l04.s3",
+      "perche": "Lo XOR e la proprietà k ⊕ k = 0: è ciò che fa funzionare la decifratura di Feistel."
+    },
+    {
+      "rif": "sic.l04.s6",
+      "perche": "I cifrari a blocchi in Sicurezza informatica: DES, Triple DES, AES."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sicr.l05.g.flussi",
+      "termine": "cifratura a flussi",
+      "inglese": "stream cipher",
+      "tipo": "ufficiale",
+      "docente": "Si crittografa un flusso digitale di dati un bit o byte alla volta.",
+      "spiegato_in": "sicr.l05.s1"
+    },
+    {
+      "id": "sicr.l05.g.blocchi",
+      "termine": "cifratura a blocchi",
+      "inglese": "block cipher",
+      "tipo": "ufficiale",
+      "docente": "Un blocco di testo in chiaro viene utilizzato per produrre un blocco di testo cifrato della stessa lunghezza; in genere i blocchi sono da 64 o 128 bit.",
+      "spiegato_in": "sicr.l05.s1"
+    },
+    {
+      "id": "sicr.l05.g.reversibile",
+      "termine": "mappatura reversibile",
+      "inglese": "reversible mapping",
+      "tipo": "ufficiale",
+      "docente": "Le 2^n combinazioni devono terminare in modo univoco in altre 2^n combinazioni, in modo tale che l'operazione possa essere invertita (decifratura).",
+      "spiegato_in": "sicr.l05.s2"
+    },
+    {
+      "id": "sicr.l05.g.ideale",
+      "termine": "cifratura ideale a blocchi",
+      "inglese": "ideal block cipher",
+      "tipo": "ufficiale",
+      "docente": "Sostituzione reversibile e arbitraria su blocchi di dimensione sufficientemente grande, che rende inapplicabile qualsiasi analisi crittografica; la chiave è la mappatura stessa, lunga n·2^n bit.",
+      "spiegato_in": "sicr.l05.s2"
+    },
+    {
+      "id": "sicr.l05.g.prodotto",
+      "termine": "cifratura prodotto",
+      "inglese": "product cipher",
+      "tipo": "uso_comune",
+      "docente": "Esecuzione di due o più cifrature elementari in sequenza, in modo che il prodotto finale sia crittograficamente più resistente di qualsiasi cifratura componente.",
+      "nota": "Il nome è del libro di Stallings; la dispensa descrive l'idea senza nominarla.",
+      "spiegato_in": "sicr.l05.s4"
+    },
+    {
+      "id": "sicr.l05.g.feistel",
+      "termine": "cifratura di Feistel",
+      "inglese": "Feistel cipher",
+      "tipo": "ufficiale",
+      "docente": "Struttura su cui si basa la maggior parte degli algoritmi simmetrici a blocchi: blocco diviso in due metà LE e RE, 16 fasi, sottochiavi derivate da K; alterna sostituzioni e permutazioni.",
+      "spiegato_in": "sicr.l05.s5"
+    },
+    {
+      "id": "sicr.l05.g.diffusione",
+      "termine": "diffusione",
+      "inglese": "diffusion",
+      "tipo": "ufficiale",
+      "docente": "La struttura del testo in chiaro viene espansa in un ampio intervallo statistico del testo cifrato, facendo sì che ogni cifra del testo cifrato sia influenzata da più cifre del testo in chiaro.",
+      "spiegato_in": "sicr.l05.s4"
+    },
+    {
+      "id": "sicr.l05.g.confusione",
+      "termine": "confusione",
+      "inglese": "confusion",
+      "tipo": "ufficiale",
+      "docente": "Si cerca di complicare il più possibile la relazione fra le statistiche del testo cifrato e il valore della chiave, utilizzando un algoritmo di sostituzione complesso.",
+      "spiegato_in": "sicr.l05.s4"
+    },
+    {
+      "id": "sicr.l05.g.fase",
+      "termine": "fase (round)",
+      "inglese": "round",
+      "tipo": "ufficiale",
+      "docente": "Ciascuno dei passi ripetuti della cifratura di Feistel (16 in tutto).",
+      "spiegato_in": "sicr.l05.s5"
+    },
+    {
+      "id": "sicr.l05.g.funzione",
+      "termine": "funzione di fase F",
+      "inglese": "round function",
+      "tipo": "ufficiale",
+      "docente": "Trasformazione applicata alla metà destra secondo la sottochiave Ki; deve essere la più complessa possibile.",
+      "spiegato_in": "sicr.l05.s5"
+    },
+    {
+      "id": "sicr.l05.g.sottochiave",
+      "termine": "sottochiave Ki",
+      "inglese": "subkey",
+      "tipo": "ufficiale",
+      "docente": "Chiave usata nella fase i; le sottochiavi derivano dalla chiave K e sono tutte diverse fra di loro.",
+      "spiegato_in": "sicr.l05.s5"
+    },
+    {
+      "id": "sicr.l05.g.des",
+      "termine": "DES (Data Encryption Standard)",
+      "inglese": "Data Encryption Standard",
+      "tipo": "ufficiale",
+      "docente": "Standard adottato nel 1977 dal National Bureau of Standards (oggi NIST) col nome di DEA: blocchi di 64 bit, chiave di 56 bit, stessi passi in cifratura e decifratura, fasi basate su blocchi di Feistel.",
+      "spiegato_in": "sicr.l05.s7"
+    },
+    {
+      "id": "sicr.l05.g.lucifer",
+      "termine": "LUCIFER",
+      "tipo": "ufficiale",
+      "docente": "Schema da cui deriva il DES, con una chiave più lunga pari a 128 bit.",
+      "spiegato_in": "sicr.l05.s7"
+    },
+    {
+      "id": "sicr.l05.g.sbox",
+      "termine": "S-box",
+      "inglese": "S-box",
+      "tipo": "ufficiale",
+      "docente": "Strutture del DES di cui si teneva segreto il progetto interno.",
+      "nota": "Sono tabelle di sostituzione: fanno la confusione. Le vedrai nella lezione 6.",
+      "spiegato_in": "sicr.l05.s7"
+    },
+    {
+      "id": "sicr.l05.g.tripledes",
+      "termine": "Triple DES",
+      "inglese": "Triple DES",
+      "tipo": "ufficiale",
+      "docente": "Applicazione tre volte di DES usando due o tre chiavi differenti.",
+      "spiegato_in": "sicr.l05.s7"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sicr.l05.s1",
+      "livello": "definizione",
+      "titolo": "A flussi o a blocchi",
+      "testo": "Ci sono due modi di elaborare il testo in chiaro (è il terzo aspetto di un sistema crittografico, [[sicr.l03.s4]]):\n\n| | **a flussi** | **a blocchi** |\n| --- | --- | --- |\n| che cosa si cifra alla volta | un bit o un byte | un **blocco** di testo in chiaro, di solito da **64 o 128 bit** |\n| che cosa esce | un bit o un byte cifrato | un blocco cifrato **della stessa lunghezza** |\n| esempio | Vernam ([[sicr.l04.s3]]); il cifrario a flussi con keystream ([[sic.l04.s12]]) | DES, AES ([[sic.l04.s6]]) |\n\nNella figura del docente: a flussi, un generatore produce dalla chiave i bit $k_i$ e ognuno va in XOR con un bit del chiaro $p_i$ (è il modo di Vernam e dei cifrari con keystream); a blocchi, un blocco di $b$ bit entra nell'algoritmo con la chiave ed esce un blocco cifrato di $b$ bit.\n\n**Al test:** la dispensa dice che le tecniche viste finora (lezione 4) fanno parte della categoria **a flussi**. Se te lo chiedono, rispondi così.\n**In realtà** dipende dalla tecnica:\n- **un elemento alla volta**, quindi a flussi: Cesare, la monoalfabetica, Vernam, il One-Time Pad, le macchine a rotazione;\n- **coppie** di lettere: la Playfair, che in piccolo è un blocco di due lettere;\n- **tutto il messaggio insieme**: le trasposizioni (Rail Fence, righe), che spostano lettere su tutto il testo.\n\n**Perché** il docente le raggruppa: le contrappone ai cifrari moderni, che lavorano su blocchi grandi, di 64 o 128 bit. La differenza che conta qui è questa."
+    },
+    {
+      "id": "sicr.l05.s2",
+      "livello": "ragionamento",
+      "titolo": "La cifratura ideale a blocchi",
+      "testo": "Un cifrario a blocchi prende un blocco di **$n$ bit** e restituisce un blocco di **$n$ bit**. Con $n$ bit i blocchi possibili sono $2^n$ (per $n = 4$: da 0000 a 1111, cioè 16 blocchi).\n\n### Deve essere reversibile\nOgnuno dei $2^n$ blocchi in chiaro deve andare in un blocco cifrato **diverso**: la mappatura deve essere **reversibile**, cioè si deve poter tornare indietro (decifrare). Se due blocchi in chiaro dessero lo stesso cifrato, chi decifra non saprebbe quale dei due era.\n\nL'esempio del docente, con $n = 4$: il blocco **0011** (cioè 3) viene cifrato in **0001** (cioè 1). La sua figura lo disegna come un quadro di fili:\n1. un **decodificatore** riceve i 4 bit e accende **uno solo** dei 16 fili d'uscita (qui il filo 3);\n2. in mezzo ogni filo è collegato a **un** filo diverso dall'altra parte (il 3 va all'1);\n3. un **codificatore** riscrive come 4 bit il filo arrivato (1 = 0001).\n\nLa chiave è **come sono collegati i fili**. Reversibile vuol dire: ogni filo d'arrivo riceve **un solo** filo di partenza.\n\n### La cifratura ideale\nSe la tabella è **arbitraria** (qualunque assegnazione reversibile) e il blocco è **abbastanza grande**, la sostituzione maschera le caratteristiche del testo in chiaro e, dice il docente, **nessuna analisi crittografica** funziona (con un limite, che vedi più sotto): è la **cifratura ideale a blocchi**. La chiave è **la tabella stessa**.\n\n### Perché il blocco deve essere grande\nGuarda bene: una tabella che sostituisce ogni blocco con un altro è una **sostituzione monoalfabetica** ([[sicr.l04.s1]]). L'idea è la stessa, cambia l'unità: la monoalfabetica della lezione 4 sostituisce **una lettera** alla volta (per questo il docente la mette tra le tecniche a flussi), la cifratura ideale sostituisce **un blocco di $n$ bit**. L'«alfabeto» non sono 26 lettere ma i $2^n$ blocchi possibili.\n- Con $n = 4$ l'alfabeto ha 16 simboli: in un messaggio lungo gli stessi blocchi si ripetono spessissimo, e l'**analisi delle frequenze** funziona come con le lettere.\n- Con $n = 64$ l'alfabeto ha $2^{64} \\approx 1{,}8 \\times 10^{19}$ simboli: contare le frequenze dei blocchi, come si fa con le lettere, non serve più.\n\nAttenzione a non esagerare: anche con $n = 64$, se nel messaggio lo **stesso** blocco compare due volte (un'intestazione fissa, un campo ripetuto), esce due volte lo **stesso** cifrato. È il difetto di ECB che hai visto in Sicurezza informatica ([[sic.l04.s11]]). Un blocco grande toglie l'analisi delle frequenze, non questo.\n\n**In generale:** la cifratura ideale resiste all'analisi delle frequenze **solo se $n$ è grande**. Con $n$ piccolo è una monoalfabetica, e la conosci già: si rompe con le frequenze.\n\n### Prova tu\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sicr.l05.x1\",\"titolo\":\"È una chiave valida?\",\"come_si_usa\":\"Ogni riga è una tabella completa per blocchi di 2 bit: dice in che cosa si cifra ognuno dei 4 blocchi possibili. Decidi se si può usare come chiave, cioè se è reversibile.\",\"cosa_osservare\":\"1. Reversibile vuol dire che **ogni blocco cifrato viene da un solo blocco in chiaro**: nessuna uscita ripetuta.\\n2. Con 4 ingressi e 4 uscite possibili, «nessuna uscita ripetuta» equivale a «tutte le uscite compaiono una volta».\\n3. Anche una tabella che lascia qualche blocco uguale a sé stesso è valida: conta solo che si possa tornare indietro.\",\"categorie\":[\"Reversibile: è una chiave\",\"Non reversibile\"],\"elementi\":[{\"testo\":\"00→10, 01→11, 10→00, 11→01\",\"in\":\"Reversibile: è una chiave\",\"perche\":\"Le quattro uscite 10, 11, 00, 01 sono tutte diverse: da ogni cifrato si torna a un solo chiaro.\"},{\"testo\":\"00→01, 01→01, 10→11, 11→00\",\"in\":\"Non reversibile\",\"perche\":\"00 e 01 escono tutti e due come 01: chi riceve 01 non sa quale dei due era. E 10 non esce mai.\"},{\"testo\":\"00→00, 01→10, 10→01, 11→11\",\"in\":\"Reversibile: è una chiave\",\"indizio\":\"Che due blocchi restino uguali a sé stessi è un problema?\",\"perche\":\"Le uscite 00, 10, 01, 11 sono tutte diverse. Che 00 e 11 restino uguali non impedisce di decifrare.\"},{\"testo\":\"00→11, 01→11, 10→11, 11→11\",\"in\":\"Non reversibile\",\"perche\":\"Tutti i blocchi diventano 11: il cifrato non dice niente del chiaro, e non si può decifrare.\"},{\"testo\":\"00→11, 01→00, 10→01, 11→10\",\"in\":\"Reversibile: è una chiave\",\"perche\":\"Le uscite 11, 00, 01, 10 sono tutte diverse.\"},{\"testo\":\"00→10, 01→00, 10→10, 11→01\",\"in\":\"Non reversibile\",\"indizio\":\"Guarda se un'uscita compare due volte.\",\"perche\":\"00 e 10 escono tutti e due come 10.\"}]}\n```"
+    },
+    {
+      "id": "sicr.l05.s3",
+      "livello": "ragionamento",
+      "titolo": "Il prezzo dell'ideale: la chiave",
+      "testo": "Nella cifratura ideale la chiave è la tabella. Quanto è lunga?\n\nLa tabella scrive, per **ognuno** dei $2^n$ blocchi possibili, un'uscita di **$n$ bit**. Quindi:\n\n$$\\text{lunghezza della chiave} = n \\cdot 2^n \\text{ bit}$$\n\n| $n$ (bit del blocco) | blocchi possibili $2^n$ | chiave $n \\cdot 2^n$ |\n| --- | --- | --- |\n| 4 | 16 | $4 \\times 16 = 64$ bit |\n| 8 | 256 | $8 \\times 256 = 2048$ bit |\n| 64 | $2^{64}$ | $64 \\times 2^{64} = 2^{70} \\approx 10^{21}$ bit |\n\n$2^{70}$ bit sono circa $1{,}2 \\times 10^{21}$ bit. Diviso 8 fa circa $1{,}48 \\times 10^{20}$ byte; un terabyte è $10^{12}$ byte, quindi sono circa $1{,}48 \\times 10^{8}$ terabyte: **148 milioni di terabyte**. Una chiave che nessuno può memorizzare né scambiare.\n\nDue precisazioni:\n- $n \\cdot 2^n$ è lo **spazio** che serve per scrivere la tabella. Non tutte le sequenze di quella lunghezza sono tabelle valide: con $n = 2$ la chiave occupa $2 \\times 4 = 8$ bit, cioè 256 sequenze possibili, ma solo alcune sono tabelle reversibili: quante, lo conti nel primo esercizio qui sotto.\n- In Sicurezza informatica hai visto che blocco e chiave sono **indipendenti** ([[sic.l04.s6]]). Vale per i cifrari veri; nella cifratura ideale no, perché la chiave **è** la tabella e cresce con il blocco.\n\nEcco il conflitto: per essere sicura la cifratura ideale vuole $n$ **grande** (sezione 2), ma con $n$ grande la chiave è **impraticabile**. Per questo la cifratura ideale non si usa.\n\n**L'idea di Feistel:** serve un'**approssimazione** della cifratura ideale per blocchi grandi, costruita con **componenti facili da realizzare** e con una chiave di dimensione normale.\n\n### Prova tu\n```strumento\n{\"tipo\":\"laboratorio\",\"modulo\":\"grafico\",\"id\":\"sicr.l05.lab1\",\"titolo\":\"Quanto è lunga la chiave ideale?\",\"come_si_usa\":\"La curva dà la lunghezza della chiave della cifratura ideale, $n \\\\cdot 2^n$ bit, per ogni dimensione $n$ del blocco. Sposta $n$, i bit del blocco, con la maniglia sulla curva. L'asse verticale e la lettura contano le potenze di 10: 2 vuol dire 100 bit, 3 vuol dire 1000 bit, 21 vuol dire $10^{21}$ bit. Le due righe: una chiave normale di 128 bit ($\\\\log_{10} 128 = 2{,}11$) e un disco da 1 terabyte, cioè $10^{12}$ byte = $8 \\\\times 10^{12}$ bit ($\\\\log_{10} = 12{,}90$).\",\"cosa_osservare\":\"1. La curva sale **quasi in linea retta** su questa scala: ogni bit in più nel blocco **raddoppia** (un po' più che raddoppia) la chiave.\\n2. La riga bassa è una chiave di 128 bit, una chiave normale di oggi: la chiave ideale la supera già con blocchi di 5 bit.\\n3. Con i blocchi veri, di 64 bit, la chiave ideale è fuori da ogni memoria esistente.\",\"finestra\":{\"x\":[1,70],\"y\":[-1,24]},\"proporzione\":0.62,\"assi\":{\"x\":\"$n$ (bit)\",\"y\":\"$\\\\log_{10}$ bit\"},\"parametri\":[{\"nome\":\"b\",\"simbolo\":\"n\",\"min\":1,\"max\":70,\"valore\":12,\"passo\":1,\"maniglia\":{\"asse\":\"x\",\"curva\":\"c\"}}],\"curve\":[{\"nome\":\"c\",\"tipo\":\"funzione\",\"f\":\"log10(x)+x*log10(2)\",\"colore\":3,\"etichetta\":\"chiave ideale\",\"etichetta_x\":50}],\"linee\":[{\"y\":2.107,\"tratto\":\"tratteggiato\",\"etichetta\":\"128 bit\"},{\"y\":12.903,\"tratto\":\"tratteggiato\",\"etichetta\":\"1 terabyte\"}],\"letture\":[{\"testo\":\"$\\\\log_{10}$ dei bit della chiave\",\"valore\":\"c(b)\"}],\"sfide\":[{\"testo\":\"Porta $n$ a 4, l'esempio del docente.\",\"quando\":{\"param\":{\"b\":[4,4]}},\"poi\":\"La lettura è 1,81: $10^{1{,}81} = 64$ bit. Sono 16 blocchi possibili, 4 bit di uscita per ognuno: $4 \\\\times 16 = 64$.\"},{\"testo\":\"E con blocchi di un byte, $n = 8$?\",\"quando\":{\"param\":{\"b\":[8,8]}},\"poi\":\"3,31: $8 \\\\times 256 = 2048$ bit. Il blocco è raddoppiato, la chiave è diventata 32 volte più lunga.\"},{\"testo\":\"Qual è il blocco più piccolo per cui la chiave ideale non sta più in un disco da 1 terabyte? Trova il primo $n$ sopra la riga del terabyte.\",\"imposta\":{\"b\":30},\"quando\":{\"param\":{\"b\":[38,38]}},\"poi\":\"**38 bit**: con 37 la lettura è 12,71, sotto la riga (12,90); con 38 è 13,02. Un blocco di 38 bit, più piccolo di quelli veri, ha già una chiave da più di un terabyte.\"},{\"testo\":\"Porta $n$ a 32. La lettura è circa 11,14. Quanti bit è lunga la chiave?\",\"imposta\":{\"b\":32},\"domanda\":{\"opzioni\":[{\"testo\":\"$2^{37}$, circa $1{,}4 \\\\times 10^{11}$ bit\",\"giusta\":true,\"perche\":\"$32 \\\\times 2^{32} = 2^5 \\\\times 2^{32} = 2^{37}$: circa 17 gigabyte per una sola chiave.\"},{\"testo\":\"$32 \\\\times 32 = 1024$ bit\",\"giusta\":false,\"perche\":\"Le uscite da scrivere non sono 32, sono $2^{32}$: una per ogni blocco possibile.\"},{\"testo\":\"$2^{32}$, circa $4{,}3 \\\\times 10^{9}$ bit\",\"giusta\":false,\"perche\":\"Manca un fattore: per ognuno dei $2^{32}$ blocchi la tabella scrive un'uscita di **32** bit.\"}]}},{\"testo\":\"Ora i blocchi veri: porta $n$ a 64 e confronta con le due righe.\",\"imposta\":{\"b\":32},\"quando\":{\"param\":{\"b\":[64,64]}},\"poi\":\"21,07: $2^{70} \\\\approx 1{,}2 \\\\times 10^{21}$ bit, otto ordini di grandezza sopra la riga del terabyte.\"}]}\n```"
+    },
+    {
+      "id": "sicr.l05.s4",
+      "livello": "definizione",
+      "titolo": "Confusione e diffusione",
+      "testo": "La **cifratura di Feistel** è la struttura su cui si basa la maggior parte degli algoritmi simmetrici a blocchi. È una **cifratura prodotto**: esegue **due o più cifrature elementari in sequenza**, in modo che il risultato sia più resistente di ognuna delle cifrature che lo compongono. In pratica **alterna sostituzioni e permutazioni** (una permutazione dei bit cambia la loro **posizione**: è una trasposizione, [[sicr.l03.s4]]).\n\nCon un blocco di $n$ bit e una chiave di $k$ bit, si ottengono $2^k$ trasformazioni possibili, una per chiave. La cifratura ideale ammette **tutte** le tabelle reversibili, che sono $(2^n)!$: già con $n = 2$ sono $4! = 24$, e con $n = 64$ un numero immenso. Feistel ne usa solo $2^k$, ed è questa l'approssimazione.\n\nFeistel mette in pratica due concetti base della crittografia:\n\n| | **diffusione** | **confusione** |\n| --- | --- | --- |\n| che cosa nasconde | la struttura del **testo in chiaro** | la **chiave** |\n| come | la struttura statistica del chiaro si sparge su un ampio intervallo del cifrato: **ogni cifra del cifrato è influenzata da più cifre del chiaro** | la relazione tra le statistiche del cifrato e il valore della chiave diventa **il più complicata possibile** |\n| contro quale attacco | l'analisi delle frequenze del chiaro | chi cerca di ricavare la chiave |\n| il caso che la mostra | cambi **un bit del chiaro**: cambiano molti bit del cifrato | cambi **un bit della chiave**: il cifrato cambia in modo imprevedibile |\n\n**In generale:** diffusione e confusione sono gli **obiettivi**; sostituzioni e permutazioni sono i **mezzi**. La confusione si ottiene soprattutto con sostituzioni complesse. La diffusione nasce dalla **combinazione** ripetuta su molte fasi: una permutazione da sola sposta un bit, ma non gli fa influenzare altri bit; è il mescolarsi di permutazioni e funzioni, fase dopo fase, che sparge ogni bit del chiaro su tutto il blocco. Nella sezione 5 vedrai come lo fa Feistel: la nuova metà destra mescola la sinistra con una funzione della destra, e le metà si alternano a ogni fase.\n\nRicollega la lezione 4: la monoalfabetica non ha **nessuna diffusione**. Ogni lettera del cifrato dipende da una sola lettera del chiaro, ed è per questo che le frequenze passano intatte ([[sicr.l04.s1]]).\n\n### Prova tu\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sicr.l05.x2\",\"titolo\":\"Che cosa nasconde: il chiaro o la chiave?\",\"come_si_usa\":\"Per ogni descrizione chiediti di quale proprietà parla: la diffusione (nasconde la struttura del chiaro) o la confusione (nasconde la chiave)? Attento: alcune frasi non nominano né l'uno né l'altra.\",\"cosa_osservare\":\"1. **Diffusione**: un bit del chiaro influenza molti bit del cifrato, e la struttura del chiaro si sparge.\\n2. **Confusione**: il legame tra la chiave e il cifrato diventa il più complicato possibile.\\n3. Prova a chiederti: se cambio un bit, di che cosa lo cambio? Del chiaro: diffusione. Della chiave: confusione.\",\"categorie\":[\"Riguarda la diffusione\",\"Riguarda la confusione\"],\"elementi\":[{\"testo\":\"Ogni bit del cifrato dipende da molti bit del testo in chiaro.\",\"in\":\"Riguarda la diffusione\",\"perche\":\"È la definizione del docente: ogni cifra del cifrato è influenzata da più cifre del chiaro.\"},{\"testo\":\"Anche conoscendo molti cifrati, è difficile capire qualcosa sulla chiave.\",\"in\":\"Riguarda la confusione\",\"perche\":\"La confusione complica la relazione tra le statistiche del cifrato e la chiave.\"},{\"testo\":\"Cambiando un solo bit del messaggio, cambia circa metà dei bit del cifrato.\",\"in\":\"Riguarda la diffusione\",\"indizio\":\"Il bit cambiato è del messaggio o della chiave?\",\"perche\":\"Il messaggio è il chiaro: un suo bit influenza molti bit del cifrato. (Nei libri si chiama effetto valanga; non è nella dispensa.)\"},{\"testo\":\"Cifrando lo stesso messaggio con due chiavi che differiscono di un bit, i due cifrati non si somigliano per niente.\",\"in\":\"Riguarda la confusione\",\"indizio\":\"Qui il messaggio è lo stesso: che cosa è cambiato?\",\"perche\":\"È cambiata la chiave, e il cifrato cambia in modo imprevedibile: il legame tra chiave e cifrato è complicato.\"},{\"testo\":\"Una tabella che sostituisce ogni gruppo di bit con un altro in modo irregolare, diverso per ogni chiave.\",\"in\":\"Riguarda la confusione\",\"perche\":\"Il docente lega la confusione a un algoritmo di sostituzione complesso. (Nel DES queste tabelle si chiamano S-box.)\"},{\"testo\":\"Dopo poche fasi, ogni bit d'uscita dipende da tutti i bit d'ingresso del blocco.\",\"in\":\"Riguarda la diffusione\",\"indizio\":\"Che cosa entra nel blocco: il chiaro o la chiave?\",\"perche\":\"L'ingresso è il chiaro: la sua struttura si è sparsa su tutto il blocco.\"},{\"testo\":\"Nella monoalfabetica le frequenze delle lettere passano intatte nel cifrato: è proprio questa proprietà che manca.\",\"in\":\"Riguarda la diffusione\",\"perche\":\"Nella monoalfabetica ogni lettera del cifrato dipende da una sola lettera del chiaro: niente diffusione, e la struttura del chiaro resta visibile. (Anche la confusione è debole, perché le frequenze portano alla chiave; ma la frase parla della struttura del chiaro, quindi della diffusione.)\"}]}\n```"
+    },
+    {
+      "id": "sicr.l05.s5",
+      "livello": "ragionamento",
+      "titolo": "La struttura di Feistel",
+      "testo": "La cifratura di Feistel elabora un blocco di $n$ bit diviso in **due metà**, sinistra **LE** e destra **RE** (*L* da *left*, *R* da *right*, *E* da *encryption*). Il blocco passa attraverso una serie di **fasi** (*round*) uguali, di solito **16**, ognuna con la sua **sottochiave**.\n\n### Una fase\nNella fase $i$ entrano $LE_{i-1}$ e $RE_{i-1}$ e succedono due cose:\n1. la metà destra passa **com'è** a sinistra: $LE_i = RE_{i-1}$ (il docente dice che «viene sostituita», cioè copiata, nella metà sinistra);\n2. la metà destra entra anche nella **funzione di fase F**, insieme alla sottochiave $K_i$; il risultato va in **XOR** con la metà sinistra, e questo diventa la nuova destra: $RE_i = LE_{i-1} \\oplus F(RE_{i-1}, K_i)$.\n\n```text\n  LE(i-1)          RE(i-1)\n     │        ┌──────┤\n     │  K(i)─►F      │\n     ▼        │      │\n     ⊕◄───────┘      │\n     │               │\n     └──────┐ ┌──────┘\n            ╳\n     ┌──────┘ └──────┐\n     ▼               ▼\n   LE(i)           RE(i)\n  = RE(i-1)    = LE(i-1)⊕F\n```\n\nNell'incrocio le due metà si scambiano di posto: la vecchia destra diventa la nuova sinistra, il risultato dello XOR diventa la nuova destra.\n\n$$LE_i = RE_{i-1}$$\n\n$$RE_i = LE_{i-1} \\oplus F(RE_{i-1}, K_i)$$\n\nGli indici possono trarre in inganno, perché la stessa regola si può scrivere in più modi:\n\n| come è scritta | metà destra | nuova metà destra |\n| --- | --- | --- |\n| figura del docente (fase $i$, dagli ingressi $i-1$) | $RE_{i-1}$ va in $LE_i$ | $LE_{i-1} \\oplus F(RE_{i-1}, K_i)$ |\n| la stessa regola, contata dalla fase di partenza | $RE_i$ va in $LE_{i+1}$ | $LE_i \\oplus F(RE_i, K_{i+1})$ |\n| testo della dispensa | $RE_i$ va in $LE_{i+1}$ | $LE_i \\oplus F(RE_i, K_i)$ |\n\nLe prime due righe sono identiche, con $i+1$ al posto di $i$. La terza dà alla sottochiave un indice sfasato di uno rispetto alla figura: è solo un modo diverso di numerare le sottochiavi.\n\n**Al test:** conta la **forma**, non gli indici. Riconosci la risposta giusta così: la metà destra di una fase diventa la metà sinistra della fase successiva; la metà sinistra va in XOR con F applicata alla metà destra e a una sottochiave.\n**In realtà** gli indici della dispensa non coincidono tra testo e figura.\n**Perché** non conta: la sottochiave è quella della fase in corso, comunque la si chiami.\n\nDopo la fase 16 le due metà si **scambiano** ($LE_{17} = RE_{16}$, $RE_{17} = LE_{16}$): nella figura del docente è l'incrocio prima del cifrato. Lo scambio serve per decifrare con lo stesso algoritmo: la sezione 6 spiega perché.\n\n### Le sottochiavi e i parametri\nLe sottochiavi $K_1, \\dots, K_{16}$ derivano dalla chiave $K$ e sono **tutte diverse** tra loro. Le caratteristiche indicate dal docente:\n- dimensione del blocco **64 bit**;\n- dimensione della chiave **128 bit**;\n- **16 fasi**;\n- l'algoritmo che genera le sottochiavi deve essere **il più complesso possibile**;\n- la funzione di fase F deve essere **la più complessa possibile**.\n\n**Al test:** sono le caratteristiche di Feistel indicate dal docente: blocco 64, chiave 128, 16 fasi. Se ti chiedono che cosa hanno in comune blocco e chiave, la risposta è che hanno dimensioni **praticabili**, al contrario dei $2^{70}$ bit della cifratura ideale.\n**In realtà** Feistel è una struttura, e questi sono i valori **tipici**: ogni algoritmo concreto sceglie i suoi. Il DES, per esempio, usa una chiave di **56** bit (sezione 7).\n**Perché** il docente li dà come fissi: descrive il caso tipico. Blocco di 64 bit e 16 fasi sono quelli del DES; la chiave da 128 bit è quella di LUCIFER, da cui il DES deriva.\n\n### Prova tu\nUn Feistel in miniatura, con una F giocattolo (in un algoritmo vero F è molto più complicata):\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sicr.l05.x3\",\"titolo\":\"Un Feistel giocattolo: cifrare\",\"come_si_usa\":\"Blocco di 8 bit diviso in due metà da 4. Tre fasi invece di 16, con le sottochiavi K₁ = 1011, K₂ = 0110, K₃ = 1100. La funzione di fase è semplicissima: F(R, K) = R OR K (1 dove almeno uno dei due bit è 1). Prima di alcuni passi l'app ti chiede che cosa succederà.\",\"cosa_osservare\":\"1. A ogni fase la metà destra passa **intatta** a sinistra.\\n2. Solo la metà sinistra viene trasformata: va in XOR con F applicata alla metà destra.\\n3. Alla fine le due metà si **scambiano**: serve per decifrare con lo stesso algoritmo.\\n4. Questa F giocattolo lavora bit per bit, quindi non sparge un bit sugli altri: non dà diffusione. Una F vera mescola i bit tra loro.\",\"passi\":[{\"nota\":\"Il blocco in chiaro è 0110 1001: LE₀ = 0110, RE₀ = 1001.\",\"pannelli\":[{\"titolo\":\"Stato\",\"intestazione\":[\"fase\",\"LE\",\"RE\"],\"righe\":[[\"0\",\"0110\",\"1001\"]]}]},{\"prevedi\":{\"domanda\":\"Fase 1. Che cosa diventa LE₁?\",\"opzioni\":[{\"testo\":\"1001: è RE₀ copiato\",\"giusta\":true,\"perche\":\"La metà destra passa a sinistra senza modifiche: LE₁ = RE₀.\"},{\"testo\":\"0110: LE₀ resta dov'è\",\"giusta\":false,\"perche\":\"Le metà si incrociano: a sinistra va la vecchia destra.\"},{\"testo\":\"1011: è RE₀ OR K₁\",\"giusta\":false,\"perche\":\"F serve per calcolare la nuova destra; la nuova sinistra è RE₀ copiato.\"}]},\"nota\":\"LE₁ = RE₀ = 1001. Ora la nuova destra: prima serve F(RE₀, K₁).\",\"pannelli\":[{\"titolo\":\"Stato\",\"intestazione\":[\"fase\",\"LE\",\"RE\"],\"righe\":[[\"0\",\"0110\",\"1001\"],[\"1\",\"1001\",\"?\"]],\"celle\":[[1,1]]}]},{\"prevedi\":{\"domanda\":\"F(RE₀, K₁) = 1001 OR 1011. Quanto vale?\",\"opzioni\":[{\"testo\":\"1011\",\"giusta\":true,\"perche\":\"OR bit per bit: 1|1, 0|0, 0|1, 1|1 = 1011.\"},{\"testo\":\"0010\",\"giusta\":false,\"perche\":\"Questo è lo XOR. L'OR dà 1 anche dove tutti e due i bit sono 1.\"},{\"testo\":\"1001\",\"giusta\":false,\"perche\":\"Questo è l'AND. L'OR dà 1 dove almeno uno dei due bit è 1.\"}]},\"nota\":\"F = 1011. Poi lo XOR con la sinistra: RE₁ = LE₀ ⊕ F = 0110 ⊕ 1011 = 1101.\",\"pannelli\":[{\"titolo\":\"Stato\",\"intestazione\":[\"fase\",\"LE\",\"RE\"],\"righe\":[[\"0\",\"0110\",\"1001\"],[\"1\",\"1001\",\"1101\"]],\"celle\":[[1,2]]}]},{\"prevedi\":{\"domanda\":\"Fase 2 (K₂ = 0110). F(RE₁, K₂) = 1101 OR 0110 = 1111. Quanto vale RE₂ = LE₁ ⊕ 1111?\",\"opzioni\":[{\"testo\":\"0110\",\"giusta\":true,\"perche\":\"1001 ⊕ 1111 = 0110: lo XOR con tutti 1 inverte ogni bit.\"},{\"testo\":\"1111\",\"giusta\":false,\"perche\":\"Questo è F. Va ancora messo in XOR con LE₁ = 1001.\"},{\"testo\":\"1001\",\"giusta\":false,\"perche\":\"Questo è LE₁ prima dello XOR: 1001 ⊕ 1111 inverte tutti i bit.\"}]},\"nota\":\"LE₂ = RE₁ = 1101, RE₂ = 1001 ⊕ 1111 = 0110.\",\"pannelli\":[{\"titolo\":\"Stato\",\"intestazione\":[\"fase\",\"LE\",\"RE\"],\"righe\":[[\"0\",\"0110\",\"1001\"],[\"1\",\"1001\",\"1101\"],[\"2\",\"1101\",\"0110\"]],\"celle\":[[2,1],[2,2]]}]},{\"prevedi\":{\"domanda\":\"Fase 3 (K₃ = 1100). LE₃ = RE₂ = 0110 e F(RE₂, K₃) = 0110 OR 1100 = 1110. Quanto vale RE₃?\",\"opzioni\":[{\"testo\":\"0011\",\"giusta\":true,\"perche\":\"RE₃ = LE₂ ⊕ F = 1101 ⊕ 1110 = 0011.\"},{\"testo\":\"1011\",\"giusta\":false,\"perche\":\"Questo è LE₂ ⊕ RE₂, lo XOR tra le due metà: manca F. Si fa XOR tra LE₂ e F(RE₂, K₃) = 1110.\"},{\"testo\":\"1110\",\"giusta\":false,\"perche\":\"Questo è F. Va ancora messo in XOR con LE₂ = 1101.\"}]},\"nota\":\"LE₃ = 0110, RE₃ = 1101 ⊕ 1110 = 0011.\",\"pannelli\":[{\"titolo\":\"Stato\",\"intestazione\":[\"fase\",\"LE\",\"RE\"],\"righe\":[[\"0\",\"0110\",\"1001\"],[\"1\",\"1001\",\"1101\"],[\"2\",\"1101\",\"0110\"],[\"3\",\"0110\",\"0011\"]],\"celle\":[[3,1],[3,2]]}]},{\"prevedi\":{\"domanda\":\"Finite le fasi, che cosa resta da fare?\",\"opzioni\":[{\"testo\":\"Scambiare le due metà: il cifrato è 0011 0110\",\"giusta\":true,\"perche\":\"Dopo l'ultima fase le metà si scambiano (nella figura del docente: LE₁₇ = RE₁₆ e RE₁₇ = LE₁₆).\"},{\"testo\":\"Niente: il cifrato è 0110 0011\",\"giusta\":false,\"perche\":\"Nella figura del docente, dopo l'ultima fase c'è un incrocio: le due metà si scambiano.\"}]},\"nota\":\"Il cifrato è 0011 0110. Nella sezione 6 lo decifriamo con lo stesso algoritmo.\",\"pannelli\":[{\"titolo\":\"Cifrato\",\"intestazione\":[\"\",\"sinistra\",\"destra\"],\"righe\":[[\"scambio\",\"0011\",\"0110\"]],\"celle\":[[0,1],[0,2]]}]}]}\n```"
+    },
+    {
+      "id": "sicr.l05.s6",
+      "livello": "ragionamento",
+      "titolo": "Decifrare con lo stesso algoritmo",
+      "testo": "Il processo di **decifratura è uguale a quello di cifratura**: stesse fasi, stessa funzione F, stesso scambio finale. L'unica differenza: le sottochiavi si usano **in ordine inverso**, da $K_{16}$ a $K_1$.\n\nOgni fase di decifratura ritrova l'ingresso della fase di cifratura corrispondente, **con le metà scambiate**. Vediamolo sulla prima. Il cifrato entra così com'è, cioè con lo scambio finale già fatto: $LD_0 = LE_{17} = RE_{16}$ e $RD_0 = RE_{17} = LE_{16}$.\n\nLa sinistra (per la regola della fase 16 di cifratura, $LE_{16} = RE_{15}$):\n\n$$LD_1 = RD_0 = LE_{16} = RE_{15}$$\n\nPer la destra, chiamiamo $Y = F(RE_{15}, K_{16})$: è il valore di F che la cifratura ha calcolato nell'ultima fase. La decifratura calcola $F(RD_0, K_{16})$, e siccome $RD_0 = LE_{16} = RE_{15}$, ottiene **lo stesso** $Y$:\n\n$$RD_1 = LD_0 \\oplus Y = RE_{16} \\oplus Y$$\n\nNella cifratura era $RE_{16} = LE_{15} \\oplus Y$. Sostituendo:\n\n$$RD_1 = LE_{15} \\oplus Y \\oplus Y = LE_{15}$$\n\nL'ultimo passaggio usa due proprietà dello XOR:\n- $X \\oplus X = 0$: i due $Y$ **uguali** si annullano;\n- $X \\oplus 0 = X$: resta $LE_{15}$.\n\nQuindi $LD_1 = RE_{15}$ e $RD_1 = LE_{15}$: lo stato della cifratura dopo la fase 15, con le metà scambiate.\n\n**In generale:** la fase $j$ di decifratura usa la sottochiave $K_{17-j}$. Se la fase $i$ di cifratura aveva calcolato $F(RE_{i-1}, K_i)$, la fase di decifratura corrispondente (la fase $j = 17 - i$, che usa $K_{17-j} = K_i$) ricalcola **lo stesso valore**, i due si annullano con lo XOR, e si ritrovano $LE_{i-1}$ e $RE_{i-1}$ (scambiati). Risalendo così fase per fase si arriva al testo in chiaro; l'ultimo scambio lo rimette in ordine.\n\n### Perché serve lo scambio finale\nSenza lo scambio dopo la fase 16, il cifrato uscirebbe come $LE_{16}, RE_{16}$. Per ritrovare la forma vista sopra, chi decifra dovrebbe **prima scambiare** le metà e poi applicare le fasi: un passo in più all'inizio, cioè un algoritmo diverso da quello di cifratura. Con lo scambio dentro l'algoritmo, cifrare e decifrare sono **la stessa sequenza di passi**.\n\n### Una conseguenza (per capire; non serve al test)\nGuarda bene la formula: in decifratura F si calcola **sullo stesso ingresso** e con la **stessa sottochiave** della cifratura, cioè sempre **in avanti**. Non bisogna mai «invertire» F. Per questo F può essere complicata quanto si vuole, anche una funzione che non si può invertire: la decifratura funziona lo stesso. (Il docente non lo dice così, ma si ricava dalle sue formule.)\n\nRicollega la sezione 2: una cifratura a blocchi deve essere **reversibile**. Feistel lo è **sempre**, qualunque F si scelga: la reversibilità viene dalla struttura (XOR e scambio), non da F.\n\n### Prova tu\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sicr.l05.x4\",\"titolo\":\"Un Feistel giocattolo: decifrare\",\"come_si_usa\":\"Il cifrato della sezione 5, 0011 0110, entra nello **stesso** algoritmo: stesse fasi, stessa F, ma sottochiavi in ordine inverso. Accanto (sul telefono: sopra) hai sempre la cifratura della sezione 5, per confrontare. Prima di alcuni passi l'app ti chiede che cosa succederà.\",\"cosa_osservare\":\"1. Ogni fase di decifratura ritrova lo stato della cifratura di una fase prima, con le due metà scambiate.\\n2. La F si calcola sempre **in avanti**, sullo stesso ingresso della cifratura: è lo stesso valore, e i due risultati uguali si annullano con lo XOR.\\n3. Con le sottochiavi nello stesso ordine della cifratura le due F non sono uguali, e non si torna al chiaro.\",\"colonne\":[\"Cifratura\",\"Decifratura\"],\"passi\":[{\"nota\":\"Il cifrato entra così com'è: LD₀ = 0011, RD₀ = 0110 (D da *decryption*). Sono RE₃ e LE₃ della cifratura, scambiati.\",\"colonne\":[[{\"titolo\":\"Stati della sezione 5\",\"intestazione\":[\"fase\",\"LE\",\"RE\"],\"righe\":[[\"0\",\"0110\",\"1001\"],[\"1\",\"1001\",\"1101\"],[\"2\",\"1101\",\"0110\"],[\"3\",\"0110\",\"0011\"]],\"evidenzia\":[3]}],[{\"titolo\":\"Stati\",\"intestazione\":[\"fase\",\"LD\",\"RD\"],\"righe\":[[\"0\",\"0011\",\"0110\"]]}]]},{\"prevedi\":{\"domanda\":\"Quale sottochiave usa la prima fase di decifratura?\",\"opzioni\":[{\"testo\":\"K₃ = 1100, l'ultima della cifratura\",\"giusta\":true,\"perche\":\"Le sottochiavi si usano in ordine inverso: la prima fase di decifratura disfa l'ultima fase di cifratura.\"},{\"testo\":\"K₁ = 1011, come nella cifratura\",\"giusta\":false,\"perche\":\"La prima cosa da disfare è l'ultima fase della cifratura, che usava K₃. (Alla fine vedrai che cosa succede con K₁.)\"},{\"testo\":\"Nessuna: si decifra senza chiave\",\"giusta\":false,\"perche\":\"Senza sottochiavi non si può ricalcolare F.\"}]},\"nota\":\"Fase 1 con K₃. La sinistra è facile: LD₁ = RD₀ = 0110. Per la destra serve F(0110, K₃).\",\"colonne\":[[{\"titolo\":\"Stati della sezione 5\",\"intestazione\":[\"fase\",\"LE\",\"RE\"],\"righe\":[[\"0\",\"0110\",\"1001\"],[\"1\",\"1001\",\"1101\"],[\"2\",\"1101\",\"0110\"],[\"3\",\"0110\",\"0011\"]],\"evidenzia\":[3]}],[{\"titolo\":\"Stati\",\"intestazione\":[\"fase\",\"LD\",\"RD\"],\"righe\":[[\"0\",\"0011\",\"0110\"]]}]]},{\"prevedi\":{\"domanda\":\"F(0110, K₃): l'hai già calcolato da qualche parte?\",\"opzioni\":[{\"testo\":\"Sì, nella fase 3 della cifratura: vale 1110\",\"giusta\":true,\"perche\":\"La fase 3 della cifratura calcolava F(RE₂, K₃) con RE₂ = 0110: stesso ingresso, stessa sottochiave, stesso risultato.\"},{\"testo\":\"No: per decifrare bisogna calcolare l'inversa di F\",\"giusta\":false,\"perche\":\"F si calcola sempre in avanti, sullo stesso ingresso della cifratura. Non serve mai invertirla.\"},{\"testo\":\"Sì, nella fase 1 della cifratura: vale 1011\",\"giusta\":false,\"perche\":\"La fase 1 usava K₁ e l'ingresso 1001. Qui l'ingresso è 0110 con K₃, come nella fase 3.\"}]},\"nota\":\"F(0110, 1100) = 1110, lo stesso valore della fase 3. RD₁ = LD₀ ⊕ 1110 = 0011 ⊕ 1110 = 1101. Nella cifratura era RE₃ = LE₂ ⊕ 1110: i due 1110 si annullano e resta LE₂.\",\"colonne\":[[{\"titolo\":\"Stati della sezione 5\",\"intestazione\":[\"fase\",\"LE\",\"RE\"],\"righe\":[[\"0\",\"0110\",\"1001\"],[\"1\",\"1001\",\"1101\"],[\"2\",\"1101\",\"0110\"],[\"3\",\"0110\",\"0011\"]],\"evidenzia\":[3]}],[{\"titolo\":\"Stati\",\"intestazione\":[\"fase\",\"LD\",\"RD\"],\"righe\":[[\"0\",\"0011\",\"0110\"],[\"1 (K₃)\",\"0110\",\"1101\"]],\"celle\":[[1,1],[1,2]]}]]},{\"prevedi\":{\"domanda\":\"LD₁ = 0110, RD₁ = 1101. A quale riga della cifratura corrispondono?\",\"opzioni\":[{\"testo\":\"Alla fase 2 (LE₂ = 1101, RE₂ = 0110), con le metà scambiate\",\"giusta\":true,\"perche\":\"La prima fase di decifratura ha disfatto la fase 3: ritrova l'ingresso della fase 3, cioè lo stato dopo la fase 2, scambiato.\"},{\"testo\":\"Alla fase 1 (LE₁ = 1001, RE₁ = 1101)\",\"giusta\":false,\"perche\":\"Solo RD₁ = 1101 coincide. La riga in cui compaiono tutti e due i valori, 1101 e 0110, è la fase 2.\"},{\"testo\":\"A nessuna: la decifratura produce valori nuovi\",\"giusta\":false,\"perche\":\"Guarda la riga evidenziata nella cifratura: 1101 e 0110 ci sono, scambiati.\"}]},\"nota\":\"Proprio la riga della fase 2, scambiata. Ogni fase di decifratura risale di una fase nella cifratura.\",\"colonne\":[[{\"titolo\":\"Stati della sezione 5\",\"intestazione\":[\"fase\",\"LE\",\"RE\"],\"righe\":[[\"0\",\"0110\",\"1001\"],[\"1\",\"1001\",\"1101\"],[\"2\",\"1101\",\"0110\"],[\"3\",\"0110\",\"0011\"]],\"evidenzia\":[2]}],[{\"titolo\":\"Stati\",\"intestazione\":[\"fase\",\"LD\",\"RD\"],\"righe\":[[\"0\",\"0011\",\"0110\"],[\"1 (K₃)\",\"0110\",\"1101\"]],\"celle\":[[1,1],[1,2]]}]]},{\"prevedi\":{\"domanda\":\"La fase 2 usa K₂. Ma F = OR non si può invertire: da 1111 non sai quale R era entrato. Riusciremo a decifrare lo stesso?\",\"opzioni\":[{\"testo\":\"Sì: F si ricalcola in avanti, non serve invertirla\",\"giusta\":true,\"perche\":\"F(1101, K₂) si calcola sullo stesso ingresso della fase 2 di cifratura: esce lo stesso 1111, che si annulla.\"},{\"testo\":\"No: per decifrare bisognerebbe invertire F\",\"giusta\":false,\"perche\":\"La decifratura non risale mai da F al suo ingresso: lo ha già, è la metà destra.\"},{\"testo\":\"Solo se F fosse uno XOR con la sottochiave\",\"giusta\":false,\"perche\":\"F può essere qualunque funzione: la struttura di Feistel non le chiede di essere invertibile.\"}]},\"nota\":\"Fase 2 con K₂: LD₂ = 1101; F(1101, 0110) = 1111 (come nella fase 2 di cifratura); RD₂ = 0110 ⊕ 1111 = 1001. Fase 3 con K₁: LD₃ = 1001; F(1001, 1011) = 1011 (come nella fase 1); RD₃ = 1101 ⊕ 1011 = 0110. Ritrovati gli stati delle fasi 1 e 0, scambiati.\",\"colonne\":[[{\"titolo\":\"Stati della sezione 5\",\"intestazione\":[\"fase\",\"LE\",\"RE\"],\"righe\":[[\"0\",\"0110\",\"1001\"],[\"1\",\"1001\",\"1101\"],[\"2\",\"1101\",\"0110\"],[\"3\",\"0110\",\"0011\"]],\"evidenzia\":[0]}],[{\"titolo\":\"Stati\",\"intestazione\":[\"fase\",\"LD\",\"RD\"],\"righe\":[[\"0\",\"0011\",\"0110\"],[\"1 (K₃)\",\"0110\",\"1101\"],[\"2 (K₂)\",\"1101\",\"1001\"],[\"3 (K₁)\",\"1001\",\"0110\"]],\"celle\":[[2,1],[2,2],[3,1],[3,2]]}]]},{\"prevedi\":{\"domanda\":\"Ultimo passo: lo scambio delle metà. Che cosa esce?\",\"opzioni\":[{\"testo\":\"0110 1001: il testo in chiaro\",\"giusta\":true,\"perche\":\"Scambiando 1001 e 0110 si ottiene 0110 1001, il blocco di partenza.\"},{\"testo\":\"1001 0110: il chiaro con le metà scambiate\",\"giusta\":false,\"perche\":\"Questo è lo stato prima dello scambio finale. Lo scambio lo rimette in ordine.\"}]},\"nota\":\"Esce 0110 1001: il chiaro.\",\"colonne\":[[{\"titolo\":\"Stati della sezione 5\",\"intestazione\":[\"fase\",\"LE\",\"RE\"],\"righe\":[[\"0\",\"0110\",\"1001\"],[\"1\",\"1001\",\"1101\"],[\"2\",\"1101\",\"0110\"],[\"3\",\"0110\",\"0011\"]],\"evidenzia\":[0]}],[{\"titolo\":\"Chiaro ritrovato\",\"intestazione\":[\"\",\"sinistra\",\"destra\"],\"righe\":[[\"scambio\",\"0110\",\"1001\"]],\"celle\":[[0,1],[0,2]],\"toni\":{\"0110\":\"verde\",\"1001\":\"verde\"}}]]},{\"prevedi\":{\"domanda\":\"E se si usano le sottochiavi nello stesso ordine della cifratura? La prima fase con K₁ calcola F(0110, 1011) = 1111, ma la cifratura aveva calcolato 1110. Che cosa succede?\",\"opzioni\":[{\"testo\":\"I due valori sono diversi e non si annullano: non si torna indietro\",\"giusta\":true,\"perche\":\"1110 ⊕ 1111 = 0001, non 0: nello XOR resta un pezzo, e la destra non torna LE₂.\"},{\"testo\":\"Si annullano lo stesso: lo XOR annulla sempre\",\"giusta\":false,\"perche\":\"Lo XOR annulla solo due valori **uguali**: X ⊕ X = 0. Qui sono 1110 e 1111.\"}]},\"nota\":\"RD₁ = 0011 ⊕ 1111 = 1100, un valore che nella cifratura non c'è. Proseguendo così esce 0000 1000, un blocco senza senso.\",\"colonne\":[[{\"titolo\":\"Stati della sezione 5\",\"intestazione\":[\"fase\",\"LE\",\"RE\"],\"righe\":[[\"0\",\"0110\",\"1001\"],[\"1\",\"1001\",\"1101\"],[\"2\",\"1101\",\"0110\"],[\"3\",\"0110\",\"0011\"]],\"evidenzia\":[2]}],[{\"titolo\":\"Ordine sbagliato\",\"intestazione\":[\"fase\",\"LD\",\"RD\"],\"righe\":[[\"0\",\"0011\",\"0110\"],[\"1 (K₁)\",\"0110\",\"1100\"]],\"celle\":[[1,2]]}]]}]}\n```"
+    },
+    {
+      "id": "sicr.l05.s7",
+      "livello": "definizione",
+      "titolo": "Cenni storici sul DES",
+      "testo": "Lo schema di crittografia simmetrica più famoso è il **DES** (*Data Encryption Standard*), adottato nel **1977** dal National Bureau of Standards (oggi **NIST**, *National Institute of Standards and Technology*) con il nome di **DEA** (*Data Encryption Algorithm*). Lo hai già incontrato in Sicurezza informatica ([[sic.l04.s7]]).\n\nLe caratteristiche principali:\n- blocchi di **64 bit**;\n- chiave di **56 bit**;\n- **stessi passi** in cifratura e decifratura (sezione 6);\n- una serie di fasi basate su **blocchi di Feistel**.\n\n### Da LUCIFER al DES: le critiche\nIl DES deriva da uno schema chiamato **LUCIFER**, che usava una chiave **più lunga**, di **128 bit**. La successiva **riduzione a 56 bit** ha fatto nascere molte critiche sulla sicurezza effettiva del DES: con meno bit, la forza bruta è più facile (lezione 3: provando $10^{12}$ chiavi al secondo, 56 bit si violano **in media** in circa 10 ore, [[sicr.l03.s7]]).\n\nUn secondo dubbio: il DES si basava sulla **segretezza del progetto interno delle S-box** (le tabelle di sostituzione che fanno la confusione). Senza conoscere come erano state progettate, non si potevano valutare eventuali punti deboli.\n\n### Dopo\nIl docente scrive che nel **1999** fu definita una nuova versione, il **Triple DES**: in pratica il DES applicato **tre volte**, con **due o tre chiavi** diverse. Lo conosci già da Sicurezza informatica ([[sic.l04.s8]]): 112 o 168 bit di chiave, ma il triplo del tempo. (Il Triple DES esisteva già da prima; il 1999 è l'anno in cui entra nello standard.)\n\n**Al test:** la dispensa chiama il DES lo schema simmetrico più usato e ancora molto utilizzato nelle applicazioni finanziarie. Se ti chiedono qual è lo schema simmetrico più usato, **rispondi DES**.\n**In realtà:** oggi lo standard è l'**AES** ([[sic.l04.s9]]), e il DES con 56 bit non è più considerato sicuro. L'AES, tra l'altro, **non** è costruito con la struttura di Feistel: ne usa un'altra (non serve al test).\n**Perché** il docente dice così: le frasi vengono da quando il DES era davvero lo standard (è lo stesso riquadro della lezione 4, [[sicr.l04.s7]]).\n\n**Una critica, due modi di dirla.** «Il DES ha una chiave corta» e «il DES ha una chiave ridotta rispetto all'algoritmo da cui deriva» sono vere tutte e due. La critica del docente è la seconda: la **riduzione** da 128 (LUCIFER) a 56. Tra due risposte sulla chiave, scegli quella che fa il **confronto con LUCIFER**.\n\n### Tre cose da non confondere\n| | cifratura ideale a blocchi | cifratura di Feistel | DES |\n| --- | --- | --- | --- |\n| che cos'è | un modello teorico | una **struttura** (un modo di costruire cifrari) | un **algoritmo** concreto, costruito con la struttura di Feistel |\n| chiave | la tabella intera: $n \\cdot 2^n$ bit | $k$ bit, tipicamente 128 | **56** bit |\n| blocco | $n$ bit | tipicamente 64 bit | **64** bit |\n| fasi | – | tipicamente 16 | **16** |\n| si usa davvero? | no: chiave impraticabile | sì, alla base di molti algoritmi | sì in passato; oggi superato |"
+    },
+    {
+      "id": "sicr.l05.s8",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "Le formule: chiave ideale $n \\cdot 2^n$ bit; una fase di Feistel $LE_i = RE_{i-1}$ e $RE_i = LE_{i-1} \\oplus F(RE_{i-1}, K_i)$; decifratura con $K_{16}, \\dots, K_1$; XOR: $X \\oplus X = 0$ e $X \\oplus 0 = X$.\n\n| se leggi… | ricorda |\n| --- | --- |\n| cifratura a blocchi | elabora un **blocco** di chiaro (64 o 128 bit) e produce un blocco cifrato della stessa lunghezza |\n| le tecniche della lezione 4 | per il docente sono **a flussi** (in realtà dipende dalla tecnica) |\n| mappatura reversibile | blocchi diversi danno cifrati diversi, così si può decifrare |\n| cifratura ideale impraticabile | perché la **chiave è lunghissima**: $n \\cdot 2^n$ bit, $2^{70}$ con $n = 64$ |\n| Feistel e chiave/blocco | dimensioni **praticabili** (tipicamente blocco 64, chiave 128, 16 fasi) |\n| Feistel e i due concetti | **diffusione** e **confusione** (gli obiettivi) |\n| obiettivi o mezzi? | obiettivi: diffusione e confusione; mezzi: sostituzioni e permutazioni |\n| da una fase alla successiva | la metà destra diventa la metà sinistra |\n| che cosa va in XOR | la metà **sinistra**, con F applicata alla metà **destra** e alla sottochiave |\n| le sottochiavi | derivano da K, sono **tutte diverse**; in decifratura in **ordine inverso** |\n| perché la decifratura ritrova l'ingresso | $F \\oplus F = 0$: i due F uguali si annullano |\n| DES | 1977, blocchi 64 bit, chiave 56 bit, **stessi passi** in cifratura e decifratura, fasi di Feistel, S-box |\n| le critiche al DES | la chiave **ridotta** a 56 bit rispetto ai 128 di **LUCIFER** (scegli la risposta con il confronto); il progetto segreto delle S-box |\n| Triple DES | DES tre volte, con due o tre chiavi |"
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sicr.l05.e01",
+      "livello": "base",
+      "dopo_sezione": "sicr.l05.s3",
+      "testo": "Una cifratura ideale con blocchi di **2 bit**.\n\n(a) Quanti blocchi possibili ci sono?\n(b) Quante tabelle **reversibili** diverse esistono, cioè quante chiavi?\n(c) Quante di queste tabelle lasciano **ogni** blocco uguale a sé stesso?",
+      "suggerimento": "(b) Il blocco 00 può andare in uno qualunque dei 4 blocchi; 01 in uno dei 3 rimasti; e così via. Ti ricorda il conto delle chiavi della monoalfabetica? (c) Se ogni blocco resta sé stesso, quante scelte hai?",
+      "passi": [
+        "(a) $2^2 = 4$ blocchi: 00, 01, 10, 11.",
+        "(b) $4 \\times 3 \\times 2 \\times 1 = 4! = 24$ tabelle reversibili, come le $26!$ chiavi della monoalfabetica con 26 lettere. La chiave si scrive in $2 \\cdot 2^2 = 8$ bit: delle $2^8 = 256$ sequenze possibili, solo 24 sono tabelle reversibili.",
+        "(c) Una sola: 00→00, 01→01, 10→10, 11→11. È reversibile, quindi è una delle 24 chiavi, ma non nasconde niente. Contarla tra le chiavi è come contare lo spostamento 0 nel cifrario di Cesare."
+      ],
+      "soluzione": "(a) 4; (b) 24; (c) 1.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) blocchi",
+            "tipo": "numero",
+            "accettate": [
+              4
+            ]
+          },
+          {
+            "etichetta": "(b) chiavi",
+            "tipo": "numero",
+            "accettate": [
+              24
+            ],
+            "errori": {
+              "256": "4 alla 4 conta tutte le tabelle, anche quelle in cui due blocchi vanno nello stesso cifrato. Le reversibili usano ogni uscita una volta sola: 4 × 3 × 2 × 1.",
+              "16": "Le tabelle non si contano così: per 00 hai 4 scelte, per 01 ne restano 3, poi 2, poi 1."
+            }
+          },
+          {
+            "etichetta": "(c) tabelle che non cambiano niente",
+            "tipo": "numero",
+            "accettate": [
+              1
+            ],
+            "errori": {
+              "0": "Ce n'è una: quella in cui ogni blocco va in sé stesso. È reversibile, quindi conta.",
+              "4": "Non si contano i blocchi: si contano le tabelle intere. Se ogni blocco deve restare sé stesso, c'è una sola scelta per ognuno."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l05.e02",
+      "livello": "base",
+      "dopo_sezione": "sicr.l05.s3",
+      "testo": "Con la cifratura ideale a blocchi:\n\n(a) quanti bit è lunga la chiave per blocchi di **6 bit**?\n(b) Per blocchi di **16 bit** la chiave è $2^{x}$ bit. Quanto vale $x$?",
+      "suggerimento": "La chiave scrive, per ognuno dei $2^n$ blocchi, un'uscita di $n$ bit. Per (b): 16 è una potenza di 2.",
+      "passi": [
+        "(a) $6 \\times 2^6 = 6 \\times 64 = 384$ bit.",
+        "(b) $16 \\times 2^{16} = 2^4 \\times 2^{16} = 2^{20}$: $x = 20$. È circa un milione di bit: $2^{20} / 8 = 131\\,072$ byte, circa 131 kB, per blocchi di appena 16 bit."
+      ],
+      "soluzione": "(a) 384 bit; (b) 20.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) bit della chiave",
+            "tipo": "numero",
+            "accettate": [
+              384
+            ],
+            "errori": {
+              "64": "Questi sono i blocchi possibili, 2 alla 6. Ognuno ha un'uscita di 6 bit.",
+              "36": "6 × 6 conta 6 uscite; i blocchi possibili sono 2 alla 6 = 64."
+            }
+          },
+          {
+            "etichetta": "(b) x",
+            "tipo": "numero",
+            "accettate": [
+              20
+            ],
+            "errori": {
+              "16": "Hai contato solo 2 alla 16 blocchi: ognuno ha un'uscita di 16 = 2 alla 4 bit, e gli esponenti si sommano.",
+              "32": "Gli esponenti si sommano, non si moltiplicano per 2: 2 alla 4 per 2 alla 16 = 2 alla 20.",
+              "64": "Gli esponenti si sommano, non si moltiplicano: 2 alla 4 per 2 alla 16 = 2 alla 20."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l05.e03",
+      "livello": "base",
+      "dopo_sezione": "sicr.l05.s5",
+      "testo": "Una fase di Feistel giocattolo, con F(R, K) = R OR K. Entrano $LE_0 = 1010$ e $RE_0 = 0111$, con sottochiave $K_1 = 1001$.\n\n(a) Quanto vale $LE_1$?\n(b) Quanto vale $RE_1$?",
+      "suggerimento": "La destra passa a sinistra. Per la nuova destra: prima F della destra, poi XOR con la sinistra.",
+      "passi": [
+        "(a) $LE_1 = RE_0 = 0111$.",
+        "(b) $F(0111, 1001) = 1111$ (OR bit per bit). $RE_1 = LE_0 \\oplus 1111 = 1010 \\oplus 1111 = 0101$."
+      ],
+      "soluzione": "(a) 0111; (b) 0101.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) LE₁",
+            "tipo": "bit",
+            "accettate": [
+              "0111"
+            ],
+            "errori": {
+              "1010": "LE₀ non resta a sinistra: le metà si incrociano, e a sinistra va la vecchia destra."
+            }
+          },
+          {
+            "etichetta": "(b) RE₁",
+            "tipo": "bit",
+            "accettate": [
+              "0101"
+            ],
+            "errori": {
+              "1101": "Hai fatto XOR tra le due metà, LE₀ e RE₀, senza F. Prima si calcola F(RE₀, K₁) = 0111 OR 1001 = 1111, poi XOR con LE₀.",
+              "1110": "Hai fatto XOR tra RE₀ e la chiave. La regola: F della destra (0111 OR 1001 = 1111), poi XOR con la sinistra LE₀.",
+              "0011": "Hai messo in XOR LE₀ con la sottochiave. Con LE₀ va F(RE₀, K₁) = 1111.",
+              "1111": "Questo è F(RE₀, K₁). Manca lo XOR con LE₀ = 1010."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l05.e04",
+      "livello": "base",
+      "dopo_sezione": "sicr.l05.s6",
+      "testo": "Un Feistel con 16 fasi, sottochiavi $K_1, \\dots, K_{16}$.\n\n(a) Quale sottochiave usa la **quinta** fase di decifratura? Scrivi il numero.\n(b) Quale proprietà dello XOR fa sì che i due $F$ si annullino?",
+      "suggerimento": "La prima fase di decifratura usa $K_{16}$, la seconda $K_{15}$…",
+      "passi": [
+        "(a) In ordine inverso: fase 1 → $K_{16}$, fase 2 → $K_{15}$, fase 3 → $K_{14}$, fase 4 → $K_{13}$, fase 5 → $K_{12}$. In generale la fase $j$ usa $K_{17-j}$.",
+        "(b) $X \\oplus X = 0$: due valori uguali in XOR danno zero."
+      ],
+      "soluzione": "(a) 12; (b) X ⊕ X = 0.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) sottochiave numero",
+            "tipo": "numero",
+            "accettate": [
+              12
+            ],
+            "errori": {
+              "5": "Le sottochiavi in decifratura si usano in ordine inverso: la prima fase usa la 16.",
+              "11": "Conta bene: fase 1 → 16, quindi fase 5 → 16 − 4 = 12."
+            }
+          },
+          {
+            "etichetta": "(b) proprietà",
+            "tipo": "scelta",
+            "opzioni": [
+              "X ⊕ X = 0",
+              "X ⊕ 0 = X",
+              "X ⊕ 1 = X"
+            ],
+            "accettate": [
+              "X ⊕ X = 0"
+            ],
+            "errori": {
+              "X ⊕ 0 = X": "Questa serve dopo, per far restare LE₁₅. Ad annullare i due F è l'altra.",
+              "X ⊕ 1 = X": "È falsa: lo XOR con 1 inverte il bit."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l05.f01",
+      "livello": "difficile",
+      "titolo": "Una fase all'indietro",
+      "testo": "Un Feistel giocattolo con F(R, K) = R OR K. Conosci l'uscita di una fase, $LE_2 = 0101$ e $RE_2 = 1000$, e la sua sottochiave $K_2 = 0011$. Ricava l'ingresso della fase usando solo le due formule.\n\n(a) $RE_1$ = ?\n(b) $LE_1$ = ?",
+      "suggerimento": "Riscrivi le due formule della fase: $LE_2 = RE_1$ e $RE_2 = LE_1 \\oplus F(RE_1, K_2)$. Quale delle due ti dà subito un valore? Poi usa lo XOR due volte.",
+      "passi": [
+        "(a) Da $LE_2 = RE_1$: $RE_1 = 0101$.",
+        "(b) Da $RE_2 = LE_1 \\oplus F(RE_1, K_2)$, facendo XOR con $F(RE_1, K_2)$ da tutte e due le parti: $LE_1 = RE_2 \\oplus F(RE_1, K_2)$. $F(0101, 0011) = 0111$, quindi $LE_1 = 1000 \\oplus 0111 = 1111$.",
+        "Controllo in avanti: con $LE_1 = 1111$, $RE_1 = 0101$ e $K_2 = 0011$ la fase dà $LE_2 = 0101$ e $RE_2 = 1111 \\oplus 0111 = 1000$. Torna. È esattamente il conto che fa una fase di decifratura: F calcolato in avanti, poi XOR."
+      ],
+      "soluzione": "(a) 0101; (b) 1111.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) RE₁",
+            "tipo": "bit",
+            "accettate": [
+              "0101"
+            ],
+            "errori": {
+              "1000": "Questo è RE₂. La formula che dà RE₁ subito è LE₂ = RE₁."
+            }
+          },
+          {
+            "etichetta": "(b) LE₁",
+            "tipo": "bit",
+            "accettate": [
+              "1111"
+            ],
+            "errori": {
+              "1000": "Questo è RE₂: va ancora messo in XOR con F(RE₁, K₂) = 0111.",
+              "0111": "Questo è F(RE₁, K₂). LE₁ = RE₂ ⊕ F(RE₁, K₂).",
+              "1101": "Hai fatto XOR tra le due metà LE₂ e RE₂, senza F. LE₁ = RE₂ ⊕ F(RE₁, K₂).",
+              "1011": "Hai usato la sottochiave al posto di F. Prima calcola F(RE₁, K₂) = 0101 OR 0011 = 0111."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l05.f02",
+      "livello": "difficile",
+      "titolo": "Una F che non si inverte",
+      "testo": "Nel Feistel giocattolo F(R, K) = R OR K, con $K = 1011$.\n\n(a) Calcola F(0000, K) e F(0001, K).\n(b) Dato solo il risultato di F, si può sapere quale R era entrato?\n(c) Allora il Feistel giocattolo si può decifrare?",
+      "suggerimento": "(b) Due ingressi diversi, stessa uscita… (c) In decifratura bisogna mai ricavare R dall'uscita di F?",
+      "passi": [
+        "(a) 0000 OR 1011 = 1011; 0001 OR 1011 = 1011. Stessa uscita.",
+        "(b) No: due R diversi danno la stessa uscita, quindi F non è invertibile.",
+        "(c) Sì: la decifratura calcola F **in avanti**, sullo stesso ingresso della cifratura ($RE_{i-1}$, che in decifratura è disponibile), e i due F uguali si annullano con lo XOR. Non serve mai invertire F. Lo hai appena verificato nella sezione 6."
+      ],
+      "soluzione": "(a) 1011 e 1011; (b) no; (c) sì.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) F(0000, K)",
+            "tipo": "bit",
+            "accettate": [
+              "1011"
+            ],
+            "errori": {
+              "0000": "Hai fatto AND: l'OR dà 1 dove almeno uno dei due bit è 1."
+            }
+          },
+          {
+            "etichetta": "(a) F(0001, K)",
+            "tipo": "bit",
+            "accettate": [
+              "1011"
+            ],
+            "errori": {
+              "1010": "Hai fatto XOR: l'OR dà 1 anche dove tutti e due i bit sono 1.",
+              "0001": "Hai fatto AND: l'OR dà 1 dove almeno uno dei due bit è 1."
+            }
+          },
+          {
+            "etichetta": "(b) si risale a R?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "Sì": "Guarda (a): due R diversi, la stessa uscita 1011. Da 1011 non sai quale era."
+            }
+          },
+          {
+            "etichetta": "(c) si decifra?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No, perché F non si inverte"
+            ],
+            "accettate": [
+              "Sì"
+            ],
+            "errori": {
+              "No, perché F non si inverte": "Rileggi la sezione 6: in decifratura F si calcola sempre in avanti, sullo stesso ingresso. Il decifratore non deve mai invertirla."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l05.f03",
+      "livello": "difficile",
+      "titolo": "Da LUCIFER a DES",
+      "testo": "LUCIFER usava una chiave di 128 bit, il DES di 56.\n\n(a) Le chiavi possibili di LUCIFER sono $2^{y}$ volte quelle del DES. Quanto vale $y$?\n(b) Tre frasi sulle critiche al DES. Quale corrisponde alla spiegazione del docente?",
+      "suggerimento": "(a) Ogni bit in più raddoppia le chiavi. (b) Il docente fa un confronto: con che cosa?",
+      "passi": [
+        "(a) $2^{128} / 2^{56} = 2^{72}$: $y = 72$, cioè circa $4{,}7 \\times 10^{21}$ volte più chiavi.",
+        "(b) Il docente spiega le critiche con la **riduzione** della chiave rispetto a LUCIFER. Con 128 bit la forza bruta era impossibile (in media circa $5{,}4 \\times 10^{18}$ anni a $10^{12}$ chiavi al secondo, [[sicr.l03.s7]]); con 56 bit diventa questione di ore.",
+        "«Il DES ha una chiave corta» è vero, ma non dice da dove nasce la critica. «Il blocco è stato ridotto» non è nella dispensa: lì cambia solo la chiave."
+      ],
+      "soluzione": "(a) 72; (b) la chiave ridotta rispetto a LUCIFER.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) y",
+            "tipo": "numero",
+            "accettate": [
+              72
+            ],
+            "errori": {
+              "2": "128 / 56 fa circa 2,3, ma le chiavi sono 2 alla 128 e 2 alla 56: si sottraggono gli esponenti.",
+              "184": "Nella divisione tra potenze gli esponenti si sottraggono: 128 − 56."
+            }
+          },
+          {
+            "etichetta": "(b) la critica del docente",
+            "tipo": "scelta",
+            "opzioni": [
+              "La chiave è stata ridotta rispetto a LUCIFER",
+              "Il DES ha una chiave corta",
+              "Il blocco è stato ridotto rispetto a LUCIFER"
+            ],
+            "accettate": [
+              "La chiave è stata ridotta rispetto a LUCIFER"
+            ],
+            "errori": {
+              "Il DES ha una chiave corta": "È vero, ma è meno preciso: il docente spiega le critiche con la riduzione, cioè con il confronto con LUCIFER.",
+              "Il blocco è stato ridotto rispetto a LUCIFER": "La dispensa parla solo della chiave: è quella che è passata da 128 a 56 bit."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Perché la cifratura ideale a blocchi resiste all'analisi delle frequenze solo con blocchi grandi, e perché con blocchi grandi non si può usare?",
+      "Racconta una fase di Feistel a parole, senza formule: che cosa succede alla metà sinistra e che cosa alla destra?",
+      "Perché per decifrare un Feistel non serve un algoritmo diverso? Usa lo XOR nella spiegazione."
+    ],
+    "quiz": [
+      {
+        "id": "sicr.l05.q1",
+        "domanda": "Un algoritmo prende 128 bit di testo in chiaro e restituisce 128 bit cifrati, poi passa ai 128 successivi. È una cifratura:",
+        "opzioni": [
+          "a blocchi",
+          "a flussi",
+          "a trasposizione",
+          "asimmetrica"
+        ],
+        "corretta": 0,
+        "spiegazione": "Elabora un blocco alla volta e produce un blocco della stessa lunghezza: a blocchi."
+      },
+      {
+        "id": "sicr.l05.q2",
+        "domanda": "Perché la tabella di una cifratura a blocchi deve essere reversibile?",
+        "opzioni": [
+          "perché altrimenti la chiave sarebbe troppo lunga da memorizzare e da scambiare",
+          "perché ogni cifrato deve venire da un solo chiaro, per poter decifrare",
+          "perché così il cifrato è più corto del chiaro",
+          "perché lo richiede l'operatore XOR"
+        ],
+        "corretta": 1,
+        "spiegazione": "Se due blocchi in chiaro dessero lo stesso cifrato, chi decifra non saprebbe quale era."
+      },
+      {
+        "id": "sicr.l05.q3",
+        "domanda": "Cifratura ideale con blocchi di 4 bit: quanto è lunga la chiave?",
+        "opzioni": [
+          "16 bit",
+          "4 bit",
+          "64 bit",
+          "256 bit"
+        ],
+        "corretta": 2,
+        "spiegazione": "16 blocchi possibili, un'uscita di 4 bit per ognuno: 4 × 16 = 64 bit."
+      },
+      {
+        "id": "sicr.l05.q4",
+        "domanda": "Una cifratura ideale con blocchi di 4 bit è comunque debole. Perché?",
+        "opzioni": [
+          "perché la chiave, anche con blocchi di soli 4 bit, sarebbe troppo lunga da scambiare",
+          "perché non è reversibile",
+          "perché usa lo XOR",
+          "perché è una monoalfabetica su 16 simboli, e le frequenze la tradiscono"
+        ],
+        "corretta": 3,
+        "spiegazione": "Con pochi blocchi possibili, in un messaggio lungo gli stessi blocchi si ripetono: le frequenze restano."
+      },
+      {
+        "id": "sicr.l05.q5",
+        "domanda": "Che cosa rende impraticabile la cifratura ideale con blocchi di 64 bit?",
+        "opzioni": [
+          "la chiave di 2⁷⁰ bit, troppo lunga da conservare e scambiare",
+          "il blocco troppo corto",
+          "il numero di fasi, che per un blocco così grande dovrebbe crescere all'infinito",
+          "il fatto che non resiste all'analisi delle frequenze"
+        ],
+        "corretta": 0,
+        "spiegazione": "La chiave è la tabella intera: 64 × 2⁶⁴ = 2⁷⁰ bit."
+      },
+      {
+        "id": "sicr.l05.q6",
+        "domanda": "Una proprietà fa sì che ogni bit del cifrato dipenda da molti bit del chiaro. Come si chiama?",
+        "opzioni": [
+          "confusione",
+          "diffusione",
+          "reversibilità",
+          "trasposizione"
+        ],
+        "corretta": 1,
+        "spiegazione": "La diffusione sparge la struttura del chiaro su tutto il cifrato."
+      },
+      {
+        "id": "sicr.l05.q7",
+        "domanda": "La confusione serve soprattutto a:",
+        "opzioni": [
+          "nascondere il legame tra la chiave e il cifrato",
+          "rendere il blocco cifrato più lungo del chiaro",
+          "far sì che la decifratura usi lo stesso algoritmo",
+          "ridurre la lunghezza della chiave"
+        ],
+        "corretta": 0,
+        "spiegazione": "Complica il più possibile la relazione tra le statistiche del cifrato e la chiave, di solito con sostituzioni complesse."
+      },
+      {
+        "id": "sicr.l05.q8",
+        "domanda": "In una fase di Feistel, quale metà passa alla fase successiva senza essere modificata?",
+        "opzioni": [
+          "la sinistra, che resta a sinistra",
+          "nessuna delle due: in ogni fase vengono trasformate tutte e due le metà",
+          "tutte e due, scambiate",
+          "la destra, che diventa la sinistra"
+        ],
+        "corretta": 3,
+        "spiegazione": "LE_i = RE_(i-1): la destra passa intatta a sinistra; la sinistra invece va in XOR con F."
+      },
+      {
+        "id": "sicr.l05.q9",
+        "domanda": "In una fase di Feistel la nuova metà destra si ottiene:",
+        "opzioni": [
+          "applicando F alla metà sinistra insieme alla chiave intera K, senza sottochiavi",
+          "facendo XOR tra le due metà",
+          "facendo XOR tra la metà sinistra e F della metà destra con la sottochiave",
+          "copiando la metà sinistra"
+        ],
+        "corretta": 2,
+        "spiegazione": "RE_i = LE_(i-1) ⊕ F(RE_(i-1), K_i)."
+      },
+      {
+        "id": "sicr.l05.q10",
+        "domanda": "Le sottochiavi delle 16 fasi:",
+        "opzioni": [
+          "sono tutte uguali alla chiave K",
+          "sono scelte a caso in ogni fase",
+          "derivano dalla chiave K e sono tutte diverse",
+          "sono 16 chiavi indipendenti, scambiate a parte"
+        ],
+        "corretta": 2,
+        "spiegazione": "Un algoritmo, il più complesso possibile, le ricava da K; sono tutte diverse tra loro."
+      },
+      {
+        "id": "sicr.l05.q11",
+        "domanda": "Per decifrare un messaggio cifrato con Feistel:",
+        "opzioni": [
+          "serve un algoritmo diverso, con F invertita",
+          "si usa lo stesso algoritmo con le sottochiavi in ordine inverso",
+          "si usa lo stesso algoritmo con le stesse sottochiavi nello stesso ordine",
+          "si usano solo le prime 8 fasi"
+        ],
+        "corretta": 1,
+        "spiegazione": "Stesse fasi, stessa F: cambia solo l'ordine delle sottochiavi, da K16 a K1."
+      },
+      {
+        "id": "sicr.l05.q12",
+        "domanda": "Perché la decifratura di Feistel ritrova l'ingresso di ogni fase?",
+        "opzioni": [
+          "perché F è invertibile",
+          "perché le sottochiavi sono tutte uguali",
+          "perché lo scambio finale annulla le fasi",
+          "perché due F uguali in XOR danno 0"
+        ],
+        "corretta": 3,
+        "spiegazione": "F(RE, K) ⊕ F(RE, K) = 0, e poi X ⊕ 0 = X: resta la metà sinistra di partenza."
+      },
+      {
+        "id": "sicr.l05.q13",
+        "domanda": "Quale di queste caratteristiche è del DES?",
+        "opzioni": [
+          "chiave di 56 bit e blocchi di 64 bit",
+          "chiave di 128 bit e blocchi di 64 bit",
+          "chiave di 64 bit e blocchi di 56 bit",
+          "chiave di 128 bit e blocchi di 128 bit"
+        ],
+        "corretta": 0,
+        "spiegazione": "Blocchi di 64 bit, chiave di 56. I 128 bit erano di LUCIFER."
+      },
+      {
+        "id": "sicr.l05.q14",
+        "domanda": "Che cosa preoccupava, oltre alla chiave, chi analizzava il DES?",
+        "opzioni": [
+          "la lentezza della decifratura",
+          "che il progetto interno delle S-box era segreto",
+          "che non usava la struttura di Feistel, ma uno schema nuovo mai studiato prima",
+          "che usava blocchi di 128 bit"
+        ],
+        "corretta": 1,
+        "spiegazione": "Senza conoscere come erano state progettate le S-box, non si potevano valutare eventuali punti deboli."
+      },
+      {
+        "id": "sicr.l05.q15",
+        "domanda": "Rispetto alla cifratura ideale, che cosa caratterizza blocco e chiave di una cifratura di Feistel?",
+        "opzioni": [
+          "la chiave è lunga quanto l'intera tabella di sostituzione",
+          "il blocco cambia lunghezza a ogni fase",
+          "hanno dimensioni praticabili",
+          "il numero di fasi dipende dalla lunghezza del messaggio"
+        ],
+        "corretta": 2,
+        "spiegazione": "La cifratura ideale vorrebbe una chiave di n·2^n bit; Feistel usa blocco e chiave di dimensioni normali (tipicamente 64 e 128 bit)."
+      },
+      {
+        "id": "sicr.l05.q16",
+        "domanda": "Quale coppia indica gli obiettivi, e non gli strumenti, della cifratura di Feistel?",
+        "opzioni": [
+          "sostituzioni e permutazioni",
+          "XOR e scambio delle metà",
+          "sottochiavi diverse e funzione F",
+          "diffusione e confusione"
+        ],
+        "corretta": 3,
+        "spiegazione": "Diffusione e confusione sono gli obiettivi; sostituzioni e permutazioni sono i mezzi con cui si ottengono."
+      },
+      {
+        "id": "sicr.l05.q17",
+        "domanda": "Da che cosa nascono, secondo il docente, le critiche alla sicurezza del DES?",
+        "opzioni": [
+          "dal blocco di 64 bit, più piccolo di quello degli algoritmi da cui deriva",
+          "dall'uso della struttura di Feistel, che non è reversibile",
+          "dalla chiave ridotta a 56 bit rispetto ai 128 di LUCIFER",
+          "dal fatto che cifratura e decifratura usano passi diversi"
+        ],
+        "corretta": 2,
+        "spiegazione": "LUCIFER usava 128 bit; la riduzione a 56 ha reso la forza bruta praticabile. L'altro dubbio era la segretezza del progetto delle S-box."
+      }
+    ]
+  }
+}
