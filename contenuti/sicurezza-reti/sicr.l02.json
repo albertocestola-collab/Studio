@@ -1,0 +1,948 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sicr",
+  "id": "sicr.l02",
+  "titolo": "Lezione 2: Servizi e meccanismi di sicurezza",
+  "fonte": "Dispensa prof. R. Caldelli, lezione 2 «Servizi e meccanismi di sicurezza» (11 pagine). Controlli su ITU-T X.800 (03/91). Libro indicato dal docente: W. Stallings, Crittografia e sicurezza delle reti, 2ª ed., McGraw-Hill, Introduzione.",
+  "incerto": [
+    "Dispensa p. 3: «IUT-T X.800»: è l'ITU-T (refuso), riquadro in s1.",
+    "Segretezza in modalità connessa: la dispensa aggiunge «o dei dati contenuti in un singolo pacchetto». Il testo di X.800 (PDF dell'ITU, edizione 03/91, letto il 14/12/2026), paragrafo 5.2.3.1, parla solo dei dati su una connessione; il singolo pacchetto è la non connessa (5.2.3.2). Riquadro in s4.",
+    "Il meccanismo che la dispensa chiama «Autenticazione» (terza parte fidata) in X.800 è il «notarization mechanism» (5.3.8), verificato il 14/12/2026. Riquadro in s8.",
+    "Integrità connessa con e senza ripristino: la dispensa dice «ogni modifica»; X.800 (5.2.4.1) dice modifica, inserimento, cancellazione o ripetizione di qualunque dato della sequenza. Detto in s5. X.800 aggiunge che l'integrità non connessa può dare «una forma limitata» di rilevazione delle ripetizioni: non l'abbiamo messo nella lezione (la dispensa non lo dice).",
+    "Il conto 2 + 1 + 4 + 5 + 2 = 14 è controllato sull'elenco di X.800 (5.2). La disponibilità in X.800 è definita come proprietà (3.3.11), non è tra i servizi: coerente con la dispensa.",
+    "La spiegazione «in modalità connessa si controlla la sequenza» è nostra, ma si appoggia a X.800: la nota del 5.2.4 dice che sulla connessione si possono rilevare le duplicazioni, per esempio con i numeri di sequenza.",
+    "La definizione di servizio della RFC 2828 è riportata come nella dispensa, non controllata sull'originale.",
+    "Gli esempi (TCP, UDP, MAC contro firma, il riempimento sul caso della lezione 1, i voti di Alberto per i due modelli) sono nostri. Il caso MAC/firma viene da Sicurezza informatica (sic.l05, sic.l07): la dispensa non lo fa.",
+    "Le domande del test di fine lezione 2 non sono ancora state lette: aprirle chiede il sì di Alberto. I quiz andranno confrontati con quelle."
+  ],
+  "prossimo_passo": "Leggi la mappa e la sezione 2 (modalità connessa e non connessa): è la chiave per i servizi. Poi le sezioni 3–5 con gli esercizi e01 ed e02.",
+  "mappa": "**Dove sei:** la seconda lezione di Sicurezza delle reti. La lezione 1 ha dato i nomi agli **attacchi**; questa dà i nomi a ciò che li combatte: i **servizi** (che cosa si garantisce) e i **meccanismi** (con che cosa), tutti presi dalla raccomandazione **X.800**. Chiude con due **modelli**, cioè due schemi che dicono dove si mettono le difese.\n\n```text\n Lezione 2\n ├─ SERVIZI (X.800): 5 categorie, 14 servizi\n │   ├─ autenticazione ......... 2\n │   ├─ controllo degli accessi  1\n │   ├─ segretezza dei dati .... 4\n │   ├─ integrità dei dati ..... 5\n │   ├─ non ripudiabilità ...... 2\n │   └─ (fuori dalle 5) disponibilità\n ├─ MECCANISMI (X.800)\n │   ├─ specifici: 8\n │   └─ pervasivi: 5\n └─ DUE MODELLI\n     ├─ sicurezza di rete (dati in viaggio)\n     └─ accesso alla rete (sistema da proteggere)\n```\n\n**Una parola che serve dappertutto:** **modalità connessa** e **non connessa**. Molti dei 14 servizi si distinguono anche per questo, quindi la vediamo subito (sezione 2), prima dei servizi.\n\n**Che cosa ritrovi da Sicurezza informatica:** autenticazione ([[sic.l08.s1]]), controllo degli accessi ([[sic.l11.s2]]), MAC e firma digitale ([[sic.l05.s5]], [[sic.l07.s6]]). Qui non li rispieghiamo: servono a capire **perché** un servizio è diverso da un altro.\n\n**Che cosa viene dopo:** dalla lezione 3 il primo meccanismo, la **crittografia** simmetrica.",
+  "prerequisiti": [
+    {
+      "rif": "sicr.l01.s4",
+      "perche": "Attacco, meccanismo e servizio secondo X.800: qui si elencano tutti i servizi e i meccanismi."
+    },
+    {
+      "rif": "sicr.l01.s9",
+      "perche": "I sei attacchi: ogni servizio di questa lezione si capisce dall'attacco che combatte."
+    },
+    {
+      "rif": "prg.reti.v2.s11",
+      "perche": "Datagrammi e circuito virtuale: due modi di far viaggiare i pacchetti. Qui diventano modalità non connessa e connessa."
+    },
+    {
+      "rif": "sic.l07.s6",
+      "perche": "Che cosa garantisce la firma digitale: serve per distinguere autenticazione e non ripudiabilità."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sicr.l02.g.servizio-rfc",
+      "termine": "servizio di sicurezza (RFC 2828)",
+      "inglese": "security service",
+      "tipo": "ufficiale",
+      "docente": "Servizio di elaborazione o comunicazione fornito da un sistema per offrire un determinato livello di protezione delle risorse del sistema.",
+      "spiegato_in": "sicr.l02.s1"
+    },
+    {
+      "id": "sicr.l02.g.connessa",
+      "termine": "modalità connessa",
+      "inglese": "connection-oriented",
+      "tipo": "uso_comune",
+      "docente": "Le due parti aprono una connessione logica; i dati viaggiano come una sequenza della stessa connessione.",
+      "spiegato_in": "sicr.l02.s2"
+    },
+    {
+      "id": "sicr.l02.g.non-connessa",
+      "termine": "modalità non connessa",
+      "inglese": "connectionless",
+      "tipo": "uso_comune",
+      "docente": "Ogni unità di dati (pacchetto) viaggia da sola, senza una connessione aperta prima.",
+      "spiegato_in": "sicr.l02.s2"
+    },
+    {
+      "id": "sicr.l02.g.autenticazione",
+      "termine": "autenticazione",
+      "inglese": "authentication",
+      "tipo": "ufficiale",
+      "docente": "Garantisce l'autenticità di una comunicazione: ciascuna delle due entità è effettivamente chi sostiene di essere.",
+      "spiegato_in": "sicr.l02.s3"
+    },
+    {
+      "id": "sicr.l02.g.peer",
+      "termine": "autenticazione dell'entità peer",
+      "inglese": "peer entity authentication",
+      "tipo": "ufficiale",
+      "docente": "Garantisce l'identità delle entità connesse in una connessione logica.",
+      "spiegato_in": "sicr.l02.s3"
+    },
+    {
+      "id": "sicr.l02.g.origine",
+      "termine": "autenticazione dell'origine dei dati",
+      "inglese": "data origin authentication",
+      "tipo": "ufficiale",
+      "docente": "Garantisce la provenienza dei dati ricevuti in un trasferimento in modalità non connessa. Non protegge dalla duplicazione o modifica dei dati.",
+      "spiegato_in": "sicr.l02.s3"
+    },
+    {
+      "id": "sicr.l02.g.controllo-accessi",
+      "termine": "controllo degli accessi",
+      "inglese": "access control",
+      "tipo": "ufficiale",
+      "docente": "Capacità di limitare e controllare l'accesso agli host e alle applicazioni via rete: chi può accedere a una risorsa, in quali condizioni e che cosa può fare.",
+      "spiegato_in": "sicr.l02.s3"
+    },
+    {
+      "id": "sicr.l02.g.segretezza",
+      "termine": "segretezza dei dati",
+      "inglese": "data confidentiality",
+      "tipo": "ufficiale",
+      "docente": "Protezione dei dati trasmessi dagli attacchi passivi (intercettazione, analisi del traffico).",
+      "spiegato_in": "sicr.l02.s4"
+    },
+    {
+      "id": "sicr.l02.g.segretezza-traffico",
+      "termine": "segretezza del traffico",
+      "inglese": "traffic-flow confidentiality",
+      "tipo": "ufficiale",
+      "docente": "Protezione del flusso di traffico dall'analisi, perché un attaccante non rilevi origine, destinazione, frequenza o altre caratteristiche.",
+      "spiegato_in": "sicr.l02.s4"
+    },
+    {
+      "id": "sicr.l02.g.integrita",
+      "termine": "integrità dei dati",
+      "inglese": "data integrity",
+      "tipo": "ufficiale",
+      "docente": "Garanzia che i dati ricevuti siano esattamente quelli inviati dall'entità autorizzata, senza modifiche, cancellazioni o inserimenti; fa riferimento agli attacchi attivi.",
+      "spiegato_in": "sicr.l02.s5"
+    },
+    {
+      "id": "sicr.l02.g.ripristino",
+      "termine": "ripristino (integrità con ripristino)",
+      "inglese": "recovery",
+      "tipo": "uso_comune",
+      "docente": "Dopo aver rilevato una modifica, il servizio prova a riavere i dati giusti.",
+      "spiegato_in": "sicr.l02.s5"
+    },
+    {
+      "id": "sicr.l02.g.non-ripudiabilita",
+      "termine": "non ripudiabilità",
+      "inglese": "nonrepudiation",
+      "tipo": "ufficiale",
+      "docente": "Impedisce che il mittente o il destinatario possano negare di aver trasmesso o ricevuto un messaggio.",
+      "spiegato_in": "sicr.l02.s6"
+    },
+    {
+      "id": "sicr.l02.g.disponibilita",
+      "termine": "disponibilità",
+      "inglese": "availability",
+      "tipo": "ufficiale",
+      "docente": "Proprietà o servizio che protegge un sistema garantendone la disponibilità; riguarda in particolare gli attacchi denial-of-service.",
+      "spiegato_in": "sicr.l02.s6"
+    },
+    {
+      "id": "sicr.l02.g.specifici",
+      "termine": "meccanismi specifici",
+      "inglese": "specific security mechanisms",
+      "tipo": "ufficiale",
+      "docente": "Meccanismi che si possono incorporare nel livello di protocollo appropriato per fornire alcuni dei servizi di sicurezza.",
+      "spiegato_in": "sicr.l02.s8"
+    },
+    {
+      "id": "sicr.l02.g.riempimento",
+      "termine": "riempimento del traffico",
+      "inglese": "traffic padding",
+      "tipo": "ufficiale",
+      "docente": "Inserimento di bit nel flusso dei dati per rendere più complesso il tentativo di analisi del traffico.",
+      "spiegato_in": "sicr.l02.s8"
+    },
+    {
+      "id": "sicr.l02.g.notarizzazione",
+      "termine": "autenticazione (meccanismo con terza parte fidata)",
+      "inglese": "notarization",
+      "tipo": "ufficiale",
+      "docente": "Uso di una terza parte fidata per garantire determinate proprietà di uno scambio di dati.",
+      "nota": "In X.800 (5.3.8) si chiama notarizzazione.",
+      "spiegato_in": "sicr.l02.s8"
+    },
+    {
+      "id": "sicr.l02.g.pervasivi",
+      "termine": "meccanismi pervasivi",
+      "inglese": "pervasive security mechanisms",
+      "tipo": "ufficiale",
+      "docente": "Meccanismi non specifici di un determinato servizio di sicurezza o livello del protocollo.",
+      "spiegato_in": "sicr.l02.s9"
+    },
+    {
+      "id": "sicr.l02.g.audit-trail",
+      "termine": "audit trail",
+      "inglese": "security audit trail",
+      "tipo": "ufficiale",
+      "docente": "Dati raccolti per facilitare gli audit sulla sicurezza.",
+      "spiegato_in": "sicr.l02.s9"
+    },
+    {
+      "id": "sicr.l02.g.sentinella",
+      "termine": "sentinella",
+      "inglese": "gatekeeper function",
+      "tipo": "ufficiale",
+      "docente": "Nel modello di accesso alla rete, i meccanismi che impediscono l'accesso; superati questi, ci sono i controlli interni.",
+      "spiegato_in": "sicr.l02.s11"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sicr.l02.s1",
+      "livello": "intuizione",
+      "titolo": "Che cos'è un servizio, e come X.800 li ordina",
+      "testo": "Nella lezione 1 hai visto la definizione di servizio di X.800 ([[sicr.l01.s4]]). Il docente ne aggiunge una seconda, dalla **RFC 2828** (il glossario della sicurezza che conosci dalla lezione 1), e dice che è forse la più chiara:\n\n| fonte | servizio di sicurezza è… |\n| --- | --- |\n| **X.800** (lezione 1) | un servizio che **migliora la sicurezza** dei sistemi di elaborazione e trasmissione delle informazioni di un'organizzazione; protegge dagli attacchi e **sfrutta uno o più meccanismi** |\n| **RFC 2828** (questa lezione) | un servizio di **elaborazione o comunicazione** fornito da un sistema per offrire un **determinato livello di protezione** delle risorse del sistema |\n\nSi leggono così: le due definizioni non si contraddicono. La prima dice **da che cosa** è fatto un servizio (dai meccanismi); la seconda dice **chi** lo fornisce (il sistema stesso, mentre elabora o comunica) e **a che cosa** serve (un certo livello di protezione).\n\n### 5 categorie, 14 servizi\nX.800 divide i servizi in **5 categorie**, che si articolano in **14 servizi specifici**:\n\n| categoria | servizi specifici | quanti |\n| --- | --- | ---: |\n| **autenticazione** | dell'entità peer; dell'origine dei dati | 2 |\n| **controllo degli accessi** | (la categoria è anche l'unico servizio) | 1 |\n| **segretezza dei dati** | connessa; non connessa; selettiva a campi; del traffico | 4 |\n| **integrità dei dati** | connessa con ripristino; connessa senza ripristino; selettiva a campi connessa; selettiva a campi non connessa; non connessa | 5 |\n| **non ripudiabilità** | origine; destinazione | 2 |\n| | **totale** | **14** |\n\nIl conto torna: 2 + 1 + 4 + 5 + 2 = 14. Nella dispensa i servizi hanno i numeri romani da I a XIII: sono 13 perché il **controllo degli accessi** non ha un numero suo, ma conta come servizio (il quattordicesimo).\n\nFuori dalle 5 categorie c'è la **disponibilità** (sezione 6): non va contata tra le categorie né tra i 14.\n\n**Al test:** la dispensa scrive «IUT-T X.800».\n**In realtà:** l'ente è l'**ITU-T**, come nella lezione 1 (*International Telecommunication Union*).\n**Perché** sono diversi: è un'inversione di lettere. Se trovi «ITU-T» tra le opzioni, è quella."
+    },
+    {
+      "id": "sicr.l02.s2",
+      "livello": "definizione",
+      "titolo": "Modalità connessa e non connessa",
+      "testo": "Due computer possono scambiarsi dati in due modi. La differenza decide che cosa un servizio di sicurezza **riesce a vedere**.\n\n| | **modalità connessa** | **modalità non connessa** |\n| --- | --- | --- |\n| prima di mandare i dati | le due parti **aprono una connessione** (si accordano che inizia una conversazione) | niente: si manda e basta |\n| come viaggiano i dati | come una **sequenza** ordinata di unità, tutte della stessa connessione | ogni unità (un **pacchetto**, o blocco di dati) viaggia **da sola** |\n| esempio in Internet | **TCP**, il protocollo di trasporto di [[prg.reti.v2.s18]]: prima di mandare dati apre una connessione (con uno scambio di tre messaggi, il *three-way handshake*, che vedrai in Sicurezza informatica, lezione 25) | **UDP**, l'altro protocollo di trasporto: ogni pacchetto (un **datagramma**) viaggia per conto suo, senza connessione |\n| esempio di uso | scaricare un file, una pagina web | un sensore che manda una lettura ogni minuto |\n\nUna **connessione logica** è proprio questo accordo tra le due parti: «logica» perché non è un filo, è uno stato che i due computer ricordano.\n\n### La regola che spiega molti servizi\nIn modalità connessa le unità fanno parte di una **sequenza** della stessa connessione, e un servizio che **controlla** i dati (come l'integrità) in modalità connessa protegge **la sequenza intera**: si accorge se un'unità **manca**, è **in più** o è **ripetuta**. In modalità non connessa il servizio protegge **un'unità alla volta**: ogni controllo riguarda quel pacchetto e basta, e il servizio **non garantisce niente** sulla sequenza.\n\nAttenzione a non confondere questa regola con [[prg.reti.v2.s11]]. Lì i datagrammi portano un **numero progressivo** e il destinatario li rimette in ordine: è un aiuto per **ricomporre** il messaggio, non una **garanzia di sicurezza**. Un servizio in modalità non connessa non promette di accorgersi se Darth toglie un pacchetto: se qualcuno se ne accorge, non è merito del servizio.\n\n**In generale:** per i servizi che **controllano** i dati (l'integrità, e l'autenticazione dell'entità peer), in modalità connessa si garantisce **la sequenza** (che cosa c'è, in che ordine, quante volte), in modalità non connessa solo **ogni singola unità**. Per la **segretezza** la modalità dice solo **quanto** si nasconde: tutti i dati di una connessione, oppure tutti i dati di un pacchetto. Nascondere non vuol dire controllare l'ordine.\n\nLo vedrai tre volte: nell'autenticazione (sezione 3), nella segretezza (4) e soprattutto nell'integrità (5)."
+    },
+    {
+      "id": "sicr.l02.s3",
+      "livello": "definizione",
+      "titolo": "Autenticazione e controllo degli accessi",
+      "testo": "### Autenticazione\nIl servizio di **autenticazione** garantisce l'**autenticità di una comunicazione**: le due entità coinvolte sono **chi sostengono di essere**. L'esempio del docente: garantire che un **segnale di allarme** venga davvero dalla sorgente indicata. È la proprietà di autenticità che conosci da [[sic.l01.s6]], qui vista come servizio della rete.\n\nDue servizi specifici, che si distinguono per la modalità:\n\n| | **autenticazione dell'entità peer** | **autenticazione dell'origine dei dati** |\n| --- | --- | --- |\n| che cosa garantisce | l'**identità delle entità** connesse in una connessione logica | la **provenienza dei dati** ricevuti |\n| modalità | **connessa** | **non connessa** |\n| quando agisce | all'apertura della connessione (o durante) | su ogni singola unità di dati |\n| esempio | Alice apre una connessione con la banca: all'inizio si verifica che dall'altra parte ci sia davvero la banca | un sensore manda un allarme in un solo pacchetto: si verifica che venga da quel sensore |\n\n**Peer** (in inglese «pari») vuol dire l'entità **dall'altra parte**, allo stesso livello: nella connessione Alice–banca, la banca è il peer di Alice e Alice è il peer della banca.\n\n### Che cosa l'origine dei dati non ferma\nIl docente aggiunge una frase che conta: l'autenticazione dell'origine dei dati **non protegge dalla duplicazione o dalla modifica** dei dati.\n\nDarth registra il pacchetto d'allarme del sensore e un'ora dopo lo **rimanda identico** (una **ripetizione**, [[sicr.l01.s8]]). La centrale controlla l'origine: il pacchetto **viene davvero dal sensore**, quindi il controllo passa. Il servizio ha fatto il suo lavoro (l'origine è vera) e l'attacco riesce lo stesso: un pacchetto, da solo, senza un'ora di invio protetta, non dice se è già arrivato una volta (la regola della sezione 2). Per accorgersene serve qualcos'altro: per esempio far viaggiare i dati su una **connessione**, dove l'integrità vede anche le ripetizioni (sezione 5).\n\nE la **modifica**? Il servizio promette **solo chi ha mandato** i dati, non che siano intatti: accorgersi delle modifiche è compito dell'**integrità** (sezione 5). Spesso lo stesso meccanismo dà tutte e due le cose (un MAC, [[sic.l05.s5]], dice sia chi l'ha calcolato sia se il messaggio è cambiato), ma per X.800 restano **due servizi** diversi.\n\n### Controllo degli accessi\nNel contesto della sicurezza di rete, il **controllo degli accessi** è la capacità di **limitare e controllare l'accesso** agli **host** (i computer della rete) e alle **applicazioni** via rete. Definisce:\n- **chi** può accedere a una risorsa;\n- **in quali condizioni** può farlo;\n- **che cosa può fare** chi vi accede.\n\nPer farlo, chi tenta di accedere deve prima essere **identificato**: solo così i diritti di accesso si possono **personalizzare** (a ciascuno i suoi). È il tema di [[sic.l11.s2]] in Sicurezza informatica.\n\n### Autenticazione e controllo degli accessi, sullo stesso esempio\nAlberto entra nel portale dell'università.\n\n| domanda | servizio |\n| --- | --- |\n| «Sei davvero Alberto?» | **autenticazione** |\n| «Alberto può vedere i voti di un altro studente?» | **controllo degli accessi** |\n\n**In generale:** l'autenticazione stabilisce **chi sei**; il controllo degli accessi, dato chi sei, decide **che cosa puoi fare**. Il secondo ha bisogno del primo (deve sapere chi sei), il primo non decide niente sui diritti."
+    },
+    {
+      "id": "sicr.l02.s4",
+      "livello": "definizione",
+      "titolo": "Segretezza dei dati: quattro servizi",
+      "testo": "Il servizio di **segretezza dei dati** protegge i dati trasmessi dagli **attacchi passivi**: l'intercettazione dei messaggi e l'analisi del traffico ([[sicr.l01.s7]]). È la riservatezza di [[sic.l01.s2]], applicata ai dati in viaggio.\n\n| servizio | che cosa protegge | contro quale attacco passivo |\n| --- | --- | --- |\n| **segretezza in modalità connessa** | **tutti** i dati trasmessi **durante una connessione** | intercettazione |\n| **segretezza in modalità non connessa** | **tutti** i dati contenuti in un **singolo pacchetto** | intercettazione |\n| **segretezza selettiva a campi** | solo **alcuni campi** scelti dentro i dati, su una connessione **o** in un singolo blocco | intercettazione |\n| **segretezza del traffico** | il **flusso** del traffico, perché un attaccante non ricavi origine, destinazione, frequenza o altre caratteristiche | **analisi del traffico** |\n\nSi legge così: i primi tre proteggono il **contenuto** (che cosa c'è scritto) e differiscono per **quanto** ne proteggono e **in che modalità**; il quarto protegge **le caratteristiche** della comunicazione, che il contenuto cifrato non nasconde (lo hai visto con i messaggi del giorno 11, in [[sicr.l01.s7]]).\n\n**Un campo** è una parte di un messaggio con un significato suo. In un ordine online: nome, indirizzo, numero della carta. La segretezza selettiva a campi può proteggere solo il numero della carta e lasciare in chiaro l'indirizzo, che serve al corriere.\n\nNota una differenza con l'integrità (sezione 5): per la segretezza c'è **un solo** servizio selettivo a campi, che vale nelle **due** modalità.\n\n**Al test:** la dispensa definisce la segretezza in modalità connessa come protezione dei dati trasmessi durante una connessione «o dei dati contenuti in un singolo pacchetto».\n**In realtà:** X.800 (paragrafo 5.2.3.1) parla solo dei dati **su una connessione**; il singolo pacchetto è la segretezza **non connessa**.\n**Perché** sono diversi: la frase della dispensa mescola le due definizioni. Riconosci la connessa da «**durante una connessione**» e la non connessa da «**singolo pacchetto**». Se un'opzione riporta la frase intera della dispensa, il docente la considera la definizione della **connessa**."
+    },
+    {
+      "id": "sicr.l02.s5",
+      "livello": "ragionamento",
+      "titolo": "Integrità dei dati: cinque servizi in una tabella",
+      "testo": "Il servizio di **integrità dei dati** garantisce che i dati ricevuti siano **esattamente quelli inviati** dall'entità autorizzata, **senza modifiche, cancellazioni o inserimenti**. A differenza della segretezza, **fa riferimento agli attacchi attivi** ([[sicr.l01.s8]]): non impedisce a Darth di toccare i dati, ma **rileva** che li ha toccati. È l'idea della lezione 1: contro gli attivi si può puntare sulla rilevazione, perché lasciano una traccia ([[sicr.l01.s7]]).\n\nI cinque servizi sembrano tanti, ma nascono da **tre domande**: in che modalità? tutti i dati o solo alcuni campi? e, se trovo una modifica, provo a **ripristinare** i dati?\n\n| | **tutti i dati** | **solo alcuni campi** |\n| --- | --- | --- |\n| **connessa** | ① **con ripristino** · ② **senza ripristino** | ③ selettiva a campi, connessa |\n| **non connessa** | ⑤ integrità in modalità non connessa | ④ selettiva a campi, non connessa |\n\nSi legge così: 2 modalità × 2 estensioni = 4 caselle; la casella «connessa, tutti i dati» si divide in due a seconda del ripristino. Totale **5**.\n\n### Che cosa rileva ciascuno\nQui torna la regola della sezione 2: in modalità connessa c'è una sequenza da controllare.\n\n| servizio | rileva |\n| --- | --- |\n| ① connessa **con** ripristino | **ogni modifica** dei dati della connessione (per X.800 anche inserimenti, cancellazioni e ripetizioni), e **prova a ripristinarli** |\n| ② connessa **senza** ripristino | come la ①, ma **non** ripristina |\n| ③ selettiva a campi, connessa | se i campi scelti sono stati **modificati, inseriti, cancellati o riprodotti** |\n| ④ selettiva a campi, non connessa | se i campi scelti sono stati **modificati** |\n| ⑤ non connessa | **modifiche** di un singolo blocco di dati |\n\nLa differenza tra ③ e ④ è la regola generale vista da vicino: con la connessione si vede anche ciò che **manca, si aggiunge o si ripete** (cancellato, inserito, riprodotto); senza connessione solo ciò che è **cambiato** in un blocco.\n\nLa dispensa per ① e ② dice solo «ogni modifica». X.800 (paragrafo 5.2.4.1) è più preciso: ① e ② rilevano **modifica, inserimento, cancellazione o ripetizione** di qualunque dato di tutta la sequenza, come la ③. Torna con la regola: sono servizi in modalità connessa.\n\n**Ripristino** vuol dire che, trovata una modifica, il servizio prova a **riavere i dati giusti** (per esempio chiedendo di rimandarli). Senza ripristino, il servizio **segnala** il problema e si ferma lì.\n\n### Il caso che separa ① da ②\nLo stesso attacco: Darth cambia un pacchetto a metà di un trasferimento. Con ① il servizio se ne accorge e **prova a riavere** il pacchetto giusto (per esempio chiedendo di rimandarlo): se ci riesce, il trasferimento finisce con i dati giusti. Con ② chi riceve sa che i dati sono stati alterati, ma per averli giusti deve provvedere lui. **In tutti e due** la modifica è rilevata: cambia solo che cosa succede dopo."
+    },
+    {
+      "id": "sicr.l02.s6",
+      "livello": "definizione",
+      "titolo": "Non ripudiabilità e disponibilità",
+      "testo": "### Non ripudiabilità\nLa **non ripudiabilità** impedisce che il mittente o il destinatario possano **negare** di aver trasmesso o ricevuto un messaggio. **Ripudiare** vuol dire proprio questo: rinnegare qualcosa che si è fatto (in Sicurezza informatica il **ripudio** era una delle minacce di inganno, [[sic.l02.s4]]).\n\n| servizio | che cosa prova | chi non può più negare |\n| --- | --- | --- |\n| **non ripudiabilità, origine** | che il messaggio è stato **inviato dal mittente** specificato | il **mittente**: «non l'ho mandato io» |\n| **non ripudiabilità, destinazione** | che il messaggio è stato **ricevuto dal destinatario** indicato | il **destinatario**: «non mi è mai arrivato» |\n\n### Autenticazione dell'origine e non ripudiabilità di origine: non sono la stessa cosa\nTutte e due parlano del mittente. La differenza è **a chi** serve la garanzia:\n\n| | autenticazione dell'origine | non ripudiabilità di origine |\n| --- | --- | --- |\n| chi è convinto | **chi riceve**: «questo viene da Bob» | **un terzo** (un giudice, un arbitro): «Bob l'ha mandato, e lo posso **provare**» |\n| contro chi | contro un **estraneo** (Darth) che si finge Bob | contro **Bob stesso**, che più tardi nega |\n\nIl caso che le separa lo conosci da Sicurezza informatica. Bob e Alice condividono una chiave segreta e Bob manda un ordine con un **MAC** ([[sic.l05.s5]]). Alice è sicura che l'ordine viene da Bob: nessun altro ha la chiave. Ma se Bob nega, Alice **non può provarlo** a un giudice: la chiave ce l'ha anche lei, quindi quel MAC avrebbe potuto calcolarlo lei. **Autenticazione sì, non ripudiabilità no.** Con la **firma digitale** ([[sic.l07.s6]]) solo Bob ha la chiave privata: Alice può provare l'origine anche a un terzo.\n\n**In generale:** un meccanismo che dà la non ripudiabilità di origine (la firma) dà anche l'autenticazione dell'origine; il contrario non vale (il MAC è il controesempio).\n\n### Disponibilità\nOltre alle 5 categorie esiste la **disponibilità**. A volte è intesa come una **proprietà** di un servizio (in X.800 è definita proprio come proprietà: essere accessibile e usabile quando serve da chi è autorizzato); altre volte come un vero **servizio di disponibilità**, che **protegge un sistema garantendone la disponibilità**. Riguarda in particolare gli attacchi **denial-of-service** ([[sicr.l01.s8]]).\n\n**Al test:** le categorie di X.800 sono **5**; la disponibilità si aggiunge **fuori** da quelle."
+    },
+    {
+      "id": "sicr.l02.s7",
+      "livello": "ragionamento",
+      "titolo": "Quale servizio? Le categorie a confronto",
+      "testo": "Ora che le hai viste tutte, metti le cinque categorie (più la disponibilità) una accanto all'altra, sulla **stessa** situazione: Bob manda ad Alice un ordine di pagamento.\n\n| categoria | domanda a cui risponde | che cosa fa Darth se manca |\n| --- | --- | --- |\n| **autenticazione** | l'ordine viene davvero da Bob? | manda un ordine «di Bob» scritto da lui (mascheramento) |\n| **controllo degli accessi** | Bob può dare ordini su quel conto? | usa un conto che non è suo |\n| **segretezza** | qualcuno oltre ad Alice può leggerlo? | legge importo e destinatario (intercettazione) |\n| **integrità** | è arrivato com'era partito? | cambia l'importo (modifica dei messaggi) |\n| **non ripudiabilità** | Bob potrà negare di averlo mandato? | (qui il pericolo non è Darth: è **Bob** che nega) |\n| **disponibilità** | Alice riesce a riceverlo? | sommerge il server di Alice (DoS) |\n\nSi legge così: ogni servizio risponde a **una** domanda. Per scegliere il servizio giusto, trova la domanda che il requisito sta facendo.\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sicr.l02.x1\",\"titolo\":\"Quale servizio serve?\",\"come_si_usa\":\"Leggi il requisito e tocca la categoria di servizio che lo soddisfa. Prima chiediti: che cosa deve garantire, e contro chi?\",\"cosa_osservare\":\"1. «Chi sei?» è autenticazione; «che cosa puoi fare?» è controllo degli accessi.\\n2. Segretezza: nessuno deve **sapere** (contenuto o caratteristiche del traffico). Integrità: nessuno deve **cambiare** senza che si veda.\\n3. Non ripudiabilità quando la prova serve **contro uno dei due** che comunicano, non contro un estraneo.\\n4. Disponibilità quando il problema è che il servizio **ci sia**.\",\"categorie\":[\"Autenticazione\",\"Controllo degli accessi\",\"Segretezza dei dati\",\"Integrità dei dati\",\"Non ripudiabilità\",\"Disponibilità\"],\"elementi\":[{\"testo\":\"La stampante di rete deve accettare lavori di stampa solo dai computer dell'ufficio contabilità.\",\"in\":\"Controllo degli accessi\",\"indizio\":\"Chi manda il lavoro è già noto: la domanda è se può farlo.\",\"perche\":\"Decide **chi** può usare una risorsa (la stampante) e **che cosa** può farci: controllo degli accessi.\"},{\"testo\":\"Un'app per le note mediche deve impedire che chi è sulla stessa rete Wi-Fi legga le note mentre vengono salvate nel cloud.\",\"in\":\"Segretezza dei dati\",\"perche\":\"Il pericolo è un attacco **passivo**: qualcuno legge il contenuto. Serve la segretezza.\"},{\"testo\":\"Il server di un'azienda deve restare raggiungibile anche quando qualcuno lo sommerge di richieste false.\",\"in\":\"Disponibilità\",\"indizio\":\"Le richieste false non leggono e non cambiano niente: che cosa minacciano?\",\"perche\":\"Le richieste false sono un DoS: il problema è che il servizio **ci sia**. È la disponibilità, che sta fuori dalle 5 categorie.\"},{\"testo\":\"Una banca deve poter dimostrare in tribunale che è stato il cliente, e non la banca stessa, a disporre un bonifico.\",\"in\":\"Non ripudiabilità\",\"indizio\":\"Contro chi serve la prova?\",\"perche\":\"La prova serve **contro il cliente**, che potrebbe negare, e deve convincere **un terzo** (il tribunale): non ripudiabilità di origine.\"},{\"testo\":\"Un termostato riceve il comando «spegni il riscaldamento» e deve sapere se viene davvero dall'app del proprietario.\",\"in\":\"Autenticazione\",\"perche\":\"La domanda è **da chi viene** il comando: autenticazione (dell'origine dei dati, se il comando è un pacchetto solo).\"},{\"testo\":\"Chi riceve un contratto via rete deve accorgersi se qualcuno ha cambiato anche una sola cifra dell'importo.\",\"in\":\"Integrità dei dati\",\"indizio\":\"Il contratto può essere letto da tutti: il problema è un altro.\",\"perche\":\"Il pericolo è una **modifica** (attacco attivo) e il destinatario deve **rilevarla**: integrità.\"},{\"testo\":\"Un fornitore deve poter provare che il cliente ha davvero ricevuto la fattura, se il cliente dice di non averla mai vista.\",\"in\":\"Non ripudiabilità\",\"perche\":\"Chi nega è il **destinatario**: serve la prova della ricezione, cioè la non ripudiabilità di destinazione.\"},{\"testo\":\"Un giornalista vuole che nessuno capisca, guardando la rete, quando e quanto spesso parla con una certa fonte.\",\"in\":\"Segretezza dei dati\",\"indizio\":\"Il contenuto può anche essere cifrato: che cosa resta da nascondere?\",\"perche\":\"Da nascondere sono le **caratteristiche** del traffico (quando, quanto spesso, con chi): segretezza del traffico, uno dei quattro servizi di segretezza.\"}]}\n```"
+    },
+    {
+      "id": "sicr.l02.s8",
+      "livello": "definizione",
+      "titolo": "Meccanismi specifici",
+      "testo": "I servizi **sfruttano** uno o più **meccanismi** ([[sicr.l01.s4]]). X.800 li divide in due categorie: **specifici** (questa sezione) e **pervasivi** (sezione 9).\n\nI meccanismi **specifici** si possono **incorporare nel livello di protocollo appropriato** (uno degli strati dell'architettura di rete, [[prg.reti.v2.s17]]) per fornire alcuni dei servizi. Il docente elenca questi otto:\n\n| meccanismo specifico | che cos'è | lo rivedrai in |\n| --- | --- | --- |\n| **crittografia** | algoritmi matematici (con o senza **chiavi**) che rendono i dati **illeggibili** | lezioni 3–13 |\n| **firma digitale** | dati aggiunti o trasformazioni crittografiche dei dati che permettono al destinatario di **dimostrarne l'origine e l'integrità** | lezione 18 ([[sic.l07.s6]]) |\n| **controllo degli accessi** | vari meccanismi che fanno **rispettare i diritti di accesso** alle risorse | [[sic.l11.s2]] |\n| **integrità dei dati** | vari meccanismi che garantiscono l'integrità di un'unità di dati o di un flusso di dati | lezioni 14–17 (MAC, hash) |\n| **scambio di autenticazione** | garantisce l'**identità** di un'entità tramite uno **scambio di informazioni** | [[sic.l08.s1]] |\n| **riempimento del traffico** | **bit inseriti** nel flusso dei dati per rendere più difficile l'analisi del traffico | (sotto) |\n| **controllo dell'instradamento** | scegliere **percorsi fisici sicuri** e cambiare il percorso dei dati, soprattutto se si sospetta una violazione | |\n| **autenticazione** (con terza parte) | l'uso di una **terza parte fidata** per garantire certe proprietà di uno scambio di dati | (sotto) |\n\n**Instradamento** è la scelta della strada che un pacchetto fa nella rete, da un router all'altro ([[prg.reti.v2.s15]]).\n\n### Il riempimento del traffico, sull'esempio della lezione 1\nNella lezione 1 Darth capiva che il giorno 11 era successo qualcosa (40 messaggi in un'ora invece di uno al giorno) senza leggere niente. Il riempimento può solo **aggiungere** bit, mai toglierne: quindi il flusso costante va pensato **sul momento di picco**. Se Bob e Alice mandano **ogni ora** 40 messaggi da 300 KB, riempiendo con bit inutili quando non hanno niente da dire, il giorno 11 **assomiglia a tutti gli altri** (in alternativa i messaggi che non entrano nel flusso si mettono in coda). Il prezzo è tanta banda sprecata. Il riempimento serve la **segretezza del traffico**. X.800 aggiunge una condizione: i bit di riempimento devono essere a loro volta **cifrati**, altrimenti Darth li riconosce e li scarta.\n\n### Quattro nomi doppi: attenzione\nQuattro parole sono sia nomi di **servizi** sia nomi di **meccanismi**:\n\n| parola | come servizio | come meccanismo |\n| --- | --- | --- |\n| controllo degli accessi | la **garanzia**: solo chi ha diritto accede | **lo strumento** che fa rispettare i diritti |\n| integrità dei dati | la **garanzia**: ciò che arriva è ciò che è partito | **lo strumento** che la ottiene (per esempio un codice calcolato sui dati) |\n| autenticazione | la **categoria** di servizi (peer, origine dei dati) | il meccanismo con la **terza parte fidata** |\n| ripristino | nell'integrità **con ripristino**: riavere i dati giusti dopo una modifica | il **ripristino della sicurezza**, meccanismo pervasivo (sezione 9) |\n\n**Al test:** nella lista dei meccanismi specifici la dispensa chiama **«Autenticazione»** l'uso di una terza parte fidata.\n**In realtà:** in X.800 (paragrafo 5.3.8) questo meccanismo si chiama **notarizzazione** (*notarization*): una terza parte, il **notaio**, di cui tutti si fidano, conserva le informazioni che servono a **testimoniare** proprietà dello scambio come integrità, origine, momento e destinazione.\n**Perché** sono diversi: il nome della dispensa si sovrappone a quello della categoria di servizi. Al test, se il meccanismo è descritto come «terza parte fidata», è quello che il docente chiama **autenticazione**; se tra le opzioni c'è **notarizzazione**, è la stessa cosa."
+    },
+    {
+      "id": "sicr.l02.s9",
+      "livello": "definizione",
+      "titolo": "Meccanismi pervasivi",
+      "testo": "I meccanismi **pervasivi** sono quelli **non specifici** di un determinato servizio di sicurezza o di un determinato livello del protocollo. «Pervasivo» vuol dire **che si diffonde dappertutto**: lavorano per tutto il sistema.\n\n| meccanismo pervasivo | che cos'è |\n| --- | --- |\n| **funzionalità fidata** | una funzionalità **percepita come corretta** rispetto a determinati criteri (una certa **politica di sicurezza**) |\n| **etichetta di sicurezza** | un **contrassegno** di una risorsa (un'unità di dati) che ne definisce gli **attributi di sicurezza** |\n| **rilevamento degli eventi** | il rilevamento di **eventi importanti** per la sicurezza |\n| **audit trail** | **dati raccolti** per facilitare gli **audit** (le verifiche) sulla sicurezza |\n| **ripristino della sicurezza** | gestisce le richieste di meccanismi come la gestione degli eventi, svolgendo **azioni di ripristino** |\n\n**Audit trail** si traduce «traccia per la verifica»: è il registro di che cosa è successo, chi ha fatto che cosa e quando. In Sicurezza informatica l'**audit** era il terzo pezzo dopo autenticazione e autorizzazione ([[sic.l11.s9]]).\n\n### Specifici e pervasivi, affiancati\n| | **specifici** (8) | **pervasivi** (5) |\n| --- | --- | --- |\n| dove stanno | si inseriscono in **un livello** del protocollo | in **nessun** livello in particolare |\n| a che cosa servono | forniscono **uno o più** servizi | a **nessun** servizio in particolare: al sistema nel suo insieme |\n| che cosa fanno | agiscono sui **dati** che passano o sulla comunicazione (cifrare, firmare, riempire, instradare) | danno fiducia, etichettano, sorvegliano, registrano, rimettono a posto: spesso sono **gestione** della sicurezza |\n| esempio | la crittografia, in un livello della rete, serve segretezza, integrità, autenticazione | l'audit trail registra ciò che succede in tutto il sistema |\n\n**In generale:** se il meccanismo agisce sui dati in un livello della rete per dare uno o più servizi, è specifico; se non sta in nessun livello e lavora sul sistema nel suo insieme, è pervasivo.\n\n**Attenzione:** servire **molti** servizi non rende un meccanismo pervasivo. La crittografia serve quasi tutti i servizi (X.800 5.3.1) ma resta **specifica**: si mette in un livello e trasforma i dati.\n\nUna coppia da non confondere: il **rilevamento degli eventi** si **accorge** di qualcosa adesso; l'**audit trail** lo **registra** perché qualcuno lo verifichi dopo. Spesso lavorano insieme: l'evento rilevato finisce nel registro.\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sicr.l02.x2\",\"titolo\":\"Specifico o pervasivo?\",\"come_si_usa\":\"Leggi che cosa fa il sistema e tocca il tipo di meccanismo. Chiediti: agisce sui dati in un livello della rete, oppure lavora sul sistema nel suo insieme?\",\"cosa_osservare\":\"1. Specifico: agisce sui dati in **un livello** del protocollo per dare **uno o più** servizi (cifrare, firmare, riempire il traffico). Anche se serve molti servizi, resta specifico.\\n2. Pervasivo: non sta in nessun livello; **dà fiducia, sorveglia, registra, etichetta o rimette a posto** per tutto il sistema.\\n3. Il nome del meccanismo è nel «perché»: impara a riconoscerlo dalla descrizione.\",\"categorie\":[\"Specifico\",\"Pervasivo\"],\"elementi\":[{\"testo\":\"Ogni tentativo di accesso al server, riuscito o fallito, viene scritto in un registro che il responsabile della sicurezza esamina ogni settimana.\",\"in\":\"Pervasivo\",\"perche\":\"Sono dati raccolti per fare **verifiche** (audit) sulla sicurezza: è l'**audit trail**: non trasforma i dati in un livello della rete, registra ciò che succede in tutto il sistema.\"},{\"testo\":\"Il router aggiunge ai pacchetti bit casuali cifrati, così che il traffico abbia sempre la stessa quantità.\",\"in\":\"Specifico\",\"perche\":\"È il **riempimento del traffico**: agisce sui dati che passano in un livello della rete, per dare un servizio (la segretezza del traffico).\"},{\"testo\":\"Ogni documento dell'archivio porta un contrassegno «riservato» o «pubblico» che lo accompagna anche quando viaggia in rete.\",\"in\":\"Pervasivo\",\"indizio\":\"Il contrassegno trasforma i dati in un livello della rete, o descrive una risorsa per tutto il sistema?\",\"perche\":\"È l'**etichetta di sicurezza**: definisce gli attributi di sicurezza di una risorsa, non sta in un livello della rete, e la possono usare meccanismi diversi (per esempio il controllo degli accessi e il controllo dell'instradamento).\"},{\"testo\":\"Tutti i collegamenti tra le sedi cifrano i dati: la cifratura serve alla segretezza, all'integrità e all'autenticazione.\",\"in\":\"Specifico\",\"indizio\":\"Serve a molti servizi: basta questo per renderlo pervasivo?\",\"perche\":\"È la **crittografia**: serve molti servizi, ma agisce sui dati in un livello della rete. Il numero di servizi non conta: resta specifica.\"},{\"testo\":\"Prima di aprire la sessione, client e server si scambiano messaggi che provano l'identità di ciascuno.\",\"in\":\"Specifico\",\"perche\":\"È lo **scambio di autenticazione**: garantisce l'identità tramite uno scambio di informazioni, per il servizio di autenticazione.\"},{\"testo\":\"Un sistema si accorge che in un minuto sono arrivati 3000 tentativi di login sbagliati e lo segnala.\",\"in\":\"Pervasivo\",\"indizio\":\"Sta proteggendo un dato, o sta sorvegliando?\",\"perche\":\"È il **rilevamento degli eventi** importanti per la sicurezza: sorveglia tutto il sistema.\"},{\"testo\":\"Dopo un allarme, il sistema chiude le connessioni sospette e riporta le configurazioni a uno stato sicuro.\",\"in\":\"Pervasivo\",\"perche\":\"È il **ripristino della sicurezza**: gestisce le richieste di meccanismi come la gestione degli eventi e svolge azioni di ripristino.\"},{\"testo\":\"Quando si sospetta che un collegamento sia spiato, i pacchetti vengono fatti passare per un'altra strada, su linee ritenute sicure.\",\"in\":\"Specifico\",\"perche\":\"È il **controllo dell'instradamento**: sceglie percorsi fisici sicuri e cambia percorso se si sospetta una violazione.\"},{\"testo\":\"Il modulo che contiene tutte le funzioni di sicurezza della rete è stato verificato e certificato come corretto rispetto alla politica di sicurezza dell'azienda.\",\"in\":\"Pervasivo\",\"indizio\":\"Che cosa viene garantito: un dato, o che un componente si comporta bene?\",\"perche\":\"È la **funzionalità fidata**: un componente percepito come corretto rispetto a determinati criteri (una politica di sicurezza). Gli altri meccanismi si appoggiano a lei.\"}]}\n```"
+    },
+    {
+      "id": "sicr.l02.s10",
+      "livello": "definizione",
+      "titolo": "Il modello per la sicurezza di rete",
+      "testo": "Un **modello** è uno schema generale a cui fare riferimento. Il primo modello del docente riguarda il **trasferimento di dati attraverso Internet**, dall'origine alla destinazione.\n\n```text\n MITTENTE\n messaggio\n    │\n    ▼\n trasformazione ◄── informazione segreta\n di sicurezza\n    │ messaggio sicuro\n    ▼\n ══ canale di informazione ══ ◄─► AVVERSARIO\n    │\n    ▼\n trasformazione ◄── informazione segreta\n di sicurezza\n    │\n    ▼\n messaggio\n DESTINATARIO\n\n TERZA PARTE FIDATA (arbitro, distributore\n delle informazioni segrete): in contatto\n con mittente, destinatario e canale\n```\n\nLe **due componenti principali** del modello:\n1. la **trasformazione di sicurezza** delle informazioni trasmesse: il mittente trasforma il messaggio in un **messaggio sicuro**; il destinatario fa la trasformazione inversa. L'esempio più noto è la **cifratura** (lezione 3);\n2. un'**informazione segreta** **condivisa** dai due protagonisti, che si suppone **sconosciuta agli estranei**: per esempio la chiave della cifratura simmetrica ([[sic.l04]]).\n\nL'**avversario** sta sul **canale**: può leggere o toccare solo il messaggio sicuro, non quello originale.\n\n### La terza parte fidata\nPuò servire una **terza parte fidata**, per esempio come **distributore delle informazioni segrete**: qualcuno deve pur dare la chiave a tutti e due senza che Darth la veda. È il problema delle informazioni segrete che hai visto tra gli aspetti della progettazione ([[sicr.l01.s3]]: generate, distribuite, protette). Nella figura del docente la terza parte può essere anche un **arbitro**: chi risolve una contestazione tra mittente e destinatario, cioè il terzo che serve alla **non ripudiabilità** (sezione 6).\n\n**In generale:** in questo modello la protezione **viaggia con il messaggio** (la trasformazione) e si appoggia su **un segreto** che solo le parti conoscono."
+    },
+    {
+      "id": "sicr.l02.s11",
+      "livello": "ragionamento",
+      "titolo": "Il modello di accesso alla rete, e i due modelli a confronto",
+      "testo": "Ci sono situazioni che il primo modello non copre: per esempio, proteggere un **sistema** da un **accesso indesiderato**. Il secondo modello del docente:\n\n```text\n AVVERSARIO\n umano (hacker) o software (virus, worm)\n    │\n    ▼\n ══ canale di accesso ══\n    │\n    ▼\n [ SENTINELLA ]  funzione di guardiano\n    │\n    ▼\n ┌ SISTEMA INFORMATIVO ───────────┐\n │ risorse di calcolo             │\n │ (processore, memoria, I/O)     │\n │ dati · processi · software     │\n ├────────────────────────────────┤\n │ controlli di sicurezza interni │\n └────────────────────────────────┘\n```\n\nL'**avversario** può essere un **umano** (un hacker) o un **software** (un virus, un worm: [[sic.l14.s3]]). L'accesso indesiderato si manifesta con due tipi di **minacce**:\n- **minacce di accesso alle informazioni**: per esempio il **tentativo di modificare i dati** per conto di utenti che non dovrebbero potervi accedere;\n- **minacce ai servizi**: sfruttano lacune nella sicurezza per **impedire l'accesso ai servizi**.\n\nI meccanismi di difesa sono di **due tipi**, uno dopo l'altro:\n1. i meccanismi che **impediscono l'accesso**: la **sentinella** (*gatekeeper function*, «funzione di guardiano»). Esempi: il login con password ([[sic.l09.s1]]), il firewall (lezione 26);\n2. **superati i primi**, i **meccanismi di controllo interni**, che sorvegliano che cosa succede dentro il sistema (per esempio un sistema di rilevamento delle intrusioni, [[sic.l27.s1]]).\n\n### I due modelli, affiancati\n| | **modello per la sicurezza di rete** | **modello di accesso alla rete** |\n| --- | --- | --- |\n| che cosa si protegge | i **dati mentre viaggiano** | il **sistema** e le sue risorse |\n| dove sta l'avversario | sul **canale**, tra mittente e destinatario | **fuori** dal sistema, e prova a **entrare** |\n| difesa | **trasformazione** del messaggio + **informazione segreta** | **sentinella** all'ingresso + **controlli interni** |\n| terza parte fidata | sì (distribuisce i segreti, fa da arbitro) | non compare |\n\n### Il caso che li separa\nDarth vuole i voti di Alberto.\n- Se li legge **mentre viaggiano** dal server dell'università al PC di Alberto, il problema è del **primo** modello: serve la trasformazione (cifrare la pagina).\n- Se **entra nel server** con una password rubata e li legge lì, il problema è del **secondo**: la sentinella ha fallito, tocca ai controlli interni accorgersene.\n\nLa cifratura della pagina non ferma il secondo attacco (Darth legge i voti sul server, prima che vengano cifrati); la sentinella non ferma il primo (Darth non entra da nessuna parte).\n\n**In generale:** chiediti **dove** sta l'avversario quando prende i dati: sul canale → primo modello; dentro il sistema → secondo modello."
+    },
+    {
+      "id": "sicr.l02.s12",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "- **Servizio** (RFC 2828): servizio di elaborazione o comunicazione fornito da un sistema per dare un determinato livello di protezione alle risorse.\n- **X.800**: **5 categorie, 14 servizi**. Autenticazione (peer; origine dei dati), controllo degli accessi, segretezza (connessa; non connessa; selettiva a campi; del traffico), integrità (connessa con e senza ripristino; selettiva a campi connessa e non connessa; non connessa), non ripudiabilità (origine; destinazione). Più la **disponibilità**, fuori dalle 5.\n- **Modalità connessa**: sequenza su una connessione → si vede anche ciò che manca, si aggiunge o si ripete. **Non connessa**: un pacchetto alla volta → si vede solo ciò che è cambiato.\n- **Segretezza** → attacchi **passivi**; **integrità** → attacchi **attivi** (rileva).\n- **Meccanismi specifici** (8): crittografia, firma digitale, controllo degli accessi, integrità dei dati, scambio di autenticazione, riempimento del traffico, controllo dell'instradamento, autenticazione (terza parte fidata).\n- **Meccanismi pervasivi** (5): funzionalità fidata, etichetta di sicurezza, rilevamento degli eventi, audit trail, ripristino della sicurezza.\n- **Modello di rete**: trasformazione di sicurezza + informazione segreta condivisa (+ terza parte fidata). **Modello di accesso**: sentinella + controlli interni, contro minacce di accesso alle informazioni e ai servizi.\n\n### Trappole\n| se leggi… | ricorda |\n| --- | --- |\n| quante categorie di servizi | **5** (la disponibilità è a parte) |\n| quanti servizi specifici | **14** (nella dispensa I–XIII più il controllo degli accessi) |\n| autenticazione dell'origine dei dati | modalità **non connessa**; **non** protegge da duplicazione e modifica |\n| autenticazione dell'entità peer | modalità **connessa** (connessione logica) |\n| segretezza in modalità connessa | dati **durante una connessione** (anche la frase della dispensa «durante una connessione **o** … singolo pacchetto» è la connessa); «**tutti** i dati in un singolo pacchetto», da sola, è la non connessa |\n| segretezza del traffico | contro l'**analisi del traffico** |\n| integrità | fa riferimento agli attacchi **attivi** |\n| selettiva a campi, connessa / non connessa | connessa: modificati, **inseriti, cancellati o riprodotti**; non connessa: solo **modificati** |\n| con / senza ripristino | tutte e due **rilevano** la modifica; solo la prima prova a **ripristinare** |\n| non ripudiabilità di destinazione | prova che il messaggio è stato **ricevuto** |\n| riempimento del traffico | meccanismo **specifico**, contro l'analisi del traffico |\n| audit trail, etichetta, funzionalità fidata | meccanismi **pervasivi** |\n| meccanismo «autenticazione» | quello con la **terza parte fidata** (in X.800: notarizzazione) |\n| sentinella | primo tipo di meccanismi del **modello di accesso**; poi i controlli interni |\n| «IUT-T» | è l'**ITU-T** |"
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sicr.l02.e01",
+      "livello": "base",
+      "dopo_sezione": "sicr.l02.s3",
+      "testo": "Per ciascuna situazione, quale servizio serve?\n\n(a) Una centralina antincendio riceve, in un solo pacchetto, la lettura di un rilevatore di fumo, e deve sapere che viene da quel rilevatore.\n(b) Un impiegato apre una connessione con il server dei documenti: all'inizio il server deve essere sicuro che dall'altra parte ci sia davvero quell'impiegato.\n(c) Il server sa già che è l'impiegato Rossi: deve decidere se Rossi può cancellare la cartella «Bilanci».",
+      "suggerimento": "Per (a) e (b) guarda la modalità: un pacchetto solo, o una connessione? Per (c): la domanda è ancora «chi sei»?",
+      "passi": [
+        "(a) Un solo pacchetto, senza connessione, e la domanda è da dove viene: **autenticazione dell'origine dei dati**.",
+        "(b) C'è una connessione logica e si verifica l'identità di chi sta dall'altra parte: **autenticazione dell'entità peer**.",
+        "(c) L'identità è già nota; si decide che cosa Rossi può fare su una risorsa: **controllo degli accessi**."
+      ],
+      "soluzione": "(a) origine dei dati; (b) entità peer; (c) controllo degli accessi.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Entità peer",
+              "Origine dei dati",
+              "Controllo degli accessi"
+            ],
+            "accettate": [
+              "Origine dei dati"
+            ],
+            "errori": {
+              "Entità peer": "L'entità peer è quella connessa in una connessione logica. Qui c'è una connessione o un pacchetto solo?",
+              "Controllo degli accessi": "La centralina non decide che cosa può fare il rilevatore: vuole sapere da dove viene la lettura."
+            }
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Entità peer",
+              "Origine dei dati",
+              "Controllo degli accessi"
+            ],
+            "accettate": [
+              "Entità peer"
+            ],
+            "errori": {
+              "Origine dei dati": "L'origine dei dati vale per la modalità non connessa. Qui l'impiegato apre una connessione.",
+              "Controllo degli accessi": "Prima di decidere che cosa può fare, il server deve sapere chi è: la domanda è ancora «chi sei»."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Entità peer",
+              "Origine dei dati",
+              "Controllo degli accessi"
+            ],
+            "accettate": [
+              "Controllo degli accessi"
+            ],
+            "errori": {
+              "Entità peer": "Che sia Rossi lo sa già: la domanda è che cosa può fare.",
+              "Origine dei dati": "Nessuno dubita da dove venga la richiesta: si decide se è permessa."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l02.e02",
+      "livello": "medio",
+      "dopo_sezione": "sicr.l02.s5",
+      "testo": "Un sensore manda ad Alice cinque letture, una al minuto. Darth fa due cose: **elimina la terza lettura** e **cambia una cifra nella quarta**.\n\nCaso A: le letture viaggiano su una connessione protetta da **integrità in modalità connessa senza ripristino**.\nCaso B: ogni lettura viaggia come pacchetto a sé, protetta da **integrità in modalità non connessa**.\n\nIl **servizio di integrità** rileva l'eliminazione? E la modifica? Rispondi per i due casi.",
+      "suggerimento": "Che cosa vede un servizio connesso che uno non connesso non vede? Torna alla regola della sezione 2.",
+      "passi": [
+        "Caso A: le letture sono una **sequenza** della stessa connessione, e il servizio protegge la sequenza intera: vede che dopo la seconda manca la terza e che la quarta è **cambiata**. Rileva tutte e due (senza ripristino: segnala e basta).",
+        "Caso B: il servizio controlla ogni pacchetto **da solo**. La quarta lettura è cambiata: il controllo su quel pacchetto lo rileva. La terza non è mai arrivata: non c'è nessun pacchetto da controllare, e il servizio non garantisce niente sulla sequenza. L'eliminazione **non** è rilevata dal servizio.",
+        "La regola: in modalità connessa si protegge la sequenza, in modalità non connessa il singolo pacchetto."
+      ],
+      "soluzione": "A: eliminazione rilevata, modifica rilevata. B: eliminazione non rilevata, modifica rilevata.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "A, eliminazione",
+            "tipo": "scelta",
+            "opzioni": [
+              "Rilevata",
+              "Non rilevata"
+            ],
+            "accettate": [
+              "Rilevata"
+            ],
+            "errori": {
+              "Non rilevata": "Sulla connessione le letture sono una sequenza, e il servizio la protegge intera. Che cosa manca?"
+            }
+          },
+          {
+            "etichetta": "A, modifica",
+            "tipo": "scelta",
+            "opzioni": [
+              "Rilevata",
+              "Non rilevata"
+            ],
+            "accettate": [
+              "Rilevata"
+            ],
+            "errori": {
+              "Non rilevata": "«Senza ripristino» vuol dire che non rimette a posto i dati, non che non si accorge della modifica."
+            }
+          },
+          {
+            "etichetta": "B, eliminazione",
+            "tipo": "scelta",
+            "opzioni": [
+              "Rilevata",
+              "Non rilevata"
+            ],
+            "accettate": [
+              "Non rilevata"
+            ],
+            "errori": {
+              "Rilevata": "Il servizio controlla ogni pacchetto da solo. La terza lettura non è arrivata: su che cosa farebbe il controllo?"
+            }
+          },
+          {
+            "etichetta": "B, modifica",
+            "tipo": "scelta",
+            "opzioni": [
+              "Rilevata",
+              "Non rilevata"
+            ],
+            "accettate": [
+              "Rilevata"
+            ],
+            "errori": {
+              "Non rilevata": "L'integrità non connessa rileva proprio le modifiche di un singolo pacchetto: la quarta lettura è arrivata cambiata."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l02.e03",
+      "livello": "medio",
+      "dopo_sezione": "sicr.l02.s8",
+      "testo": "Per ciascun servizio, quale meccanismo specifico della lista del docente è il più adatto? Usa solo le definizioni della sezione 8.\n\n(a) segretezza del traffico;\n(b) non ripudiabilità di origine;\n(c) autenticazione dell'entità peer.",
+      "suggerimento": "Cerca nella tabella dei meccanismi la definizione che **nomina** quello che il servizio deve garantire: l'analisi del traffico, il «dimostrare» l'origine, l'identità.",
+      "passi": [
+        "(a) Il riempimento del traffico esiste «per rendere più complesso il tentativo di analisi del traffico»: è proprio ciò da cui protegge la segretezza del traffico.",
+        "(b) La firma digitale permette al destinatario di **dimostrare** l'origine: dimostrare a un terzo è quello che serve alla non ripudiabilità. La crittografia da sola rende illeggibile, ma non prova chi ha scritto.",
+        "(c) Lo scambio di autenticazione garantisce l'**identità** di un'entità tramite uno scambio di informazioni: è quello che si fa all'apertura della connessione."
+      ],
+      "soluzione": "(a) riempimento del traffico; (b) firma digitale; (c) scambio di autenticazione.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Crittografia",
+              "Riempimento del traffico",
+              "Controllo dell'instradamento",
+              "Firma digitale"
+            ],
+            "accettate": [
+              "Riempimento del traffico"
+            ],
+            "errori": {
+              "Crittografia": "La crittografia da sola nasconde il contenuto: frequenza e lunghezza dei messaggi restano (lezione 1).",
+              "Controllo dell'instradamento": "Cambiare strada aiuta se un collegamento è spiato, ma la frequenza e la lunghezza dei messaggi restano quelle. Quale meccanismo nomina l'analisi del traffico?"
+            }
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Crittografia",
+              "Firma digitale",
+              "Integrità dei dati",
+              "Scambio di autenticazione"
+            ],
+            "accettate": [
+              "Firma digitale"
+            ],
+            "errori": {
+              "Crittografia": "Cifrare rende illeggibile, ma non permette di dimostrare chi ha scritto.",
+              "Integrità dei dati": "L'integrità dice che il messaggio non è cambiato, non chi l'ha mandato.",
+              "Scambio di autenticazione": "Lo scambio convince chi partecipa, adesso. Alla non ripudiabilità serve una prova da mostrare a un terzo, dopo."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Scambio di autenticazione",
+              "Etichetta di sicurezza",
+              "Firma digitale",
+              "Controllo degli accessi"
+            ],
+            "accettate": [
+              "Scambio di autenticazione"
+            ],
+            "errori": {
+              "Controllo degli accessi": "Fa rispettare i diritti: prima bisogna sapere chi è l'entità.",
+              "Etichetta di sicurezza": "È un meccanismo pervasivo che contrassegna le risorse, non verifica identità.",
+              "Firma digitale": "La firma prova l'origine di un dato. Per l'identità di un'entità all'apertura della connessione, quale meccanismo nomina proprio «l'identità» e lo «scambio»?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l02.e04",
+      "livello": "medio",
+      "dopo_sezione": "sicr.l02.s11",
+      "testo": "Per ciascuna situazione: quale dei due modelli del docente descrive il problema, e quale componente del modello avrebbe dovuto intervenire?\n\n(a) Un worm arriva dalla rete, supera la schermata di login del server sfruttando un errore del programma, e comincia a cancellare file. Nessuno se ne accorge per una settimana.\n(b) Darth copia, su un collegamento tra due sedi di un'azienda, i file di progetto che viaggiano in chiaro.",
+      "suggerimento": "Dove sta l'avversario quando fa il danno: sul canale, o dentro il sistema? E in (a): la sentinella è già stata superata?",
+      "passi": [
+        "(a) Il worm entra nel sistema e fa danni dentro: modello di **accesso alla rete**. La sentinella (il login) è stata superata, quindi toccava ai **controlli interni** accorgersene: per una settimana non l'hanno fatto.",
+        "(b) Darth prende i dati mentre viaggiano sul canale: modello per la **sicurezza di rete**. Mancava la **trasformazione di sicurezza** (i file viaggiavano in chiaro)."
+      ],
+      "soluzione": "(a) modello di accesso, controlli interni; (b) modello di rete, trasformazione di sicurezza.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) modello",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sicurezza di rete",
+              "Accesso alla rete"
+            ],
+            "accettate": [
+              "Accesso alla rete"
+            ],
+            "errori": {
+              "Sicurezza di rete": "Il worm arriva dalla rete, ma il danno lo fa dentro il server. Dove sta quando cancella i file?"
+            }
+          },
+          {
+            "etichetta": "(a) superata la sentinella, chi doveva accorgersene",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sentinella",
+              "Controlli interni",
+              "Trasformazione di sicurezza",
+              "Terza parte fidata"
+            ],
+            "accettate": [
+              "Controlli interni"
+            ],
+            "errori": {
+              "Sentinella": "La sentinella è già stata superata (il worm ha passato il login). Dopo di lei, che cosa resta?",
+              "Trasformazione di sicurezza": "La trasformazione protegge i dati in viaggio: qui i file vengono cancellati dentro il server.",
+              "Terza parte fidata": "Nel modello di accesso la terza parte non compare: dentro il sistema chi sorveglia?"
+            }
+          },
+          {
+            "etichetta": "(b) modello",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sicurezza di rete",
+              "Accesso alla rete"
+            ],
+            "accettate": [
+              "Sicurezza di rete"
+            ],
+            "errori": {
+              "Accesso alla rete": "Darth non entra in nessun sistema: prende i file sul collegamento."
+            }
+          },
+          {
+            "etichetta": "(b) componente",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sentinella",
+              "Controlli interni",
+              "Trasformazione di sicurezza",
+              "Terza parte fidata"
+            ],
+            "accettate": [
+              "Trasformazione di sicurezza"
+            ],
+            "errori": {
+              "Terza parte fidata": "La terza parte distribuisce i segreti, ma il problema è che i file viaggiavano senza nessuna trasformazione.",
+              "Sentinella": "La sentinella sta all'ingresso di un sistema; qui i dati vengono presi sul canale.",
+              "Controlli interni": "I controlli interni sorvegliano dentro un sistema; Darth non è entrato da nessuna parte."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l02.f01",
+      "livello": "difficile",
+      "titolo": "Bob nega l'ordine",
+      "testo": "Bob manda al suo broker l'ordine «compra 100 azioni». Le azioni crollano, e Bob dice di non aver mai mandato l'ordine.\n\nCaso 1: Bob e il broker condividono una chiave segreta, e l'ordine porta un MAC calcolato con quella chiave.\nCaso 2: l'ordine porta la firma digitale di Bob, fatta con la sua chiave privata.\n\n(a) Nel caso 1, il broker **sa** che l'ordine viene da Bob?\n(b) Nel caso 1, il broker può **provarlo** a un giudice?\n(c) Nel caso 2, può provarlo?\n(d) Quale servizio di X.800 c'è nel caso 2 e manca nel caso 1?",
+      "suggerimento": "Chi altro, oltre a Bob, avrebbe potuto calcolare quel MAC? E quella firma?",
+      "passi": [
+        "(a) Il MAC si calcola con la chiave condivisa: oltre al broker, solo Bob ce l'ha. Il broker non l'ha scritto lui, quindi **sa** che viene da Bob.",
+        "(b) Davanti al giudice Bob dice: «la chiave ce l'ha anche il broker, il MAC l'ha calcolato lui». È vero che avrebbe potuto: il giudice non può distinguere. **No.**",
+        "(c) La firma si fa con la chiave **privata** di Bob, che il broker non ha: nessun altro poteva produrla. **Sì.**",
+        "(d) Nel caso 1 c'è l'autenticazione dell'origine (il broker è convinto), ma manca la prova per un terzo: la **non ripudiabilità di origine**."
+      ],
+      "soluzione": "(a) sì; (b) no; (c) sì; (d) non ripudiabilità di origine.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) sa",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "Sì"
+            ],
+            "errori": {
+              "No": "Chi può calcolare quel MAC? Il broker sa di non averlo calcolato lui."
+            }
+          },
+          {
+            "etichetta": "(b) prova, caso 1",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "Sì": "Il giudice deve escludere che il MAC l'abbia fatto il broker. Può, se la chiave ce l'hanno tutti e due?"
+            }
+          },
+          {
+            "etichetta": "(c) prova, caso 2",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "Sì"
+            ],
+            "errori": {
+              "No": "La chiave privata ce l'ha solo Bob: chi altro poteva firmare?"
+            }
+          },
+          {
+            "etichetta": "(d) servizio",
+            "tipo": "scelta",
+            "opzioni": [
+              "Autenticazione dell'origine dei dati",
+              "Integrità dei dati",
+              "Non ripudiabilità di origine",
+              "Non ripudiabilità di destinazione"
+            ],
+            "accettate": [
+              "Non ripudiabilità di origine"
+            ],
+            "errori": {
+              "Autenticazione dell'origine dei dati": "C'è anche nel caso 1: il broker sa che l'ordine viene da Bob.",
+              "Non ripudiabilità di destinazione": "Chi nega qui è il mittente, non il destinatario.",
+              "Integrità dei dati": "Anche il MAC del caso 1 rivela una modifica: non è questa la differenza."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l02.f02",
+      "livello": "difficile",
+      "titolo": "Dove sbaglia il collega",
+      "testo": "Un collega ripassa i servizi di X.800 così:\n\n1. Le categorie sono cinque: autenticazione, controllo degli accessi, segretezza, integrità, non ripudiabilità.\n2. La segretezza difende dagli attacchi passivi; per l'analisi del traffico c'è un servizio apposta, la segretezza del traffico.\n3. La segretezza selettiva a campi ha due versioni, una connessa e una non connessa, come l'integrità selettiva a campi.\n4. L'autenticazione dell'origine dei dati non impedisce che un pacchetto autentico venga ripetuto.\n5. La disponibilità non è tra le cinque categorie.\n\nQuale passo è sbagliato? E quanti sono in tutto i servizi specifici?",
+      "suggerimento": "Controlla ogni affermazione sulle tabelle delle sezioni 1, 4 e 5, poi rifai il conto dei servizi. Se un'affermazione fosse vera, il conto tornerebbe?",
+      "passi": [
+        "Passo 1: le cinque categorie di X.800. Giusto.",
+        "Passo 2: segretezza contro i passivi; segretezza del traffico contro l'analisi del traffico. Giusto.",
+        "Passo 3: è l'errore. Per la segretezza c'è **un solo** servizio selettivo a campi, che vale su una connessione **o** in un singolo blocco. Le due versioni separate ci sono solo per l'**integrità**. Se il passo 3 fosse vero, i servizi sarebbero 15.",
+        "Passo 4: l'autenticazione dell'origine non protegge dalla duplicazione. Giusto.",
+        "Passo 5: la disponibilità è fuori dalle cinque. Giusto.",
+        "Totale dei servizi specifici: 2 + 1 + 4 + 5 + 2 = **14**."
+      ],
+      "soluzione": "Il passo 3; 14 servizi specifici.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "Passo 1",
+              "Passo 2",
+              "Passo 3",
+              "Passo 4",
+              "Passo 5"
+            ],
+            "accettate": [
+              "Passo 3"
+            ],
+            "errori": {
+              "Passo 4": "Il docente lo dice in modo esplicito: l'origine dei dati non protegge dalla duplicazione.",
+              "Passo 5": "La disponibilità è aggiunta fuori dalle categorie: a volte è una proprietà, a volte un servizio a parte.",
+              "Passo 1": "Sono proprio le cinque della dispensa.",
+              "Passo 2": "La segretezza è orientata agli attacchi passivi, e il servizio del traffico protegge dall'analisi."
+            }
+          },
+          {
+            "etichetta": "Servizi specifici",
+            "tipo": "numero",
+            "accettate": [
+              14
+            ],
+            "errori": {
+              "13": "Hai contato i numeri romani della dispensa (I–XIII). Manca il controllo degli accessi, che non ha numero.",
+              "15": "Hai contato la disponibilità, che sta fuori, oppure hai creduto al passo 3: la segretezza selettiva a campi è un servizio solo.",
+              "5": "Cinque sono le categorie; la domanda chiede i servizi specifici."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l02.f03",
+      "livello": "difficile",
+      "titolo": "Tre requisiti, tre servizi",
+      "testo": "Un'auto connessa manda ogni giorno al costruttore un messaggio con chilometraggio, codici di guasto e posizione GPS. Il costruttore scrive tre requisiti. Per ciascuno scegli il servizio specifico (uno dei 14) che lo soddisfa.\n\n(a) L'officina che legge il messaggio deve vedere chilometraggio e guasti, ma la posizione GPS deve restare nascosta anche a lei.\n(b) Chi osserva la rete non deve poter capire, dagli orari e dalla quantità dei messaggi, quando l'auto viaggia.\n(c) Se il cliente sostiene di non aver mai ricevuto l'avviso di richiamo per un difetto, il costruttore deve poter dimostrare che gli è arrivato.",
+      "suggerimento": "(a): tutto il messaggio o una parte? (b): il contenuto o le caratteristiche? (c): chi nega, il mittente o il destinatario?",
+      "passi": [
+        "(a) Va nascosto solo **un campo** del messaggio (la posizione), gli altri restano leggibili: **segretezza selettiva a campi**.",
+        "(b) Il pericolo è l'**analisi del traffico** (orari, quantità): **segretezza del traffico**. Cifrare il contenuto non basterebbe.",
+        "(c) Chi può negare è il **destinatario** (il cliente): serve la prova della ricezione, **non ripudiabilità di destinazione**."
+      ],
+      "soluzione": "(a) segretezza selettiva a campi; (b) segretezza del traffico; (c) non ripudiabilità, destinazione.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Segretezza in modalità connessa",
+              "Segretezza selettiva a campi",
+              "Integrità selettiva a campi, non connessa",
+              "Controllo degli accessi"
+            ],
+            "accettate": [
+              "Segretezza selettiva a campi"
+            ],
+            "errori": {
+              "Segretezza in modalità connessa": "Protegge tutti i dati della connessione: l'officina non leggerebbe più nemmeno il chilometraggio.",
+              "Integrità selettiva a campi, non connessa": "L'integrità rileva modifiche: non nasconde niente.",
+              "Controllo degli accessi": "L'officina ha accesso al messaggio: il problema è che una parte del messaggio non deve poterla leggere."
+            }
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Segretezza in modalità non connessa",
+              "Segretezza del traffico",
+              "Segretezza selettiva a campi",
+              "Disponibilità"
+            ],
+            "accettate": [
+              "Segretezza del traffico"
+            ],
+            "errori": {
+              "Segretezza in modalità non connessa": "Nasconde il contenuto di ogni pacchetto, ma orari e quantità restano visibili.",
+              "Segretezza selettiva a campi": "Nasconde alcuni campi del contenuto: orari e quantità non sono campi del messaggio.",
+              "Disponibilità": "Il problema non è che il servizio ci sia: è che qualcuno ricavi informazioni osservando."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Non ripudiabilità, origine",
+              "Non ripudiabilità, destinazione",
+              "Autenticazione dell'entità peer",
+              "Integrità in modalità non connessa"
+            ],
+            "accettate": [
+              "Non ripudiabilità, destinazione"
+            ],
+            "errori": {
+              "Non ripudiabilità, origine": "Quella prova chi ha mandato il messaggio. Qui chi nega è il cliente, che lo ha ricevuto.",
+              "Autenticazione dell'entità peer": "Convince le parti durante la connessione, ma non dà una prova da mostrare dopo.",
+              "Integrità in modalità non connessa": "Dice che l'avviso non è stato cambiato, non che il cliente l'ha ricevuto."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Perché l'integrità in modalità connessa si accorge di un pacchetto cancellato e quella in modalità non connessa no? Usa un esempio con tre pacchetti.",
+      "Che differenza c'è tra autenticazione dell'origine e non ripudiabilità di origine? Fai un caso in cui c'è la prima ma non la seconda.",
+      "Spiega con un esempio tuo la differenza tra il modello per la sicurezza di rete e il modello di accesso alla rete: dove sta l'avversario, e che cosa lo ferma?"
+    ],
+    "quiz": [
+      {
+        "id": "sicr.l02.q1",
+        "domanda": "Secondo la RFC 2828, un servizio di sicurezza è un servizio fornito da un sistema per:",
+        "opzioni": [
+          "sostituire i meccanismi di sicurezza della rete",
+          "offrire un livello di protezione delle risorse",
+          "rilevare e riparare i danni di un attacco",
+          "cifrare tutte le comunicazioni"
+        ],
+        "corretta": 1,
+        "spiegazione": "La RFC 2828 lo definisce come servizio di elaborazione o comunicazione che offre un determinato livello di protezione delle risorse del sistema. Rilevare, prevenire o riparare è la definizione di meccanismo (lezione 1)."
+      },
+      {
+        "id": "sicr.l02.q2",
+        "domanda": "In X.800 i servizi specifici di sicurezza sono:",
+        "opzioni": [
+          "5",
+          "13",
+          "14",
+          "15"
+        ],
+        "corretta": 2,
+        "spiegazione": "5 categorie con 2 + 1 + 4 + 5 + 2 = 14 servizi. 13 sono i numeri romani della dispensa, senza il controllo degli accessi; 15 conterebbe anche la disponibilità."
+      },
+      {
+        "id": "sicr.l02.q3",
+        "domanda": "L'autenticazione dell'origine dei dati:",
+        "opzioni": [
+          "protegge dalla ripetizione dei pacchetti",
+          "richiede una connessione logica",
+          "garantisce la provenienza dei dati ricevuti",
+          "garantisce che i dati non siano stati letti"
+        ],
+        "corretta": 2,
+        "spiegazione": "Garantisce la provenienza in modalità non connessa e non protegge da duplicazione o modifica. La connessione logica è dell'entità peer; la lettura riguarda la segretezza."
+      },
+      {
+        "id": "sicr.l02.q4",
+        "domanda": "Il controllo degli accessi, nella sicurezza di rete, è:",
+        "opzioni": [
+          "la capacità di limitare l'accesso a host e applicazioni",
+          "la verifica che un'entità sia davvero chi dice di essere",
+          "la protezione dei dati da chi li intercetta",
+          "la prova che un messaggio è stato ricevuto"
+        ],
+        "corretta": 0,
+        "spiegazione": "Limita e controlla l'accesso agli host e alle applicazioni via rete. Verificare l'identità è l'autenticazione (che il controllo degli accessi presuppone)."
+      },
+      {
+        "id": "sicr.l02.q5",
+        "domanda": "La segretezza del traffico protegge da:",
+        "opzioni": [
+          "la modifica dei messaggi",
+          "l'analisi del traffico",
+          "il denial-of-service",
+          "il mascheramento"
+        ],
+        "corretta": 1,
+        "spiegazione": "Protegge il flusso dall'analisi: origine, destinazione, frequenza e altre caratteristiche. Gli altri sono attacchi attivi."
+      },
+      {
+        "id": "sicr.l02.q6",
+        "domanda": "Il servizio di integrità dei dati fa riferimento:",
+        "opzioni": [
+          "agli attacchi passivi",
+          "a tutti gli attacchi, passivi e attivi",
+          "solo al denial-of-service",
+          "agli attacchi attivi"
+        ],
+        "corretta": 3,
+        "spiegazione": "L'integrità rileva modifiche, cancellazioni e inserimenti: attacchi attivi. La segretezza è quella orientata ai passivi."
+      },
+      {
+        "id": "sicr.l02.q7",
+        "domanda": "L'integrità selettiva a campi in modalità connessa rileva se i campi scelti sono stati:",
+        "opzioni": [
+          "solo modificati, perché manca una sequenza da controllare",
+          "modificati o cancellati, ma non riprodotti",
+          "modificati, inseriti, cancellati o riprodotti",
+          "inseriti o cancellati, ma non modificati"
+        ],
+        "corretta": 2,
+        "spiegazione": "In modalità connessa c'è una sequenza da controllare, quindi si vede anche ciò che è inserito, cancellato o ripetuto. In modalità non connessa si rileva solo la modifica."
+      },
+      {
+        "id": "sicr.l02.q8",
+        "domanda": "L'integrità in modalità connessa senza ripristino:",
+        "opzioni": [
+          "rileva ogni modifica ma non ripristina i dati",
+          "non rileva le modifiche, dato che non ripristina",
+          "vale solo per i singoli pacchetti",
+          "ripristina i dati senza segnalarlo"
+        ],
+        "corretta": 0,
+        "spiegazione": "Rileva come quella con ripristino, ma non prova a rimettere a posto i dati. «Singoli pacchetti» è la modalità non connessa."
+      },
+      {
+        "id": "sicr.l02.q9",
+        "domanda": "La non ripudiabilità di destinazione prova che:",
+        "opzioni": [
+          "il messaggio è stato inviato dal mittente",
+          "il messaggio non è stato modificato",
+          "il destinatario ha ricevuto il messaggio",
+          "il destinatario è chi dice di essere"
+        ],
+        "corretta": 2,
+        "spiegazione": "Impedisce al destinatario di negare la ricezione. Provare l'invio è la non ripudiabilità di origine."
+      },
+      {
+        "id": "sicr.l02.q10",
+        "domanda": "Quale di questi è un meccanismo di sicurezza pervasivo?",
+        "opzioni": [
+          "Riempimento del traffico",
+          "Firma digitale",
+          "Controllo dell'instradamento",
+          "Audit trail"
+        ],
+        "corretta": 3,
+        "spiegazione": "L'audit trail (dati raccolti per gli audit) non è legato a un servizio o a un livello. Gli altri tre sono meccanismi specifici."
+      },
+      {
+        "id": "sicr.l02.q11",
+        "domanda": "Nel modello di accesso alla rete, i meccanismi che impediscono l'accesso sono:",
+        "opzioni": [
+          "la funzione sentinella",
+          "i controlli interni",
+          "la trasformazione di sicurezza",
+          "la terza parte fidata"
+        ],
+        "corretta": 0,
+        "spiegazione": "Prima la sentinella (gatekeeper); superata quella, i controlli interni. Trasformazione e terza parte fidata sono del modello per la sicurezza di rete."
+      },
+      {
+        "id": "sicr.l02.q12",
+        "domanda": "Le due componenti principali del modello per la sicurezza di rete sono:",
+        "opzioni": [
+          "la funzione sentinella e i controlli di sicurezza interni",
+          "la trasformazione di sicurezza e l'informazione segreta",
+          "la crittografia simmetrica e la firma digitale del mittente",
+          "la cifratura e il riempimento del traffico"
+        ],
+        "corretta": 1,
+        "spiegazione": "Trasformazione di sicurezza delle informazioni trasmesse e informazione segreta condivisa. Sentinella e controlli interni sono del modello di accesso."
+      },
+      {
+        "id": "sicr.l02.q13",
+        "domanda": "Nel modello di accesso alla rete, le minacce ai servizi:",
+        "opzioni": [
+          "sfruttano lacune nella sicurezza per impedire l'accesso ai servizi",
+          "tentano di modificare i dati per conto di utenti non autorizzati",
+          "intercettano i messaggi che viaggiano sul canale di accesso al sistema",
+          "analizzano il traffico diretto al sistema"
+        ],
+        "corretta": 0,
+        "spiegazione": "Impediscono l'accesso ai servizi. Modificare i dati per conto di utenti non autorizzati è una minaccia di accesso alle informazioni."
+      },
+      {
+        "id": "sicr.l02.q14",
+        "domanda": "Nella lista dei meccanismi specifici, il docente chiama «autenticazione»:",
+        "opzioni": [
+          "lo scambio di informazioni che prova un'identità",
+          "il servizio che garantisce l'entità peer",
+          "la verifica delle firme digitali ricevute",
+          "l'uso di una terza parte fidata"
+        ],
+        "corretta": 3,
+        "spiegazione": "È il meccanismo con la terza parte fidata (in X.800: notarizzazione). Lo scambio di informazioni che prova un'identità è lo «scambio di autenticazione»."
+      },
+      {
+        "id": "sicr.l02.q15",
+        "domanda": "La disponibilità, rispetto alle 5 categorie di servizi di X.800:",
+        "opzioni": [
+          "si aggiunge fuori dalle 5 categorie",
+          "è la sesta categoria di X.800",
+          "fa parte dell'integrità dei dati",
+          "fa parte del controllo degli accessi"
+        ],
+        "corretta": 0,
+        "spiegazione": "Le categorie sono 5; la disponibilità si aggiunge a parte, a volte come proprietà e a volte come servizio, contro il denial-of-service."
+      }
+    ]
+  }
+}
