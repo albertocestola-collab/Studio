@@ -881,6 +881,28 @@ textarea.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;f
 }
 @media (prefers-reduced-motion:reduce){:root:not([data-moto="si"]) *{animation:none!important;transition:none!important}}
 :root[data-moto="no"] *{animation:none!important;transition:none!important}
+/* v40 (direzione artistica, tappa 3): vedere che cosa cambia. Si muove solo ciò che è cambiato per un tuo gesto, una volta sola.
+   Le classi fx/fxs le mette il disegno solo subito dopo il gesto (FX), così un altro ridisegno non rifà l'effetto. */
+@keyframes fxpop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.18);opacity:1}100%{transform:none;opacity:1}}
+@keyframes fxin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes fxring{0%{outline:3px solid var(--ok);outline-offset:-3px}70%{outline:3px solid var(--ok);outline-offset:-3px}100%{outline:3px solid transparent;outline-offset:-3px}}
+@keyframes fxtick{0%{color:var(--ok)}70%{color:var(--ok)}100%{}}
+@keyframes fxglow{0%{background:var(--ok-soft)}100%{}}
+@keyframes labmv{from{transform:translate(var(--dx),var(--dy))}to{transform:none}}
+.dot.fx{animation:fxpop .45s ease-out}
+.acc.fx>.acc-h{animation:fxglow 1.4s ease-out}
+.fx-t{animation:fxtick 1.6s ease-out}
+.ans-mark.fx{display:inline-block;animation:fxpop .4s ease-out}
+.ans-mark.bad.fx{animation:fxin .25s ease-out}
+.ans-ok.fx,.ans-no.fx,.ans-msg.fx{animation:fxin .3s ease-out}
+.qz.fx .qz-op.ok,.qz.fx .chip{animation:fxpop .4s ease-out}.qz.fx .box{animation:fxin .3s ease-out}
+.tool.fx .tool-opt.ok,.tool.fx .cls-chip.new{animation:fxpop .4s ease-out}
+.tool.fx .cls-fb,.tool.fx .tool-pred .box,.tool.fx>.box,.tool.fx .t-domanda .box,.tool.fx .lab-ev,.tool.fx .lab-sf .cls-fb{animation:fxin .3s ease-out}
+.tool.fxs .chg,.tool.fxs .ln.chg{animation:fxring 1.3s ease-out}
+.tool.fxs .tool-nota{animation:fxin .3s ease-out}
+.lab-bit.fxb{animation:fxring 1.1s ease-out}
+.lab-r b.fxb{display:inline-block;animation:fxpop .4s ease-out}
+.lab-dot.cur.mv{animation:labmv .35s ease-out}
 
 /* ---------- v39 (direzione artistica, tappa 2): il tuo modo di studiare ---------- */
 /* grandezza del testo delle lezioni (solo il testo di studio: lezione e riquadro di ripasso) */
@@ -966,6 +988,8 @@ const IC={
 const SMOOTH=()=>{const m=document.documentElement.dataset.moto;if(m==='no')return 'auto';if(m==='si')return 'smooth';
   return window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'};
 /* v39 (direzione artistica, tappa 2): il tuo modo di studiare. Salvato in localStorage st-modo (letto anche dallo script in testa). */
+/* v40: FX = gli effetti del gesto appena fatto. fx('chiave') li prenota; render() li rende validi per un solo disegno */
+let FX=new Set(),FXN=new Set();const fx=k=>FXN.add(k);
 const LS_MODO='st-modo';
 const MODO_OK={tema:['chiaro','scuro','carta'],testo:['grande','molto'],riga:['stretta'],moto:['si','no']};
 function modoGet(){let m={};try{m=JSON.parse(lsGet(LS_MODO)||'{}')||{}}catch(e){}const o={};for(const k in MODO_OK)if(MODO_OK[k].includes(m[k]))o[k]=m[k];return o}
@@ -1287,16 +1311,18 @@ const LAB={
       return null},
     html(t,key,st){
       const n=t.bit,M=2**n,v=Number.isInteger(st.v)?st.v:(t.valore||0),sg=v>=M/2?v-M:v,bits=v.toString(2).padStart(n,'0');
+      /* v40: dopo un gesto si accendono un momento i bit e le letture che sono cambiati, e il punto sulla ruota si sposta */
+      const pv=FX.has('tool:'+key)&&Number.isInteger(st.pv)&&st.pv!==v?st.pv:null,chb=pv==null?0:pv^v;
       const vista=new Set(t.vista||['senza_segno','con_segno','esadecimale']),signed=vista.has('con_segno');
       const ops=t.operazioni||['+1','-1','not','neg','zero'];
       const lb=(a,label,cls,extra)=>`<button class="btn${cls?' '+cls:''}" data-act="tool" data-key="${key}" data-op="lab" data-a="${a}"${extra||''}>${label}</button>`;
       /* i bit da accendere, con il loro peso sotto: senza segno e, se serve, con segno (solo il primo cambia) */
       const bitBtns=[...bits].map((b,i)=>{const w=2**(n-1-i);
-        return `<button class="lab-bit${b==='1'?' on':''}" data-act="tool" data-key="${key}" data-op="lab" data-a="b${n-1-i}" aria-pressed="${b==='1'}" aria-label="bit ${n-1-i}">${b}
+        return `<button class="lab-bit${b==='1'?' on':''}${chb>>(n-1-i)&1?' fxb':''}" data-act="tool" data-key="${key}" data-op="lab" data-a="b${n-1-i}" aria-pressed="${b==='1'}" aria-label="bit ${n-1-i}">${b}
           <small>${w}</small>${signed?`<small class="neg">${i===0?'−'+w:'&nbsp;'}</small>`:''}</button>`}).join('');
       const on=[...bits].map((b,i)=>b==='1'?i:-1).filter(i=>i>=0);
       const sumU=on.length?on.map(i=>2**(n-1-i)).join(' + '):'0',sumS=on.length?on.map(i=>i===0?'−'+2**(n-1):String(2**(n-1-i))).join(' + ').replace('+ −','− '):'0';
-      const read=[];
+      const read=[],old=pv==null?null:{u:String(pv),s:String(pv>=M/2?pv-M:pv).replace('-','−'),h:'0x'+pv.toString(16).toUpperCase().padStart(n/4,'0'),o:'0'+pv.toString(8),a:pv>=32&&pv<127?'«'+String.fromCharCode(pv)+'»':'(non stampabile)'};
       if(vista.has('senza_segno'))read.push(['Senza segno',String(v),`${sumU} = ${v}`]);
       if(signed)read.push(['Con segno (complemento a due)',String(sg).replace('-','−'),`${sumS} = ${String(sg).replace('-','−')}`]);
       if(vista.has('esadecimale'))read.push(['Esadecimale','0x'+v.toString(16).toUpperCase().padStart(n/4,'0'),'ogni 4 bit una cifra: '+bits.match(/.{4}/g).map(q=>q+' → '+parseInt(q,2).toString(16).toUpperCase()).join(', ')]);
@@ -1308,7 +1334,7 @@ const LAB={
         ${signed?`<div class="lab-wl"><span>sotto ogni bit il suo peso; in rosso il peso del primo bit quando leggi <b>con segno</b>. Sulla ruota: fuori senza segno, dentro (in rosso) con segno</span></div>`:'<div class="lab-wl"><span>sotto ogni bit il suo peso</span></div>'}
         <div class="lab-ops">${ops.map(o=>lb(o,LAB_OPS[o],o==='+1'||o==='-1'?'primary':'')).join('')}</div>
         ${ev}
-        <div class="lab-main">${t.ruota?labWheel(n,v,signed):''}<div class="lab-read">${read.map(r=>`<div class="lab-r"><span class="eyebrow">${r[0]}</span><b class="num">${esc(r[1])}</b><small>${esc(r[2])}</small></div>`).join('')}</div></div>
+        <div class="lab-main">${t.ruota?labWheel(n,v,signed,pv):''}<div class="lab-read">${read.map(r=>`<div class="lab-r"><span class="eyebrow">${r[0]}</span><b class="num${old&&!Object.values(old).includes(r[1])?' fxb':''}">${esc(r[1])}</b><small>${esc(r[2])}</small></div>`).join('')}</div></div>
       </div>`},
     state(t,st){const n=t.bit,M=2**n,v=Number.isInteger(st.v)?st.v:(t.valore||0);return {v,bits:v.toString(2).padStart(n,'0'),u:v,s:v>=M/2?v-M:v}},
     act(t,st,a){
@@ -1322,7 +1348,7 @@ const LAB={
       else if(a==='neg'){nv=(M-v)%M;ev=S(v)===-M/2?{k:'overflow',e:'cambio_segno',t:`${f(-M/2)} non ha l'opposto in ${n} bit: inverti e aggiungi 1 e torni a ${f(-M/2)}. +${M/2} non ci sta.`}
         :{k:'info',t:`Inverti i bit e aggiungi 1: ${f(S(v))} → ${f(S(nv))}.`}}
       else if(a==='zero')nv=0;
-      st.v=nv;st.ev=ev;return ev}
+      st.pv=v;st.v=nv;st.ev=ev;return ev}
   },
   /* grafico (v34): il motore dei grafici, vedi «motore dei grafici» qui sotto */
   grafico:{check:t=>gCheck(t),html:(t,key,st)=>gHTML(t,key,st),act:(t,st,a)=>gAct(t,st,a),met:(t,st,q,ev,i)=>gMet(t,st,q,ev,i),
@@ -1330,13 +1356,14 @@ const LAB={
 };
 /* la ruota dei valori (solo 4 bit): senza segno fuori, con segno dentro, il punto è il valore attuale.
    In alto la cucitura del riporto (15 → 0), in basso quella dell'overflow con segno (7 → −8). */
-function labWheel(n,v,signed){
+function labWheel(n,v,signed,pv){
   const M=2**n,cx=150,cy=150,R=104,pt=(i,r)=>{const a=(-90+i*360/M)*Math.PI/180;return [cx+r*Math.cos(a),cy+r*Math.sin(a)]};
   const seam=(i,cls,label,dy)=>{const [x1,y1]=pt(i-.5,R-30),[x2,y2]=pt(i-.5,R+30);return `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><text class="lab-seamt ${cls}" x="${cx}" y="${cy+dy}" text-anchor="middle">${label}</text>`};
   let g=`<circle class="lab-ring" cx="${cx}" cy="${cy}" r="${R}"/>`;
   if(signed)g+=`<path class="lab-neg" d="M ${pt(M/2-.5,R)} A ${R} ${R} 0 0 1 ${pt(M-.5,R)}" />`;
+  const pp=pv==null?null:pt(pv,R),np=pt(v,R);
   for(let i=0;i<M;i++){const [x,y]=pt(i,R),[ox,oy]=pt(i,R+22),[ix,iy]=pt(i,R-22),cur=i===v,s=i>=M/2?i-M:i;
-    g+=`<circle class="lab-dot${cur?' cur':''}${signed&&s<0?' n':''}" cx="${x}" cy="${y}" r="${cur?11:6}"/>`+
+    g+=`<circle class="lab-dot${cur?' cur':''}${signed&&s<0?' n':''}${cur&&pp?' mv':''}" cx="${x}" cy="${y}" r="${cur?11:6}"${cur&&pp?` style="--dx:${(pp[0]-np[0]).toFixed(1)}px;--dy:${(pp[1]-np[1]).toFixed(1)}px"`:''}/>`+
        `<text class="lab-u${cur?' cur':''}" x="${ox}" y="${oy+4}" text-anchor="middle">${i}</text>`+
        (signed&&s<0?`<text class="lab-s${cur?' cur':''}${s<0?' n':''}" x="${ix}" y="${iy+4}" text-anchor="middle">${String(s).replace('-','−')}</text>`:'')}
   g+=seam(0,'lab-car',' ',0);
@@ -1808,10 +1835,23 @@ function seededPerm(n,seed){let h=0;for(const c of seed)h=(h*31+c.charCodeAt(0))
   const p=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[p[i],p[j]]=[p[j],p[i]]}
   if(n>1&&p.every((v,i)=>v===i))p.push(p.shift());return p}
 /* un pannello del passo passo: righe di testo (come un disegno) oppure una tabella con celle colorate */
-function toolPanel(q){
-  const ev=new Set(arr(q.evidenzia)),ch=new Set(arr(q.cambiate)),head=q.titolo?`<span class="eyebrow">${esc(q.titolo)}</span>`:'';
+/* v40: se chi ha scritto il passo non ha indicato che cosa cambia («cambiate», «celle»), l'app lo calcola confrontando
+   il pannello con lo stesso pannello del passo prima (stessa colonna e posizione, stesso titolo). Se cambia più di metà,
+   è un pannello nuovo: non si segna niente. */
+function toolDiff(q,p){
+  const out={rows:new Set(),cells:new Set()};
+  if(!p||q.cambiate!=null||q.celle!=null||(q.titolo||'')!==(p.titolo||''))return out;
+  const tq=q.righe.length&&Array.isArray(q.righe[0]),tp=p.righe.length&&Array.isArray(p.righe[0]);if(tq!==tp)return out;
+  let tot=0,ch=0;
+  q.righe.forEach((r,i)=>{const o=p.righe[i];
+    if(tq){const n=Math.max(r.length,o?o.length:0);for(let j=0;j<n;j++){tot++;if(!o||String(r[j]||'')!==String(o[j]||'')){ch++;if(o&&String(r[j]||'').trim())out.cells.add(i+','+j);else if(!o)out.rows.add(i)}}}
+    else{tot++;if(o==null||String(r)!==String(o)){ch++;if(String(r).trim())out.rows.add(i)}}});
+  if(!ch||ch>tot/2){out.rows.clear();out.cells.clear()}
+  return out}
+function toolPanel(q,prev){
+  const ev=new Set(arr(q.evidenzia)),D=toolDiff(q,prev),ch=new Set([...arr(q.cambiate),...D.rows]),head=q.titolo?`<span class="eyebrow">${esc(q.titolo)}</span>`:'';
   if(q.righe.length&&Array.isArray(q.righe[0])){
-    const cc=new Set(arr(q.celle).map(x=>x[0]+','+x[1])),toni={};for(const [k,v] of Object.entries(obj(q.toni)))toni[k.trim().toLowerCase()]=TONI[v];
+    const cc=new Set([...arr(q.celle).map(x=>x[0]+','+x[1]),...D.cells]),toni={};for(const [k,v] of Object.entries(obj(q.toni)))toni[k.trim().toLowerCase()]=TONI[v];
     const n=Math.max(0,...q.righe.map(r=>r.length),arr(q.intestazione).length);
     const td=(x,i,j,tag)=>{const tn=toni[String(x).trim().toLowerCase()];
       return `<${tag}${cc.has(i+','+j)?' class="chg"':''}>${x?`<span${tn?` class="tone ${tn}"`:''}>${mdInline(x)}</span>`:''}</${tag}>`};
@@ -1833,6 +1873,7 @@ function toolHTML(raw){
   let body='',end=false;
   if(t.tipo==='passi'){
     const n=t.passi.length,k=Math.min(st.k||0,n-1),P=t.passi[k],cols=P.colonne||[P.pannelli],heads=arr(t.colonne),notes=arr(P.note);
+    const PP=k>0?t.passi[k-1]:null,pcols=PP?(PP.colonne||[PP.pannelli]):[];
     const playing=S.play&&S.play.key===key,pred=obj(st.pred),ask=Number.isInteger(st.ask)?st.ask:null;
     const dnp=Object.values(pred).filter(x=>x.done).length,okp=Object.values(pred).filter(x=>x.ok).length;
     end=k===n-1&&ask==null;
@@ -1847,7 +1888,7 @@ function toolHTML(raw){
         ${dnp?`<span class="tool-score">Previsioni giuste al primo colpo: ${okp} su ${dnp}</span>`:''}</div>
       ${askHTML}
       ${P.nota&&ask==null?`<div class="tool-nota">${md(P.nota)}</div>`:''}
-      <div class="tool-cols c${cols.length}${ask!=null?' dim':''}">${cols.map((c,ci)=>`<div class="tool-col">${heads[ci]?`<div class="tool-colh">${esc(heads[ci])}</div>`:''}${notes[ci]&&ask==null?`<div class="tool-cnote">${md(notes[ci])}</div>`:''}${c.map(toolPanel).join('')}</div>`).join('')}</div>`;
+      <div class="tool-cols c${cols.length}${ask!=null?' dim':''}">${cols.map((c,ci)=>`<div class="tool-col">${heads[ci]?`<div class="tool-colh">${esc(heads[ci])}</div>`:''}${notes[ci]&&ask==null?`<div class="tool-cnote">${md(notes[ci])}</div>`:''}${c.map((q,pi)=>toolPanel(q,(pcols[ci]||[])[pi])).join('')}</div>`).join('')}</div>`;
   }
   if(t.tipo==='schema'){
     const sel=Number.isInteger(st.k)?st.k:null,tra=arr(t.tra);
@@ -1889,7 +1930,7 @@ function toolHTML(raw){
       ${bins}
       ${done||nPl?`<div class="tool-obs"><button class="tool-obs-t" data-act="tool" data-key="${key}" data-op="why" aria-expanded="${!!st.why}">${st.why?'▾':'▸'} Le spiegazioni, una per una</button>${st.why?`<ul class="cls-why">${E.map((e,i)=>placed[i]!=null?`<li><b>${mdInline(e.testo)}</b> → ${esc(cats[clsOf(t,e)])}. ${mdInline(e.perche)}</li>`:'').join('')}</ul>`:''}</div>`:''}`;
   }
-  return `<div class="tool t-${t.tipo}" data-key="${key}"><div class="tool-h"><span class="eyebrow">${TOOL_TIPI[t.tipo]}</span>${t.titolo?`<b>${esc(t.titolo)}</b>`:''}
+  return `<div class="tool t-${t.tipo}${FX.has('tool:'+key)?' fx':''}${FX.has('step:'+key)?' fxs':''}" data-key="${key}"><div class="tool-h"><span class="eyebrow">${TOOL_TIPI[t.tipo]}</span>${t.titolo?`<b>${esc(t.titolo)}</b>`:''}
       ${t.come_si_usa?`<div class="tool-how">${md(t.come_si_usa)}</div>`:''}</div>
     ${body}${toolObs(t,key,st,end)}</div>`;
 }
@@ -1904,6 +1945,8 @@ function stepNext(t,st){const last=t.passi.length-1,k=st.k||0;if(k>=last)return 
 function toolAct(b){
   const key=b.dataset.key,op=b.dataset.op,t=toolReg.get(key);if(!t)return;
   const st=S.tool[key]=S.tool[key]||{},n=+b.dataset.n;
+  if(op!=='obs'&&op!=='why'&&op!=='play')fx('tool:'+key);
+  if(t.tipo==='passi'&&['next','prev','reveal','reset'].includes(op))fx('step:'+key);
   if(op==='obs'){st.obs=!st.obs;rerender();return}
   if(op==='why'){st.why=!st.why;rerender();return}
   if(t.tipo==='laboratorio'){if(op==='lab')labAct(t,st,String(b.dataset.a||''));if(op==='reset')S.tool[key]={};rerender();return}
@@ -1913,7 +1956,7 @@ function toolAct(b){
       stopPlay();if((st.k||0)>=last)st.k=0;
       S.play={key,timer:setInterval(()=>{const s2=S.tool[key];
         if(!document.querySelector(`.tool[data-key="${key}"]`)||!stepNext(t,s2)){stopPlay();rerender();return}
-        rerender()},1800)};rerender();return}
+        fx('step:'+key);rerender()},1800)};rerender();return}
     stopPlay();
     if(op==='next'){const a=Number.isInteger(st.ask)?st.pred[st.ask]:null;
       if(a&&a.done){st.k=st.ask;st.ask=null}else stepNext(t,st)}
@@ -3413,15 +3456,16 @@ async function exSolSeen(id){const r=refFind(id);if(!r||r.k!=='ese'||!r.item.ris
   if(exSolSeenNow(id))await saveEx(id,'rivedere')}
 function ansHTML(x){
   const R=x.risposta,st=exState(x),solved=!!st.res&&st.res.every(Boolean),many=R.caselle.length>1;
+  const F=FX.has('ans:'+x.id)?' fx':'';
   const rows=R.caselle.map((c,i)=>{const r=st.res?st.res[i]:null,cls=r===true?' ok':r===false?' bad':'',
-      lbl=c.etichetta||(many?'Risposta '+(i+1):'La tua risposta'),mark=r===true?'<span class="ans-mark ok" aria-label="giusto">✓</span>':r===false?'<span class="ans-mark bad" aria-label="sbagliato">✗</span>':'';
+      lbl=c.etichetta||(many?'Risposta '+(i+1):'La tua risposta'),mark=r===true?`<span class="ans-mark ok${F}" aria-label="giusto">✓</span>`:r===false?`<span class="ans-mark bad${F}" aria-label="sbagliato">✗</span>`:'';
     const field=c.tipo==='scelta'
       ?`<div class="seg" role="group" aria-label="${esc(lbl)}">${arr(c.opzioni).map((o,j)=>`<button data-act="ans-pick" data-id="${esc(x.id)}" data-i="${i}" data-o="${j}" aria-pressed="${st.v[i]===o}"${solved?' disabled':''}>${esc(o)}</button>`).join('')}</div>`
       :`<input class="field ans-in${cls}" data-id="${esc(x.id)}" data-i="${i}" value="${esc(st.v[i]||'')}" placeholder="${esc(c.formato||'')}" aria-label="${esc(lbl)}" inputmode="${c.tipo==='numero'?'decimal':'text'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"${solved?' readonly':''}>`;
-    return `<div class="ans-row"><span class="ans-l">${esc(lbl)}</span><div class="ans-line">${field}${mark}</div>${st.msg[i]?`<div class="ans-msg">${esc(st.msg[i])}</div>`:''}</div>`}).join('');
+    return `<div class="ans-row"><span class="ans-l">${esc(lbl)}</span><div class="ans-line">${field}${mark}</div>${st.msg[i]?`<div class="ans-msg${F}">${esc(st.msg[i])}</div>`:''}</div>`}).join('');
   return `<div class="ans">${rows}
-    ${solved?`<div class="ans-ok">${st.saved?`Risolto ${esc(shortDate(st.saved))}.`:`Giusto!${st.tries>1?` Al tentativo numero ${st.tries}.`:''}`}</div>`
-      :`${st.res?`<div class="ans-no">Non ancora${many?': le caselle con ✗ sono da rivedere':''}. Riprova, oppure apri il suggerimento.</div>`:''}
+    ${solved?`<div class="ans-ok${F}">${st.saved?`Risolto ${esc(shortDate(st.saved))}.`:`Giusto!${st.tries>1?` Al tentativo numero ${st.tries}.`:''}`}</div>`
+      :`${st.res?`<div class="ans-no${F}">Non ancora${many?': le caselle con ✗ sono da rivedere':''}. Riprova, oppure apri il suggerimento.</div>`:''}
       <div class="btnrow"><button class="btn primary" data-act="ans-check" data-id="${esc(x.id)}">Controlla</button></div>`}</div>`;
 }
 /* ---------- quiz e «spiegalo» (v20) ----------
@@ -3432,7 +3476,7 @@ const qzRec=id=>S.prog.get('qz:'+id);
 function quizHTML(a,quiz){
   const done=quiz.filter(q=>qzRec(q.id)&&!S.qzRedo.has(q.id)),ok=done.filter(q=>qzRec(q.id).esito==='giusta').length;
   const card=(q,i)=>{const r=S.qzRedo.has(q.id)?null:qzRec(q.id),ops=arr(q.opzioni);
-    return `<section class="card qz"><div class="qz-h"><span class="eyebrow">Domanda ${i+1} di ${quiz.length}</span>${r?(r.esito==='giusta'?'<span class="chip ok">✓ Giusta</span>':'<span class="chip red">Sbagliata</span>'):''}</div>
+    return `<section class="card qz${FX.has('qz:'+q.id)?' fx':''}"><div class="qz-h"><span class="eyebrow">Domanda ${i+1} di ${quiz.length}</span>${r?(r.esito==='giusta'?'<span class="chip ok">✓ Giusta</span>':'<span class="chip red">Sbagliata</span>'):''}</div>
       <div class="qz-d">${md(q.domanda)}</div>
       <div class="qz-ops">${ops.map((o,j)=>{const cls=!r?'':j===q.corretta?' ok':j===r.scelta?' bad':' off';
         return `<button class="qz-op${cls}" data-act="qz-pick" data-id="${esc(q.id)}" data-o="${j}"${r?' disabled':''}><span class="qz-l">${'ABCDEF'[j]||j+1}</span><span class="qz-t">${md(String(o))}</span></button>`}).join('')}</div>
@@ -3531,7 +3575,7 @@ function topicBar(a,e,secs,tm){
   </div>`;
   return `<div class="tbar" id="tbar">
     ${(()=>{const to=S.route.labs?'Laboratori':e?e.nome:'Esame';return `<button class="tb-back" data-act="back" title="Torna a ${esc(to)}" aria-label="Torna a ${esc(to)}">${IC.left}<span>${esc(to)}</span></button>`})()}
-    <div class="tb-mid"><div class="tb-t">${esc(a.titolo)}</div><div class="tb-s">${oi>=0?`Sezione ${oi+1} di ${secs.length}`:`${secs.length} sezioni`} · ${secs.length&&rd===secs.length?'tutte lette ✓':`mancano circa ${fmtMin(tm.left)}`}</div></div>
+    <div class="tb-mid"><div class="tb-t">${esc(a.titolo)}</div><div class="tb-s${FX.has('time')?' fx-t':''}">${oi>=0?`Sezione ${oi+1} di ${secs.length}`:`${secs.length} sezioni`} · ${secs.length&&rd===secs.length?'tutte lette ✓':`mancano circa ${fmtMin(tm.left)}`}</div></div>
     <button class="tb-ic tb-fc" data-act="focus" aria-pressed="${!!S.focus}" title="${S.focus?'Esci dalla concentrazione (F o Esc)':'Modalità concentrazione (F)'}" aria-label="${S.focus?'Esci dalla concentrazione':'Modalità concentrazione'}">${IC.focus}</button>
     <button class="tb-go" data-act="tb-menu" aria-expanded="false" aria-controls="tb-pop">Vai a<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
     ${nav(pv,-1)}${nav(nx,1)}${pop}</div>`;
@@ -3564,13 +3608,13 @@ function renderTopic(v,a){
   h+=`<div class="lhead"><h1 class="page-h">${esc(a.titolo)}</h1>
     ${a.prossimo_passo?`<div class="lnext"><span class="eyebrow">Prossimo passo</span>${md(a.prossimo_passo)}</div>`:''}
     ${chips.length||secs.length?`<div class="lchips">${chips.map(([k,t,n])=>`<button class="lchip${k==='inc'?' inc':''}" data-act="lhead" data-id="${esc(a.id)}" data-k="${k}" aria-expanded="${lk===k}"${lk===k?' aria-controls="lpanel"':''}>${esc(t)}${n?` <span class="k">${n}</span>`:''}${IC.down}</button>`).join('')}
-      ${secs.length?`<span class="ltime${done?' done':''}">${done?IC.check+'Tutte le sezioni lette':IC.clock+`mancano circa ${fmtMin(tm.left)}`}</span>`:''}</div>`:''}
+      ${secs.length?`<span class="ltime${done?' done':''}${FX.has('time')?' fx-t':''}">${done?IC.check+'Tutte le sezioni lette':IC.clock+`mancano circa ${fmtMin(tm.left)}`}</span>`:''}</div>`:''}
     ${panel}</div>`;
   if(secs.length){
     h+=`<h2 class="sec-h">Spiegazione</h2><p class="note seg-hint">Tocca una riga per tenere il segno: resta evidenziata finché non la sposti.</p><div class="stack-s sec-list">${S.focus&&S.open?`<p class="fc-note">Concentrazione: c'è solo questa sezione. <span class="only-pc">F o Esc per uscire, J e K per cambiare sezione.</span></p>`:''}`+limited('sez:'+a.id,secs,(s,i)=>{
       const open=S.open===s.id,read=isRead(s.id),mine=after[s.id]||[];
-      return `<div class="acc${open?' open':''}"><button class="acc-h" data-act="toggle-sec" data-id="${esc(s.id)}" aria-expanded="${open}">
-        <span class="dot${read?' on':''}">${IC.check}</span><span class="txt"><span class="eyebrow">Sezione ${i+1} di ${secs.length} · ${esc(LEVELS[s.livello]||s.livello)}${read?'':` · ${tm.per[s.id]} min`}</span><span class="t">${esc(s.titolo)}</span>
+      return `<div class="acc${open?' open':''}${FX.has('read:'+s.id)?' fx':''}"><button class="acc-h" data-act="toggle-sec" data-id="${esc(s.id)}" aria-expanded="${open}">
+        <span class="dot${read?' on':''}${FX.has('read:'+s.id)?' fx':''}">${IC.check}</span><span class="txt"><span class="eyebrow">Sezione ${i+1} di ${secs.length} · ${esc(LEVELS[s.livello]||s.livello)}${read?'':` · ${tm.per[s.id]} min`}</span><span class="t">${esc(s.titolo)}</span>
         ${mine.length?`<span class="m">${pl(mine.length,'esercizio','esercizi')} dopo questa sezione</span>`:''}</span>${IC.chev}</button>
         ${open?`<div class="acc-b">${md(s.testo)}
           ${mine.length?`<div class="tryit"><div class="eyebrow">Mettiti alla prova</div><div class="stack-s">${mine.map(x=>exCard(x)).join('')}</div></div>`:''}
@@ -3602,7 +3646,7 @@ function renderTopic(v,a){
   /* indice a destra (solo su schermi larghi, il CSS lo nasconde altrove) */
   let toc='';
   if(secs.length>1||techs.length||exs.length){
-    toc=`<aside class="toc" aria-label="Indice dell'argomento"><div class="eyebrow">Indice</div>${secs.length?`<div class="toc-t${done?' done':''}">${done?'Tutte le sezioni lette':`Mancano circa ${fmtMin(tm.left)}`}</div>`:''}<ol>${secs.map(s=>
+    toc=`<aside class="toc" aria-label="Indice dell'argomento"><div class="eyebrow">Indice</div>${secs.length?`<div class="toc-t${done?' done':''}${FX.has('time')?' fx-t':''}">${done?'Tutte le sezioni lette':`Mancano circa ${fmtMin(tm.left)}`}</div>`:''}<ol>${secs.map(s=>
       `<li><button data-act="goto-sec" data-id="${esc(s.id)}"${S.open===s.id?' aria-current="true"':''}><span class="dot${isRead(s.id)?' on':''}">${IC.check}</span><span>${esc(s.titolo)}${after[s.id]?` <span class="tx">· ${pl(after[s.id].length,'esercizio','esercizi')}</span>`:''}</span></button></li>`).join('')}</ol>
       ${techs.length||exs.length?`<div class="jump">${techs.length?'<button data-act="goto" data-to="h-tec">Tecniche</button>':''}${exs.length?`<button data-act="goto" data-to="h-ese">Esercizi${(()=>{const f=exs.filter(x=>!(x.dopo_sezione&&after[x.dopo_sezione]));return f.length?` <span class="tx">${f.filter(x=>exDone(x)==='fatto').length}/${f.length}</span>`:''})()}</button>`:''}${arr(obj(a.verifica).quiz).length?'<button data-act="goto" data-to="h-quiz">Quiz</button>':''}</div>`:''}</aside>`;
   }
@@ -3695,6 +3739,7 @@ function render(){
   if(S.pend&&!(S.tab==='esami'&&S.route.arg===S.pend.id))applyPend();
   document.body.classList.remove('has-updbar');
   document.documentElement.classList.remove('focus');
+  FX=FXN;FXN=new Set();
   for(const t of TABS){$('#v-'+t).hidden=t!==S.tab;document.querySelector(`.nav [data-tab="${t}"]`).setAttribute('aria-selected',String(t===S.tab))}
   ({adesso:renderAdesso,esami:renderEsami,prove:renderProve,vittorie:renderVittorie,dati:renderDati})[S.tab]();
   segApply();
@@ -3845,7 +3890,7 @@ const ACT={
     const el=document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(S.open)}"]`);if(el)el.scrollIntoView({block:'start',behavior:SMOOTH()})},
   goto:b=>{const el=document.getElementById(b.dataset.to);if(el)el.scrollIntoView({block:'start',behavior:SMOOTH()})},
   read:async b=>{const id=b.dataset.id,now=await toggleRead(id);
-    if(now){const a=S.arg.get(S.route.arg),secs=a?sortedSections(a):[];const i=secs.findIndex(s=>s.id===id);
+    if(now){fx('read:'+id);fx('time');const a=S.arg.get(S.route.arg),secs=a?sortedSections(a):[];const i=secs.findIndex(s=>s.id===id);
       const nx=secs.slice(i+1).find(s=>!isRead(s.id));S.open=nx?nx.id:'';toast(nx?'Fatto. Avanti con la prossima':'Spiegazione completata')}
     render();
     if(S.open){const el=document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(S.open)}"]`);if(el)el.scrollIntoView({block:'start',behavior:SMOOTH()})}},
@@ -3864,7 +3909,7 @@ const ACT={
     const R=r.item.risposta,st=S.exAns[id]||(S.exAns[id]={v:[],res:null,msg:[],tries:0});
     b.closest('.card').querySelectorAll('.ans-in').forEach(el=>{st.v[+el.dataset.i]=el.value});
     if(R.caselle.some((c,i)=>!String(st.v[i]==null?'':st.v[i]).trim())){toast(R.caselle.length>1?'Riempi tutte le caselle':'Scrivi la tua risposta');return}
-    st.tries=(st.tries||0)+1;st.res=[];st.msg=[];
+    st.tries=(st.tries||0)+1;st.res=[];st.msg=[];fx('ans:'+id);
     R.caselle.forEach((c,i)=>{const [ok,m]=ansCheck(c,st.v[i]);st.res[i]=ok;st.msg[i]=m});
     if(st.res.every(Boolean)){if(!exSolSeenNow(id))await saveEx(id,'fatto',st.v);toast('Giusto!')}
     rerender()},
@@ -3873,7 +3918,7 @@ const ACT={
     st.v[+b.dataset.i]=arr(c&&c.opzioni)[+b.dataset.o];rerender()},
   'qz-pick':async b=>{const id=b.dataset.id,r=refFindQuiz(id);if(!r)return;const o=+b.dataset.o,ok=o===r.q.corretta;
     const rec={id:'qz:'+id,tipo:'quiz',rif:id,scelta:o,esito:ok?'giusta':'sbagliata',data:todayKey(),ts:Date.now()};
-    S.prog.set(rec.id,rec);S.qzRedo.delete(id);await put('progressi',rec);toast(ok?'Giusta!':'Non è questa: leggi la spiegazione');rerender()},
+    S.prog.set(rec.id,rec);S.qzRedo.delete(id);fx('qz:'+id);await put('progressi',rec);toast(ok?'Giusta!':'Non è questa: leggi la spiegazione');rerender()},
   'qz-reset':b=>{const a=S.arg.get(b.dataset.id);if(!a)return;arr(obj(a.verifica).quiz).forEach(q=>S.qzRedo.add(q.id));rerender()},
   'sp-save':async b=>{const k=b.dataset.k,ta=b.closest('.card').querySelector('.sp-in'),t=(ta?ta.value:'').trim().slice(0,4000);
     if(!t){toast('Scrivi qualcosa prima di salvare');return}
