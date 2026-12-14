@@ -3683,7 +3683,6 @@ const ACT={
     const rec={id:'sp:'+k,tipo:'spiegalo',rif:k,testo:t,data:todayKey(),ts:Date.now()};S.prog.set(rec.id,rec);delete S.spDraft[k];await put('progressi',rec);toast('Salvato');rerender()},
   'ans-reset':b=>{S.exAns[b.dataset.id]={v:[],res:null,msg:[],tries:0};delete S.ex[b.dataset.id];rerender()},
   'dismiss-tip':()=>{lsSet(LS_TIP,'1');$('#banner').hidden=true},
-  'reload-app':()=>location.reload(),
   'edit-exam':b=>editExamSheet(b.dataset.id),
   'goto-prove':()=>{closeSheet();go('prove')},
   /* segno di lettura (v29) */
@@ -3826,14 +3825,9 @@ async function start(){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-S.remote.ts>15*60*1000)checkAndShow()});
   window.addEventListener('online',()=>checkAndShow());
 }
-/* versione nuova dell'app: il service worker nuovo prende il controllo mentre l'app è già aperta con la versione vecchia.
-   Lo diciamo, con un pulsante per ricaricare (i dati sono nel database e restano). Alla prima installazione non serve. */
-if('serviceWorker' in navigator){
-  const hadCtrl=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl)return;const bn=$('#banner');
-    bn.innerHTML='<span><b>C\'è una versione nuova dell\'app.</b> Tocca «Ricarica» per usarla: i tuoi dati restano.</span><button data-act="reload-app">Ricarica</button>';bn.hidden=false});
-  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-}
+/* versione nuova dell'app (v36): nessun banner. Il service worker chiede la pagina prima al sito,
+   quindi basta ricaricare (F5) o riaprire l'app per avere la versione nuova; i dati sono nel database e restano. */
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 start();
 })();
 </script>
