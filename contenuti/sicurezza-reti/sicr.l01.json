@@ -1,0 +1,820 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sicr",
+  "id": "sicr.l01",
+  "titolo": "Lezione 1: Concetti base di sicurezza",
+  "fonte": "Dispensa prof. R. Caldelli, lezione 1 «Concetti base di sicurezza» (12 pagine). Libro indicato dal docente: W. Stallings, Crittografia e sicurezza delle reti, 2ª ed., McGraw-Hill, Introduzione.",
+  "incerto": [
+    "Dispensa p. 4: «TCP/IP – Transmission Communication Protocol/Internet Protocol». TCP è Transmission Control Protocol (titolo della RFC 793, letto su rfc-editor.org il 14/12/2026): corretto nel riquadro di s3.",
+    "RFC 2828 (maggio 2000) è stata sostituita dalla RFC 4949 (agosto 2007, «Obsoletes: 2828»), verificato su rfc-editor.org il 14/12/2026. La definizione di attacco della RFC 2828 è stata controllata sull'originale (assalto che è un tentativo deliberato di eludere i servizi e violare la politica di sicurezza); quella di minaccia è riportata come nella dispensa, non controllata sull'originale.",
+    "Titolo di X.800 dal sito dell'ITU (14/12/2026): «Security architecture for Open Systems Interconnection for CCITT applications», edizione 03/91.",
+    "«Rilevare» nella definizione di attacco passivo letto come «venire a sapere»: è la lettura coerente con il resto della frase, non una frase del docente.",
+    "Gli inglesi dei nomi degli attacchi (release of message contents, traffic analysis, masquerade, replay…) sono quelli d'uso nei testi di Stallings: non controllati sul libro.",
+    "Le domande del test di fine lezione del docente non sono ancora state lette: i quiz andranno confrontati con quelle.",
+    "Tutte le situazioni di esercizi e strumenti sono nostre, tranne i tre esempi di s2 e l'esempio del bonifico (dispensa).",
+    "s9: il criterio «copia ritrasmessa = ripetizione / messaggio nuovo con l'identità di un altro = mascheramento» è nostro. Negli esempi del docente le due categorie si toccano (tutti e due con le credenziali). A memoria, nel libro di Stallings il mascheramento spesso include una sequenza di autenticazione catturata e ripetuta: non verificato sul libro. Per il test la lezione segue gli esempi del docente.",
+    "s4/s5: «servizio = che cosa si garantisce, meccanismo = come» è una nostra sintesi. Il tentativo fallito: X.800 dice attacco = azione che «compromette», la RFC 2828 = «tentativo deliberato»; la regola «al test un tentativo fallito è un attacco» è una nostra lettura, da confrontare con il test del docente."
+  ],
+  "prossimo_passo": "Apri la mappa e leggi le sezioni 1–3 con gli esercizi e01 ed e02. Poi le sezioni 4–5 (X.800 e RFC 2828): sono le parole nuove rispetto a Sicurezza informatica.",
+  "mappa": "**Dove sei:** la prima lezione di Sicurezza delle reti (prof. R. Caldelli). Dà il **vocabolario** del corso: che cosa vuol dire proteggere i dati **mentre viaggiano**, come si chiamano gli attacchi e come uno standard (X.800) organizza attacchi, meccanismi e servizi.\n\n```text\n Sicurezza delle reti (30 lezioni)\n ┌────────────────────────────────────┐\n │ 1-2   basi: attacchi, servizi,     │◄ sei qui\n │       meccanismi                   │\n │ 3-10  crittografia simmetrica      │\n │ 11-13 asimmetrica, RSA, chiavi     │\n │ 14-18 MAC, hash, firme digitali    │\n │ 19-20 IPSec          (intermedia)  │\n ├────────────────────────────────────┤\n │ 21-23 SSL, TLS, HTTPS, SET         │\n │ 24-26 malware, DDoS, firewall      │\n │ 27-30 blockchain, anonimato  (fin.)│\n └────────────────────────────────────┘\n```\n\n**Che cosa ritrovi da Sicurezza informatica.** Molte parole le conosci già: minaccia e attacco ([[sic.l01.s12]]), attivo e passivo ([[sic.l01.s13]]), i sei attacchi alle reti ([[sic.l02.s10]]). Qui tornano **con le parole di un altro docente e di altri standard** (X.800, RFC 2828): al test di questo corso servono le sue. La lezione richiama quello che sai e si ferma su ciò che è nuovo o detto in modo diverso.\n\n**Che cosa viene dopo:** la lezione 2 elenca tutti i **servizi** e i **meccanismi** di X.800; dalla 3 in poi vedi i meccanismi uno per uno, a partire dalla crittografia.",
+  "prerequisiti": [
+    {
+      "rif": "sic.l01.s12",
+      "perche": "Minaccia e attacco: qui tornano con le definizioni della RFC 2828, da affiancare a quelle che conosci."
+    },
+    {
+      "rif": "sic.l01.s13",
+      "perche": "Il criterio attivo/passivo è lo stesso: altera o no le risorse."
+    },
+    {
+      "rif": "sic.l02.s10",
+      "perche": "Gli stessi sei attacchi alle reti, qui con i nomi italiani del docente."
+    },
+    {
+      "rif": "prg.reti.v2.s18",
+      "perche": "Il docente parla di «livello dell'architettura TCP/IP»: i quattro livelli sono qui."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sicr.l01.g.computer-security",
+      "termine": "computer security",
+      "tipo": "ufficiale",
+      "accezioni": [
+        "Caldelli (questo corso): strumenti per proteggere i dati e difendersi dagli hacker",
+        "NIST (Sicurezza informatica): misure per riservatezza, integrità e disponibilità"
+      ],
+      "docente": "L'insieme degli strumenti destinati alla protezione dei dati e alla difesa dagli hacker.",
+      "spiegato_in": "sicr.l01.s1"
+    },
+    {
+      "id": "sicr.l01.g.network-security",
+      "termine": "network security",
+      "tipo": "ufficiale",
+      "docente": "L'insieme delle misure adottate per proteggere i dati durante la loro trasmissione.",
+      "spiegato_in": "sicr.l01.s1"
+    },
+    {
+      "id": "sicr.l01.g.internet-security",
+      "termine": "internet security",
+      "tipo": "ufficiale",
+      "docente": "L'insieme delle misure adottate per proteggere i dati durante la trasmissione attraverso una serie di reti interconnesse.",
+      "spiegato_in": "sicr.l01.s1"
+    },
+    {
+      "id": "sicr.l01.g.x800",
+      "termine": "X.800",
+      "tipo": "ufficiale",
+      "docente": "Raccomandazione dell'ITU-T, Security Architecture for OSI: approccio sistematico basato su attacchi, meccanismi e servizi di sicurezza.",
+      "nota": "Titolo completo sul sito dell'ITU: «Security architecture for Open Systems Interconnection for CCITT applications», edizione 03/91.",
+      "spiegato_in": "sicr.l01.s4"
+    },
+    {
+      "id": "sicr.l01.g.attacco-alla-sicurezza",
+      "termine": "attacco alla sicurezza",
+      "inglese": "security attack",
+      "tipo": "ufficiale",
+      "docente": "Qualsiasi azione che compromette la sicurezza delle informazioni di proprietà di un'organizzazione (X.800).",
+      "spiegato_in": "sicr.l01.s4"
+    },
+    {
+      "id": "sicr.l01.g.meccanismo",
+      "termine": "meccanismo di sicurezza",
+      "inglese": "security mechanism",
+      "tipo": "ufficiale",
+      "docente": "Processo progettato per rilevare, prevenire o riparare i danni prodotti da un attacco alla sicurezza.",
+      "spiegato_in": "sicr.l01.s4"
+    },
+    {
+      "id": "sicr.l01.g.servizio",
+      "termine": "servizio di sicurezza",
+      "inglese": "security service",
+      "tipo": "ufficiale",
+      "docente": "Servizio che migliora la sicurezza dei sistemi di elaborazione e trasmissione delle informazioni di un'organizzazione; protegge dagli attacchi e sfrutta uno o più meccanismi.",
+      "spiegato_in": "sicr.l01.s4"
+    },
+    {
+      "id": "sicr.l01.g.minaccia",
+      "termine": "minaccia",
+      "inglese": "threat",
+      "tipo": "ufficiale",
+      "docente": "Potenziale violazione della sicurezza determinata da una circostanza, un'azione o un evento che potrebbe violare la sicurezza e provocare danni: un potenziale pericolo (RFC 2828).",
+      "spiegato_in": "sicr.l01.s5"
+    },
+    {
+      "id": "sicr.l01.g.attacco",
+      "termine": "attacco",
+      "inglese": "attack",
+      "tipo": "ufficiale",
+      "docente": "Assalto alla sicurezza di un sistema: tentativo deliberato di eludere i servizi di sicurezza e di violare la politica di sicurezza (RFC 2828).",
+      "spiegato_in": "sicr.l01.s5"
+    },
+    {
+      "id": "sicr.l01.g.passivo",
+      "termine": "attacco passivo",
+      "inglese": "passive attack",
+      "tipo": "ufficiale",
+      "docente": "Tenta di rilevare o utilizzare le informazioni del sistema ma non agisce sulle sue risorse.",
+      "spiegato_in": "sicr.l01.s6"
+    },
+    {
+      "id": "sicr.l01.g.attivo",
+      "termine": "attacco attivo",
+      "inglese": "active attack",
+      "tipo": "ufficiale",
+      "docente": "Tenta di alterare le risorse di un sistema o di alterarne il funzionamento; modifica il flusso dei dati o crea un falso flusso.",
+      "spiegato_in": "sicr.l01.s6"
+    },
+    {
+      "id": "sicr.l01.g.intercettazione",
+      "termine": "intercettazione del contenuto dei messaggi",
+      "inglese": "release of message contents",
+      "tipo": "ufficiale",
+      "docente": "Attacco passivo: l'attaccante entra in possesso del contenuto di una comunicazione (telefonata, email, file).",
+      "spiegato_in": "sicr.l01.s7"
+    },
+    {
+      "id": "sicr.l01.g.analisi-del-traffico",
+      "termine": "analisi del traffico",
+      "inglese": "traffic analysis",
+      "tipo": "ufficiale",
+      "docente": "Attacco passivo: anche con il contenuto mascherato (cifrato), l'attaccante ricava posizione e identità degli host, frequenza e lunghezza dei messaggi.",
+      "spiegato_in": "sicr.l01.s7"
+    },
+    {
+      "id": "sicr.l01.g.mascheramento",
+      "termine": "mascheramento",
+      "inglese": "masquerade",
+      "tipo": "ufficiale",
+      "docente": "Attacco attivo: un'entità finge di essere un'altra entità.",
+      "spiegato_in": "sicr.l01.s8"
+    },
+    {
+      "id": "sicr.l01.g.ripetizione",
+      "termine": "ripetizione",
+      "inglese": "replay",
+      "tipo": "ufficiale",
+      "docente": "Attacco attivo: cattura passiva di un'unità di dati e sua successiva ritrasmissione per produrre un effetto non autorizzato.",
+      "spiegato_in": "sicr.l01.s8"
+    },
+    {
+      "id": "sicr.l01.g.modifica",
+      "termine": "modifica dei messaggi",
+      "inglese": "modification of messages",
+      "tipo": "ufficiale",
+      "docente": "Attacco attivo: alterazione di un messaggio legittimo, oppure suo ritardo o riordino, per produrre effetti non autorizzati.",
+      "spiegato_in": "sicr.l01.s8"
+    },
+    {
+      "id": "sicr.l01.g.dos",
+      "termine": "denial-of-service",
+      "inglese": "denial of service",
+      "tipo": "ufficiale",
+      "docente": "Attacco attivo senza interazione con il mittente: impedisce il normale utilizzo o la gestione di un sistema di comunicazione (sopprimendo i messaggi verso una destinazione o sovraccaricando una rete o un server).",
+      "spiegato_in": "sicr.l01.s8"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sicr.l01.s1",
+      "livello": "intuizione",
+      "titolo": "Computer, network, internet security",
+      "testo": "La sicurezza delle informazioni è cambiata tre volte, e ogni volta ha aggiunto un problema nuovo:\n\n| quando | che cosa si proteggeva | con che cosa |\n| --- | --- | --- |\n| **prima dei computer** | documenti di carta | mezzi **fisici** (armadi metallici, casseforti) e **amministrativi** (vincoli di riservatezza nei contratti del personale) |\n| **con i computer** | file e dati **memorizzati** | strumenti **automatizzati** |\n| **con le reti** | dati **in trasmissione** | meccanismi che proteggono i dati mentre viaggiano |\n\nDa qui le tre definizioni del docente, da sapere per il test:\n\n| termine | definizione del docente |\n| --- | --- |\n| **computer security** | l'insieme degli strumenti destinati alla protezione dei **dati** e alla difesa dagli **hacker** |\n| **network security** | l'insieme delle misure per proteggere i dati **durante la loro trasmissione** |\n| **internet security** | l'insieme delle misure per proteggere i dati durante la trasmissione **attraverso una serie di reti interconnesse** |\n\nCome si leggono: network e internet security differiscono **solo** per il tipo di rete (una rete, oppure tante reti collegate tra loro, come Internet). Il docente stesso avverte che i confini **non sono ben definiti** e che le tre forme si sovrappongono.\n\n### Attenzione: «computer security» ha due definizioni\nIn Sicurezza informatica ([[sic.l01.s1]]) «sicurezza informatica» (*computer security*) era la definizione del **NIST**: misure che garantiscono **riservatezza, integrità e disponibilità** di hardware, software, firmware e informazione. Qui il prof. Caldelli ne dà una più stretta: **strumenti** per proteggere i dati e **difendersi dagli hacker**. È la stessa parola in due corsi: **al test di questo corso usa quella di Caldelli**."
+    },
+    {
+      "id": "sicr.l01.s2",
+      "livello": "intuizione",
+      "titolo": "Tre esempi di violazione",
+      "testo": "Per far capire di che cosa si occupa il corso, il docente dà tre esempi. Tienili a mente: a fine lezione saprai dare un nome a tutti e tre.\n\n```text\n Esempio 1\n A ──── file riservato ────► B\n          │\n          └──► C, non autorizzato,\n               ne cattura una copia\n\n Esempio 2   (D scrive a E)\n D ── «aggiungi utenti» ──►┐\n                       F ◄─┘ intercetta\n                       │ e modifica\n                       ▼\n                       E  esegue: crede\n                          che venga da D\n\n Esempio 3   (D non scrive niente)\n F ── messaggio di F, ─────► E  esegue\n      a nome di D\n```\n\n- **Esempio 1.** L'utente A manda all'utente B un file riservato. L'utente C, che non è autorizzato a leggerlo, **monitora** la trasmissione e ne **cattura una copia**.\n- **Esempio 2.** L'amministratore D manda al computer E un messaggio per **aggiungere utenti** alla lista delle autorizzazioni. L'utente F lo **intercetta**, lo **modifica** e lo inoltra a E, che lo accetta come se venisse da D ed esegue.\n- **Esempio 3.** F **costruisce un messaggio suo** e lo manda a E **fingendosi** l'amministratore D. E esegue il comando.\n\nNota la differenza tra 2 e 3: nel 2 il messaggio di partenza è **di D**, cambiato; nel 3 D non ha mai scritto niente.\n\nDa qui in poi il docente usa i tre nomi del libro di Stallings: **Bob** e **Alice** comunicano, **Darth** attacca."
+    },
+    {
+      "id": "sicr.l01.s3",
+      "livello": "ragionamento",
+      "titolo": "Progettare la sicurezza: quattro aspetti",
+      "testo": "Quando si progetta un sistema di sicurezza, dice il docente, non basta scegliere una tecnologia: bisogna considerare **quattro aspetti**, in quest'ordine.\n\n| aspetto | la domanda da farsi | esempio |\n| --- | --- | --- |\n| **1. i potenziali attacchi** | da che cosa mi devo difendere? | elencarli, anche se non si riesce a farlo in modo **esaustivo** (completo) |\n| **2. il contesto operativo** | **dove** metto ogni meccanismo? | posizionamento **fisico** (in quale punto della rete) e **logico** (a quale **livello** dell'architettura TCP/IP) |\n| **3. le informazioni segrete** | come gestisco le **chiavi**? | come vengono **generate**, **distribuite** e soprattutto **protette** |\n| **4. gli aspetti implementativi** | il sistema funziona ancora? | i meccanismi non devono introdurre **ritardi eccessivi o imprevedibili** che la procedura non sopporta |\n\nDue parole sul punto 2. Il **livello** è uno degli strati in cui sono organizzati i protocolli di rete (applicazione, trasporto, Internet, accesso alla rete: [[prg.reti.v2.s18]]). Proteggere al livello di trasporto o al livello di rete non è la stessa cosa: lo vedrai con IPSec (lezione 19), che lavora al livello di rete, e con SSL (lezione 21), che lavora sopra il livello di trasporto.\n\nIl punto 3 serve perché quasi ogni meccanismo usa un'**informazione segreta**, di solito una **chiave crittografica** ([[sic.l04]]): se la chiave è scoperta, il meccanismo non protegge più niente.\n\n**Al test:** la dispensa scioglie TCP/IP in «Transmission **Communication** Protocol/Internet Protocol».\n**In realtà:** TCP è **Transmission Control Protocol** (RFC 793, il documento che lo definisce).\n**Perché** sono diversi: è un refuso della dispensa. Se una domanda chiede la sigla e tra le opzioni c'è «Transmission Communication Protocol», è la risposta che il docente si aspetta; se c'è solo «Transmission Control Protocol», scegli quella."
+    },
+    {
+      "id": "sicr.l01.s4",
+      "livello": "definizione",
+      "titolo": "X.800: attacco, meccanismo, servizio",
+      "testo": "Definire i requisiti di sicurezza è difficile già con un solo calcolatore centrale, e ancora di più con le reti locali e geografiche. Per questo esiste un approccio **sistematico**: la **raccomandazione X.800** dell'**ITU-T**, *Security Architecture for OSI*.\n\n- **ITU-T**: il settore dell'Unione Internazionale delle Telecomunicazioni che scrive gli standard (le «raccomandazioni») per le telecomunicazioni.\n- **OSI**: il modello di riferimento a sette livelli per le reti ([[prg.reti.v2.s17]]). X.800 dice come aggiungere la sicurezza a quell'architettura.\n\nX.800 si basa su **tre concetti**:\n\n| concetto | definizione del docente |\n| --- | --- |\n| **attacco alla sicurezza** | qualsiasi **azione** che compromette la sicurezza delle informazioni di proprietà di un'organizzazione |\n| **meccanismo di sicurezza** | **processo** progettato per **rilevare, prevenire o riparare** i danni prodotti da un attacco |\n| **servizio di sicurezza** | servizio che **migliora** la sicurezza dei sistemi di elaborazione e trasmissione delle informazioni di un'organizzazione; **protegge dagli attacchi** e **sfrutta uno o più meccanismi** |\n\nCome stanno insieme, con un esempio che conosci:\n```text\n attacco      intercettazione del contenuto\n    ▲\n    │ protegge da\n    │\n servizio     segretezza dei dati trasmessi\n    │\n    │ sfrutta\n    ▼\n meccanismo   cifratura (lezioni 3-10)\n```\nSi legge così: **un servizio** protegge da uno o più attacchi e, per farlo, **usa uno o più meccanismi**. Il servizio dice **che cosa** si garantisce; il meccanismo è **come** lo si ottiene. La lezione 2 elenca tutti i servizi e i meccanismi di X.800.\n\n### Dove l'hai già visto\nI tre verbi del meccanismo (**rilevare, prevenire, riparare**) sono gli stessi della **contromisura** di Sicurezza informatica ([[sic.l01.s14]]: previene, rileva, ripristina). Tornano perché X.800 dà un nome preciso allo stesso ruolo: il pezzo che combatte l'attacco."
+    },
+    {
+      "id": "sicr.l01.s5",
+      "livello": "definizione",
+      "titolo": "Minaccia e attacco secondo la RFC 2828",
+      "testo": "Due parole usate spesso come sinonimi, ma che non lo sono. Il docente le definisce con la **RFC 2828** (gli **RFC**, *Request for Comments*, sono i documenti degli standard di Internet; la 2828, del 2000, è un glossario della sicurezza).\n\n- **Minaccia**: potenziale violazione della sicurezza, determinata da una **circostanza, un'azione o un evento** che **potrebbe** violare la sicurezza e provocare danni. È un **potenziale pericolo**.\n- **Attacco**: assalto alla sicurezza di un sistema, cioè **tentativo deliberato** di eludere i servizi di sicurezza e di violare la **politica di sicurezza** del sistema (le regole che dicono chi può fare che cosa).\n\n### Lo stesso confine, con altre parole\nIn Sicurezza informatica ([[sic.l01.s12]]) hai visto le stesse due parole con un'altra formulazione, e in [[sic.l02.s1]] hai incontrato la **RFC 4949**, il glossario che nel 2007 ha **sostituito** proprio la RFC 2828. Il confine è lo stesso, le parole del test no:\n\n| | Sicurezza informatica (prof. Ntouskos) | Sicurezza delle reti (RFC 2828) |\n| --- | --- | --- |\n| **vulnerabilità** | una **debolezza** della risorsa, che può essere sfruttata | una debolezza della risorsa (come in Sicurezza informatica) |\n| **minaccia** | un **potenziale danno** a una risorsa | potenziale violazione da **circostanza, azione o evento**: un **potenziale pericolo** |\n| **attacco** | una minaccia **portata a termine**; **se** ha successo, viola la sicurezza | un **tentativo deliberato** di eludere i servizi e violare la politica di sicurezza |\n\nAnche in Sicurezza informatica un attacco poteva fallire («**se** ha successo…»): le due versioni dicono la stessa cosa, la RFC 2828 la dice in modo più esplicito.\n\n### La regola, e il caso che la separa\nIn generale: **finché c'è solo la possibilità** (di una circostanza, di un evento o anche di un'azione) è una **minaccia**; **dal primo tentativo deliberato**, riuscito o no, è un **attacco**.\n- La password scritta su un foglietto attaccato al monitor è una vulnerabilità; che qualcuno **possa** leggerla è una minaccia; quando qualcuno **prova** a usarla è un attacco.\n- Qualcuno che prova password a caso **senza indovinarle** sta già facendo un attacco: la definizione chiede il **tentativo**, non il successo.\n\n### Un dettaglio che non torna\nNella sezione 4 l'attacco di X.800 è un'azione che «**compromette**» la sicurezza, e un tentativo fallito non compromette niente. Le due definizioni non coincidono sul tentativo fallito; quando una domanda chiede se un tentativo fallito è un attacco, segui la RFC 2828, la definizione con cui il docente distingue minaccia e attacco: rispondi **sì**.\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sicr.l01.x1\",\"titolo\":\"Minaccia o attacco, secondo la RFC 2828?\",\"come_si_usa\":\"Leggi la situazione e tocca la casella: c'è già un **tentativo deliberato**, oppure solo un **pericolo potenziale**?\",\"cosa_osservare\":\"1. L'attacco è un **tentativo**: conta anche se fallisce.\\n2. L'intenzione da sola non basta: finché nessuno ci prova, è una minaccia.\\n3. La debolezza (la falla, le credenziali dimenticate) è la **vulnerabilità**; la minaccia è il **pericolo** che qualcuno la sfrutti.\",\"categorie\":[\"Minaccia\",\"Attacco\"],\"elementi\":[{\"testo\":\"Il server web ha una falla nota: chiunque da Internet potrebbe usarla per entrare. Finora nessuno ci ha provato.\",\"in\":\"Minaccia\",\"perche\":\"La falla è la vulnerabilità; la **possibilità** che qualcuno la usi è un pericolo potenziale, cioè una minaccia. Nessuno ha ancora tentato niente.\"},{\"testo\":\"Darth legge le email di Alice sulla rete Wi-Fi dell'albergo.\",\"in\":\"Attacco\",\"perche\":\"È un'azione deliberata contro la sicurezza (la riservatezza delle email): un attacco, anche se passivo.\"},{\"testo\":\"In ufficio un collega potrebbe leggere la password di Alice mentre lei la digita.\",\"in\":\"Minaccia\",\"perche\":\"È un'**azione** che **potrebbe** violare la sicurezza: la RFC 2828 la conta tra le minacce. Finché nessuno guarda di proposito, è solo possibile.\"},{\"testo\":\"Qualcuno prova 500 password sull'account di Bob e non ne indovina nessuna.\",\"in\":\"Attacco\",\"indizio\":\"La definizione di attacco parla di successo o di tentativo?\",\"perche\":\"Attacco = **tentativo deliberato** di eludere i servizi di sicurezza. Fallire non lo trasforma in minaccia: il tentativo c'è stato.\"},{\"testo\":\"Un dipendente licenziato ieri ha ancora le credenziali attive, e potrebbe usarle per entrare.\",\"in\":\"Minaccia\",\"indizio\":\"Ha già fatto qualcosa con quelle credenziali?\",\"perche\":\"Le credenziali dimenticate sono la vulnerabilità; il pericolo che le usi è la minaccia. Finché non ci prova, nessun tentativo.\"},{\"testo\":\"Un gruppo criminale annuncia su un forum che colpirà i portali delle università italiane.\",\"in\":\"Minaccia\",\"indizio\":\"C'è l'intenzione, ma c'è già un tentativo?\",\"perche\":\"L'intenzione è dichiarata, ma nessun sistema è ancora stato toccato: è un pericolo potenziale. Diventa attacco al primo tentativo.\"},{\"testo\":\"Un programma manda di proposito pacchetti malformati al router per bloccarlo; il router li scarta e continua a funzionare.\",\"in\":\"Attacco\",\"indizio\":\"Il router regge: questo cambia la natura di quello che è successo?\",\"perche\":\"C'è un tentativo deliberato di violare la sicurezza (la disponibilità del router). Che fallisca non conta.\"}]}\n```"
+    },
+    {
+      "id": "sicr.l01.s6",
+      "livello": "definizione",
+      "titolo": "Attacchi passivi e attivi: il criterio",
+      "testo": "Gli attacchi si dividono in due tipologie. Il criterio è lo stesso che conosci da [[sic.l01.s13]]: **altera o no**.\n\n| | definizione del docente | domanda da farsi |\n| --- | --- | --- |\n| **attacco passivo** | tenta di **rilevare o utilizzare** le informazioni del sistema, ma **non agisce sulle sue risorse** | Darth si limita a sapere? |\n| **attacco attivo** | tenta di **alterare le risorse** del sistema o di **alterarne il funzionamento** | Darth cambia qualcosa: un messaggio, un flusso, un servizio? |\n\nUna parola da leggere bene: qui «**rilevare**» vuol dire **venire a sapere** (ricavare informazioni), non «accorgersi di un attacco».\n\nLa figura del docente, in schema:\n```text\n (a) passivo\n Bob ─────────────────────► Alice\n          │\n          └──► Darth legge\n\n (b) attivo\n Bob ─ ─ ─ ─ ─ ③ ─ ─ ─ ─ ─► Alice\n       │                    ▲\n       ① cattura            │\n       ▼                    │\n     Darth ───── ② invia ───┘\n```\n- In (a) il flusso Bob → Alice **non cambia**: Darth ne riceve una copia.\n- In (b) Darth può **catturare** dal flusso di Bob (①) e **mandare** lui qualcosa ad Alice (②); il flusso di Bob (③, tratteggiato) può arrivare, arrivare cambiato, arrivare in ritardo o non arrivare. Le quattro categorie di attacchi attivi sono modi diversi di usare ① e ②, oppure di bloccare ③."
+    },
+    {
+      "id": "sicr.l01.s7",
+      "livello": "definizione",
+      "titolo": "I due attacchi passivi, e perché si prevengono",
+      "testo": "Gli attacchi passivi **intercettano o monitorano** le trasmissioni. Il docente ne nomina due.\n\n| attacco passivo | che cosa ottiene Darth | esempio del docente |\n| --- | --- | --- |\n| **intercettazione del contenuto dei messaggi** | il **contenuto** | una telefonata, un'email, un file con dati bancari o sanitari |\n| **analisi del traffico** | le **caratteristiche** della comunicazione, anche se il contenuto è **mascherato (cifrato)** | posizione e identità degli **host** (i computer collegati alla rete), **frequenza** e **lunghezza** dei messaggi |\n\n### L'analisi del traffico, in piccolo\nI messaggi tra Bob e Alice sono cifrati: Darth non li legge. Ma li osserva per undici giorni:\n```text\n giorni 1-10   1 messaggio al giorno, 9:00,\n               circa 2 KB\n giorno 11     40 messaggi tra le 22:00\n               e le 23:00, circa 300 KB l'uno\n```\nSenza leggere niente, Darth sa **chi** parla con **chi**, e che il giorno 11 è successo qualcosa di diverso. È l'«analisi **statistica** in un certo intervallo di tempo» di cui parla il docente. Perché la cifratura non basta lo hai già visto in [[sic.l02.s10]].\n\n### Perché contro i passivi si punta sulla prevenzione\nUn attacco passivo **non altera i dati**: i messaggi partono e arrivano in modo normale, e né il mittente né il destinatario si accorgono di niente. Non c'è nessuna traccia da trovare, quindi rilevarli è **molto difficile**.\n\nPer questo la difesa, dice il docente, riguarda la **prevenzione più che la rilevazione**: meccanismi che **impediscono** l'attacco o ne **limitano l'efficacia** (per esempio la cifratura: Darth intercetta, ma non capisce).\n\nPer gli attacchi attivi il discorso si rovescia: cambiano qualcosa, quindi lasciano una **traccia** che un meccanismo apposito può cercare (un controllo sul contenuto, un numero di sequenza per accorgersi di un messaggio ripetuto). La lezione 2 lo dice con il servizio di **integrità**, che «fa riferimento agli attacchi attivi» e **rileva** ogni modifica."
+    },
+    {
+      "id": "sicr.l01.s8",
+      "livello": "definizione",
+      "titolo": "I quattro attacchi attivi",
+      "testo": "Gli attacchi attivi prevedono una **modifica del flusso** dei dati o la **creazione di un falso flusso**. Il docente li divide in **quattro categorie**.\n\n**Mascheramento** (*masquerade*). Un'entità **finge di essere un'altra**, si «maschera» come tale: si presenta a un utente, a un servizio o a un account simulando di avere le autorizzazioni di un altro. Il caso classico: un attaccante che fornisce le **credenziali corrette** dell'account di posta o di home banking di un'altra persona. Nella figura: un messaggio di Darth che **sembra provenire da Bob**.\n\n**Ripetizione** (*replay*). La **cattura passiva** di un'unità di dati e la sua **successiva ritrasmissione** per produrre un effetto non autorizzato. L'esempio del docente: Darth intercetta username e password di Bob e poi li **reinvia** ad Alice per entrare in un servizio riservato a Bob.\n\n**Modifica dei messaggi**. L'**alterazione** di un messaggio legittimo, **oppure** il suo **ritardo** o **riordino**, per produrre effetti non autorizzati. L'esempio: «effettua un bonifico da 10K€ a John» diventa «effettua un bonifico da 50K€ a Darth» e arriva ad Alice al posto dell'originale, come se venisse da Bob.\n\n**Denial-of-service** (DoS, negazione del servizio). **Non prevede interazione con il mittente**: Darth non ha bisogno di ricevere, leggere o imitare i messaggi di Bob (al massimo li butta via). Impedisce il normale utilizzo o la gestione di un sistema di comunicazione in due modi:\n- **sopprimere** tutti i messaggi diretti a una certa destinazione;\n- **sovraccaricare** di messaggi una rete o un server, fino a degradarne le prestazioni (una moltitudine di richieste malevole che causa un disservizio).\n\nI DoS li approfondirai nella lezione 25; in Sicurezza informatica sono nella lezione [[sic.l24]], che studierai per la prova finale.\n\nDue cose da notare per il test:\n- la **ripetizione comincia con un attacco passivo** (la cattura), ma è **attiva**: la ritrasmissione produce un effetto;\n- **ritardare** o **riordinare** un messaggio **senza cambiarne una lettera** è comunque **modifica dei messaggi**."
+    },
+    {
+      "id": "sicr.l01.s9",
+      "livello": "ragionamento",
+      "titolo": "Sei attacchi sullo stesso messaggio",
+      "testo": "Mettiamo i sei attacchi uno accanto all'altro, **sullo stesso messaggio**: Bob manda ad Alice «bonifico di 10K€ a John».\n\n| attacco | che cosa fa Darth | che cosa riceve Alice | tipo |\n| --- | --- | --- | --- |\n| **intercettazione** | ne legge una copia | il messaggio di Bob, intatto | passivo |\n| **analisi del traffico** | guarda chi, quando, quanto (cifrato) | il messaggio di Bob, intatto | passivo |\n| **mascheramento** | scrive lui un messaggio «da Bob» | un messaggio **mai scritto da Bob** | attivo |\n| **ripetizione** | lo cattura e domani lo **rimanda** | lo stesso bonifico **due volte** | attivo |\n| **modifica** | lo cambia, o lo ritarda, o lo riordina | **50K€ a Darth**, oppure il bonifico in ritardo | attivo |\n| **DoS** | non usa i messaggi di Bob: li butta o sommerge Alice | **niente**, o un servizio inutilizzabile | attivo |\n\nCome si legge: per i passivi Alice riceve **sempre il messaggio intatto** (per questo nessuno se ne accorge). Per gli attivi la domanda è **da dove viene ciò che arriva**: una copia catturata, un messaggio di Bob alterato, un messaggio di Darth, oppure niente.\n\n### Ripetizione e mascheramento: dove si toccano\nNegli esempi del docente tutti e due usano le **credenziali** di Bob, e si confondono:\n- **ripetizione** (esempio del docente): Darth **intercetta** username e password di Bob e poi li **reinvia**, cioè li ripete, per entrare in un servizio riservato a Bob;\n- **mascheramento** (esempio del docente): un attaccante **fornisce le credenziali corrette** dell'account di un'altra persona, **fingendosi** lei.\n\nIl criterio che li separa nei casi puliti è **da dove viene ciò che arriva**: una **copia catturata** e ritrasmessa (ripetizione: Darth può farlo **senza sapere che cosa c'è dentro**, anche se il messaggio è cifrato), oppure un messaggio **nuovo** con cui Darth si presenta come un altro (mascheramento). Questo criterio è nostro: le due categorie possono anche **combinarsi** (una ripetizione serve spesso proprio a farsi passare per un altro).\n\n**Al test:** se la domanda parla di credenziali **catturate e poi reinviate** (ripetute), la risposta è **ripetizione**, come nell'esempio del docente. Se parla di **fingersi** un altro, **presentarsi** come un altro o **simularne le autorizzazioni**, è **mascheramento**.\n\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sicr.l01.x2\",\"titolo\":\"Che attacco è? Guarda che cosa arriva a destinazione\",\"come_si_usa\":\"Leggi la situazione e tocca l'attacco. Chiediti sempre: che cosa fa Darth, e che cosa riceve il destinatario?\",\"cosa_osservare\":\"1. Passivo o attivo si decide prima: Darth cambia quello che succede, o si limita a sapere?\\n2. Tra gli attivi decide **l'origine di ciò che arriva**: una copia catturata (ripetizione), un messaggio di Bob cambiato, ritardato o riordinato (modifica), Darth che si presenta come un'altra entità, mittente o destinatario (mascheramento), niente o un servizio sommerso (DoS).\\n3. Come Darth ha avuto le informazioni non conta: conta quello che fa con esse.\",\"categorie\":[\"Intercettazione\",\"Analisi del traffico\",\"Mascheramento\",\"Ripetizione\",\"Modifica dei messaggi\",\"Denial-of-service\"],\"elementi\":[{\"testo\":\"Darth copia i PDF delle buste paga che passano non cifrati sulla rete dell'ufficio.\",\"in\":\"Intercettazione\",\"perche\":\"Darth ottiene il **contenuto** e non cambia niente: attacco passivo, intercettazione del contenuto dei messaggi.\"},{\"testo\":\"Darth manda al server delle prenotazioni d'esame migliaia di richieste al secondo: gli studenti non riescono a prenotare.\",\"in\":\"Denial-of-service\",\"perche\":\"Sovraccarico di un server fino al disservizio, senza bisogno dei messaggi di nessun mittente: DoS.\"},{\"testo\":\"I messaggi tra due sedi sono cifrati. Darth nota che da tre giorni la sede di Milano manda a quella di Roma il triplo dei messaggi del solito, di notte.\",\"in\":\"Analisi del traffico\",\"perche\":\"Darth non legge niente: ricava frequenza, orari e chi parla con chi. È analisi del traffico, passiva.\"},{\"testo\":\"Darth manda alla banca un messaggio scritto da lui, che risulta inviato da Bob: «chiudi il mio conto».\",\"in\":\"Mascheramento\",\"perche\":\"Il messaggio non è mai esistito nel flusso di Bob: lo crea Darth e si presenta come Bob. È mascheramento.\"},{\"testo\":\"Darth inverte l'ordine di due messaggi di Bob: «annulla l'ordine 7» arriva prima di «conferma l'ordine 7».\",\"in\":\"Modifica dei messaggi\",\"indizio\":\"I due messaggi sono quelli di Bob, identici. Che cosa è cambiato?\",\"perche\":\"Il contenuto è intatto, ma il **riordino** di messaggi legittimi è una delle forme di modifica dei messaggi.\"},{\"testo\":\"Darth trattiene per due ore l'ordine di Bob «vendi le azioni» e poi lo lascia passare identico, quando il prezzo è già crollato.\",\"in\":\"Modifica dei messaggi\",\"indizio\":\"Il messaggio arriva una volta sola, è quello di Bob, identico. Allora che cosa ha fatto Darth?\",\"perche\":\"Non è una ripetizione: il messaggio arriva **una sola volta**, in ritardo. Il **ritardo** di un messaggio legittimo è modifica dei messaggi.\"},{\"testo\":\"Darth scarta in silenzio tutti i messaggi diretti al server di posta di Alice.\",\"in\":\"Denial-of-service\",\"indizio\":\"Che cosa riceve Alice? E il docente quali due forme dà al DoS?\",\"perche\":\"Sopprimere tutti i messaggi diretti a una destinazione è una delle due forme di DoS indicate dal docente: Alice non riceve più niente.\"},{\"testo\":\"Darth registra il pacchetto cifrato con cui l'app di Bob apre la sessione sul sito della banca, e il giorno dopo lo rimanda identico: il sito lo accetta.\",\"in\":\"Ripetizione\",\"indizio\":\"Darth conosce la password di Bob? Il messaggio che arriva l'ha scritto lui?\",\"perche\":\"Darth non legge e non scrive niente: ritrasmette **una copia catturata**. È ripetizione, anche se il risultato è entrare come Bob.\"},{\"testo\":\"Darth dà al suo portatile il nome e l'indirizzo di rete della stampante dell'ufficio: i colleghi gli mandano i documenti da stampare credendo di parlare con la stampante.\",\"in\":\"Mascheramento\",\"indizio\":\"Darth ricopia, cambia o blocca messaggi di qualcuno? O si presenta come un'altra entità?\",\"perche\":\"Darth **finge di essere un'altra entità** (la stampante, cioè il destinatario): è mascheramento. Non è DoS: lo scopo non è impedire la stampa ma ricevere i documenti al posto della stampante. Che poi li legga è la conseguenza, non il modo dell'attacco.\"}]}\n```"
+    },
+    {
+      "id": "sicr.l01.s10",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "- **Tre security**: computer (strumenti per proteggere i dati e difendersi dagli hacker), network (dati durante la trasmissione), internet (trasmissione attraverso reti interconnesse); confini sfumati.\n- **Progettare**: potenziali attacchi; contesto operativo (posizione fisica e logica); informazioni segrete (generate, distribuite, protette); aspetti implementativi (ritardi).\n- **X.800 dell'ITU-T** (*Security Architecture for OSI*): **attacchi, meccanismi, servizi**. Meccanismo = rilevare, prevenire o riparare; servizio = protegge dagli attacchi sfruttando uno o più meccanismi.\n- **RFC 2828**: minaccia = potenziale pericolo (circostanza, azione, evento); attacco = tentativo deliberato di eludere i servizi e violare la politica di sicurezza.\n- **Passivi** (non agiscono sulle risorse, difficili da rilevare → **prevenzione**): intercettazione del contenuto, analisi del traffico.\n- **Attivi** (modifica del flusso o falso flusso), **4 categorie**: mascheramento, ripetizione, modifica dei messaggi, DoS.\n\n### Trappole\n| se leggi… | ricorda |\n| --- | --- |\n| ritardo o riordino, contenuto intatto | è **modifica dei messaggi** |\n| la ripetizione «comincia con una cattura» | è comunque **attiva** |\n| DoS e mittente | il DoS **non prevede interazione con il mittente** |\n| DoS solo come sovraccarico | anche **sopprimere** i messaggi verso una destinazione |\n| messaggi cifrati | l'**analisi del traffico** funziona lo stesso |\n| meccanismo / servizio | il **servizio sfrutta** i meccanismi, non il contrario |\n| un tentativo fallito | è già un **attacco** (RFC 2828) |\n| credenziali catturate e poi reinviate | **ripetizione** (esempio del docente) |\n| fingersi un altro, presentarne le credenziali | **mascheramento** |\n| «computer security» | in questo corso è la definizione di **Caldelli**, non quella del NIST |\n| TCP | nella dispensa «Transmission Communication Protocol»; in realtà **Control** |"
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sicr.l01.e01",
+      "livello": "base",
+      "dopo_sezione": "sicr.l01.s2",
+      "testo": "Riprendi i tre esempi del docente. Con le proprietà che conosci da Sicurezza informatica ([[sic.l01.s6]]): quale proprietà colpisce **l'azione che dà il nome all'esempio** (C che copia, F che modifica, F che si finge D)?",
+      "suggerimento": "Esempio per esempio: qualcuno **vede** ciò che non deve? Un dato arriva **cambiato**? Il messaggio **non viene da chi dice**?",
+      "passi": [
+        "Esempio 1: C legge un file che non è autorizzato a leggere, e niente cambia: **riservatezza**.",
+        "Esempio 2: il messaggio di D arriva a E **modificato**: **integrità** dei dati. F lo legge anche, ma l'azione che conta è la modifica. Che E creda venga da D è vero: in origine veniva da D.",
+        "Esempio 3: il messaggio non è mai stato scritto da D, ma E lo crede suo: **autenticità** (l'origine dichiarata è falsa). La lista delle autorizzazioni poi cambierà, ma è una conseguenza: il messaggio in sé non altera niente di D."
+      ],
+      "soluzione": "1 riservatezza, 2 integrità, 3 autenticità.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Esempio 1",
+            "tipo": "scelta",
+            "opzioni": [
+              "Riservatezza",
+              "Integrità",
+              "Autenticità"
+            ],
+            "accettate": [
+              "Riservatezza"
+            ],
+            "errori": {
+              "Integrità": "Il file arriva a B intatto: C ne fa solo una copia."
+            }
+          },
+          {
+            "etichetta": "Esempio 2",
+            "tipo": "scelta",
+            "opzioni": [
+              "Riservatezza",
+              "Integrità",
+              "Autenticità"
+            ],
+            "accettate": [
+              "Integrità"
+            ],
+            "errori": {
+              "Autenticità": "Il messaggio di partenza è davvero di D: il problema è che arriva cambiato.",
+              "Riservatezza": "F legge il messaggio, ma il danno che fa a E viene da un'altra cosa: che cosa fa al messaggio?"
+            }
+          },
+          {
+            "etichetta": "Esempio 3",
+            "tipo": "scelta",
+            "opzioni": [
+              "Riservatezza",
+              "Integrità",
+              "Autenticità"
+            ],
+            "accettate": [
+              "Autenticità"
+            ],
+            "errori": {
+              "Integrità": "La lista cambierà, ma come conseguenza. Il messaggio di F non altera un messaggio di D: lo scrive da zero. Che cosa c'è di falso nel messaggio?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l01.e02",
+      "livello": "medio",
+      "dopo_sezione": "sicr.l01.s3",
+      "testo": "Quattro progetti di sicurezza con un difetto ciascuno. Quale dei quattro aspetti del docente è stato trascurato?\n\n(a) La chiave che cifra i backup è scritta in chiaro nel file di configurazione, copiato su tutti i server.\n\n(b) Il sistema che cifra le telefonate aggiunge un secondo e mezzo di ritardo: parlare diventa impossibile.\n\n(c) Il dispositivo che filtra il traffico è stato messo tra i due uffici, ma il server dei dati è collegato a Internet da un'altra linea che non ci passa.\n\n(d) Il progetto protegge le password dall'intercettazione, ma nessuno si è chiesto se qualcuno potesse sommergere il server di richieste.",
+      "suggerimento": "Le quattro domande: da che cosa mi difendo? dove metto i meccanismi? come gestisco le chiavi? il sistema funziona ancora?",
+      "passi": [
+        "(a) La chiave non è **protetta**: informazioni segrete.",
+        "(b) Il meccanismo introduce un ritardo che la procedura non sopporta: aspetti implementativi.",
+        "(c) Il meccanismo è nel **punto della rete** sbagliato: posizionamento fisico, cioè contesto operativo.",
+        "(d) Un tipo di attacco (il DoS) non è stato considerato: analisi dei potenziali attacchi."
+      ],
+      "soluzione": "(a) informazioni segrete; (b) aspetti implementativi; (c) contesto operativo; (d) potenziali attacchi.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Potenziali attacchi",
+              "Contesto operativo",
+              "Informazioni segrete",
+              "Aspetti implementativi"
+            ],
+            "accettate": [
+              "Informazioni segrete"
+            ],
+            "errori": {
+              "Contesto operativo": "Il problema non è dove sta il meccanismo, ma che cosa succede alla chiave."
+            }
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Potenziali attacchi",
+              "Contesto operativo",
+              "Informazioni segrete",
+              "Aspetti implementativi"
+            ],
+            "accettate": [
+              "Aspetti implementativi"
+            ],
+            "errori": {
+              "Contesto operativo": "Il meccanismo funziona dove sta: è il suo effetto sulla telefonata che non va."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Potenziali attacchi",
+              "Contesto operativo",
+              "Informazioni segrete",
+              "Aspetti implementativi"
+            ],
+            "accettate": [
+              "Contesto operativo"
+            ],
+            "errori": {
+              "Potenziali attacchi": "L'attacco era previsto (per questo c'è il filtro): sbagliato è il punto della rete in cui sta.",
+              "Aspetti implementativi": "Il filtro non rallenta niente: il problema è il traffico che non ci passa."
+            }
+          },
+          {
+            "etichetta": "(d)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Potenziali attacchi",
+              "Contesto operativo",
+              "Informazioni segrete",
+              "Aspetti implementativi"
+            ],
+            "accettate": [
+              "Potenziali attacchi"
+            ],
+            "errori": {
+              "Aspetti implementativi": "Il sistema funziona: manca la difesa da un tipo di attacco che nessuno ha messo nell'elenco."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l01.e03",
+      "livello": "base",
+      "dopo_sezione": "sicr.l01.s7",
+      "testo": "Un ospedale manda i referti ai medici di base sulla rete. Il responsabile della sicurezza vuole difendersi dall'**intercettazione** dei referti e ha budget per **una sola** di queste proposte. Quale segue il ragionamento del docente sugli attacchi passivi?\n\n(a) Un sistema che ogni sera controlla i registri dei router della rete per trovare chi ha copiato i referti.\n(b) Un meccanismo che rende i referti illeggibili a chi li cattura in rete.\n(c) Un controllo che, all'arrivo, scarta i referti che risultano modificati.\n(d) Una copia di riserva di ogni referto, per ripristinarlo dopo l'attacco.\n\nE perché le altre non vanno?",
+      "suggerimento": "Che cosa vedono il mittente e il destinatario durante un'intercettazione? Che cosa resta da rilevare o da ripristinare?",
+      "passi": [
+        "Un'intercettazione non altera i referti: arrivano normali, e nessuno ha una traccia nei messaggi da cui accorgersene. Per questo il docente dice: prevenzione più che rilevazione.",
+        "(a) cerca una traccia della copia: ma chi intercetta su un tratto di rete che l'ospedale non controlla (un collegamento condiviso, un Wi-Fi) non lascia niente nei suoi registri, e i referti arrivano normali. È rilevazione di ciò che non lascia tracce.",
+        "(c) e (d) difendono da modifiche e danni, che l'intercettazione non produce: servono contro gli attacchi attivi.",
+        "(b) impedisce l'attacco o ne limita l'efficacia (chi cattura non capisce): è la prevenzione. Il meccanismo è la cifratura."
+      ],
+      "soluzione": "(b): contro un attacco passivo si previene, perché non c'è niente da rilevare né da ripristinare.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Proposta",
+            "tipo": "scelta",
+            "opzioni": [
+              "(a)",
+              "(b)",
+              "(c)",
+              "(d)"
+            ],
+            "accettate": [
+              "(b)"
+            ],
+            "errori": {
+              "(a)": "Per trovare chi ha copiato servirebbe una traccia. Un attacco passivo ne lascia, nei referti o nella rete dell'ospedale?",
+              "(c)": "L'intercettazione cambia i referti? Questo controllo serve contro un altro tipo di attacco.",
+              "(d)": "Dopo un'intercettazione il referto è intatto: non c'è niente da ripristinare, e il danno (qualcuno l'ha letto) resta."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l01.e04",
+      "livello": "medio",
+      "dopo_sezione": "sicr.l01.s9",
+      "testo": "Torna ai tre esempi di violazione della [[sicr.l01.s2|sezione 2]]. Ora dai a ciascuno il nome dell'attacco.",
+      "suggerimento": "Per ogni esempio: che cosa riceve il destinatario, e chi ha scritto quello che riceve?",
+      "passi": [
+        "Esempio 1: C cattura una copia e B riceve il file intatto: **intercettazione** del contenuto (passivo).",
+        "Esempio 2: E riceve il messaggio di D **alterato**: **modifica dei messaggi**.",
+        "Esempio 3: E riceve un messaggio **scritto da F** che si presenta come D: **mascheramento**."
+      ],
+      "soluzione": "1 intercettazione, 2 modifica dei messaggi, 3 mascheramento.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Esempio 1",
+            "tipo": "scelta",
+            "opzioni": [
+              "Intercettazione",
+              "Analisi del traffico",
+              "Mascheramento",
+              "Ripetizione",
+              "Modifica dei messaggi",
+              "Denial-of-service"
+            ],
+            "accettate": [
+              "Intercettazione"
+            ],
+            "errori": {
+              "Analisi del traffico": "C non si limita a vedere chi comunica: cattura il file, cioè il contenuto.",
+              "Ripetizione": "C cattura una copia, ma non la ritrasmette a nessuno."
+            }
+          },
+          {
+            "etichetta": "Esempio 2",
+            "tipo": "scelta",
+            "opzioni": [
+              "Intercettazione",
+              "Analisi del traffico",
+              "Mascheramento",
+              "Ripetizione",
+              "Modifica dei messaggi",
+              "Denial-of-service"
+            ],
+            "accettate": [
+              "Modifica dei messaggi"
+            ],
+            "errori": {
+              "Mascheramento": "F non scrive un messaggio suo: altera quello di D. E lo crede di D perché in origine lo era.",
+              "Ripetizione": "F non rimanda una copia identica: la cambia prima di inoltrarla."
+            }
+          },
+          {
+            "etichetta": "Esempio 3",
+            "tipo": "scelta",
+            "opzioni": [
+              "Intercettazione",
+              "Analisi del traffico",
+              "Mascheramento",
+              "Ripetizione",
+              "Modifica dei messaggi",
+              "Denial-of-service"
+            ],
+            "accettate": [
+              "Mascheramento"
+            ],
+            "errori": {
+              "Modifica dei messaggi": "Non c'è nessun messaggio di D da modificare: F lo costruisce da zero.",
+              "Ripetizione": "F non ritrasmette un messaggio catturato: lo scrive lui."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l01.f01",
+      "livello": "difficile",
+      "titolo": "Cifrare basta?",
+      "testo": "Bob e Alice cifrano **tutti** i messaggi con una chiave segreta che condividono e che Darth non conosce e non può scoprire ([[sic.l04]]). Alice esegue un ordine solo se, decifrato con quella chiave, è un testo leggibile. Non usano nessun altro meccanismo.\n\nPer ciascuno di questi tre attacchi attivi: Darth può ancora portarlo a termine con successo?\n\n(a) mascheramento: Darth scrive un ordine nuovo «da Bob» e lo cifra con una chiave inventata da lui;\n(b) ripetizione di un ordine di pagamento che Bob ha mandato ieri;\n(c) denial-of-service contro il server di Alice.",
+      "suggerimento": "Per ogni attacco chiediti di che cosa ha bisogno Darth: della **chiave**, di una **copia** di un messaggio, o di nessuna delle due?",
+      "passi": [
+        "(a) Un messaggio cifrato con la chiave sbagliata, decifrato con quella condivisa, dà un testo senza senso: Alice lo scarta. Per scrivere un ordine accettabile Darth avrebbe bisogno della chiave. Impedito.",
+        "(b) Per ripetere non serve la chiave: Darth copia il messaggio cifrato e lo rimanda. Alice lo decifra con la chiave condivisa con Bob e trova un ordine valido di Bob. Possibile: per fermarlo serve che Alice riconosca un messaggio già ricevuto, e la sola cifratura non lo fa.",
+        "(c) Il DoS non ha bisogno dei messaggi di Bob: Darth sommerge il server di richieste. Possibile.",
+        "La sorpresa: la cifratura ferma il mascheramento fatto **senza la chiave**, ma non la ripetizione, anche se tutti e due servono a far eseguire ad Alice un ordine «di Bob»."
+      ],
+      "soluzione": "(a) impedito; (b) e (c) possibili.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) mascheramento",
+            "tipo": "scelta",
+            "opzioni": [
+              "Possibile",
+              "Impedito"
+            ],
+            "accettate": [
+              "Impedito"
+            ],
+            "errori": {
+              "Possibile": "Che cosa ottiene Alice decifrando con la chiave condivisa un messaggio cifrato con un'altra chiave?"
+            }
+          },
+          {
+            "etichetta": "(b) ripetizione",
+            "tipo": "scelta",
+            "opzioni": [
+              "Possibile",
+              "Impedito"
+            ],
+            "accettate": [
+              "Possibile"
+            ],
+            "errori": {
+              "Impedito": "Per rimandare un messaggio, Darth ha bisogno della chiave? E Alice, decifrandolo, che cosa trova?"
+            }
+          },
+          {
+            "etichetta": "(c) denial-of-service",
+            "tipo": "scelta",
+            "opzioni": [
+              "Possibile",
+              "Impedito"
+            ],
+            "accettate": [
+              "Possibile"
+            ],
+            "errori": {
+              "Impedito": "Il DoS non prevede interazione con il mittente: i messaggi cifrati di Bob non servono a Darth."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l01.f02",
+      "livello": "difficile",
+      "titolo": "Dove sbaglia il collega",
+      "testo": "Un episodio. Lunedì Darth, nel parcheggio di un'azienda, registra via radio il comando **cifrato** con cui l'app del custode apre la sbarra. Martedì lo **ritrasmette identico**: la sbarra si apre e Darth entra con l'auto. Mercoledì Darth manda alla centralina della sbarra migliaia di comandi senza senso al secondo, e per tre ore la sbarra non risponde più a nessuno.\n\nUn collega analizza così:\n\n1. Lunedì, registrare il comando è da solo un attacco **passivo**: né il custode né la centralina se ne accorgono.\n2. Martedì Darth ritrasmette il comando senza cambiarlo: è una **ripetizione**.\n3. Siccome il comando era cifrato e Darth non l'ha mai letto né cambiato, l'attacco di martedì è **passivo**.\n4. Mercoledì è un **denial-of-service**, anche se Darth non legge e non cambia nessun comando del custode.\n5. Cifrare il comando non è bastato a impedire l'attacco di martedì.\n\nQuale passo è sbagliato? E quanti **attacchi attivi** ci sono nell'episodio?",
+      "suggerimento": "Il criterio attivo/passivo non chiede se Darth legge o cambia il messaggio: chiede se **altera** le risorse o il funzionamento.",
+      "passi": [
+        "Passo 1: la cattura non altera niente e non lascia tracce: passivo. Giusto.",
+        "Passo 2: ritrasmettere un'unità di dati catturata per ottenere un effetto non autorizzato è la definizione di ripetizione. Giusto.",
+        "Passo 3: è l'errore. La ripetizione è **attiva** anche se il messaggio non viene letto né cambiato: la ritrasmissione crea un **falso flusso** e produce un effetto (la sbarra si apre per Darth).",
+        "Passo 4: il DoS non prevede interazione con il mittente; sovraccaricare la centralina fino al disservizio basta. Giusto.",
+        "Passo 5: per ripetere non serve capire il comando (lo hai visto in f01). Giusto.",
+        "Attacchi attivi: la ripetizione di martedì e il DoS di mercoledì, cioè **2**. La cattura di lunedì è passiva."
+      ],
+      "soluzione": "Sbagliato il passo 3; gli attacchi attivi sono 2 (ripetizione e DoS).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "Passo 1",
+              "Passo 2",
+              "Passo 3",
+              "Passo 4",
+              "Passo 5"
+            ],
+            "accettate": [
+              "Passo 3"
+            ],
+            "errori": {
+              "Passo 1": "La cattura, da sola, altera qualcosa? Il docente dice che la ripetizione comincia proprio con una cattura passiva.",
+              "Passo 2": "Rileggi la definizione di ripetizione: cattura passiva e successiva ritrasmissione.",
+              "Passo 4": "Il DoS non ha bisogno dei messaggi del mittente: basta impedire l'uso normale del servizio.",
+              "Passo 5": "Il comando era già cifrato, e la ripetizione è riuscita lo stesso."
+            }
+          },
+          {
+            "etichetta": "Attacchi attivi",
+            "tipo": "numero",
+            "accettate": [
+              2
+            ],
+            "errori": {
+              "3": "Hai contato anche la registrazione di lunedì: altera qualcosa?",
+              "1": "Hai seguito il passo 3 del collega? Ritrasmettere il comando produce un effetto."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l01.f03",
+      "livello": "difficile",
+      "titolo": "Le parole di X.800 sul portale dei voti",
+      "testo": "Il gruppo che gestisce il portale dei voti di un'università scrive quattro frasi nel documento di progetto. Dai a ciascuna il nome giusto tra **servizio**, **meccanismo**, **minaccia** (RFC 2828) e **attacco** (RFC 2828).\n\n(a) «Lo studente deve avere la garanzia che il voto che vede è quello inserito dal docente, senza modifiche.»\n\n(b) «A ogni voto si aggiunge un codice calcolato con una chiave segreta, che il portale ricalcola e confronta prima di mostrarlo» (è un MAC, [[sic.l05]]).\n\n(c) «Chi usa una rete Wi-Fi pubblica non protetta potrebbe leggere o cambiare i voti mentre viaggiano.»\n\n(d) «Ieri qualcuno ha mandato una richiesta falsificata per cambiare un voto; il portale l'ha rifiutata.»",
+      "suggerimento": "Servizio: che cosa si garantisce. Meccanismo: il processo con cui lo si ottiene. Minaccia: un pericolo potenziale. Attacco: un tentativo deliberato, riuscito o no.",
+      "passi": [
+        "(a) È una garanzia offerta agli studenti contro un tipo di attacco (la modifica): un **servizio** (l'integrità dei dati, che vedrai nella lezione 2).",
+        "(b) È il processo che permette di **rilevare** una modifica: un **meccanismo**, usato dal servizio di (a).",
+        "(c) Nessuno ha fatto niente: è un pericolo **potenziale** (la rete non protetta è la vulnerabilità su cui si appoggia). **Minaccia**.",
+        "(d) C'è un tentativo deliberato di violare la politica di sicurezza. È fallito, ma per la RFC 2828 conta il tentativo: **attacco**."
+      ],
+      "soluzione": "(a) servizio; (b) meccanismo; (c) minaccia; (d) attacco.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Servizio",
+              "Meccanismo",
+              "Minaccia",
+              "Attacco"
+            ],
+            "accettate": [
+              "Servizio"
+            ],
+            "errori": {
+              "Meccanismo": "La frase dice che cosa si garantisce, non come. Il «come» è un'altra delle quattro frasi."
+            }
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Servizio",
+              "Meccanismo",
+              "Minaccia",
+              "Attacco"
+            ],
+            "accettate": [
+              "Meccanismo"
+            ],
+            "errori": {
+              "Servizio": "È il processo concreto che rileva le modifiche: il servizio lo sfrutta, non è lui."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Servizio",
+              "Meccanismo",
+              "Minaccia",
+              "Attacco"
+            ],
+            "accettate": [
+              "Minaccia"
+            ],
+            "errori": {
+              "Attacco": "Qualcuno ha tentato qualcosa? Per ora è solo una circostanza che potrebbe permetterlo."
+            }
+          },
+          {
+            "etichetta": "(d)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Servizio",
+              "Meccanismo",
+              "Minaccia",
+              "Attacco"
+            ],
+            "accettate": [
+              "Attacco"
+            ],
+            "errori": {
+              "Minaccia": "La richiesta è stata respinta, ma il tentativo deliberato c'è stato: per la RFC 2828 basta quello."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Spiega la differenza tra ripetizione e mascheramento con un solo esempio, in cui Darth vuole entrare nel conto di Bob nei due modi.",
+      "Perché contro gli attacchi passivi si punta sulla prevenzione, e contro quelli attivi si può puntare sulla rilevazione?",
+      "Che differenza c'è tra minaccia e attacco secondo la RFC 2828? Fai un caso che è una minaccia e non un attacco, e uno che è un attacco anche se fallisce."
+    ],
+    "quiz": [
+      {
+        "id": "sicr.l01.q1",
+        "domanda": "Secondo il docente, la network security è l'insieme delle misure per proteggere i dati:",
+        "opzioni": [
+          "memorizzati su un computer",
+          "durante la loro trasmissione",
+          "attraverso reti interconnesse",
+          "dagli hacker e dai virus"
+        ],
+        "corretta": 1,
+        "spiegazione": "«Attraverso una serie di reti interconnesse» è la internet security; la difesa dagli hacker compare nella computer security; i dati memorizzati sono il problema arrivato con i computer, prima delle reti."
+      },
+      {
+        "id": "sicr.l01.q2",
+        "domanda": "La raccomandazione X.800 dell'ITU-T si basa sui concetti di:",
+        "opzioni": [
+          "attacchi, meccanismi e servizi",
+          "minacce, vulnerabilità e rischi",
+          "riservatezza, integrità e disponibilità",
+          "attacchi passivi, attivi e interni"
+        ],
+        "corretta": 0,
+        "spiegazione": "X.800 (Security Architecture for OSI) definisce attacchi, meccanismi e servizi di sicurezza. Riservatezza, integrità e disponibilità sono gli obiettivi del NIST visti in Sicurezza informatica."
+      },
+      {
+        "id": "sicr.l01.q3",
+        "domanda": "Un meccanismo di sicurezza è un processo progettato per:",
+        "opzioni": [
+          "sfruttare uno o più servizi di sicurezza",
+          "eludere la politica di sicurezza di un sistema",
+          "rilevare, prevenire o riparare i danni",
+          "garantire l'identità del mittente"
+        ],
+        "corretta": 2,
+        "spiegazione": "Definizione del docente: rilevare, prevenire o riparare i danni prodotti da un attacco. È il contrario: sono i servizi a sfruttare i meccanismi. Eludere la politica di sicurezza è ciò che fa un attacco; l'identità del mittente è uno dei servizi (lezione 2)."
+      },
+      {
+        "id": "sicr.l01.q4",
+        "domanda": "Secondo la RFC 2828, una minaccia è:",
+        "opzioni": [
+          "un tentativo deliberato di attacco",
+          "una debolezza del sistema",
+          "un attacco andato a buon fine",
+          "un potenziale pericolo"
+        ],
+        "corretta": 3,
+        "spiegazione": "Minaccia = potenziale violazione da circostanza, azione o evento: un potenziale pericolo. Il tentativo deliberato è l'attacco; la debolezza è la vulnerabilità."
+      },
+      {
+        "id": "sicr.l01.q5",
+        "domanda": "Un utente prova a entrare in un account altrui con password rubate e viene bloccato. Per la RFC 2828 è:",
+        "opzioni": [
+          "un attacco",
+          "una minaccia",
+          "una vulnerabilità",
+          "un incidente"
+        ],
+        "corretta": 0,
+        "spiegazione": "La RFC 2828 definisce l'attacco come tentativo deliberato di eludere i servizi di sicurezza: conta il tentativo, non il successo. Le password rubate non sono una debolezza del sistema (vulnerabilità) né un pericolo solo potenziale (minaccia): qualcuno ci ha provato."
+      },
+      {
+        "id": "sicr.l01.q6",
+        "domanda": "Gli attacchi passivi sono difficili da rilevare perché:",
+        "opzioni": [
+          "usano sempre la cifratura",
+          "non alterano i dati",
+          "vengono dall'interno",
+          "durano pochi secondi"
+        ],
+        "corretta": 1,
+        "spiegazione": "I messaggi arrivano normali e nessuno si accorge di niente: per questo la difesa è soprattutto la prevenzione."
+      },
+      {
+        "id": "sicr.l01.q7",
+        "domanda": "Quale dei seguenti è un attacco passivo?",
+        "opzioni": [
+          "Ripetizione",
+          "Modifica dei messaggi",
+          "Analisi del traffico",
+          "Denial-of-service"
+        ],
+        "corretta": 2,
+        "spiegazione": "I passivi sono l'intercettazione del contenuto e l'analisi del traffico. Ripetizione, modifica dei messaggi e DoS sono attivi, insieme al mascheramento."
+      },
+      {
+        "id": "sicr.l01.q8",
+        "domanda": "Darth ritarda un messaggio legittimo di Bob senza cambiarlo. È un attacco di:",
+        "opzioni": [
+          "ripetizione",
+          "mascheramento",
+          "intercettazione del contenuto",
+          "modifica dei messaggi"
+        ],
+        "corretta": 3,
+        "spiegazione": "Per il docente la modifica dei messaggi comprende l'alterazione, il ritardo e il riordino. Non è ripetizione: il messaggio arriva una volta sola. Non è intercettazione: Darth cambia il momento in cui il messaggio arriva."
+      },
+      {
+        "id": "sicr.l01.q9",
+        "domanda": "L'attacco di ripetizione prevede:",
+        "opzioni": [
+          "la cattura e poi la ritrasmissione",
+          "la modifica e poi l'inoltro al destinatario",
+          "la creazione di un falso mittente",
+          "il sovraccarico del destinatario"
+        ],
+        "corretta": 0,
+        "spiegazione": "Cattura passiva di un'unità di dati e successiva ritrasmissione. La modifica e l'inoltro sono la modifica dei messaggi; il falso mittente è il mascheramento; il sovraccarico è il DoS."
+      },
+      {
+        "id": "sicr.l01.q10",
+        "domanda": "L'attacco denial-of-service, secondo il docente:",
+        "opzioni": [
+          "altera il contenuto dei messaggi inviati",
+          "non prevede interazione con il mittente",
+          "richiede di intercettare prima il mittente",
+          "è un tipo di analisi del traffico"
+        ],
+        "corretta": 1,
+        "spiegazione": "Il DoS non ha bisogno dei messaggi del mittente: sopprime i messaggi verso una destinazione o sovraccarica una rete o un server."
+      }
+    ]
+  }
+}
