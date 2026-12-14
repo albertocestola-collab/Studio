@@ -1013,6 +1013,32 @@ textarea.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;f
   .card.ex:has(>.ans)>.ex-body{grid-column:1}
   .card.ex:has(>.ans)>.ans{grid-column:2;position:sticky;top:84px;background:var(--surface-2);border-radius:12px;padding:12px 14px;margin:0}
 }
+/* v42 (H7): passo passo e classifica al PC */
+@media (min-width:1100px){
+  /* passo passo con il codice: il codice a sinistra (resta fermo), a destra la nota del passo e lo stato (tabelle) */
+  .t-passi:has(.tool-pre){display:grid;grid-template-columns:fit-content(52%) minmax(0,1fr);column-gap:18px;grid-auto-flow:row dense;align-items:start}
+  .t-passi:has(.tool-pre)>*{grid-column:1/-1}
+  .t-passi:has(.tool-pre)>.tool-cols{display:contents}
+  .t-passi:has(.tool-pre)>.tool-cols>.tool-col{display:contents}
+  .t-passi:has(.tool-pre) .tool-panel{grid-column:2;margin-bottom:10px;min-width:0}
+  .t-passi:has(.tool-pre) .tool-panel:has(.tool-pre){grid-column:1;grid-row:span 12;position:sticky;top:84px}
+  .t-passi:has(.tool-pre) .tool-colh,.t-passi:has(.tool-pre) .tool-cnote{grid-column:2}
+  .t-passi:has(.tool-pre)>.tool-nota,.t-passi:has(.tool-pre)>.tool-pred{grid-column:2}
+  .t-passi:has(.tool-pre)>.tool-cols.dim .tool-panel{opacity:.55}
+  .t-passi .tool-pre{font-size:14.5px;line-height:1.6}
+  .t-passi:has(.tool-pre) .tool-panel th,.t-passi:has(.tool-pre) .tool-panel td{min-width:0;padding:7px 10px}
+  .t-passi .tool-nota{font-size:16.5px}
+  /* classifica: il riscontro va sotto le caselle, così carta e caselle non saltano a ogni risposta; numeri per i tasti 1–9 */
+  .t-classifica{display:flex;flex-direction:column}
+  .t-classifica .cls-top{min-height:34px}
+  .t-classifica>.cls-fb.ok{order:1;margin:10px 0 0}
+  .t-classifica>.tool-obs,.t-classifica>.tool-obs~*{order:2}
+  .t-classifica .cls-grid,.t-classifica .cls-bins,.tool-opts{counter-reset:clsn}
+  .tool-opt:is([data-op="pick"],[data-op="pred"]):not(:disabled){counter-increment:clsn;position:relative;padding-right:40px}
+  .tool-opt:is([data-op="pick"],[data-op="pred"]):not(:disabled)::after{content:counter(clsn);position:absolute;top:50%;right:10px;transform:translateY(-50%);font:700 11px/1 var(--f-num,ui-monospace,monospace);color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:2px 5px}
+  .t-classifica:has(.cls-card) .cls-bin{counter-increment:clsn;position:relative}
+  .t-classifica:has(.cls-card) .cls-bin::after{content:counter(clsn);position:absolute;top:6px;right:8px;font:700 11px/1 var(--f-num,ui-monospace,monospace);color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:2px 5px}
+}
 /* v40 (direzione artistica, tappa 3): vedere che cosa cambia. Si muove solo ciò che è cambiato per un tuo gesto, una volta sola.
    Le classi fx/fxs le mette il disegno solo subito dopo il gesto (FX), così un altro ridisegno non rifà l'effetto. */
 @keyframes fxpop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.18);opacity:1}100%{transform:none;opacity:1}}
@@ -3893,12 +3919,13 @@ function renderTopic(v,a){
   const old=v.querySelector('.toc'),keep=old?old.scrollTop:0;
   /* aggiornata da Claude mentre la leggi: la barra sta in basso, fissa, così la pagina non si sposta */
   const pend=S.pend&&S.pend.id===a.id?S.pend:null;
-  const osec=secs.find(s=>s.id===S.open),wide=!!(osec&&/"modulo"\s*:\s*"grafico"/.test(String(osec.testo||'')));
-  v.innerHTML=`<div class="topic${wide?' wide':''}"><div class="stack">${h}</div>${toc}</div>`+(pend?`<div id="upd-bar" role="status"><span>${pend.rec?'<b>Questa lezione è stata aggiornata</b> da Claude.':"<b>Claude ha tolto questa lezione</b> dall'app."}</span><button class="btn primary" data-act="upd-reload">${pend.rec?'Ricarica':"Torna all'esame"}</button></div>`:'');
+  v.innerHTML=`<div class="topic"><div class="stack">${h}</div>${toc}</div>`+(pend?`<div id="upd-bar" role="status"><span>${pend.rec?'<b>Questa lezione è stata aggiornata</b> da Claude.':"<b>Claude ha tolto questa lezione</b> dall'app."}</span><button class="btn primary" data-act="upd-reload">${pend.rec?'Ricarica':"Torna all'esame"}</button></div>`:'');
   if(pend)document.body.classList.add('has-updbar');
   /* v39: concentrazione solo se c'è una sezione aperta (finita la spiegazione si vede di nuovo tutta la lezione) */
   document.documentElement.classList.toggle('focus',!!(S.focus&&S.open&&secs.some(s=>s.id===S.open)));
   const nt=v.querySelector('.toc');if(nt)nt.scrollTop=keep;
+  /* v42: la sezione aperta con un laboratorio a grafico o un passo passo con il codice prende tutta la larghezza (al PC l'indice si toglie) */
+  const tp=v.querySelector('.topic');if(tp&&v.querySelector('.acc.open .gx, .acc.open .t-passi .tool-pre'))tp.classList.add('wide');
   /* v42: nelle tabelle «sez. 5» diventa un pulsante che apre la sezione 5 (solo testo, letto con textContent) */
   v.querySelectorAll('.acc-b .tbl td').forEach(td=>{const m=/^\s*sez(?:ione|\.)?\s*(\d{1,2})\s*$/i.exec(td.textContent);const sx=m&&secs[+m[1]-1];
     if(sx&&!td.querySelector('button')){const b=document.createElement('button');b.className='sez-go';b.dataset.act='goto-sec';b.dataset.id=sx.id;b.textContent='sez. '+m[1]+' ›';b.title=sx.titolo;td.textContent='';td.appendChild(b)}});
@@ -4294,6 +4321,8 @@ function keysHTML(){return `<h2 style="font-size:21px">I tasti al PC</h2>
   <p class="muted small" style="margin:4px 0 10px">Funzionano nella lezione, quando non stai scrivendo in una casella.</p>
   <div class="keys"><kbd>J</kbd><span>sezione dopo</span><kbd>K</kbd><span>sezione prima</span><kbd>Invio</kbd><span>«Ho letto» sulla sezione aperta</span>
   <kbd>F</kbd><span>modalità concentrazione: resta solo la sezione aperta</span><kbd>Esc</kbd><span>esce dalla concentrazione, chiude menu e riquadri</span>
+  <kbd>→</kbd><span>passo dopo nello strumento passo passo che vedi; <kbd>←</kbd> passo prima</span>
+  <kbd>1–4</kbd><span>nella classifica che vedi mette la carta nella casella 1, 2, 3…; nelle domande e nelle previsioni sceglie la risposta 1, 2, 3…</span>
   <kbd>↑</kbd><span>sposta il segno di lettura (quando c'è); anche <kbd>↓</kbd></span><kbd>?</kbd><span>questo elenco</span></div>
   <p class="muted small" style="margin:10px 0 0">Nella simulazione d'esame: A–D (o 1–4) per rispondere, frecce ← → per spostarti.</p>
   <button class="btn big" style="margin-top:14px" data-act="close">Chiudi</button>`}
@@ -4310,8 +4339,16 @@ document.addEventListener('keydown',e=>{
   const a=S.arg.get(S.route.arg),secs=sortedSections(a),i=secs.findIndex(s=>s.id===S.open);
   if(k==='j'||k==='k'){const j=i<0?(k==='j'?secs.findIndex(s=>!isRead(s.id)):secs.length-1):i+(k==='j'?1:-1);
     if(j>=0&&j<secs.length){e.preventDefault();ACT['goto-sec']({dataset:{id:secs[j].id}})}return}
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const tl=toolInView('.t-passi');const b=tl&&tl.querySelector(`.tool-ctrl [data-op="${e.key==='ArrowRight'?'next':'prev'}"]:not(:disabled)`);
+    if(b){e.preventDefault();b.click()}return}
+  if(/^[1-9]$/.test(e.key)){const tl=toolInView('.t-classifica:has(.cls-card), .t-domanda:has(.tool-opt[data-op="pick"]:not(:disabled)), .t-passi:has(.tool-pred .tool-opt[data-op="pred"]:not(:disabled))');
+    const b=tl&&tl.querySelectorAll('.cls-bin:not(:disabled), .tool-opt:is([data-op="pick"],[data-op="pred"]):not(:disabled)')[+e.key-1];if(b){e.preventDefault();b.click()}return}
   if(e.key==='Enter'&&(t===document.body||!t||t===document.documentElement)&&i>=0&&!isRead(secs[i].id)){
     const b=document.querySelector(`[data-act="read"][data-id="${CSS.escape(secs[i].id)}"]`);if(b){e.preventDefault();b.click()}}});
+/* lo strumento della sezione aperta che si vede di più sullo schermo (per i tasti) */
+function toolInView(sel){let best=null,bv=0;const H=innerHeight;
+  document.querySelectorAll(`.acc.open ${sel}`).forEach(el=>{const r=el.getBoundingClientRect(),vis=Math.min(r.bottom,H)-Math.max(r.top,60);if(vis>bv){bv=vis;best=el}});
+  return bv>80?best:null}
 /* simulazione al PC: A–D (o 1–4) per rispondere, frecce per spostarsi */
 document.addEventListener('keydown',e=>{if(S.tab!=='prove'||!simRun()||!S.sim||!$('#backdrop').hidden||e.ctrlKey||e.metaKey||e.altKey)return;
   const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
