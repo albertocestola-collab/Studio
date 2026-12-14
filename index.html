@@ -27,7 +27,8 @@
 :root{
   --bg:#EEF1F7; --surface:#FFFFFF; --surface-2:#F3F5FA; --ink:#141B2B; --muted:#5A6479; --line:#D9DFEA;
   --accent:#2347A6; --accent-ink:#FFFFFF; --accent-soft:#DFE7F8;
-  --ok:#1C7C4A; --ok-soft:#D8F0E2; --warn:#A06400; --warn-soft:#FBEBCF; --urgent:#B93A29; --urgent-soft:#F8DDD8;
+  /* v38: verde, arancio e rosso un po' più scuri, così il testo piccolo sul loro fondo chiaro supera 4,5:1 (prima 4,3 · 4,1 · 4,4) */
+  --ok:#18703F; --ok-soft:#D8F0E2; --warn:#8F5900; --warn-soft:#FBEBCF; --urgent:#A8341F; --urgent-soft:#F8DDD8;
   --shadow:0 1px 2px rgba(20,27,43,.05),0 6px 18px rgba(20,27,43,.06);
   --backdrop:rgba(14,19,29,.45);
   --f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
@@ -192,7 +193,7 @@ h1,h2,h3,h4{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spaci
 .card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;min-width:0}
 .page-h{font-size:30px;font-weight:800;line-height:1.1}
 .sec-h{font-size:20px;font-weight:800;margin:6px 0 0}
-.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .muted{color:var(--muted)}
 .small{font-size:14px}
 .stack{display:flex;flex-direction:column;gap:14px}
@@ -224,7 +225,7 @@ h1,h2,h3,h4{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spaci
 /* formato 2: la riga «Aggiornate da Claude» in Adesso (si chiude con ✕) e la barra «Ricarica» nella lezione aperta */
 .nov{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;background:var(--ok-soft);border-left:6px solid var(--ok);border-radius:var(--r-s);padding:10px 8px 10px 14px;font-size:15px;line-height:1.45}
 .nov-t{min-width:0;overflow-wrap:anywhere}
-.nov-x{flex:none;min-width:36px;min-height:36px;border-radius:10px;color:var(--ok);font-weight:700}
+.nov-x{flex:none;min-width:44px;min-height:44px;border-radius:10px;color:var(--ok);font-weight:700}
 #upd-bar{position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:21;
   display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--accent);
   box-shadow:var(--shadow);border-radius:14px;padding:8px 8px 8px 14px;font-size:15px;max-width:640px;margin:0 auto}
@@ -404,7 +405,8 @@ button.pl-t .t{color:var(--accent)}
 .tb-st{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--surface-2);color:var(--muted);flex:none}
 .tb-st.ok{background:var(--ok-soft);color:var(--ok)}.tb-st.rev{background:var(--warn-soft);color:var(--warn)}
 @media (hover:hover) and (pointer:fine){.tb-i:hover,.tb-back:hover,.tb-ic:not(:disabled):hover{background:var(--surface-2)}.tb-i.cur:hover{background:var(--accent-soft)}}
-@media (max-width:560px){.tb-back span{display:none}.tb-back{padding:0 2px}.tb-go{padding:0 10px}.tb-ic{width:36px}}
+/* v38: al telefono i pulsanti della barra sono da 44 px (prima le frecce erano larghe 36), il minimo comodo per il dito */
+@media (max-width:560px){.tb-back span{display:none}.tb-back{padding:0;min-width:44px;justify-content:center}.tb-go{padding:0 10px}.tb-ic{width:44px;height:44px}.tb-back,.tb-go{min-height:44px}}
 .acc-h,.sec-h,.exz,.tool{scroll-margin-top:calc(var(--tb-top,0px) + 70px)}
 /* sezione Esercizi di fine lezione (v30) */
 .exz{display:flex;flex-direction:column;gap:12px;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;border-top:4px solid var(--accent);scroll-margin-top:80px}
@@ -441,6 +443,9 @@ button.pl-t .t{color:var(--accent)}
 .md ul,.md ol{margin:0 0 .7em;padding-left:1.3em}
 .md li{margin:.15em 0}
 .md .mh{font-family:var(--f-display);font-weight:800;font-size:18px;margin:1em 0 .4em}
+/* v38 (direzione artistica, tappa 1): le righe di testo non superano ~72 caratteri (32em; in «ch» no: lo zero di Atkinson è largo), così l'occhio non perde la riga a capo.
+   Tabelle, codice, disegni, strumenti e laboratori restano larghi quanto il riquadro. */
+.md>p,.md>ul,.md>ol,.md>.mh{max-width:32em}
 .md .mathblock{display:block;overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:.3em 0;-webkit-overflow-scrolling:touch}
 .md .katex{font-size:1.08em}
 .md .katex-error{color:var(--urgent)}
@@ -538,6 +543,33 @@ textarea.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;f
 .prereq .why{color:var(--muted);font-size:15px}
 .prereq .why .md p{margin:2px 0 0}
 .mappa .acc-h .t{font-weight:600}
+/* v38 (direzione artistica, tappa 1): l'inizio della lezione in una riga. Titolo, prossimo passo in una frase, poi i chip
+   (mappa, ti servono, da verificare, fonte) che si aprono uno alla volta e il tempo che manca. La sezione da leggere viene subito dopo. */
+.lhead{display:flex;flex-direction:column;gap:12px}
+.lnext{border-left:3px solid var(--accent);padding:1px 0 1px 12px;font-size:15.5px;line-height:1.45}
+.lnext .eyebrow{display:block;color:var(--accent);margin-bottom:1px}
+.lnext .md p{margin:0 0 .3em}
+.lchips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lchip{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px 0 14px;border-radius:999px;background:var(--surface);box-shadow:var(--shadow);font-weight:700;font-size:14.5px;color:var(--ink)}
+.lchip .k{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.lchip svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .15s}
+.lchip[aria-expanded="true"]{background:var(--accent);color:var(--accent-ink);box-shadow:none}
+.lchip[aria-expanded="true"] .k{color:inherit}
+.lchip[aria-expanded="true"] svg{transform:rotate(180deg)}
+.lchip.inc::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
+.lchip.inc[aria-expanded="true"]::before{background:var(--accent-ink)}
+.ltime{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:14.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.ltime svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ltime.done{color:var(--ok)}
+@media (max-width:560px){.ltime{margin-left:0;width:100%}}
+.lpanel{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:12px 16px;animation:up .15s ease}
+.lpanel>.eyebrow{display:block;margin-bottom:4px;color:var(--accent)}
+.lpanel.inc>.eyebrow{color:var(--warn)}
+.lpanel ul{margin:4px 0 6px;padding-left:1.1em}
+.lpanel li{margin:6px 0}
+.lpanel .why{color:var(--muted);font-size:15px}
+.lpanel .why .md p{margin:2px 0 0}
+@media (hover:hover) and (pointer:fine){.lchip:not([aria-expanded="true"]):hover{background:var(--surface-2)}}
 .sheet .refbody{margin-bottom:12px}
 .sheet .refbody .box:first-child{margin-top:0}
 .en{font-weight:500;font-size:.78em}
@@ -791,6 +823,8 @@ textarea.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;f
 @media (min-width:900px){
   .toast{bottom:32px}
   .md{font-size:17px}
+  .acc-b>.md{line-height:1.6}
+  .acc-b>.md p{margin-bottom:.85em}
   .md pre.codeblock code{font-size:14px}
   /* il menu in alto resta fisso: i titoli raggiunti con lo scorrimento non ci finiscono sotto */
   .acc-h,.sec-h{scroll-margin-top:84px}
@@ -808,7 +842,8 @@ textarea.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;f
   #v-dati>.note{order:2}
   .topic{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:28px;align-items:start}
   .toc{display:block;position:sticky;top:80px;max-height:calc(100vh - 96px);overflow:auto;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 10px 10px}
-  .toc .eyebrow{padding:0 8px 6px}
+  .toc .eyebrow{padding:0 8px 2px}
+  .toc-t{padding:0 8px 8px;font-size:13.5px;font-weight:700;color:var(--muted)}.toc-t.done{color:var(--ok)}
   .toc ol{list-style:none;margin:0;padding:0}
   .toc button{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;padding:6px 8px;border-radius:9px;font-size:14px;line-height:1.3}
   .toc button:hover{background:var(--surface-2)}
@@ -862,8 +897,21 @@ const IC={
   right:'<svg class="go" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
   chev:'<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
   left:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
-  check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>'
+  check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>',
+  down:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+  clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>'
 };
+/* v38: lo scorrimento «morbido» solo se il sistema non chiede di ridurre il movimento */
+const SMOOTH=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
+/* v38 (direzione artistica, tappa 1): il tempo di una sezione, stimato dal testo.
+   85 parole al minuto (lettura di studio), 3 minuti per strumento o laboratorio, 1 per blocco di codice o disegno,
+   3 per esercizio dentro la sezione. Tarato il 14/12/2026 sui minuti del piano (sic.l21 ≈ 55, prg.stor ≈ 90). */
+const SECMIN=new WeakMap();
+function secMin(s,nEx){
+  const k=SECMIN.get(s);if(k&&k[0]===nEx)return k[1];
+  const t=String(s&&s.testo||''),tools=(t.match(/```strumento/gi)||[]).length,code=(t.match(/```(?!strumento)\w+/gi)||[]).length;
+  const w=t.replace(/```[\s\S]*?```/g,' ').split(/\s+/).filter(Boolean).length;
+  const m=Math.max(1,Math.round(w/85+tools*3+code+nEx*3));SECMIN.set(s,[nEx,m]);return m}
 
 /* ---------- date ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -1858,7 +1906,7 @@ const S={esami:new Map(),arg:new Map(),prog:new Map(),imp:{},
   tab:'adesso',route:{esame:null,arg:null},open:null,tech:{},ex:{},exAns:{},exPos:{},exOld:new Set(),qzRedo:new Set(),spDraft:{},more:new Set(),planPage:false,
   draft:'',checked:null,exportAll:false,
   /* collegamenti (pila del riquadro di ripasso), mappe aperte, ricerca nel glossario, stato degli strumenti interattivi */
-  refStack:[],maps:new Set(),glq:'',tool:{},play:null,
+  refStack:[],maps:new Set(),lh:{},glq:'',tool:{},play:null,
   /* contenuti sul sito: l'esito dell'ultimo controllo di contenuti/indice.json (file sul sito, file saltati con il motivo);
      pend: la versione nuova della lezione che stai leggendo, che aspetta «Ricarica» */
   remote:{ts:0,err:'',busy:false,n:0,bad:[],net:0},pend:null};
@@ -2729,7 +2777,7 @@ function segMove(d){const st=segApply();if(!st)return;let {bs,i,l}=st;l+=d;
   segSet({...S.segno,i,t:segKey(bs[i].el),l});
   /* se la riga esce dallo schermo, la pagina scorre e la riporta in vista */
   const L=bs[i].lines[l],wide=innerWidth>=900,top=wide?100:24,bot=innerHeight-(wide?40:160);
-  if(L.top<top||L.bottom>bot)window.scrollBy({top:L.top-innerHeight*0.4,behavior:'smooth'})}
+  if(L.top<top||L.bottom>bot)window.scrollBy({top:L.top-innerHeight*0.4,behavior:SMOOTH()})}
 /* un tocco sul testo mette il segno su quella riga (non sui pulsanti, i campi, i collegamenti; non se stai selezionando del testo) */
 function segClick(e){const root=segRoot();if(!root||!root.contains(e.target)||e.target.closest(SEG_SKIP))return;
   const sel=getSelection();if(sel&&!sel.isCollapsed)return;
@@ -3392,14 +3440,14 @@ function exFineHTML(a,fine){
 function topicNeighbours(a,e){if(!e)return [null,null];
   const list=examTopics(e).map(p=>S.arg.get(p.id)).filter(x=>x&&arr(x.sezioni).length),i=list.findIndex(x=>x.id===a.id);
   return i<0?[null,null]:[list[i-1]||null,list[i+1]||null]}
-function topicBar(a,e,secs){
+function topicBar(a,e,secs,tm){
   const [pv,nx]=topicNeighbours(a,e),oi=secs.findIndex(s=>s.id===S.open),rd=secs.filter(s=>isRead(s.id)).length;
   const exs=arr(a.esercizi),secIds=new Set(secs.map(s=>s.id)),fine=exs.filter(x=>!(x.dopo_sezione&&secIds.has(x.dopo_sezione)));
   const quiz=arr(obj(a.verifica).quiz);
   const nav=(x,dir)=>x?`<button class="tb-ic" data-act="open-topic" data-id="${esc(x.id)}" title="${dir<0?'Lezione precedente':'Lezione successiva'}: ${esc(x.titolo)}" aria-label="${dir<0?'Lezione precedente':'Lezione successiva'}: ${esc(x.titolo)}">${dir<0?IC.left:IC.right}</button>`
     :`<button class="tb-ic" disabled aria-label="${dir<0?'Nessuna lezione prima':'Nessuna lezione dopo'}">${dir<0?IC.left:IC.right}</button>`;
   const pop=`<div class="tb-pop" id="tb-pop" hidden>
-    <div class="tb-g"><span class="eyebrow">Spiegazione</span><span class="muted small">${rd} di ${secs.length} lette</span></div>
+    <div class="tb-g"><span class="eyebrow">Spiegazione</span><span class="muted small">${rd} di ${secs.length} lette${tm.left?` · mancano circa ${fmtMin(tm.left)}`:''}</span></div>
     ${secs.map((s,i)=>`<button class="tb-i${S.open===s.id?' cur':''}" data-act="goto-sec" data-id="${esc(s.id)}"><span class="dot${isRead(s.id)?' on':''}">${IC.check}</span><span class="tb-n">${i+1}</span><span class="tb-l">${esc(s.titolo)}</span></button>`).join('')}
     ${fine.length?`<div class="tb-g"><span class="eyebrow">Esercizi di fine lezione</span><span class="muted small">${fine.filter(x=>exDone(x)==='fatto').length} di ${fine.length} risolti</span></div>
       ${fine.map((x,i)=>{const d=exDone(x);return `<button class="tb-i" data-act="ex-go" data-id="${esc(a.id)}" data-i="${i}" data-scroll="1"><span class="tb-st ${d==='fatto'?'ok':d?'rev':''}">${d==='fatto'?'✓':i+1}</span><span class="tb-l">${esc(x.titolo||'Esercizio '+(i+1))}</span><span class="chip ${x.livello==='difficile'?'red':x.livello==='medio'?'warn':'ok'}">${esc(EX_LEVELS[x.livello]||x.livello)}</span></button>`}).join('')}`
@@ -3411,7 +3459,7 @@ function topicBar(a,e,secs){
   </div>`;
   return `<div class="tbar" id="tbar">
     ${(()=>{const to=S.route.labs?'Laboratori':e?e.nome:'Esame';return `<button class="tb-back" data-act="back" title="Torna a ${esc(to)}" aria-label="Torna a ${esc(to)}">${IC.left}<span>${esc(to)}</span></button>`})()}
-    <div class="tb-mid"><div class="tb-t">${esc(a.titolo)}</div><div class="tb-s">${oi>=0?`Sezione ${oi+1} di ${secs.length}`:`${secs.length} sezioni`} · ${rd} lette</div></div>
+    <div class="tb-mid"><div class="tb-t">${esc(a.titolo)}</div><div class="tb-s">${oi>=0?`Sezione ${oi+1} di ${secs.length}`:`${secs.length} sezioni`} · ${secs.length&&rd===secs.length?'tutte lette ✓':`mancano circa ${fmtMin(tm.left)}`}</div></div>
     <button class="tb-go" data-act="tb-menu" aria-expanded="false" aria-controls="tb-pop">Vai a<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
     ${nav(pv,-1)}${nav(nx,1)}${pop}</div>`;
 }
@@ -3419,24 +3467,37 @@ function tbClose(){const p=$('#tb-pop');if(p&&!p.hidden){p.hidden=true;const b=d
 function renderTopic(v,a){
   const e=S.esami.get(a.esame_id),secs=sortedSections(a);
   if(S.open===null||!secs.some(s=>s.id===S.open)){const u=secs.find(s=>!isRead(s.id));S.open=u?u.id:'';}
-  let h=topicBar(a,e,secs)+`
-  <div><h1 class="page-h">${esc(a.titolo)}</h1>${a.fonte?`<div class="muted small" style="margin-top:4px">Fonte: ${esc(a.fonte)}</div>`:''}</div>`;
-  /* la mappa (chiusa finché non la apri) e «Prima di iniziare ti servono»: le basi si indicano, non si rispiegano */
-  if(a.mappa){const op=S.maps.has(a.id);
-    h+=`<div class="acc mappa${op?' open':''}"><button class="acc-h" data-act="toggle-map" data-id="${esc(a.id)}" aria-expanded="${op}"><span class="txt"><span class="eyebrow">Mappa dell'argomento</span><span class="t">Di cosa fa parte, cosa si collega, dove si colloca</span></span>${IC.chev}</button>${op?`<div class="acc-b">${md(a.mappa)}</div>`:''}</div>`}
-  const pre=arr(a.prerequisiti).filter(q=>q&&typeof q.rif==='string'&&ID_RE.test(q.rif));
-  if(pre.length)h+=`<div class="prereq"><div class="eyebrow">Prima di iniziare ti servono</div><ul>${pre.map(q=>`<li>${xrefBtn(q.rif,q.testo)}${q.perche?`<div class="why">${md(q.perche)}</div>`:''}</li>`).join('')}</ul>
-    <div class="muted small">Tocca una voce per ripassarla senza lasciare questa pagina.</div></div>`;
-  if(a.prossimo_passo)h+=`<div class="nextstep"><div class="eyebrow">Prossimo passo</div>${md(a.prossimo_passo)}</div>`;
-  if(arr(a.incerto).length)h+=`<div class="incerto"><div class="eyebrow">Da verificare</div>${md(arr(a.incerto).map(x=>'- '+x.replace(/\n/g,' ')).join('\n'))}</div>`;
   const exs=arr(a.esercizi),secIds=new Set(secs.map(s=>s.id));
   /* esercizi da fare subito dopo una sezione: teoria e pratica si alternano */
   const after={};for(const x of exs)if(x.dopo_sezione&&secIds.has(x.dopo_sezione))(after[x.dopo_sezione]=after[x.dopo_sezione]||[]).push(x);
+  /* v38: i minuti di ogni sezione e quelli che mancano (le sezioni non lette) */
+  const tm={per:{},left:0};for(const s of secs){const m=secMin(s,(after[s.id]||[]).length);tm.per[s.id]=m;if(!isRead(s.id))tm.left+=m}
+  let h=topicBar(a,e,secs,tm);
+  /* v38 (direzione artistica, tappa 1): l'inizio della lezione in una riga. Mappa, «Ti servono», «Da verificare» e fonte
+     sono chip che si aprono uno alla volta (S.lh[id lezione]); il prossimo passo è una frase; poi subito la sezione da leggere. */
+  const pre=arr(a.prerequisiti).filter(q=>q&&typeof q.rif==='string'&&ID_RE.test(q.rif)),inc=arr(a.incerto).filter(x=>typeof x==='string'&&x.trim());
+  const chips=[];
+  if(a.mappa)chips.push(['map','Mappa','']);
+  if(pre.length)chips.push(['pre','Ti servono',pre.length]);
+  if(inc.length)chips.push(['inc','Da verificare',inc.length]);
+  if(a.fonte)chips.push(['src','Fonte','']);
+  let lk=S.lh[a.id];if(!chips.some(c=>c[0]===lk))lk='';
+  const done=secs.length&&tm.left===0;
+  let panel='';
+  if(lk==='map')panel=`<div class="lpanel" id="lpanel"><span class="eyebrow">Mappa dell'argomento</span>${md(a.mappa)}</div>`;
+  else if(lk==='pre')panel=`<div class="lpanel" id="lpanel"><span class="eyebrow">Prima di iniziare ti servono</span><ul>${pre.map(q=>`<li>${xrefBtn(q.rif,q.testo)}${q.perche?`<div class="why">${md(q.perche)}</div>`:''}</li>`).join('')}</ul><div class="muted small">Tocca una voce per ripassarla senza lasciare questa pagina.</div></div>`;
+  else if(lk==='inc')panel=`<div class="lpanel inc" id="lpanel"><span class="eyebrow">Da verificare</span>${md(inc.map(x=>'- '+x.replace(/\n/g,' ')).join('\n'))}</div>`;
+  else if(lk==='src')panel=`<div class="lpanel" id="lpanel"><span class="eyebrow">Fonte</span><div>${esc(a.fonte)}</div></div>`;
+  h+=`<div class="lhead"><h1 class="page-h">${esc(a.titolo)}</h1>
+    ${a.prossimo_passo?`<div class="lnext"><span class="eyebrow">Prossimo passo</span>${md(a.prossimo_passo)}</div>`:''}
+    ${chips.length||secs.length?`<div class="lchips">${chips.map(([k,t,n])=>`<button class="lchip${k==='inc'?' inc':''}" data-act="lhead" data-id="${esc(a.id)}" data-k="${k}" aria-expanded="${lk===k}"${lk===k?' aria-controls="lpanel"':''}>${esc(t)}${n?` <span class="k">${n}</span>`:''}${IC.down}</button>`).join('')}
+      ${secs.length?`<span class="ltime${done?' done':''}">${done?IC.check+'Tutte le sezioni lette':IC.clock+`mancano circa ${fmtMin(tm.left)}`}</span>`:''}</div>`:''}
+    ${panel}</div>`;
   if(secs.length){
     h+=`<h2 class="sec-h">Spiegazione</h2><p class="note seg-hint">Tocca una riga per tenere il segno: resta evidenziata finché non la sposti.</p><div class="stack-s">`+limited('sez:'+a.id,secs,(s,i)=>{
       const open=S.open===s.id,read=isRead(s.id),mine=after[s.id]||[];
       return `<div class="acc${open?' open':''}"><button class="acc-h" data-act="toggle-sec" data-id="${esc(s.id)}" aria-expanded="${open}">
-        <span class="dot${read?' on':''}">${IC.check}</span><span class="txt"><span class="eyebrow">Sezione ${i+1} di ${secs.length} · ${esc(LEVELS[s.livello]||s.livello)}</span><span class="t">${esc(s.titolo)}</span>
+        <span class="dot${read?' on':''}">${IC.check}</span><span class="txt"><span class="eyebrow">Sezione ${i+1} di ${secs.length} · ${esc(LEVELS[s.livello]||s.livello)}${read?'':` · ${tm.per[s.id]} min`}</span><span class="t">${esc(s.titolo)}</span>
         ${mine.length?`<span class="m">${pl(mine.length,'esercizio','esercizi')} dopo questa sezione</span>`:''}</span>${IC.chev}</button>
         ${open?`<div class="acc-b">${md(s.testo)}
           ${mine.length?`<div class="tryit"><div class="eyebrow">Mettiti alla prova</div><div class="stack-s">${mine.map(x=>exCard(x)).join('')}</div></div>`:''}
@@ -3468,7 +3529,7 @@ function renderTopic(v,a){
   /* indice a destra (solo su schermi larghi, il CSS lo nasconde altrove) */
   let toc='';
   if(secs.length>1||techs.length||exs.length){
-    toc=`<aside class="toc" aria-label="Indice dell'argomento"><div class="eyebrow">Indice</div><ol>${secs.map(s=>
+    toc=`<aside class="toc" aria-label="Indice dell'argomento"><div class="eyebrow">Indice</div>${secs.length?`<div class="toc-t${done?' done':''}">${done?'Tutte le sezioni lette':`Mancano circa ${fmtMin(tm.left)}`}</div>`:''}<ol>${secs.map(s=>
       `<li><button data-act="goto-sec" data-id="${esc(s.id)}"${S.open===s.id?' aria-current="true"':''}><span class="dot${isRead(s.id)?' on':''}">${IC.check}</span><span>${esc(s.titolo)}${after[s.id]?` <span class="tx">· ${pl(after[s.id].length,'esercizio','esercizi')}</span>`:''}</span></button></li>`).join('')}</ol>
       ${techs.length||exs.length?`<div class="jump">${techs.length?'<button data-act="goto" data-to="h-tec">Tecniche</button>':''}${exs.length?`<button data-act="goto" data-to="h-ese">Esercizi${(()=>{const f=exs.filter(x=>!(x.dopo_sezione&&after[x.dopo_sezione]));return f.length?` <span class="tx">${f.filter(x=>exDone(x)==='fatto').length}/${f.length}</span>`:''})()}</button>`:''}${arr(obj(a.verifica).quiz).length?'<button data-act="goto" data-to="h-quiz">Quiz</button>':''}</div>`:''}</aside>`;
   }
@@ -3663,7 +3724,7 @@ const ACT={
     S.route={esame:S.route.esame,arg:a.id,labs:S.route.labs};setImp('ultimo',a.id);
     if(i>=6)S.more.add('sez:'+a.id);S.open=i<0?null:b.dataset.sec;render();
     const el=document.querySelector(`.tool[data-key="${CSS.escape(b.dataset.key)}"]`)||(i<0?null:document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(b.dataset.sec)}"]`));
-    if(el)el.scrollIntoView({block:'start',behavior:'smooth'});else window.scrollTo(0,0)},
+    if(el)el.scrollIntoView({block:'start',behavior:SMOOTH()});else window.scrollTo(0,0)},
   /* collegamenti interni: si apre il riquadro di ripasso; da dentro il riquadro si va avanti e si torna «Indietro» */
   xref:b=>{const id=b.dataset.id;if(b.closest('#sheet')&&S.refStack.length)S.refStack.push(id);else S.refStack=[id];
     const sh=$('#sheet');sh.innerHTML=refSheetHTML(id);$('#backdrop').hidden=false;sh.scrollTop=0},
@@ -3675,28 +3736,30 @@ const ACT={
     if(r.k==='ese'&&arr(a.esercizi).indexOf(r.item)>=5)S.more.add('ese:'+a.id);
     render();
     const el=r.k==='sez'?document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(r.item.id)}"]`):r.k==='tec'?$('#h-tec'):r.k==='ese'?$('#h-ese'):null;
-    if(el)el.scrollIntoView({block:'start',behavior:'smooth'});else window.scrollTo(0,0)},
+    if(el)el.scrollIntoView({block:'start',behavior:SMOOTH()});else window.scrollTo(0,0)},
   'open-gloss':b=>{closeSheet();S.route={esame:b.dataset.id,arg:null,gloss:b.dataset.id};S.tab='esami';lsSet(LS_TAB,'esami');render();window.scrollTo(0,0)},
+  /* v38: i chip dell'inizio lezione, uno aperto alla volta */
+  lhead:b=>{const id=b.dataset.id,k=b.dataset.k;S.lh[id]=S.lh[id]===k?'':k;render()},
   'toggle-map':b=>{const id=b.dataset.id;if(S.maps.has(id))S.maps.delete(id);else S.maps.add(id);render()},
   tool:b=>toolAct(b),
   'toggle-sec':b=>{S.open=S.open===b.dataset.id?'':b.dataset.id;render();
-    const el=document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(b.dataset.id)}"]`);if(el&&S.open)el.scrollIntoView({block:'nearest',behavior:'smooth'})},
+    const el=document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(b.dataset.id)}"]`);if(el&&S.open)el.scrollIntoView({block:'nearest',behavior:SMOOTH()})},
   'goto-sec':b=>{const a=S.arg.get(S.route.arg);if(!a)return;
     const i=sortedSections(a).findIndex(s=>s.id===b.dataset.id);if(i<0)return;
     if(i>=6)S.more.add('sez:'+a.id);/* le sezioni oltre la sesta sono dietro «Mostra altri» */
     S.open=b.dataset.id;render();
-    const el=document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(S.open)}"]`);if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},
-  goto:b=>{const el=document.getElementById(b.dataset.to);if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},
+    const el=document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(S.open)}"]`);if(el)el.scrollIntoView({block:'start',behavior:SMOOTH()})},
+  goto:b=>{const el=document.getElementById(b.dataset.to);if(el)el.scrollIntoView({block:'start',behavior:SMOOTH()})},
   read:async b=>{const id=b.dataset.id,now=await toggleRead(id);
     if(now){const a=S.arg.get(S.route.arg),secs=a?sortedSections(a):[];const i=secs.findIndex(s=>s.id===id);
       const nx=secs.slice(i+1).find(s=>!isRead(s.id));S.open=nx?nx.id:'';toast(nx?'Fatto. Avanti con la prossima':'Spiegazione completata')}
     render();
-    if(S.open){const el=document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(S.open)}"]`);if(el)el.scrollIntoView({block:'start',behavior:'smooth'})}},
+    if(S.open){const el=document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(S.open)}"]`);if(el)el.scrollIntoView({block:'start',behavior:SMOOTH()})}},
   'tech-step':b=>{S.tech[b.dataset.id]=(S.tech[b.dataset.id]||0)+1;render()},
   'ex-try':b=>{S.ex[b.dataset.id]=1;render()},
   /* sezione Esercizi (v30): cambia esercizio e tiene la scheda in vista; apre o chiude gli esercizi della spiegazione */
   'ex-go':b=>{S.exPos[b.dataset.id]=Math.max(0,+b.dataset.i);const far=b.dataset.scroll==='1';render();
-    const el=$('#exz');if(el&&(far||el.getBoundingClientRect().top<90))el.scrollIntoView({block:'start',behavior:'smooth'})},
+    const el=$('#exz');if(el&&(far||el.getBoundingClientRect().top<90))el.scrollIntoView({block:'start',behavior:SMOOTH()})},
   'tb-menu':b=>{const p=$('#tb-pop');if(!p)return;p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden));
     if(!p.hidden){const c=p.querySelector('.cur');if(c)c.scrollIntoView({block:'center'})}},
   'ex-old':b=>{const id=b.dataset.id;S.exOld.has(id)?S.exOld.delete(id):S.exOld.add(id);render()},
