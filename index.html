@@ -2494,6 +2494,21 @@ function buildExport(all){
   const changed=(S.imp.scelte_ts||0)>since?1:0;
   return {text:`PROGRESSI STUDIO v1 · dal ${dal} al ${al}\n`+JSON.stringify(o),count:recs.length+changed};
 }
+/* «Copia le mie spiegazioni per Claude» (v35): solo i testi «spiegalo», con esame, lezione e domanda, perché Claude possa
+   correggere il ragionamento (skill ho-capito). Di base solo quelli nuovi o cambiati dall'ultima copia (impostazione ultime_spiegazioni). */
+function buildSpiegazioni(all){
+  const last=S.imp.ultime_spiegazioni,since=all||!last?0:last.ts;
+  const recs=[...S.prog.values()].filter(r=>r.tipo==='spiegalo'&&String(r.testo||'').trim()&&r.ts>since).sort((a,b)=>a.ts-b.ts);
+  if(!recs.length)return {text:'',count:0};
+  const byA=new Map();
+  for(const r of recs){const i=String(r.rif).lastIndexOf(':'),aid=String(r.rif).slice(0,i),n=+String(r.rif).slice(i+1);
+    if(!byA.has(aid))byA.set(aid,[]);byA.get(aid).push({r,n})}
+  const parts=[...byA].map(([aid,g])=>{const a=obj(S.arg.get(aid)),spg=arr(obj(a.verifica).spiegalo);
+    const head=`## ${a.esame_id?examName(a.esame_id)+' — ':''}${a.titolo||aid} (${aid})`;
+    return head+'\n'+g.sort((x,y)=>x.n-y.n).map(({r,n})=>`Domanda: ${spg[n]!=null?String(spg[n]).trim():'(la domanda non c\'è più nella lezione)'}\nLa mia spiegazione (${shortDate(r.data)}): ${String(r.testo).trim()}`).join('\n\n')});
+  const head=`LE MIE SPIEGAZIONI · ${pl(recs.length,'spiegazione','spiegazioni')}${all?' (tutte)':' nuove'}\nClaude: correggi il mio ragionamento e aggiorna il mio profilo (skill ho-capito).`;
+  return {text:head+'\n\n'+parts.join('\n\n'),count:recs.length};
+}
 async function markExported(){await setImp('ultimo_export',{ts:Date.now(),data:todayKey()});render()}
 async function copyText(text,ta){
   try{await navigator.clipboard.writeText(text);return true}catch(e){}
@@ -3277,7 +3292,7 @@ function quizHTML(a,quiz){
     <div class="stack-s">${limited('qz:'+a.id,quiz,q=>card(q,quiz.indexOf(q)),10)}</div>`;
 }
 function spiegaloHTML(a,spg){
-  return `<h2 class="sec-h">Spiegalo con parole tue</h2><p class="note" style="margin:0">Scrivi come lo spiegheresti a un compagno. Quello che salvi va a Claude con l'export dei progressi.</p>
+  return `<h2 class="sec-h">Spiegalo con parole tue</h2><p class="note" style="margin:0">Scrivi come lo spiegheresti a un compagno. Quando hai finito, in Dati tocca «Copia le mie spiegazioni per Claude» e incollale in chat: Claude ti dice se il ragionamento torna.</p>
     <div class="stack-s">${spg.map((t,i)=>{const k=a.id+':'+i,r=S.prog.get('sp:'+k);
       return `<section class="card stack-s"><div>${md(String(t))}</div>
         <textarea class="sp-in" data-k="${esc(k)}" placeholder="Scrivi qui…" rows="3">${esc(S.spDraft[k]!=null?S.spDraft[k]:(r?r.testo:''))}</textarea>
@@ -3462,7 +3477,7 @@ function renderDati(){
   const v=$('#v-dati'),reg=regS(),bad=arr(S.remote.bad);
   const mano=Object.entries(reg).filter(([k])=>isMano(k)).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0));
   const sito=Object.keys(reg).length-mano.length;
-  const last=S.imp.ultimo_export,pending=buildExport(false).count;
+  const last=S.imp.ultimo_export,pending=buildExport(false).count,spNew=buildSpiegazioni(false).count,spAll=buildSpiegazioni(true).count;
   const TN={lezione:'lezione',esame:'esame',piano:'piano di studio',prove:'guida alle prove',simulazioni:"simulazione d'esame"};
   const nome=x=>x.tipo==='lezione'?(obj(S.arg.get(x.id)).titolo||x.id):x.tipo==='esame'?examName(x.id):x.tipo==='simulazioni'?(obj(fixGet(x.id)).titolo||x.id):TN[x.tipo]||x.tipo;
   v.innerHTML=`<h1 class="page-h">Dati</h1>
@@ -3478,7 +3493,9 @@ function renderDati(){
     ${mano.length?`<div class="stack-s">${limited('mano',mano,([k,x])=>`<div class="examrow"><span style="min-width:0;overflow-wrap:anywhere"><b>${esc(nome(x))}</b><br><span class="muted small">${esc(TN[x.tipo]||x.tipo)} · importato a mano</span></span><span class="muted small num">${x.ts?esc(shortDate(keyOf(new Date(x.ts)))):''}</span></div>`)}</div>`:''}</section>
   <section class="card stack-s"><div class="eyebrow">Dall'app a Claude</div>
     <div class="muted small">${last?`Ultimo export il ${esc(shortDate(last.data))}. `:''}${pending?pl(pending,'novità','novità')+' da mandare.':'Nessuna novità dall\'ultimo export.'}</div>
-    <button class="btn big${pending?' primary':''}" data-act="export">Esporta i progressi</button></section>
+    <button class="btn big${pending?' primary':''}" data-act="export">Esporta i progressi</button>
+    <div class="muted small">Le tue spiegazioni «spiegalo», con la domanda e la lezione: incollale a Claude e ti dice se il ragionamento torna. ${spNew?pl(spNew,'nuova','nuove')+' da mandare.':spAll?'Nessuna nuova dall\'ultima copia.':'Non ne hai ancora scritte: le trovi in fondo alle lezioni.'}</div>
+    ${spNew?'<button class="btn" data-act="copy-sp">Copia le mie spiegazioni per Claude</button>':''}${spAll?`<button class="btn ghost" data-act="copy-sp" data-all="1">${spNew?'Copia tutte':'Copia di nuovo tutte'} (${spAll})</button>`:''}</section>
   <section class="card stack-s"><div class="eyebrow">Spazio usato</div><div id="storage" class="muted">Calcolo…</div></section>
   ${isStandalone()||!matchMedia('(pointer:fine)').matches?'':`<section class="card stack-s"><div class="eyebrow">Installala sul PC</div>
     <div class="muted small">In Chrome o Edge clicca l'icona di installazione a destra nella barra dell'indirizzo (un monitor con una freccia). L'app si apre in una finestra sua e funziona anche senza internet.</div></section>`}
@@ -3572,6 +3589,9 @@ const ACT={
     b.disabled=true;const voci=await syncRemote();render();
     toast(S.remote.err&&S.remote.err!=='rete'?'Non riesco a controllare adesso':voci&&voci.length?'Contenuti aggiornati':'Tutto aggiornato')},
   'copy-bad':async()=>{const bad=arr(S.remote.bad);if(bad.length&&await copyText("Questi file del sito l'app non li legge:\n"+bad.map(x=>x.percorso+': '+String(x.motivo).replace(/<[^>]+>/g,'')).join('\n')))toast('Copiato')},
+  'copy-sp':async b=>{const sp=buildSpiegazioni(b.dataset.all==='1');if(!sp.count)return;
+    if(await copyText(sp.text)){await setImp('ultime_spiegazioni',{ts:Date.now(),data:todayKey()});toast('Copiato: incollalo a Claude');render()}
+    else toast('Non riesco a copiare')},
   'nov-close':async()=>{await setImp('ultime_novita',null);render()},
   /* la lezione che stai leggendo è stata aggiornata (o tolta): «Ricarica» mostra la versione nuova */
   'upd-reload':()=>{applyPend();S.open=null;render()},
