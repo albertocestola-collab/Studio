@@ -14,7 +14,7 @@
 /* v39 (direzione artistica, tappa 2): «il tuo modo di studiare» (tema, testo, righe, movimento), salvato sul dispositivo in st-modo.
    Si applica qui, prima che la pagina si disegni, così il tema scelto non «lampeggia». Solo valori ammessi. */
 (function(){try{var m=JSON.parse(localStorage.getItem('st-modo')||'{}')||{},d=document.documentElement,
-  ok={tema:['chiaro','scuro','carta'],testo:['grande','molto'],riga:['stretta'],moto:['si','no']};
+  ok={tema:['chiaro','scuro','carta','lab','luce'],testo:['grande','molto'],riga:['stretta'],moto:['si','no']};
   for(var k in ok)if(ok[k].indexOf(m[k])>=0)d.setAttribute('data-'+k,m[k])}catch(e){}})();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -63,14 +63,42 @@
   --tr0:#86A6F4; --tr1:#4FC9A8; --tr2:#F2A057; --tr3:#B892F2; --tr4:#F08DB8;
   color-scheme:dark;
 }
-/* carta: fondo caldo e contrasto morbido, per leggere a lungo (testo 12:1 invece di 16:1; secondario e colori ≥ 4,5:1) */
+/* v42 (direzione artistica, H6): tre stili veri, scelti nelle Impostazioni. Cambiano colori, caratteri dei titoli e dettagli.
+   «carta» si chiama Scrivania: carta e inchiostro, titoli con le grazie. «lab» è Laboratorio: scuro, numeri in monospazio.
+   «luce» è Luminoso: bianco, bordi sottili, un colore per esame. Testo, secondario e colori ≥ 4,5:1 su tutti i fondi. */
 :root[data-tema="carta"]{
-  --bg:#F2ECDF; --surface:#FBF8F1; --surface-2:#F0E9DB; --ink:#2C2721; --muted:#665D50; --line:#E0D6C3;
-  --accent:#2A4C9C; --accent-ink:#FFFFFF; --accent-soft:#E2E3EA;
-  --ok-soft:#DCEBD7; --warn-soft:#F6E3C2; --urgent-soft:#F4DBD2;
-  --shadow:0 1px 2px rgba(60,45,20,.06),0 6px 18px rgba(60,45,20,.07);
+  --bg:#F3EEE4; --side:#E9E2D4; --surface:#FBF8F2; --surface-2:#F1EBDF; --ink:#24211C; --muted:#6B6355; --line:#DDD3C1;
+  --accent:#1E5B58; --accent-ink:#FFFFFF; --accent-soft:#D9E8E4;
+  --ok:#2E6B34; --ok-soft:#DCEBD3; --warn:#8F5900; --warn-soft:#F6E3C2; --urgent:#A8341F; --urgent-soft:#F4DBD2;
+  --shadow:0 0 0 1px var(--line);
+  --tr0:#1E5B58; --tr1:#8A4B2A; --tr2:#4B5A8A; --tr3:#7A6A1F; --tr4:#9A3B5B;
+  --f-display:"Sitka Display","Sitka Text",Georgia,"Times New Roman",serif;
   color-scheme:light;
 }
+:root[data-tema="carta"] .eyebrow{font-family:var(--f-display);text-transform:none;letter-spacing:0;font-style:italic;font-size:14.5px;font-weight:600}
+:root[data-tema="carta"] h1,:root[data-tema="carta"] h2,:root[data-tema="carta"] h3,:root[data-tema="carta"] .page-h{font-weight:600}
+:root[data-tema="lab"]{
+  --bg:#0E1217; --side:#0A0D11; --surface:#151B22; --surface-2:#1C242D; --ink:#E4EAF0; --muted:#8B98A6; --line:#26313C;
+  --accent:#5CC8F0; --accent-ink:#04131B; --accent-soft:#163240;
+  --ok:#5FD08A; --ok-soft:#14301F; --warn:#F2B544; --warn-soft:#3A2E12; --urgent:#FF7A6B; --urgent-soft:#3A1B18;
+  --shadow:0 0 0 1px var(--line);
+  --backdrop:rgba(0,0,0,.65);
+  --tr0:#5CC8F0; --tr1:#C792EA; --tr2:#5FD08A; --tr3:#F2B544; --tr4:#FF8FB1;
+  --f-num:Consolas,"Cascadia Mono","Courier New",monospace;
+  color-scheme:dark;
+}
+:root[data-tema="lab"] .eyebrow{font-family:var(--f-num);letter-spacing:.08em;font-size:12.5px}
+:root[data-tema="lab"] .num,:root[data-tema="lab"] .tb-s{font-family:var(--f-num)}
+:root[data-tema="luce"]{
+  --bg:#F7F7F9; --side:#FFFFFF; --surface:#FFFFFF; --surface-2:#F3F3F7; --ink:#15151F; --muted:#5D6070; --line:#E4E4EB;
+  --accent:#4338CA; --accent-ink:#FFFFFF; --accent-soft:#E7E6FB;
+  --ok:#146C36; --ok-soft:#DCF3E4; --warn:#92590A; --warn-soft:#FDEFD6; --urgent:#B42318; --urgent-soft:#FBE1DE;
+  --shadow:0 0 0 1px var(--line),0 1px 2px rgba(21,21,31,.04);
+  --tr0:#2563EB; --tr1:#7C3AED; --tr2:#0D9488; --tr3:#EA580C; --tr4:#DB2777;
+  --r:18px;
+  color-scheme:light;
+}
+:root[data-tema="luce"] .page-h{font-size:clamp(28px,3vw,40px)}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 :root{padding-top:env(safe-area-inset-top,0px)}
@@ -192,7 +220,7 @@ h1,h2,h3,h4{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spaci
 /* segno di lettura (v29): la riga dove sei arrivato, con il fondo giallo e una linea sotto */
 #segno{position:absolute;z-index:4;pointer-events:none;border-radius:6px;background:rgba(255,196,0,.28);box-shadow:inset 0 -3px 0 var(--warn)}
 @media (prefers-color-scheme: dark){:root:not([data-tema]) #segno{background:rgba(255,196,60,.17)}}
-:root[data-tema="scuro"] #segno{background:rgba(255,196,60,.17)}
+:root[data-tema="scuro"] #segno,:root[data-tema="lab"] #segno{background:rgba(255,196,60,.17)}
 #segno-ctl{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:19;display:flex;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:14px;padding:4px 4px 4px 12px}
 #segno-ctl span{font-size:13px;font-weight:700;color:var(--muted);margin-right:4px}
 #segno-ctl button{width:42px;height:42px;border-radius:10px;font-size:18px;font-weight:800;background:var(--surface-2);color:var(--ink)}
@@ -247,7 +275,7 @@ h1,h2,h3,h4{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spaci
 .back svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
 /* adesso */
-.now{border-left:6px solid var(--accent)}
+.now{padding-left:24px}
 /* formato 2: la riga «Aggiornate da Claude» in Adesso (si chiude con ✕) e la barra «Ricarica» nella lezione aperta */
 .nov{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;background:var(--ok-soft);border-left:6px solid var(--ok);border-radius:var(--r-s);padding:10px 8px 10px 14px;font-size:15px;line-height:1.45}
 .nov-t{min-width:0;overflow-wrap:anywhere}
@@ -881,6 +909,110 @@ textarea.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;f
 }
 @media (prefers-reduced-motion:reduce){:root:not([data-moto="si"]) *{animation:none!important;transition:none!important}}
 :root[data-moto="no"] *{animation:none!important;transition:none!important}
+/* v42 (H6, prima il PC): da 1100 px il menu diventa una barra a sinistra, con gli esami in corso, le novità e Impostazioni.
+   Sotto i 1100 px resta tutto com'era (telefono e finestre strette: ci si pensa dopo). */
+.side-x{display:none}
+.setp{position:fixed;top:0;right:0;bottom:0;z-index:70;width:min(420px,100vw);background:var(--surface);box-shadow:-18px 0 48px rgba(0,0,0,.22);
+  border-left:1px solid var(--line);padding:22px 24px 28px;overflow:auto;display:flex;flex-direction:column;gap:18px}
+.setp[hidden]{display:none}
+.setp-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.setp-h h2{font-size:24px}
+.setp .modo-r{border-top:0;padding:0}
+.themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.theme{display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:12px;border:2px solid transparent;text-align:left;font-weight:700;font-size:14px}
+.theme[aria-pressed="true"]{border-color:var(--accent)}
+.theme .pv{height:58px;border-radius:8px;border:1px solid rgba(0,0,0,.12);display:grid;grid-template-columns:28% 1fr;overflow:hidden}
+.theme .pv i{display:block}
+.theme .pv b{display:flex;flex-direction:column;gap:5px;padding:9px 8px}
+.theme .pv b span{display:block;height:6px;border-radius:3px}
+.theme small{font-weight:400;color:var(--muted);font-size:12.5px;line-height:1.25}
+@media (min-width:1100px){
+  :root{--side-w:252px;--tb-top:12px}
+  .app{max-width:none;margin:0;padding:26px 44px 56px calc(var(--side-w) + 44px)}
+  .app>main,.app>.banner{max-width:1240px}
+  .topbar{position:fixed;left:0;top:0;bottom:0;width:var(--side-w);display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;
+    padding:22px 14px 14px;background:var(--side,var(--surface));border-right:1px solid var(--line);margin:0;overflow:auto;z-index:16}
+  .brand{padding:0 10px 16px;font-size:23px}
+  .nav{flex-direction:column;align-items:stretch;border:0;border-radius:0;padding:0;gap:2px;background:none}
+  .nav button{justify-content:flex-start;padding:9px 10px;border-radius:10px;font-size:15.5px}
+  .side-x{display:flex;flex-direction:column;flex:1;min-height:0;margin-top:14px}
+  .side-ex{display:flex;flex-direction:column;gap:1px;padding-top:10px;border-top:1px solid var(--line)}
+  .side-ex .eyebrow{padding:0 10px 6px}
+  .side-ex button{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:9px;font-size:14.5px;text-align:left;width:100%}
+  .side-ex button:hover{background:var(--surface-2)}
+  .side-ex button[aria-current="true"]{background:var(--surface-2);font-weight:700}
+  .side-ex .d{width:10px;height:10px;border-radius:50%;flex:none}
+  .side-ex .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .side-ex .n{font-size:12.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .side-sp{flex:1}
+  .side-ft{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:10px}
+  .side-ft button{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;font-weight:700;color:var(--muted);text-align:left;width:100%}
+  .side-ft button:hover{background:var(--surface-2);color:var(--ink)}
+  .side-ft svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .side-ft .upd{font-weight:400;font-size:13.5px}.side-ft .upd b{color:var(--ok)}
+  .acc-h,.sec-h,.exz,.tool{scroll-margin-top:84px}
+  .toast{left:calc(50% + var(--side-w)/2)}
+  #v-adesso .nov:not(.open){display:none}
+}
+/* v42 (H6): Adesso. Al telefono tutto in colonna; al PC una griglia: la cosa da fare e il piano di oggi affiancati, gli esami in fila sotto */
+.home{display:flex;flex-direction:column;gap:12px}
+.h-now,.h-side{display:flex;flex-direction:column;gap:12px}
+.h-ex>.eyebrow{margin:4px 2px 8px}
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.excard{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:16px 18px 18px;box-shadow:var(--shadow),inset 0 4px 0 var(--c)}
+.excard:hover{background:var(--surface-2)}
+.exc-t{font-family:var(--f-body);font-size:16px;font-weight:700;line-height:1.3;min-height:2.6em}
+.ex-parts{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--muted)}.ex-t small{display:block;font-weight:400;color:var(--muted);font-size:13.5px}
+.ex-big{font-family:var(--f-num,var(--f-display));font-size:32px;font-weight:800;line-height:1}.ex-big small{font-size:14px;font-weight:600;color:var(--muted)}
+.excard .bar{width:100%;margin-top:6px}.excard .bar b{background:var(--c)}
+.now{position:relative}.now.has-ring{padding-right:178px}
+.now .ring{position:absolute;right:22px;top:50%;transform:translateY(-50%);width:140px;height:140px;display:grid;place-items:center}
+.now .ring svg{position:absolute;inset:0}
+.now .ring b{display:block;font-size:28px;text-align:center;line-height:1}
+.now .ring span{display:block;font-size:12.5px;color:var(--muted);text-align:center}
+@media (max-width:640px){.now.has-ring{padding-right:18px}.now .ring{display:none}}
+.now{box-shadow:var(--shadow),inset 6px 0 0 var(--c,var(--accent))}
+@media (min-width:1100px){
+  #v-adesso{display:block}
+  .home{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:20px;align-items:start}
+  .h-ex{grid-column:1/-1}
+  .now .what{font-size:30px}
+  .ex-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+/* v42 (H6, H7): lezione, grafici, esercizi e tabelle al PC */
+.gx{display:flex;flex-direction:column;gap:8px}
+.gx-a,.gx-b{display:contents}
+.gx .lab-sf{order:-1}
+.sez-go{font-size:13px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:3px 10px;border-radius:999px;white-space:nowrap}
+.sez-go:hover{filter:brightness(.95)}
+@media (min-width:1100px){
+  :root{--md-base:18px}
+  .md{font-size:18px}
+  .md>p,.md>ul,.md>ol,.md>.mh{max-width:36em}
+  .acc-b{padding-left:28px;padding-right:28px}
+  .acc-h .t{font-family:var(--f-display);font-size:19px;line-height:1.25}
+  .topic{grid-template-columns:minmax(0,1fr) 280px;gap:26px}
+  /* sezione con un laboratorio a grafico: l'indice si toglie e il laboratorio prende tutta la larghezza */
+  .topic.wide{grid-template-columns:minmax(0,1fr)}
+  .topic.wide>.toc{display:none}
+  .topic.wide .gx{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,330px);gap:18px;align-items:start}
+  .topic.wide .gx-a,.topic.wide .gx-b{display:flex;flex-direction:column;gap:10px;min-width:0}
+  .topic.wide .gx-b{position:sticky;top:84px}
+  .topic.wide .gx .lab-sf{order:0;margin:0}
+  .topic.wide .gx-row{grid-template-columns:2.2em 3.6em 40px minmax(0,1fr) 40px}
+  .topic.wide .gx-plot{max-height:min(560px,62vh)}
+  /* tabelle: formule grandi come il testo, intestazione sobria */
+  .tbl{font-size:.97em}
+  .tbl th,.tbl td{padding:10px 14px;vertical-align:middle}
+  .tbl th{background:var(--surface-2);color:var(--muted);font-size:.8em;letter-spacing:.05em;text-transform:uppercase}
+  .tbl .katex{font-size:1.12em}
+  .tbl tbody tr:hover td{background:var(--accent-soft)}
+  /* esercizi con le caselle: il testo a sinistra, le caselle a destra, accanto alle domande */
+  .card.ex:has(>.ans){display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,300px);column-gap:26px;align-items:start}
+  .card.ex:has(>.ans)>*{grid-column:1/-1}
+  .card.ex:has(>.ans)>.ex-body{grid-column:1}
+  .card.ex:has(>.ans)>.ans{grid-column:2;position:sticky;top:84px;background:var(--surface-2);border-radius:12px;padding:12px 14px;margin:0}
+}
 /* v40 (direzione artistica, tappa 3): vedere che cosa cambia. Si muove solo ciò che è cambiato per un tuo gesto, una volta sola.
    Le classi fx/fxs le mette il disegno solo subito dopo il gesto (FX), così un altro ridisegno non rifà l'effetto. */
 @keyframes fxpop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.18);opacity:1}100%{transform:none;opacity:1}}
@@ -964,6 +1096,7 @@ textarea.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;f
       <button role="tab" data-tab="vittorie" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/></svg>Vittorie</button>
       <button role="tab" data-tab="dati" aria-selected="false"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>Dati</button>
     </nav>
+    <div id="side-x" class="side-x"></div>
   </div>
   <div id="banner" class="banner" hidden></div>
   <main id="v-adesso" class="stack"></main>
@@ -974,6 +1107,7 @@ textarea.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;f
 </div>
 <div id="backdrop" class="backdrop" hidden><div id="sheet" class="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
+<aside id="setp" class="setp" role="dialog" aria-modal="false" aria-label="Impostazioni" hidden></aside>
 <input type="file" id="file-in" accept=".json,.txt,application/json,text/plain" multiple hidden>
 
 <script src="katex/katex.min.js"></script>
@@ -1003,6 +1137,34 @@ const IC={
 const SMOOTH=()=>{const m=document.documentElement.dataset.moto;if(m==='no')return 'auto';if(m==='si')return 'smooth';
   return window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'};
 /* v39 (direzione artistica, tappa 2): il tuo modo di studiare. Salvato in localStorage st-modo (letto anche dallo script in testa). */
+/* v42 (H6): la barra a sinistra al PC (esami in corso, novità, Impostazioni) e il pannello Impostazioni */
+const IC_GEAR='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/><circle cx="12" cy="12" r="6.5"/></svg>';
+function sideRender(){const el=$('#side-x');if(!el)return;
+  const act=activeExams(),cur=S.tab==='esami'?(S.route.esame||(S.route.arg&&S.arg.has(S.route.arg)?S.arg.get(S.route.arg).esame_id:null)):null;
+  const short=k=>{const n=diffDays(todayKey(),k);return n<0?'passato':n<=60?n+' g':Math.round(n/7)+' sett.'};
+  const n=S.imp.ultime_novita,V=n&&!n.passaggio?arr(n.voci):[],nl=V.filter(x=>x.k==='lezione').length,nv=V.length;
+  el.innerHTML=`${act.length?`<div class="side-ex"><span class="eyebrow">Esami in corso</span>${act.map((e,i)=>`<button data-act="side-exam" data-id="${esc(e.id)}"${cur===e.id?' aria-current="true"':''} title="${esc(e.nome)}"><span class="d" style="background:var(--tr${i%5})"></span><span class="nm">${esc(e.nome)}</span>${isDate(e.data_esame)?`<span class="n">${short(e.data_esame)}</span>`:''}</button>`).join('')}</div>`:''}
+    <div class="side-sp"></div>
+    <div class="side-ft">${nv?`<button class="upd" data-act="side-nov"><span><b>●</b> Da Claude: ${nl?pl(nl,'lezione aggiornata','lezioni aggiornate'):pl(nv,'novità','novità')} · vedi</span></button>`:''}
+      <button data-act="settings" aria-expanded="${!$('#setp').hidden}">${IC_GEAR}Impostazioni</button></div>`}
+function setpRender(){const p=$('#setp');if(p.hidden)return;const y=p.scrollTop;p.innerHTML=`<div class="setp-h"><h2>Impostazioni</h2><button class="btn ghost" data-act="settings-close">Chiudi ✕</button></div>${modoHTML()}`;p.scrollTop=y}
+function modoHTML(){const M=modoGet(),opt=(k,v,t)=>`<button data-act="modo" data-k="${k}" data-v="${v}" aria-pressed="${(M[k]||'')===v}">${t}</button>`;
+  const th=(v,t,sub,bg,side,acc,ink)=>`<button class="theme" data-act="modo" data-k="tema" data-v="${v}" aria-pressed="${(M.tema||'')===v}"><span class="pv" style="background:${bg}"><i style="background:${side}"></i><b><span style="background:${ink};width:70%"></span><span style="background:${ink};opacity:.35;width:90%"></span><span style="background:${acc};width:45%"></span></b></span>${t}<small>${sub}</small></button>`;
+  return `<div class="muted small">Valgono su questo dispositivo e cambiano subito, mentre guardi.</div>
+    <div class="modo-r"><b>Stile</b><div class="themes">
+      ${th('','Automatico','come il sistema','linear-gradient(90deg,#EEF1F7 50%,#0E131D 50%)','transparent','#2347A6','#888')}
+      ${th('chiaro','Chiaro','quello di sempre','#EEF1F7','#FFFFFF','#2347A6','#141B2B')}
+      ${th('scuro','Scuro','per la sera','#0E131D','#171E2B','#86A6F4','#E6EBF4')}
+      ${th('carta','Scrivania','carta e inchiostro','#F3EEE4','#E9E2D4','#1E5B58','#24211C')}
+      ${th('lab','Laboratorio','scuro e preciso','#0E1217','#0A0D11','#5CC8F0','#E4EAF0')}
+      ${th('luce','Luminoso','bianco, un colore per esame','#F7F7F9','#FFFFFF','#4338CA','#15151F')}</div></div>
+    <div class="modo-r"><b>Testo delle lezioni</b><div class="segm" role="group" aria-label="Grandezza del testo">${opt('testo','','Normale')}${opt('testo','grande','Grande')}${opt('testo','molto','Molto grande')}</div></div>
+    <div class="modo-r"><b>Righe di testo</b><div class="segm" role="group" aria-label="Larghezza delle righe">${opt('riga','','Medie')}${opt('riga','stretta','Strette')}</div>
+      <div class="muted small">Strette: meno parole per riga, l'occhio va a capo più spesso ma si perde meno.</div></div>
+    <div class="modo-r"><b>Movimento</b><div class="segm" role="group" aria-label="Movimento">${opt('moto','','Automatico')}${opt('moto','si','Sì')}${opt('moto','no','No')}</div>
+      <div class="muted small">No: niente scorrimenti morbidi e niente comparse. Automatico segue «riduci il movimento» del sistema.</div></div>
+    <div class="modo-r"><b>Concentrazione</b><div class="muted small">Nella lezione resta solo la sezione che leggi: pulsante a cornice in alto${matchMedia('(pointer:fine)').matches?' o tasto <b>F</b>':''}.</div></div>
+    <div class="btnrow">${matchMedia('(pointer:fine)').matches?'<button class="btn" data-act="keys">I tasti al PC</button>':''}${Object.keys(M).length?'<button class="btn ghost" data-act="modo-reset">Rimetti com\'era</button>':''}</div>`}
 /* v41 (tappa 4): riprendi da qui. Per ogni lezione l'app ricorda la sezione aperta e quanto eri sceso dentro di lei
    (impostazioni «dove»: {id lezione: {s: sezione, y: pixel dall'inizio della sezione, ts}}, le ultime 40 lezioni). */
 const doveGet=id=>{const d=obj(S.imp.dove)[id];return d&&typeof d.s==='string'?d:null};
@@ -1027,11 +1189,11 @@ function doveHint(a){const secs=sortedSections(a);if(!secs.length)return '';cons
 /* v40: FX = gli effetti del gesto appena fatto. fx('chiave') li prenota; render() li rende validi per un solo disegno */
 let FX=new Set(),FXN=new Set();const fx=k=>FXN.add(k);
 const LS_MODO='st-modo';
-const MODO_OK={tema:['chiaro','scuro','carta'],testo:['grande','molto'],riga:['stretta'],moto:['si','no']};
+const MODO_OK={tema:['chiaro','scuro','carta','lab','luce'],testo:['grande','molto'],riga:['stretta'],moto:['si','no']};
 function modoGet(){let m={};try{m=JSON.parse(lsGet(LS_MODO)||'{}')||{}}catch(e){}const o={};for(const k in MODO_OK)if(MODO_OK[k].includes(m[k]))o[k]=m[k];return o}
 function modoApply(m){const d=document.documentElement;for(const k in MODO_OK){if(m[k])d.setAttribute('data-'+k,m[k]);else d.removeAttribute('data-'+k)}
   /* il colore della barra del sistema segue il tema scelto */
-  const bg={chiaro:'#EEF1F7',scuro:'#0E131D',carta:'#F2ECDF'}[m.tema];
+  const bg={chiaro:'#EEF1F7',scuro:'#0E131D',carta:'#F3EEE4',lab:'#0E1217',luce:'#F7F7F9'}[m.tema];
   document.querySelectorAll('meta[name="theme-color"]').forEach((x,i)=>{if(!x.dataset.orig)x.dataset.orig=x.content;x.content=bg||x.dataset.orig})}
 function modoSet(k,v){const m=modoGet();if(v)m[k]=v;else delete m[k];if(Object.keys(m).length)lsSet(LS_MODO,JSON.stringify(m));else{try{localStorage.removeItem(LS_MODO)}catch(e){}}modoApply(modoGet())}
 /* v38 (direzione artistica, tappa 1): il tempo di una sezione, stimato dal testo.
@@ -1387,7 +1549,7 @@ const LAB={
       st.pv=v;st.v=nv;st.ev=ev;return ev}
   },
   /* grafico (v34): il motore dei grafici, vedi «motore dei grafici» qui sotto */
-  grafico:{check:t=>gCheck(t),html:(t,key,st)=>gHTML(t,key,st),act:(t,st,a)=>gAct(t,st,a),met:(t,st,q,ev,i)=>gMet(t,st,q,ev,i),
+  grafico:{check:t=>gCheck(t),html:(t,key,st,sf)=>gHTML(t,key,st,sf),act:(t,st,a)=>gAct(t,st,a),met:(t,st,q,ev,i)=>gMet(t,st,q,ev,i),
     goal:(t,key,st,i)=>gGoal(t,key,st,i),just:(t,st,i)=>gJust(t,st,i),imposta:(t,st,q)=>gImposta(t,st,q),tieni:true,fine:'Continua a muovere i cursori, se vuoi: il grafico risponde sempre.'}
 };
 /* la ruota dei valori (solo 4 bit): senza segno fuori, con segno dentro, il punto è il valore attuale.
@@ -1418,7 +1580,7 @@ function labHTML(t,key,st){
       ${just?`<div class="cls-fb ok"><b>✓ ${mdInline(just.testo)}</b>${L.just?L.just(t,st,st.sjust):''}${just.poi?' '+mdInline(just.poi):''}</div>`:''}
       ${cur>=0?`<div class="lab-goal"><span class="eyebrow">Adesso prova a… <span class="lab-n">sfida ${cur+1} di ${sf.length}</span></span><div>${mdInline(sf[cur].testo)}</div>${L.goal?L.goal(t,key,st,cur):''}</div>`:`<div class="box sol"><span class="eyebrow">Tutte fatte</span>Hai completato le sfide. ${L.fine||'Continua a giocare con i bit, se vuoi.'}</div>`}
       ${done.size?`<ul class="lab-done">${sf.map((x,i)=>done.has(i)&&i!==st.sjust?`<li>✓ ${mdInline(x.testo)}</li>`:'').join('')}</ul>`:''}</div>`:'';
-  return sfHTML+L.html(t,key,st);
+  return t.modulo==='grafico'?L.html(t,key,st,sfHTML):sfHTML+L.html(t,key,st);
 }
 function labAct(t,st,a){
   const L=LAB[t.modulo],ev=L.act(t,st,a),sf=arr(t.sfide),done=new Set(arr(st.sdone)),cur=sf.findIndex((x,i)=>!done.has(i));
@@ -1748,14 +1910,15 @@ function gLiveHTML(t,key,st){const C=gInit(t,st),E=gEnv(C,st.p),Ls=gLens(C,E),cu
 function gLegend(C){const M=C.lim;if(!M)return '';const it=(c,h)=>`<span class="gx-lg"><i class="${c}"></i>${h}</span>`;
   return it('sw-e','fascia '+gTex('L\\pm\\varepsilon'))+(M.kind==='s'?it('sw-in','dentro')+it('sw-out','fuori (da '+gTex('N')+' in poi)')+it('sw-pre','prima di '+gTex('N')+': non contano')
     :it('sw-d','striscia '+gTex(M.lato==='sinistro'?'x_0-\\delta<x<x_0':M.lato==='destro'?'x_0<x<x_0+\\delta':'x_0\\pm\\delta'))+it('sw-in','nella fascia')+it('sw-out','fuori'))}
-function gHTML(t,key,st){const C=gInit(t,st),cur=gCur(t,st),lock=new Set(cur>=0?arr(t.sfide[cur].blocca):[]);
+function gHTML(t,key,st,sf){const C=gInit(t,st),cur=gCur(t,st),lock=new Set(cur>=0?arr(t.sfide[cur].blocca):[]);
   const rows=C.params.map(P=>{const v=st.p[P.nome],lk=lock.has(P.nome);
     const bt=(dir,l)=>`<button class="btn gx-st ${dir==='+'?'p':'m'}" data-act="tool" data-key="${key}" data-op="lab" data-a="sp:${P.nome}:${dir}" aria-label="${dir==='+'?'aumenta':'diminuisci'} ${esc(P.nome)}"${lk?' disabled':''}>${l}</button>`;
     return `<div class="gx-row${lk?' lk':''}"><span class="gx-sym">${gTex(P.simbolo||P.nome)}</span><b class="gx-v num" data-p="${P.nome}">${gFmt(v)}</b>${bt('-','−')}
       <input class="gx-r" type="range" data-key="${key}" data-p="${P.nome}" ${P.log?'min="0" max="1000" step="1"':`min="${P.min}" max="${P.max}" step="${P.passo||(P.max-P.min)/200}"`} value="${gToU(P,v)}"${lk?' disabled':''} aria-label="${esc(P.nome)}">${bt('+','+')}
       ${lk?'<small class="gx-lk">fermo in questa sfida</small>':''}</div>`}).join('');
-  return `<div class="gx" data-key="${key}"><div class="gx-plot" data-key="${key}" style="--ar:${(1/(t.proporzione||0.62)).toFixed(4)}"></div>
-    ${C.lim?`<div class="gx-leg">${gLegend(C)}</div>`:''}<div class="gx-live" aria-live="polite">${gLiveHTML(t,key,st)}</div>${rows?`<div class="gx-ctl">${rows}</div>`:''}</div>`}
+  /* v42: due colonne (al PC affiancate quando la lezione è larga): a sinistra grafico e legenda, a destra sfida, riga di verifica e cursori */
+  return `<div class="gx" data-key="${key}"><div class="gx-a"><div class="gx-plot" data-key="${key}" style="--ar:${(1/(t.proporzione||0.62)).toFixed(4)}"></div>
+    ${C.lim?`<div class="gx-leg">${gLegend(C)}</div>`:''}</div><div class="gx-b">${sf||''}<div class="gx-live" aria-live="polite">${gLiveHTML(t,key,st)}</div>${rows?`<div class="gx-ctl">${rows}</div>`:''}</div></div>`}
 /* muovere: ridisegna solo il grafico, la riga sotto e i numeri dei cursori (non la pagina) */
 function gRefresh(key,src){const t=toolReg.get(key),st=S.tool[key],C=t&&GC.get(t);if(!C||!st)return;
   document.querySelectorAll(`.gx[data-key="${key}"]`).forEach(b=>{const pl=b.querySelector('.gx-plot');if(pl)gDraw(pl);
@@ -2672,7 +2835,7 @@ function novCard(){
   const V=arr(n.voci),nl=V.filter(x=>x.k==='lezione').length,no=V.length-nl;
   const short=[nl?pl(nl,'lezione','lezioni'):'',no?pl(no,'altra cosa','altre cose'):''].filter(Boolean).join(' e ');
   const body=n.passaggio||S.novOpen?novitaText(n):`${esc(short)} · <button class="nov-more" data-act="nov-open">vedi</button>`;
-  return `<section class="nov" role="status"><span class="nov-t">${n.passaggio?'':'<b>Aggiornate da Claude:</b> '}${body}</span><button class="nov-x" data-act="nov-close" aria-label="Chiudi la riga delle novità">✕</button></section>`;
+  return `<section class="nov${S.novOpen?' open':''}" role="status"><span class="nov-t">${n.passaggio?'':'<b>Aggiornate da Claude:</b> '}${body}</span><button class="nov-x" data-act="nov-close" aria-label="Chiudi la riga delle novità">✕</button></section>`;
 }
 
 /* ---------- export dei progressi ---------- */
@@ -3260,8 +3423,9 @@ function planRow(x,showEx,today){
 }
 function planNowCard(st){
   const x=st.oggi.find(i=>!i.done);
-  if(x){const t=attTopic(x.a),tot=attMin(x.a),fr=attFrac(x.a);
-    return `<section class="card now stack-s"><div class="eyebrow">Adesso · ${esc(x.t.e.nome)}</div>
+  if(x){const t=attTopic(x.a),tot=attMin(x.a),fr=attFrac(x.a),ts=t?topicStats(t):null;
+    const ring=ts&&ts.tot?`<div class="ring" aria-label="${ts.read} di ${ts.tot} sezioni lette"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="58" fill="none" stroke="var(--surface-2)" stroke-width="12"/><circle cx="70" cy="70" r="58" fill="none" stroke="var(--tr${Math.max(0,activeExams().findIndex(e=>e.id===x.t.e.id))%5})" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(2*Math.PI*58).toFixed(1)}" stroke-dashoffset="${(2*Math.PI*58*(1-ts.read/ts.tot)).toFixed(1)}" transform="rotate(-90 70 70)"/></svg><div><b class="num">${ts.read}/${ts.tot}</b><span>sezioni lette</span></div></div>`:'';
+    return `<section class="card now stack-s${ring?' has-ring':''}" style="--c:var(--tr${Math.max(0,activeExams().findIndex(e=>e.id===x.t.e.id))%5})">${ring}<div class="eyebrow">Adesso · ${esc(x.t.e.nome)}</div>
       <div class="what">${esc(x.a.titolo)}</div>
       ${x.a.cosa?md(x.a.cosa):''}
       <div class="muted small">${t?`Oggi ${fmtMin(x.min)} · ${secHint(x,t)}`:x.min<tot?`Oggi ${fmtMin(x.min)} su ${fmtMin(tot)}`+(x.fine?': la finisci':': il resto nei prossimi giorni'):fmtMin(x.min)}</div>
@@ -3281,6 +3445,19 @@ function planNowCard(st){
   return `<section class="card now stack-s"><div class="eyebrow">Piano</div><div class="what">Non c'è altro in programma</div>
     <p class="muted" style="margin:0">Hai finito tutte le attività del piano. Chiedi a Claude il prossimo pezzo.</p></section>`;
 }
+/* v42 (H6): gli esami in Adesso, una scheda per esame (o per metà, se l'esame è diviso), con il suo colore */
+function examCards(st){const act=activeExams(),by=new Map();
+  for(const s of st.sem){const g=by.get(s.t.e.id)||[];g.push(s);by.set(s.t.e.id,g)}
+  const rank={ok:0,warn:1,red:2};
+  return [...by.values()].map(g=>{const e=g[0].t.e,i=act.findIndex(x=>x.id===e.id),d=isDate(e.data_esame)?diffDays(todayKey(),e.data_esame):null;
+    const done=g.reduce((a,s)=>a+s.done,0),tot=g.reduce((a,s)=>a+s.tot,0),pc=tot?Math.round(done/tot*100):0;
+    const worst=g.reduce((w,s)=>rank[s.col]>rank[w]?s.col:w,'ok');
+    const big=d==null?'':d<=60?`${d}<small> ${d===1?'giorno':'giorni'}</small>`:`${Math.round(d/7)}<small> settimane</small>`;
+    const parts=g.length>1?`<span class="ex-parts">${g.map(s=>`<span><span class="chip ${s.col==='ok'?'ok':s.col==='warn'?'warn':'red'}">${SEM_LBL[s.col]}</span> ${esc(s.t.b.titolo||'')}</span>`).join('')}</span>`
+      :`<span class="chip ${worst==='ok'?'ok':worst==='warn'?'warn':'red'}">${SEM_LBL[worst]}</span><span class="small muted">${esc(g[0].txt)}</span>`;
+    return `<button class="card excard" data-act="side-exam" data-id="${esc(e.id)}" style="--c:var(--tr${Math.max(0,i)%5})">
+      <span class="exc-t">${esc(e.nome)}</span>${big?`<span class="ex-big num">${big}</span>`:''}${parts}
+      <span class="bar" title="fatto ${pc}% del piano"><b style="width:${pc}%"></b></span></button>`}).join('')||'<div class="muted">Nessun esame del piano è in corso.</div>'}
 function planSemHTML(st,full){
   return st.sem.map(s=>{const pc=s.tot?Math.round(s.done/s.tot*100):0;
     return `<div class="sem"><div class="sem-h"><b>${esc(s.t.e.nome)}</b><span class="chip ${s.col==='ok'?'ok':s.col==='warn'?'warn':'red'}">${SEM_LBL[s.col]}</span></div>
@@ -3326,15 +3503,15 @@ function renderAdesso(){
   const st=planState();
   if(st){
     const tot=st.oggi.reduce((s,i)=>s+i.min,0),done=st.oggi.reduce((s,i)=>s+i.doneMin,0);
-    v.innerHTML=`<h1 class="page-h">Adesso</h1>${simNowCard()}${planNowCard(st)}${upd}${fixNowCard()}
+    v.innerHTML=`<h1 class="page-h">Adesso</h1>${simNowCard()}<div class="home"><div class="h-now">${planNowCard(st)}${upd}${fixNowCard()}</div><div class="h-side">
     ${st.oggi.length?`<section class="card stack-s"><div class="day-h"><span class="eyebrow">Il piano di oggi</span><span class="muted small num">${fmtMin(done)} di ${fmtMin(tot)} consigliati</span></div>
       <span class="bar"><b style="width:${tot?Math.round(done/tot*100):0}%"></b></span>
       <div class="pl-list">${st.oggi.map(x=>planRow(x,st.sem.length>1,true)).join('')}</div>
       <button class="btn" data-act="plan-open">Tutto il piano</button></section>`
     :`<section class="card stack-s"><div class="eyebrow">Il piano</div><p style="margin:0">${st.days.length?`Il prossimo giorno di studio è ${esc(dayDate(st.days[0].k))}: ${fmtMin(st.days[0].items.reduce((s,i)=>s+i.min,0))}.`:'Non ci sono altri giorni in programma.'}</p>
       <button class="btn" data-act="plan-open">Tutto il piano</button></section>`}
-    ${deadlineCard()}
-    <section class="card stack-s"><div class="eyebrow">Gli esami</div>${planSemHTML(st,false)}</section>
+    ${deadlineCard()}</div>
+    <div class="h-ex"><div class="eyebrow">Gli esami</div><div class="ex-grid">${examCards(st)}</div></div></div>
     <p class="note">Il piano si ricalcola da solo ogni volta che leggi una sezione o spunti un'attività.</p>`;
     return;
   }
@@ -3716,11 +3893,15 @@ function renderTopic(v,a){
   const old=v.querySelector('.toc'),keep=old?old.scrollTop:0;
   /* aggiornata da Claude mentre la leggi: la barra sta in basso, fissa, così la pagina non si sposta */
   const pend=S.pend&&S.pend.id===a.id?S.pend:null;
-  v.innerHTML=`<div class="topic"><div class="stack">${h}</div>${toc}</div>`+(pend?`<div id="upd-bar" role="status"><span>${pend.rec?'<b>Questa lezione è stata aggiornata</b> da Claude.':"<b>Claude ha tolto questa lezione</b> dall'app."}</span><button class="btn primary" data-act="upd-reload">${pend.rec?'Ricarica':"Torna all'esame"}</button></div>`:'');
+  const osec=secs.find(s=>s.id===S.open),wide=!!(osec&&/"modulo"\s*:\s*"grafico"/.test(String(osec.testo||'')));
+  v.innerHTML=`<div class="topic${wide?' wide':''}"><div class="stack">${h}</div>${toc}</div>`+(pend?`<div id="upd-bar" role="status"><span>${pend.rec?'<b>Questa lezione è stata aggiornata</b> da Claude.':"<b>Claude ha tolto questa lezione</b> dall'app."}</span><button class="btn primary" data-act="upd-reload">${pend.rec?'Ricarica':"Torna all'esame"}</button></div>`:'');
   if(pend)document.body.classList.add('has-updbar');
   /* v39: concentrazione solo se c'è una sezione aperta (finita la spiegazione si vede di nuovo tutta la lezione) */
   document.documentElement.classList.toggle('focus',!!(S.focus&&S.open&&secs.some(s=>s.id===S.open)));
   const nt=v.querySelector('.toc');if(nt)nt.scrollTop=keep;
+  /* v42: nelle tabelle «sez. 5» diventa un pulsante che apre la sezione 5 (solo testo, letto con textContent) */
+  v.querySelectorAll('.acc-b .tbl td').forEach(td=>{const m=/^\s*sez(?:ione|\.)?\s*(\d{1,2})\s*$/i.exec(td.textContent);const sx=m&&secs[+m[1]-1];
+    if(sx&&!td.querySelector('button')){const b=document.createElement('button');b.className='sez-go';b.dataset.act='goto-sec';b.dataset.id=sx.id;b.textContent='sez. '+m[1]+' ›';b.title=sx.titolo;td.textContent='';td.appendChild(b)}});
 }
 
 function renderVittorie(){
@@ -3786,16 +3967,8 @@ function renderDati(){
   const M=modoGet(),opt=(k,v,t,sw)=>`<button data-act="modo" data-k="${k}" data-v="${v}" aria-pressed="${(M[k]||'')===v}">${sw?`<span class="sw" style="background:${sw}"></span>`:''}${t}</button>`;
   v.innerHTML=`<h1 class="page-h">Dati</h1>
   <section class="card stack-s" id="modo"><div class="eyebrow">Il tuo modo di studiare</div>
-    <div class="muted small">Vale su questo dispositivo. Poche scelte, apposta: si sistemano una volta e poi si studia.</div>
-    <div class="modo-grid"><div class="modo-r"><b>Tema</b><div class="segm" role="group" aria-label="Tema">${opt('tema','','Automatico')}${opt('tema','chiaro','Chiaro','#EEF1F7')}${opt('tema','scuro','Scuro','#0E131D')}${opt('tema','carta','Carta','#F2ECDF')}</div>
-      <div class="muted small">Automatico segue il computer o il telefono. Carta: fondo caldo e meno contrasto, per leggere a lungo.</div></div>
-    <div class="modo-r"><b>Testo delle lezioni</b><div class="segm" role="group" aria-label="Grandezza del testo">${opt('testo','','Normale')}${opt('testo','grande','Grande')}${opt('testo','molto','Molto grande')}</div></div>
-    <div class="modo-r"><b>Righe di testo</b><div class="segm" role="group" aria-label="Larghezza delle righe">${opt('riga','','Medie')}${opt('riga','stretta','Strette')}</div>
-      <div class="muted small">Strette: meno parole per riga, l'occhio va a capo più spesso ma si perde meno.</div></div>
-    <div class="modo-r"><b>Movimento</b><div class="segm" role="group" aria-label="Movimento">${opt('moto','','Automatico')}${opt('moto','si','Sì')}${opt('moto','no','No')}</div>
-      <div class="muted small">No: niente scorrimenti morbidi e niente comparse; le cose cambiano di colpo. Automatico segue l'impostazione «riduci il movimento» del sistema.</div></div>
-    <div class="modo-r"><b>Modalità concentrazione</b><div class="muted small">Nella lezione resta solo la sezione che stai leggendo, senza menu e indice. Si accende con il pulsante <b>a cornice</b> nella barra in alto${matchMedia('(pointer:fine)').matches?' o con il tasto <b>F</b>':''}, oppure dal menu «Vai a».</div></div></div>
-    <div class="btnrow">${matchMedia('(pointer:fine)').matches?'<button class="btn" data-act="keys">I tasti al PC</button>':''}${Object.keys(M).length?'<button class="btn ghost" data-act="modo-reset">Rimetti com\'era</button>':''}</div></section>
+    <p style="margin:0">Stile, grandezza del testo, righe e movimento stanno nelle <b>Impostazioni</b>${matchMedia('(min-width:1100px)').matches?', in basso nella barra a sinistra, da ogni pagina':''}.</p>
+    <div class="btnrow"><button class="btn primary" data-act="settings">Apri le impostazioni</button></div></section>
   <section class="card stack-s"><div class="eyebrow">Da Claude all'app</div>
     <p style="margin:0">I contenuti arrivano da soli: quando Claude corregge o aggiunge una lezione, l'app la scarica e sostituisce quella vecchia. I tuoi progressi restano.</p>
     <div class="muted small">${esc(remoteStatus())} Nell'app: ${pl(sito,'file dal sito','file dal sito')}${mano.length?` e ${pl(mano.length,'importato a mano','importati a mano')}`:''}.</div>
@@ -3834,6 +4007,7 @@ function render(){
   for(const t of TABS){$('#v-'+t).hidden=t!==S.tab;document.querySelector(`.nav [data-tab="${t}"]`).setAttribute('aria-selected',String(t===S.tab))}
   ({adesso:renderAdesso,esami:renderEsami,prove:renderProve,vittorie:renderVittorie,dati:renderDati})[S.tab]();
   segApply();
+  sideRender();setpRender();
 }
 function go(tab){S.tab=tab;lsSet(LS_TAB,tab);render();window.scrollTo(0,0)}
 
@@ -3972,6 +4146,10 @@ const ACT={
   'open-gloss':b=>{closeSheet();S.route={esame:b.dataset.id,arg:null,gloss:b.dataset.id};S.tab='esami';lsSet(LS_TAB,'esami');render();window.scrollTo(0,0)},
   /* v39: il tuo modo di studiare, concentrazione, tasti */
   modo:b=>{modoSet(b.dataset.k,b.dataset.v||'');render()},
+  settings:()=>{const p=$('#setp');p.hidden=!p.hidden;render();if(!p.hidden){const f=p.querySelector('[data-act="settings-close"]');if(f)f.focus()}},
+  'settings-close':()=>{$('#setp').hidden=true;render()},
+  'side-exam':b=>{S.tab='esami';lsSet(LS_TAB,'esami');S.route={esame:b.dataset.id,arg:null};render();window.scrollTo(0,0)},
+  'side-nov':()=>{S.tab='adesso';lsSet(LS_TAB,'adesso');S.novOpen=true;render();window.scrollTo(0,0)},
   'modo-reset':()=>{try{localStorage.removeItem(LS_MODO)}catch(e){}modoApply({});render();toast('Rimesso tutto come prima')},
   focus:()=>{tbClose();S.focus=!S.focus;render();const el=S.open&&document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(S.open)}"]`);
     if(el)el.scrollIntoView({block:'start'});toast(S.focus?'Concentrazione: resta solo la sezione aperta':'Di nuovo tutta la lezione')},
@@ -4123,6 +4301,7 @@ document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
   const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;
   if(e.key==='?'){e.preventDefault();if($('#backdrop').hidden)openSheet(keysHTML());else closeSheet();return}
+  if(e.key==='Escape'&&!$('#setp').hidden){ACT['settings-close']();return}
   if(!$('#backdrop').hidden||e.shiftKey)return;
   const inTopic=S.tab==='esami'&&S.route.arg&&!S.route.gloss&&S.arg.has(S.route.arg);if(!inTopic)return;
   const k=e.key.toLowerCase();
