@@ -1119,7 +1119,7 @@ textarea.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;f
       <button role="tab" data-tab="adesso" aria-selected="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg>Adesso</button>
       <button role="tab" data-tab="esami" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 5.5C5.5 4.5 9 4.5 12 6.5v13c-3-2-6.5-2-9-1z"/><path d="M21 5.5c-2.5-1-6-1-9 1v13c3-2 6.5-2 9-1z"/></svg>Esami</button>
       <button role="tab" data-tab="prove" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14.5h3M13.5 14.5h3"/></svg>Prove</button>
-      <button role="tab" data-tab="vittorie" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/></svg>Vittorie</button>
+      <button role="tab" data-tab="vittorie" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg>Diario</button>
       <button role="tab" data-tab="dati" aria-selected="false"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>Dati</button>
     </nav>
     <div id="side-x" class="side-x"></div>
@@ -3940,7 +3940,8 @@ function renderVittorie(){
   /* le attività del piano spuntate a mano (per esempio una lezione studiata sulla dispensa del portale) */
   const attT={};const P=pianoS();if(P)for(const b of arr(P.binari))for(const a of arr(b.attivita))attT[a.id]=a.titolo;
   const acts=[...S.prog.values()].filter(r=>r.tipo==='attivita'||r.tipo==='simulazione'||(r.tipo==='esercizio'&&r.esito==='fatto'));
-  v.innerHTML=`<h1 class="page-h">Vittorie</h1>${weekCard()}
+  /* v44: la pagina si chiamava «Vittorie»; ora «Diario» (Alberto, 14/12: «qualcosa di più sensato»). Il nome interno resta vittorie */
+  v.innerHTML=`<h1 class="page-h">Diario</h1><p class="muted" style="margin:-6px 0 4px">Che cosa hai fatto, giorno per giorno.</p>${weekCard()}
   <section class="card"><div class="eyebrow" style="margin-bottom:6px">Ultime cose fatte</div>
     ${reads.length||acts.length?limited('wins',reads.concat(acts).sort((a,b)=>b.ts-a.ts),r=>{
       if(r.tipo==='esercizio'){const f=refFind(r.rif);return `<div class="win"><span class="d num">${esc(shortDate(r.data))}</span><span class="w">Risolto l'esercizio <b>${esc(r.rif.split('.').pop())}</b>${f?' · '+esc(f.a.titolo):''}</span></div>`}
