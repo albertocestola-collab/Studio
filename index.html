@@ -405,7 +405,7 @@ button.pl-t .t{color:var(--accent)}
 .tb-st.ok{background:var(--ok-soft);color:var(--ok)}.tb-st.rev{background:var(--warn-soft);color:var(--warn)}
 @media (hover:hover) and (pointer:fine){.tb-i:hover,.tb-back:hover,.tb-ic:not(:disabled):hover{background:var(--surface-2)}.tb-i.cur:hover{background:var(--accent-soft)}}
 @media (max-width:560px){.tb-back span{display:none}.tb-back{padding:0 2px}.tb-go{padding:0 10px}.tb-ic{width:36px}}
-.acc-h,.sec-h,.exz{scroll-margin-top:calc(var(--tb-top,0px) + 70px)}
+.acc-h,.sec-h,.exz,.tool{scroll-margin-top:calc(var(--tb-top,0px) + 70px)}
 /* sezione Esercizi di fine lezione (v30) */
 .exz{display:flex;flex-direction:column;gap:12px;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;border-top:4px solid var(--accent);scroll-margin-top:80px}
 .exz-h{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between}
@@ -795,7 +795,7 @@ textarea.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;f
   /* il menu in alto resta fisso: i titoli raggiunti con lo scorrimento non ci finiscono sotto */
   .acc-h,.sec-h{scroll-margin-top:84px}
   :root{--tb-top:68px}
-  .acc-h,.sec-h,.exz{scroll-margin-top:150px}
+  .acc-h,.sec-h,.exz,.tool{scroll-margin-top:150px}
 }
 @media (min-width:1200px){
   .app{max-width:1180px}
@@ -3159,6 +3159,7 @@ function renderEsami(){
   const v=$('#v-esami'),r=S.route;
   if(r.arg&&S.arg.has(r.arg))return renderTopic(v,S.arg.get(r.arg));
   if(r.gloss&&S.esami.has(r.gloss))return renderGloss(v,S.esami.get(r.gloss));
+  if(r.labs&&(r.labs==='*'||S.esami.has(r.labs)))return renderLabs(v,r.labs);
   if(r.esame&&S.esami.has(r.esame))return renderExam(v,S.esami.get(r.esame));
   S.route={esame:null,arg:null};
   const list=examsSorted(),act=list.filter(e=>!e.pausa),paused=list.filter(e=>e.pausa);
@@ -3177,7 +3178,8 @@ function renderEsami(){
     ${S.sorting?'<p class="note">Il numero 1 è l\'esame più importante adesso. Usa le frecce per spostare.</p>':''}
     <div class="stack-s${S.sorting?'':' grid2'}">${act.map(row).join('')}</div>
     ${paused.length?`<div class="eyebrow" style="margin-top:8px">In pausa</div><div class="stack-s grid2">${paused.map(e=>
-      `<button class="row" data-act="open-exam" data-id="${esc(e.id)}"><span class="n">–</span><span class="txt">${info(e)}</span>${IC.right}</button>`).join('')}</div>`:''}`
+      `<button class="row" data-act="open-exam" data-id="${esc(e.id)}"><span class="n">–</span><span class="txt">${info(e)}</span>${IC.right}</button>`).join('')}</div>`:''}
+    ${(()=>{const n=list.reduce((s,e)=>s+examLabs(e).length,0);return n&&!S.sorting?`<div class="btnrow" style="margin-top:4px"><button class="btn" data-act="open-labs" data-id="*">Tutti i laboratori · ${n}</button></div>`:''})()}`
     :`<div class="empty">Nessun esame ancora.<br>I contenuti arrivano da soli dal sito di Claude.<br><button class="btn" style="margin-top:10px" data-act="remote-check"${S.remote.busy?' disabled':''}>Controlla adesso</button></div>`);
 }
 function renderExam(v,e){
@@ -3188,7 +3190,8 @@ function renderExam(v,e){
     <div class="muted" style="margin-top:4px">${esc(e.cfu)} CFU · esame il ${esc(shortDate(e.data_esame))} (${untilText(e.data_esame)}) · ${fmtH(e.ore_settimanali)} h a settimana</div>
     <div class="chips" style="margin-top:8px">${e.pausa?'<span class="chip">In pausa</span>':`<span class="chip">Priorità ${pos+1} di ${activeExams().length}</span>`}${'data_esame' in mine||'ore_settimanali' in mine?'<span class="chip">Data e ore scelte da te</span>':''}</div>
     <div class="btnrow" style="margin-top:10px"><button class="btn" data-act="edit-exam" data-id="${esc(e.id)}">Modifica data, ore e pausa</button>
-      ${examTerms(e.id).length?`<button class="btn" data-act="open-gloss" data-id="${esc(e.id)}">Glossario · ${pl(examTerms(e.id).length,'termine','termini')}</button>`:''}</div></div>
+      ${examTerms(e.id).length?`<button class="btn" data-act="open-gloss" data-id="${esc(e.id)}">Glossario · ${pl(examTerms(e.id).length,'termine','termini')}</button>`:''}
+      ${examLabs(e).length?`<button class="btn" data-act="open-labs" data-id="${esc(e.id)}">Laboratori · ${examLabs(e).length}</button>`:''}</div></div>
   ${calendarHTML(e)}
   <!-- una colonna sola e il numero d'ordine (1, 2, 3…): è un percorso da fare dall'alto in basso, anche sul PC.
        Sopra il primo argomento di ogni capitolo c'è il titolo del capitolo, se il pacchetto dell'esame lo dà (v18). -->
@@ -3202,8 +3205,37 @@ function topicRow(t,i){
     if(!a)return `<div class="row off"><span class="n">${esc(t.capitolo===999?'·':i+1)}</span><span class="txt"><span class="t">${esc(t.titolo)}</span><span class="m">Contenuti non ancora importati</span></span></div>`;
     const st=topicStats(a);
     return `<button class="row" data-act="open-topic" data-id="${esc(a.id)}"><span class="n">${esc(t.capitolo===999?'·':i+1)}</span><span class="txt"><span class="t">${esc(a.titolo)}</span>
-      <span class="m">${st.tot?`${st.read}/${st.tot} sezioni lette`:''}${arr(a.esercizi).length?`<span>${pl(arr(a.esercizi).length,'esercizio','esercizi')}</span>`:''}</span>
+      <span class="m">${st.tot?`${st.read}/${st.tot} sezioni lette`:''}${arr(a.esercizi).length?`<span>${pl(arr(a.esercizi).length,'esercizio','esercizi')}</span>`:''}${labsOf(a).length?`<span>${pl(labsOf(a).length,'laboratorio','laboratori')}</span>`:''}</span>
       ${st.tot?`<span class="bar"><b style="width:${Math.round(st.read/st.tot*100)}%"></b></span>`:''}</span>${IC.right}</button>`;
+}
+/* ---------- pagina Laboratori (v37, 14/12/2026; cantiere D1) ----------
+   I laboratori stanno dentro le sezioni delle lezioni (blocchi ```strumento con "tipo":"laboratorio"). Questa pagina li raccoglie:
+   per un esame (dal pulsante nella sua pagina) o per tutti (route.labs='*', dal fondo della lista Esami).
+   Un tocco apre la lezione, apre la sezione giusta e porta lo schermo sul laboratorio. «Indietro» dalla lezione torna qui.
+   L'elenco di una lezione si calcola una volta sola: la lezione aggiornata è un oggetto nuovo, quindi si ricalcola da sé. */
+const LABC=new WeakMap();
+const LAB_NOMI={grafico:'Grafico',byte:'Byte'};
+function labsOf(a){
+  if(LABC.has(a))return LABC.get(a);
+  const out=[];
+  sortedSections(a).forEach((s,si)=>{if(!s||typeof s.testo!=='string'||!s.testo.includes('```'))return;
+    for(const m of s.testo.matchAll(new RegExp(CODE_BLOCK.source,'gm'))){
+      if(m[1].trim().toLowerCase()!=='strumento'||!m[2].includes('laboratorio'))continue;
+      const r=toolParse(m[2]);if(!r.err&&r.t.tipo==='laboratorio')out.push({a,s,si,t:r.t,key:r.key})}});
+  LABC.set(a,out);return out;
+}
+const examLabs=e=>[].concat(...examTopics(e).filter(t=>S.arg.has(t.id)).map(t=>labsOf(S.arg.get(t.id))));
+function renderLabs(v,id){
+  const all=id==='*',ex=all?examsSorted():[effExam(S.esami.get(id))];
+  const row=(L,i)=>`<button class="row" data-act="goto-lab" data-id="${esc(L.a.id)}" data-sec="${esc(L.s.id)}" data-key="${esc(L.key)}"><span class="n">${i+1}</span><span class="txt"><span class="t">${esc(L.t.titolo||'Laboratorio')}</span>
+      <span class="m"><span>${esc(LAB_NOMI[L.t.modulo]||'Laboratorio')}</span>${arr(L.t.sfide).length?`<span>${pl(arr(L.t.sfide).length,'sfida','sfide')}</span>`:''}<span>Sezione ${L.si+1}: ${esc(L.s.titolo)}</span></span></span>${IC.right}</button>`;
+  const exam=e=>{const ls=examLabs(e);if(!ls.length)return '';let n=0;
+    const byA=[];for(const L of ls){const g=byA[byA.length-1];if(g&&g.a===L.a)g.ls.push(L);else byA.push({a:L.a,ls:[L]})}
+    return `${all?`<h2 class="sec-h">${esc(e.nome)}</h2>`:''}<div class="stack-s">${byA.map(g=>`<h3 class="cap-h"><span>${esc(g.a.titolo)}</span></h3>${g.ls.map(L=>row(L,n++)).join('')}`).join('')}</div>`};
+  const body=ex.map(exam).join('');
+  v.innerHTML=`<div><button class="back" data-act="back">${IC.left}${all?'Esami':esc(ex[0].nome)}</button></div>
+  <div><h1 class="page-h">Laboratori</h1><div class="muted" style="margin-top:4px">${all?'Tutti i laboratori, esame per esame':'I laboratori di '+esc(ex[0].nome)}, nell'ordine delle lezioni. Qui cambi tu le cose e vedi subito che cosa succede. Tocca un laboratorio: si apre la lezione nel punto giusto.</div></div>
+  ${body||'<div class="empty">Ancora nessun laboratorio qui.</div>'}`;
 }
 /* il glossario dell'esame: tutti i termini degli argomenti importati, con la ricerca */
 function renderGloss(v,e){
@@ -3378,7 +3410,7 @@ function topicBar(a,e,secs){
       ${nx?`<button class="tb-i" data-act="open-topic" data-id="${esc(nx.id)}"><span class="tb-l">${esc(nx.titolo)}</span>${IC.right}</button>`:''}`:''}
   </div>`;
   return `<div class="tbar" id="tbar">
-    <button class="tb-back" data-act="back" title="Torna a ${esc(e?e.nome:'Esame')}" aria-label="Torna a ${esc(e?e.nome:'Esame')}">${IC.left}<span>${esc(e?e.nome:'Esame')}</span></button>
+    ${(()=>{const to=S.route.labs?'Laboratori':e?e.nome:'Esame';return `<button class="tb-back" data-act="back" title="Torna a ${esc(to)}" aria-label="Torna a ${esc(to)}">${IC.left}<span>${esc(to)}</span></button>`})()}
     <div class="tb-mid"><div class="tb-t">${esc(a.titolo)}</div><div class="tb-s">${oi>=0?`Sezione ${oi+1} di ${secs.length}`:`${secs.length} sezioni`} · ${rd} lette</div></div>
     <button class="tb-go" data-act="tb-menu" aria-expanded="false" aria-controls="tb-pop">Vai a<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
     ${nav(pv,-1)}${nav(nx,1)}${pop}</div>`;
@@ -3623,7 +3655,15 @@ const ACT={
   'open-exam':b=>{S.route={esame:b.dataset.id,arg:null};render();window.scrollTo(0,0)},
   'open-topic':b=>{const a=S.arg.get(b.dataset.id);if(!a)return;S.route={esame:a.esame_id,arg:a.id};S.open=null;S.tab='esami';lsSet(LS_TAB,'esami');
     setImp('ultimo',a.id);render();window.scrollTo(0,0)},
-  back:()=>{if(S.route.arg)S.route.arg=null;else if(S.route.gloss)S.route.gloss=null;else S.route.esame=null;render();window.scrollTo(0,0)},
+  back:()=>{if(S.route.arg)S.route.arg=null;else if(S.route.gloss)S.route.gloss=null;else if(S.route.labs)S.route.labs=null;else S.route.esame=null;render();window.scrollTo(0,0)},
+  /* pagina Laboratori (v37): data-id è l'id dell'esame, oppure * per tutti */
+  'open-labs':b=>{closeSheet();const id=b.dataset.id;S.route={esame:id==='*'?null:id,arg:null,labs:id};S.tab='esami';lsSet(LS_TAB,'esami');render();window.scrollTo(0,0)},
+  /* dalla pagina Laboratori: apre la lezione, apre la sezione e porta lo schermo sul laboratorio */
+  'goto-lab':b=>{const a=S.arg.get(b.dataset.id);if(!a)return;const secs=sortedSections(a),i=secs.findIndex(s=>s.id===b.dataset.sec);
+    S.route={esame:S.route.esame,arg:a.id,labs:S.route.labs};setImp('ultimo',a.id);
+    if(i>=6)S.more.add('sez:'+a.id);S.open=i<0?null:b.dataset.sec;render();
+    const el=document.querySelector(`.tool[data-key="${CSS.escape(b.dataset.key)}"]`)||(i<0?null:document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(b.dataset.sec)}"]`));
+    if(el)el.scrollIntoView({block:'start',behavior:'smooth'});else window.scrollTo(0,0)},
   /* collegamenti interni: si apre il riquadro di ripasso; da dentro il riquadro si va avanti e si torna «Indietro» */
   xref:b=>{const id=b.dataset.id;if(b.closest('#sheet')&&S.refStack.length)S.refStack.push(id);else S.refStack=[id];
     const sh=$('#sheet');sh.innerHTML=refSheetHTML(id);$('#backdrop').hidden=false;sh.scrollTop=0},
