@@ -1,0 +1,715 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sicr",
+  "id": "sicr.l04",
+  "titolo": "Lezione 4: Crittografia simmetrica: tecniche di sostituzione e di trasposizione",
+  "fonte": "Dispensa prof. R. Caldelli, lezione 4 «Crittografia simmetrica: tecniche di sostituzione e di trasposizione» (9 pagine). Libro indicato dal docente: W. Stallings, Crittografia e sicurezza delle reti, 2ª ed., McGraw-Hill, capitolo 2.",
+  "incerto": [
+    "Dispensa p. 7: «le tecniche a sostituzione effettuano invece una permutazione» letta come errore di battitura per «a trasposizione» (riquadro in s5).",
+    "Dispensa p. 8: le macchine a rotazione come «esempio di tecniche a trasposizione»; la lezione dice che al test vale la frase del docente e spiega che in realtà sostituiscono (riquadro in s7).",
+    "Dispensa p. 8: il DES «cifratura attualmente più utilizzata»; riquadro in s7 (oggi AES).",
+    "«Known cyphertext» (dispensa p. 6): trattato come sinonimo di «solo testo cifrato» (il revisore ha controllato la voce «Ciphertext-only attack» di Wikipedia il 14/12/2026).",
+    "Le frequenze dell'italiano (vocali e, a, i, o le più frequenti) non sono nella dispensa: conoscenza generale, non verificata su una tabella.",
+    "La regola Playfair delle lettere doppie viene dal libro di Stallings, a memoria (approfondimento in s2); la dispensa dice solo «alcune regole per gestire le particolarità».",
+    "I 676 digrammi: 26 × 26 come scrive il docente; con I e J nella stessa casella le coppie distinte nella tabella sono 25 × 25 = 625.",
+    "Il cilindro giocattolo (s7) ha 7 lettere e un cablaggio inventato (A→C, B→A, C→F, D→E, E→B, F→D, G→G), per mostrare il cambiamento di stato; l'esempio A → B, poi Y è della dispensa.",
+    "«DES nella lezione 6»: dall'elenco delle lezioni sul portale (6 - La cifratura DES).",
+    "Esempi nostri: il testo dell'analisi delle frequenze (mappatura casuale, seme 4), DIFESA, le coppie della classifica Playfair, i bit di e03 e f03, VIVALAPIZZA, WIJY/LUNA, «incontro al ponte» con chiave 3142, «attacco all'alba» con chiave 2413, le coppie della classifica finale. Tutti calcolati dallo script che genera la lezione (assert).",
+    "Il 14/12/2026, con il sì di Alberto, lette le 10 domande del test di fine lezione 4 prima di scrivere (senza rispondere): tutti gli argomenti sono coperti con esempi e numeri diversi."
+  ],
+  "prossimo_passo": "Leggi la mappa, poi la sezione 1 con lo strumento delle frequenze: è l'idea che regge tutta la lezione.",
+  "mappa": "**Dove sei:** nella lezione 3 hai visto che un sistema crittografico **sostituisce** oppure **traspone** ([[sicr.l03.s4]]), e il cifrario più semplice, quello di Cesare ([[sicr.l03.s8]]). Qui le tecniche classiche, dalla più debole a quella perfetta, e poi le macchine che hanno portato agli algoritmi moderni.\n\n```albero\n{\"titolo\": \"Lezione 4: tecniche classiche\", \"radice\": {\"t\": \"Tecniche classiche\", \"figli\": [{\"t\": \"Sostituzione\", \"nota\": \"cambiano **quali** lettere\", \"figli\": [{\"t\": \"monoalfabetica\", \"nota\": \"26! chiavi, ma le frequenze restano\"}, {\"t\": \"Playfair\", \"nota\": \"coppie di lettere\"}, {\"t\": \"Vernam\", \"nota\": \"bit e XOR\"}, {\"t\": \"One-Time Pad\", \"nota\": \"inviolabile\"}]}, {\"t\": \"Trasposizione\", \"nota\": \"cambia **dove** stanno\", \"figli\": [{\"t\": \"Rail Fence\", \"nota\": \"staccionata\"}, {\"t\": \"trasposizione di righe\"}]}, {\"t\": \"Macchine a rotazione (Enigma)\", \"nota\": \"la dispensa le mette tra le trasposizioni; vedi la sezione 7\"}]}}\n```\n\n**Il filo della lezione:** ogni tecnica nasce per chiudere il punto debole della precedente. Chiediti sempre **che cosa resta del testo in chiaro** nel cifrato: le frequenze delle lettere, quelle delle coppie, niente. È quello che l'analisi crittografica usa.\n\n**Che cosa ritrovi:** l'XOR da Programmazione ([[prg.bool.v2.s8]]), il keystream e il riuso della chiave da Sicurezza informatica ([[sic.l04.s12]], [[sic.l04.s13]]), la sicurezza incondizionata dalla lezione 3 ([[sicr.l03.s6]]).\n\n**Che cosa viene dopo:** la lezione 5, la cifratura a blocchi.",
+  "prerequisiti": [
+    {
+      "rif": "sicr.l03.s4",
+      "perche": "Sostituzione e trasposizione: qui diventano le due famiglie di tecniche."
+    },
+    {
+      "rif": "sicr.l03.s8",
+      "perche": "Il cifrario di Cesare, con la formula mod 26: la monoalfabetica lo generalizza."
+    },
+    {
+      "rif": "prg.bool.v2.s8",
+      "perche": "L'operatore XOR: è l'operazione della cifratura di Vernam."
+    },
+    {
+      "rif": "sicr.l03.s6",
+      "perche": "Sicurezza incondizionata: il One-Time Pad è l'unico caso."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sicr.l04.g.mono",
+      "termine": "cifratura monoalfabetica",
+      "inglese": "monoalphabetic cipher",
+      "tipo": "ufficiale",
+      "docente": "Variazione della cifratura di Giulio Cesare che introduce la possibilità di effettuare una sostituzione arbitraria, ovvero una mappatura di una lettera verso qualsiasi altra lettera dell'alfabeto; il numero delle chiavi diventa 26! = 4x10^26.",
+      "spiegato_in": "sicr.l04.s1"
+    },
+    {
+      "id": "sicr.l04.g.digramma",
+      "termine": "digramma, trigramma",
+      "inglese": "digram, trigram",
+      "tipo": "ufficiale",
+      "docente": "Gruppi di 2 o 3 lettere consecutive (in inglese sono molto frequenti il digramma «th» e il trigramma «the»).",
+      "spiegato_in": "sicr.l04.s1"
+    },
+    {
+      "id": "sicr.l04.g.frequenze",
+      "termine": "analisi delle frequenze",
+      "inglese": "frequency analysis",
+      "tipo": "uso_comune",
+      "docente": "Uso delle regolarità del linguaggio (frequenza delle lettere, dei digrammi e dei trigrammi) per estrarre la mappatura.",
+      "nota": "Il nome è nostro; il docente parla di «regolarità presenti nel linguaggio».",
+      "spiegato_in": "sicr.l04.s1"
+    },
+    {
+      "id": "sicr.l04.g.playfair",
+      "termine": "cifratura Playfair",
+      "inglese": "Playfair cipher",
+      "tipo": "ufficiale",
+      "docente": "Cifratura multi-lettera che opera sui digrammi traducendoli in digrammi cifrati sulla base di una parola chiave e di una tabella di cifratura 5x5 (I e J contano come una sola lettera).",
+      "spiegato_in": "sicr.l04.s2"
+    },
+    {
+      "id": "sicr.l04.g.vernam",
+      "termine": "cifratura di Vernam",
+      "inglese": "Vernam cipher",
+      "tipo": "ufficiale",
+      "docente": "Tecnica a sostituzione (1918): una chiave lunga quanto il testo in chiaro e senza alcuna relazione statistica con esso; basata su dati binari, con l'operatore XOR.",
+      "spiegato_in": "sicr.l04.s3"
+    },
+    {
+      "id": "sicr.l04.g.xor",
+      "termine": "XOR (⊕)",
+      "inglese": "exclusive OR",
+      "tipo": "uso_comune",
+      "docente": "Operatore che dà 1 se i due bit sono diversi, 0 se sono uguali.",
+      "nota": "Visto in Programmazione, prg.bool.v2.s8.",
+      "spiegato_in": "sicr.l04.s3"
+    },
+    {
+      "id": "sicr.l04.g.known-ct",
+      "termine": "known ciphertext",
+      "inglese": "known ciphertext",
+      "tipo": "ufficiale",
+      "docente": "Tipo di attacco nominato dal docente per la cifratura di Vernam.",
+      "nota": "È un altro nome dell'attacco «solo testo cifrato» (lezione 3).",
+      "spiegato_in": "sicr.l04.s3"
+    },
+    {
+      "id": "sicr.l04.g.otp",
+      "termine": "One-Time Pad",
+      "inglese": "one-time pad",
+      "tipo": "ufficiale",
+      "docente": "Miglioramento della cifratura di Vernam (inventato da Joseph Mauborgne): chiave lunga quanto il messaggio, senza ripetizioni, scartata e rigenerata ogni volta. Inviolabile; la sicurezza è dovuta interamente alla casualità della chiave.",
+      "spiegato_in": "sicr.l04.s4"
+    },
+    {
+      "id": "sicr.l04.g.trasposizione",
+      "termine": "tecnica di trasposizione",
+      "inglese": "transposition technique",
+      "tipo": "ufficiale",
+      "docente": "Tecnica che effettua una permutazione delle lettere del testo in chiaro.",
+      "spiegato_in": "sicr.l04.s5"
+    },
+    {
+      "id": "sicr.l04.g.rail",
+      "termine": "Rail Fence («staccionata»)",
+      "inglese": "rail fence",
+      "tipo": "ufficiale",
+      "docente": "Il testo viene scritto come una sequenza di diagonali e poi letto per righe.",
+      "spiegato_in": "sicr.l04.s5"
+    },
+    {
+      "id": "sicr.l04.g.righe",
+      "termine": "trasposizione di righe",
+      "inglese": "row transposition",
+      "tipo": "ufficiale",
+      "docente": "Si dispone il testo su un rettangolo seguendo le righe e lo si rilegge per colonne secondo l'ordine definito dalla chiave segreta.",
+      "spiegato_in": "sicr.l04.s6"
+    },
+    {
+      "id": "sicr.l04.g.rotori",
+      "termine": "macchina a rotazione",
+      "inglese": "rotor machine",
+      "tipo": "ufficiale",
+      "docente": "Macchina con più cilindri rotanti indipendenti, ognuno con 26 terminali di ingresso e 26 di uscita; l'inserimento di una cifra comporta la rotazione di una posizione del primo cilindro, come le cifre di un contachilometri (es. Enigma).",
+      "nota": "La dispensa la mette tra le trasposizioni; in realtà sostituisce le lettere (sezione 7).",
+      "spiegato_in": "sicr.l04.s7"
+    },
+    {
+      "id": "sicr.l04.g.poli",
+      "termine": "sostituzione polialfabetica",
+      "inglese": "polyalphabetic substitution",
+      "tipo": "uso_comune",
+      "docente": "Sostituzione che cambia alfabeto durante la cifratura, così la stessa lettera in chiaro può diventare lettere diverse.",
+      "nota": "Il termine non è nella dispensa: serve a dare un nome a quello che fanno le macchine a rotazione.",
+      "spiegato_in": "sicr.l04.s7"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sicr.l04.s1",
+      "livello": "definizione",
+      "titolo": "La cifratura monoalfabetica",
+      "testo": "Nel cifrario di Cesare ogni lettera si sposta dello **stesso** numero di posizioni. La **cifratura monoalfabetica** toglie questo vincolo: ogni lettera può essere sostituita da **qualsiasi** altra, con una **mappatura arbitraria** (l'importante è che lettere diverse vadano in lettere diverse, altrimenti non si potrebbe decifrare). La chiave è la mappatura intera, per esempio:\n\n| chiaro | a | b | c | d | e | … |\n| --- | --- | --- | --- | --- | --- | --- |\n| cifrato | Q | W | M | T | K | … |\n\n**Quante chiavi?** Per la a ci sono 26 scelte, per la b ne restano 25, per la c 24, e così via: $26 \\times 25 \\times \\dots \\times 1 = 26! \\approx 4 \\times 10^{26}$ (si legge «26 fattoriale»). È circa $2^{88}$: più di una chiave di 56 bit, e la forza bruta diventa impraticabile.\n\nIl cifrario di Cesare è un **caso particolare** di monoalfabetica: tra le $26!$ mappature, le 26 che spostano tutto della stessa quantità.\n\n### Ma le frequenze restano\nUna monoalfabetica sostituisce la stessa lettera **sempre** con la stessa lettera. Quindi conserva le **regolarità** della lingua:\n- la **frequenza delle singole lettere** (in inglese le più frequenti sono «e» e «t»; in italiano le vocali e, a, i, o);\n- la **frequenza dei digrammi e trigrammi**, cioè gruppi di 2 o 3 lettere consecutive (in inglese «th» e «the»).\n\nUn analista che conosce la **lingua** del testo in chiaro (italiano, inglese…) conta le lettere del cifrato e ricostruisce la mappatura, senza provare nessuna chiave.\n\n**In generale:** un numero enorme di chiavi protegge solo dalla **forza bruta**. Non protegge dall'**analisi crittografica**, se il cifrato conserva qualcosa del chiaro. Le monoalfabetiche sono facili da violare proprio perché conservano le frequenze dell'alfabeto originale.\n\nRicollega la lezione 3: per la forza bruta su Cesare la lingua serviva a riconoscere il testo giusto ([[sicr.l03.s8]]); qui serve a qualcosa di più potente, cioè leggere la chiave dalle frequenze.\n\n### Prova tu\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sicr.l04.x1\",\"titolo\":\"Rompere una monoalfabetica con le frequenze\",\"come_si_usa\":\"Un messaggio in italiano, cifrato con una sostituzione monoalfabetica di cui non sai niente. In questo esempio gli spazi sono rimasti, per farti vedere le parole; nella pratica si tolgono. Premi «Passo successivo»: a volte l'app ti chiede prima che cosa ipotizzi.\",\"cosa_osservare\":\"1. La sostituzione cambia **le lettere**, non **quante volte** compaiono: una lettera frequente nel chiaro resta frequente nel cifrato.\\n2. La frequenza da sola restringe la scelta (a una vocale frequente); a decidere sono le altre regolarità: parole corte, lettere ripetute, parole che si completano.\\n3. Non si prova nessuna chiave: bastano il testo cifrato e la conoscenza della lingua.\",\"passi\":[{\"nota\":\"Il cifrato: 65 lettere. Le chiavi possibili sono 26!, troppe per la forza bruta. Darth conta invece quante volte compare ogni lettera: N 17 volte, poi X e C 6 volte ciascuna.\",\"pannelli\":[{\"titolo\":\"Cifrato\",\"righe\":[\"XN ZUFVPF TQOQ CVOCN RV XN BANWENOHN\",\"SNXXN XNCCNAN ANTCVOQ N FX TNGANCQ TN ON\",\"PV\"]}]},{\"prevedi\":{\"domanda\":\"N compare 17 volte su 65: molto più di ogni altra. Che cosa ipotizzi?\",\"opzioni\":[{\"testo\":\"N sta per una vocale frequente: e, a, i oppure o\",\"giusta\":true,\"perche\":\"In italiano le lettere più frequenti sono le vocali e, a, i, o. La frequenza restringe la scelta; per decidere quale servono altre regolarità.\"},{\"testo\":\"N sta per una lettera qualunque: la chiave è casuale\",\"giusta\":false,\"perche\":\"La chiave è casuale, ma la sostituzione è sempre la stessa: una lettera del chiaro diventa sempre la stessa lettera cifrata, quindi ne conserva la frequenza.\"},{\"testo\":\"N è proprio la e: la lettera più frequente è sempre la e\",\"giusta\":false,\"perche\":\"In un testo lungo la e è spesso la prima, ma in italiano e, a, i, o hanno frequenze vicine, e in un testo corto l'ordine cambia. Va confermata.\"}]},\"nota\":\"N è una vocale. Una regolarità in più: nel cifrato c'è una parola di una sola lettera, N. In italiano le parole di una lettera sono vocali (e, a, o, i), quindi torna. E N chiude tante parole: in italiano molte parole finiscono in e.\",\"pannelli\":[{\"titolo\":\"Cifrato\",\"righe\":[\"XN ZUFVPF TQOQ CVOCN RV XN BANWENOHN\",\"SNXXN XNCCNAN ANTCVOQ N FX TNGANCQ TN ON\",\"PV\"],\"evidenzia\":[0]}]},{\"prevedi\":{\"domanda\":\"Proviamo N = e. La parola di due lettere XN compare due volte, e X è tra le lettere più frequenti dopo N. Che cosa può essere XN?\",\"opzioni\":[{\"testo\":\"«le»: un articolo, frequentissimo\",\"giusta\":true,\"perche\":\"Tra le parole «·e» (le, se, ne, me, te) l'articolo «le» è la più comune; e X compare in 5 parole del cifrato, come la l, una consonante frequente in italiano. Si prova l = X e si vede se le parole si completano.\"},{\"testo\":\"Non si può dire: due lettere sono troppo poche\",\"giusta\":false,\"perche\":\"Da sole sì, ma unite alle frequenze bastano per un'ipotesi. L'analista prova e controlla: se le altre parole si completano, l'ipotesi era giusta.\"}]},\"nota\":\"Con e = N e l = X, molte parole si leggono a metà. Le parole corte che restano («il», «ma», «se», «ne», «va») danno a, i, s, n, m, v.\",\"pannelli\":[{\"titolo\":\"Con le prime ipotesi\",\"righe\":[\"le ······ ···· ····e ·· le ··e··e··e\",\"·elle le··e·e ·e····· e ·l ·e··e·· ·e ·e\",\"··\"],\"cambiate\":[0,1,2]}]},{\"nota\":\"Con a, i, s, n, m, v il messaggio si legge quasi tutto. Le parole lunghe si completano da sole: «le ··e··en·e ·elle le··e·e» non può che essere «le frequenze delle lettere».\",\"pannelli\":[{\"titolo\":\"Con le parole corte\",\"righe\":[\"le ··iavi s·n· ·an·e ma le ··e··en·e\",\"·elle le··e·e ·es·an· e il se··e·· se ne\",\"va\"],\"cambiate\":[0,1,2]}]},{\"nota\":\"Il messaggio:\",\"pannelli\":[{\"titolo\":\"Il chiaro\",\"righe\":[\"le chiavi sono tante ma le frequenze\",\"delle lettere restano e il segreto se ne\",\"va\"],\"evidenzia\":[0,1,2]}]}]}\n```"
+    },
+    {
+      "id": "sicr.l04.s2",
+      "livello": "definizione",
+      "titolo": "La cifratura Playfair",
+      "testo": "La **Playfair** è una sostituzione **multi-lettera**: invece di cifrare una lettera alla volta, cifra i **digrammi**, cioè le coppie di lettere, e ogni coppia diventa un'altra coppia.\n\n### La tabella\nSi parte da una **parola chiave** (il docente usa MONARCHY) e si riempie una tabella **5 × 5**: prima le lettere della parola chiave (senza ripetere quelle già messe), poi le altre in ordine alfabetico. Le caselle sono 25 e le lettere 26: **I e J contano come una sola lettera**.\n\n| | | | | |\n| --- | --- | --- | --- | --- |\n| **M** | **O** | **N** | **A** | **R** |\n| **C** | **H** | **Y** | B | D |\n| E | F | G | I/J | K |\n| L | P | Q | S | T |\n| U | V | W | X | Z |\n\n### Le tre regole\nIl testo in chiaro si divide in coppie. Per ogni coppia si guarda la **posizione relativa** delle due lettere nella tabella:\n\n| dove stanno le due lettere | che cosa si fa | esempi del docente |\n| --- | --- | --- |\n| nella **stessa riga** | ognuna è sostituita dalla lettera **alla sua destra**, in modo circolare (dopo l'ultima colonna si torna alla prima) | ar → RM |\n| nella **stessa colonna** | ognuna è sostituita dalla lettera **sotto**, in modo circolare (dopo l'ultima riga si torna alla prima) | mu → CM |\n| in righe e colonne **diverse** | le due lettere sono angoli opposti di un **rettangolo**: ognuna è sostituita dalla lettera che sta **nella sua riga** e **nella colonna dell'altra** | hs → BP, gh → FY, pr → TO |\n\nVediamo **hs**: la H sta nella seconda riga, colonna 2; la S nella quarta riga, colonna 4. La H prende la lettera della **sua** riga (la seconda) nella colonna della S (la 4): **B**. La S prende la lettera della sua riga (la quarta) nella colonna della H (la 2): **P**. Risultato: **BP**.\n\n**Approfondimento (non serve al test).** Il docente dice che ci sono «alcune regole per gestire le particolarità». Una la trovi nel libro di Stallings: due **lettere uguali** nella stessa coppia (come «ll» in «balloon») si separano con una lettera di riempimento, di solito una x: «ba lx lo on». Negli esempi e negli esercizi di questa lezione le coppie hanno sempre due lettere diverse.\n\n### Perché è più forte, e perché non basta\nIl docente conta $26 \\times 26 = 676$ digrammi possibili: riconoscerli uno per uno con le frequenze è molto più difficile che riconoscere 26 lettere. Però una coppia in chiaro diventa **sempre** la stessa coppia cifrata, quindi la Playfair conserva ancora **molta della struttura** della lingua (le frequenze dei digrammi) ed è **relativamente facile da violare**. L'esercito inglese la usò sul campo nella Prima guerra mondiale, e gli Alleati anche nella Seconda.\n\n### Prova tu\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sicr.l04.x2\",\"titolo\":\"Quale regola di Playfair si applica?\",\"come_si_usa\":\"Per ogni coppia di lettere guarda dove stanno nella tabella MONARCHY e tocca la regola: stessa riga, stessa colonna, oppure né l'una né l'altra (rettangolo).\",\"cosa_osservare\":\"1. Conta solo la **posizione relativa** delle due lettere nella tabella.\\n2. Per due lettere diverse vale **una sola** regola: non possono stare nella stessa riga e anche nella stessa colonna (succederebbe solo con due lettere uguali, che si separano prima).\\n3. I e J sono la stessa casella: una J si tratta come una I.\",\"categorie\":[\"Stessa riga\",\"Stessa colonna\",\"Rettangolo\"],\"elementi\":[{\"testo\":\"ch\",\"in\":\"Stessa riga\",\"perche\":\"C e H stanno nella seconda riga (C H Y B D): ciascuna si sostituisce con quella a destra, HY.\"},{\"testo\":\"ia\",\"in\":\"Stessa colonna\",\"perche\":\"I (terza riga) e A (prima riga) stanno nella quarta colonna: ciascuna con quella sotto, SB.\"},{\"testo\":\"ve\",\"in\":\"Rettangolo\",\"perche\":\"V e E non hanno né riga né colonna in comune: rettangolo, e ciascuna prende la lettera della propria riga nella colonna dell'altra: UF.\"},{\"testo\":\"nr\",\"in\":\"Stessa riga\",\"indizio\":\"Dove sta la R? E che cosa c'è a destra della R?\",\"perche\":\"Tutte e due nella prima riga. La R è l'ultima: a destra si ricomincia dalla M (in modo circolare). NR → AM.\"},{\"testo\":\"jb\",\"in\":\"Stessa colonna\",\"indizio\":\"Dove sta la J nella tabella?\",\"perche\":\"La J sta nella casella della I (terza riga, quarta colonna), la B nella seconda riga, quarta colonna: stessa colonna. Sotto la J (cioè la I) c'è la S, sotto la B c'è la I: JB → SI.\"},{\"testo\":\"gw\",\"in\":\"Stessa colonna\",\"perche\":\"G (terza riga) e W (quinta riga) stanno nella terza colonna: ciascuna con quella sotto. Sotto la G c'è la Q; la W è in fondo, quindi sotto si ricomincia dall'alto: N. GW → QN.\"},{\"testo\":\"ot\",\"in\":\"Rettangolo\",\"perche\":\"O (prima riga, seconda colonna) e T (quarta riga, quinta colonna): nessuna riga o colonna in comune. La O prende la lettera della prima riga nella quinta colonna, R; la T quella della quarta riga nella seconda colonna, P: OT → RP.\"},{\"testo\":\"fs\",\"in\":\"Rettangolo\",\"perche\":\"F (terza riga, seconda colonna) e S (quarta riga, quarta colonna): rettangolo. FS → IP.\"}]}\n```"
+    },
+    {
+      "id": "sicr.l04.s3",
+      "livello": "definizione",
+      "titolo": "La cifratura di Vernam",
+      "testo": "La **cifratura di Vernam** (1918) è una sostituzione che lavora su **dati binari**. L'idea: una chiave **lunga quanto il testo in chiaro** e **senza alcuna relazione statistica** con esso, combinata bit per bit con l'**XOR**:\n\n$$c_i = p_i \\oplus k_i$$\n\ndove $p_i$ è l'$i$-esimo bit del testo in chiaro, $k_i$ l'$i$-esimo bit della chiave, $c_i$ l'$i$-esimo bit del testo cifrato, e $\\oplus$ l'XOR.\n\nL'XOR lo conosci da Programmazione ([[prg.bool.v2.s8]]): vale 1 quando i due bit sono **diversi**, 0 quando sono **uguali**.\n\n| $p$ | $k$ | $p \\oplus k$ |\n| :---: | :---: | :---: |\n| 0 | 0 | 0 |\n| 0 | 1 | 1 |\n| 1 | 0 | 1 |\n| 1 | 1 | 0 |\n\n### Decifrare con la stessa operazione\nIl docente scrive che la decifratura è «la stessa (invertita) operazione bit a bit»: «invertita» vuol dire che torna indietro, ma l'operazione è **la stessa**, perché l'XOR è l'inverso di sé stesso: $p_i = c_i \\oplus k_i$. Infatti $c_i \\oplus k_i = p_i \\oplus k_i \\oplus k_i$, e $k_i \\oplus k_i = 0$ (un bit XOR sé stesso dà sempre 0), quindi resta $p_i$. È lo stesso modo in cui si decifra con il keystream in Sicurezza informatica ([[sic.l04.s12]]).\n\nUn esempio su 4 bit:\n```text\n chiaro   p = 1 0 1 1\n chiave   k = 0 1 1 0\n ─────────────────── XOR\n cifrato  c = 1 1 0 1\n chiave   k = 0 1 1 0\n ─────────────────── XOR\n chiaro   p = 1 0 1 1\n```\n\nUn caso da tenere a mente: se chiave e chiaro sono **uguali**, il cifrato è tutto zeri, perché ogni bit XOR sé stesso dà 0.\n\n### La chiave è il punto delicato\nPer il docente l'elemento importante di Vernam è la **costruzione della chiave**: in teoria lunga quanto il testo, in pratica **molto lunga** ma, scrive, «semmai ripetuta». Le due cose stanno insieme così: la chiave si usa finché non finisce, poi ricomincia da capo, sullo stesso messaggio o sul successivo. Proprio questa ripetizione crea relazioni che l'analisi può sfruttare: l'analisi crittografica di Vernam è **molto complessa ma non impraticabile**, soprattutto, dice il docente, con attacchi «Known cyphertext» e «Chosen plaintext».\n\nDue nomi da riconoscere: *known ciphertext* è un altro nome dell'attacco **solo testo cifrato**, *chosen plaintext* è il **testo in chiaro scelto** ([[sicr.l03.s5]])."
+    },
+    {
+      "id": "sicr.l04.s4",
+      "livello": "ragionamento",
+      "titolo": "Il One-Time Pad",
+      "testo": "Il **One-Time Pad** (inventato da **Joseph Mauborgne**) è un miglioramento della cifratura di Vernam. Aggiunge due condizioni sulla chiave:\n1. la chiave è **lunga quanto il messaggio**, **senza ripetizioni** (se trovi «lunga quanto il testo cifrato» è lo stesso, perché qui cifrato e chiaro hanno la stessa lunghezza);\n2. la chiave viene **scartata e rigenerata ogni volta**: si usa per **un solo** messaggio (*one-time*).\n\nE c'è una terza cosa, che il docente dice poco dopo: la sicurezza del One-Time Pad è dovuta **interamente alla casualità della chiave**.\n\nCon tutte e tre le cose il testo cifrato **non ha alcuna relazione statistica** con il chiaro: l'analisi crittografica non ne può estrarre informazioni. È l'unico algoritmo **incondizionatamente sicuro** ([[sicr.l03.s6]]).\n\n**In generale:** serve **tutto**: chiave lunga quanto il messaggio, usata una sola volta, **casuale**. Se manca una delle tre, non è più inviolabile:\n- chiave riusata: con due cifrati fatti con la stessa chiave, $C_1 \\oplus C_2 = P_1 \\oplus P_2$, e la chiave sparisce ([[sic.l04.s13]]);\n- chiave più corta del messaggio: va ripetuta, come nella pratica di Vernam;\n- chiave non casuale (per esempio le pagine di un libro): ha le regolarità della lingua, e l'analisi le trova.\n\n### Perché è inviolabile: l'esempio del docente\nIl docente lo mostra con le lettere invece che con i bit: A = 00, B = 01, …, Z = 25. Si cifra **sommando** la lettera di chiave, si decifra **sottraendola**, tutto mod 26 (come in Cesare, ma con una chiave diversa per ogni lettera):\n\n$$C = (P + K) \\bmod 26 \\qquad P = (C - K) \\bmod 26$$\n\nLo stesso cifrato, con due chiavi diverse:\n\n| cifrato | chiave | chiaro |\n| --- | --- | --- |\n| HCWY (07 02 22 24) | FCEY (05 02 04 24) | **CASA** (02 00 18 00) |\n| HCWY (07 02 22 24) | PYKU (15 24 10 20) | **SEME** (18 04 12 04) |\n\nUna lettera per verifica: la terza di SEME è $(22 - 10) \\bmod 26 = 12$ = M. La prima: $(7 - 15) \\bmod 26 = -8 + 26 = 18$ = S.\n\nTutti e due i chiari hanno senso. E non sono gli unici: **per qualsiasi** testo in chiaro di quattro lettere esiste una chiave che lo produce da HCWY. Chi non ha la chiave non può sapere quale messaggio era quello vero: la forza bruta trova **tutte** le parole di quattro lettere, e nessun modo di scegliere. Per questo il docente dice che il codice è **inviolabile**.\n\n### I limiti pratici\n1. **Generare** grandi quantità di chiavi davvero casuali, lunghe quanto tutti i messaggi, è difficile.\n2. **Distribuire e proteggere** le chiavi: per **ogni** messaggio mittente e destinatario devono avere una chiave **della stessa lunghezza**, scambiata su un canale sicuro. Il problema di proteggere la chiave diventa grande quanto quello di proteggere il messaggio.\n\nPer questo il One-Time Pad resta un caso raro, e gli algoritmi reali puntano alla sicurezza **computazionale** (lezione 3)."
+    },
+    {
+      "id": "sicr.l04.s5",
+      "livello": "definizione",
+      "titolo": "Trasposizione: la Rail Fence",
+      "testo": "Le tecniche viste finora **sostituiscono**: mappano le lettere del chiaro in altre lettere. Le tecniche di **trasposizione** invece fanno una **permutazione**: le lettere restano le stesse e cambiano **posto** ([[sicr.l03.s4]]).\n\n**Al test:** permutazione vuol dire **trasposizione**, anche per il docente. Nella dispensa c'è una frase che dice il contrario («le tecniche a sostituzione effettuano invece una permutazione»): non farti ingannare.\n**In realtà:** è un errore di battitura, e la frase vuole dire «diversamente dalle tecniche a sostituzione, le tecniche a **trasposizione** effettuano una permutazione».\n**Perché** si capisce: la frase comincia proprio con «diversamente dalle tecniche a sostituzione».\n\n### La Rail Fence («staccionata»)\nIl testo si scrive **in diagonale**, a zig-zag su più righe, e poi si legge **riga per riga**. Il numero di righe fa da chiave; il docente ne usa **2**. Il suo esempio, con *meet me after the toga party*:\n\n```text\n m e m a t r h t g p r y\n  e t e f e t e o a a t\n```\n\nCifrato: prima riga, poi seconda: **MEMATRHTGPRY** + **ETEFETEOAAT**.\n\nIn pratica, con due righe: le lettere in posizione 1, 3, 5, … vanno nella prima riga, quelle in posizione 2, 4, 6, … nella seconda.\n\n### Decifrare\nSi fa al contrario: si divide il cifrato in due parti e si alternano. Con $n$ lettere, la prima riga ne ha la **metà arrotondata per eccesso**: con 23 lettere, 12 nella prima riga e 11 nella seconda. Poi si prende una lettera dalla prima parte, una dalla seconda, e così via.\n\n```text\n cifrato:  CAAUT | IOTTI\n alterno:  C I A O A T U T T I\n chiaro:   ciao a tutti\n```\n\n### Quanto è sicura\nPoco. Le lettere sono **le stesse** del chiaro, quindi le loro **frequenze** sono quelle della lingua: un analista se ne accorge subito («la distribuzione è quella dell'italiano, eppure il testo non si legge: è una trasposizione») e prova a rimettere in ordine. Il docente lo dice così: è attaccabile **osservando la frequenza delle lettere**."
+    },
+    {
+      "id": "sicr.l04.s6",
+      "livello": "ragionamento",
+      "titolo": "Trasposizione di righe",
+      "testo": "Nella **trasposizione di righe** si scrive il testo in un **rettangolo**, **per righe**, e lo si rilegge **per colonne**, nell'ordine stabilito dalla **chiave segreta**. La chiave è un ordine delle colonne: il numero sopra ogni colonna dice **in quale turno** si legge.\n\nL'esempio del docente, chiave **4312567** e testo *attack postponed until two am* (con xyz in fondo per riempire il rettangolo):\n\n| 4 | 3 | 1 | 2 | 5 | 6 | 7 |\n| :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n| a | t | t | a | c | k | p |\n| o | s | t | p | o | n | e |\n| d | u | n | t | i | l | t |\n| w | o | a | m | x | y | z |\n\nSi legge prima la colonna marcata **1** (t t n a), poi la **2** (a p t m), poi la **3** (t s u o), e così via fino alla **7**:\n\n**TTNA APTM TSUO AODW COIX KNLY PETZ** (senza spazi: TTNAAPTMTSUOAODWCOIXKNLYPETZ).\n\nLa trasposizione si può anche **applicare più volte di seguito**, per complicare il cifrato.\n\n### Prova tu: decifrare\nPer decifrare si fa il cammino all'indietro. Provalo su un cifrato nuovo:\n\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sicr.l04.x3\",\"titolo\":\"Decifrare una trasposizione di righe\",\"come_si_usa\":\"Un cifrato nuovo, NTLTOOOXINANCRPE, fatto con la chiave 3142 (le cifre stanno sopra le colonne, da sinistra a destra). Lo rimettiamo in ordine. Prima di alcuni passi l'app ti chiede che cosa succederà.\",\"cosa_osservare\":\"1. La lunghezza della chiave dice quante **colonne**; lunghezza del cifrato diviso colonne dice quante **righe**.\\n2. Il cifrato si taglia in pezzi lunghi quanto una colonna, e ogni pezzo va nella colonna che ha **quel numero** nella chiave: il pezzo 1 nella colonna marcata 1, e così via.\\n3. Alla fine si legge **per righe**, cioè nel verso in cui il mittente aveva scritto.\",\"passi\":[{\"nota\":\"16 lettere, chiave di 4 cifre: 4 colonne, quindi 16 / 4 = 4 righe. Ogni colonna ha 4 lettere: tagliamo il cifrato in pezzi da 4.\",\"pannelli\":[{\"titolo\":\"Il cifrato a pezzi\",\"righe\":[\"NTLT OOOX INAN CRPE\"]}]},{\"prevedi\":{\"domanda\":\"Il primo pezzo, NTLT, in quale colonna va? (Sopra le colonne, da sinistra: 3 1 4 2)\",\"opzioni\":[{\"testo\":\"Nella seconda colonna, quella marcata 1\",\"giusta\":true,\"perche\":\"Il mittente ha letto per prima la colonna con il numero 1 della chiave: il primo pezzo torna lì.\"},{\"testo\":\"Nella prima colonna, quella marcata 3\",\"giusta\":false,\"perche\":\"La prima cifra della chiave non dice quale colonna leggere per prima: dice che la prima colonna è stata letta per **terza**.\"},{\"testo\":\"Nella prima riga\",\"giusta\":false,\"perche\":\"Il mittente ha letto **per colonne**: ogni pezzo è una colonna, non una riga.\"}]},\"nota\":\"NTLT va scritto dall'alto in basso nella colonna marcata 1, che è la seconda.\",\"pannelli\":[{\"titolo\":\"Rettangolo\",\"intestazione\":[\"3\",\"1\",\"4\",\"2\"],\"righe\":[[\"\",\"N\",\"\",\"\"],[\"\",\"T\",\"\",\"\"],[\"\",\"L\",\"\",\"\"],[\"\",\"T\",\"\",\"\"]],\"celle\":[[0,1],[1,1],[2,1],[3,1]]}]},{\"prevedi\":{\"domanda\":\"Il secondo pezzo, OOOX, dove va?\",\"opzioni\":[{\"testo\":\"Nella quarta colonna, quella marcata 2\",\"giusta\":true,\"perche\":\"Secondo pezzo, colonna con il numero 2: è l'ultima a destra.\"},{\"testo\":\"Nella terza colonna, subito dopo la prima\",\"giusta\":false,\"perche\":\"Non conta la vicinanza: conta il numero sopra la colonna. La terza colonna è marcata 4.\"}]},\"nota\":\"OOOX nella colonna marcata 2 (la quarta), INAN nella colonna 3 (la prima), CRPE nella colonna 4 (la terza).\",\"pannelli\":[{\"titolo\":\"Rettangolo\",\"intestazione\":[\"3\",\"1\",\"4\",\"2\"],\"righe\":[[\"I\",\"N\",\"C\",\"O\"],[\"N\",\"T\",\"R\",\"O\"],[\"A\",\"L\",\"P\",\"O\"],[\"N\",\"T\",\"E\",\"X\"]]}]},{\"prevedi\":{\"domanda\":\"Ora come si legge il chiaro?\",\"opzioni\":[{\"testo\":\"Riga per riga, da sinistra a destra\",\"giusta\":true,\"perche\":\"Il mittente aveva scritto il chiaro per righe e letto per colonne: si torna indietro leggendo per righe.\"},{\"testo\":\"Colonna per colonna, nell'ordine della chiave\",\"giusta\":false,\"perche\":\"Così si rifà il cifrato: è il verso del mittente.\"}]},\"nota\":\"inco ntro alpo ntex: «incontro al ponte». La x in fondo è riempimento, per completare il rettangolo.\",\"pannelli\":[{\"titolo\":\"Rettangolo\",\"intestazione\":[\"3\",\"1\",\"4\",\"2\"],\"righe\":[[\"I\",\"N\",\"C\",\"O\"],[\"N\",\"T\",\"R\",\"O\"],[\"A\",\"L\",\"P\",\"O\"],[\"N\",\"T\",\"E\",\"X\"]],\"toni\":{\"X\":\"grigio\"}}]}]}\n```\n\n**In generale**, per decifrare una trasposizione di righe:\n1. **colonne** = lunghezza della chiave; **righe** = lettere del cifrato diviso colonne;\n2. si taglia il cifrato in pezzi lunghi quanto una colonna;\n3. il pezzo numero $i$ va nella colonna che nella chiave porta il numero $i$;\n4. si legge **per righe**."
+    },
+    {
+      "id": "sicr.l04.s7",
+      "livello": "definizione",
+      "titolo": "Le macchine a rotazione",
+      "testo": "Le **macchine a rotazione** (la più famosa è **Enigma**, usata dalla Germania nella Seconda guerra mondiale) sono fatte di più **cilindri rotanti indipendenti**:\n- ogni cilindro ha **26 terminali di ingresso** e **26 di uscita**;\n- ogni terminale di ingresso è collegato a **un solo** terminale di uscita: un cilindro fermo è una sostituzione monoalfabetica;\n- a **ogni** carattere inserito il primo cilindro **ruota di una posizione**, e la sostituzione cambia. Quando il primo ha fatto un giro completo, scatta il secondo, e così via, **come le cifre di un contachilometri**.\n\nIl docente dice «l'inserimento di una **cifra**»: qui «cifra» vuol dire un carattere del messaggio, cioè una lettera, non un numero.\n\nQuindi l'inserimento di ogni lettera **cambia lo stato** della macchina. L'esempio del docente: la lettera A viene cifrata in B, ma al giro dopo viene cifrata in Y.\n\n**Quanti alfabeti?** Con 3 cilindri da 26 posizioni gli stati sono $26 \\times 26 \\times 26 = 17\\,576$: la macchina usa 17 576 **alfabeti di sostituzione** diversi prima di ripetersi. Aggiungendo cilindri la cifratura si complica ancora.\n\nLe macchine a rotazione lavorano **una lettera alla volta**, con uno stato che cambia a ogni lettera: è il modo di lavorare **a flussi** della lezione 3 ([[sicr.l03.s4]]).\n\n**Al test:** la dispensa presenta le macchine a rotazione come «un altro esempio di tecniche **a trasposizione**». Se una domanda te lo chiede, per il docente è così.\n**In realtà:** una macchina a rotazione **sostituisce**: ogni lettera esce come un'altra lettera, nella stessa posizione, e non sposta niente. È una sostituzione che cambia alfabeto a ogni lettera (nei libri si dice **polialfabetica**).\n**Perché** si vede: con la regola della lezione 3 ([[sicr.l03.s4]]) ti chiedi che cosa cambia, **quali** lettere o **dove** stanno. Qui cambiano le lettere.\n\nIl docente chiude dicendo che le macchine a rotazione aprono la strada al **DES** (*Data Encryption Standard*), che vedrai nella lezione 6.\n\n**Al test:** la dispensa chiama il DES «la cifratura attualmente più utilizzata»: riconosci la frase.\n**In realtà:** oggi lo standard più usato è l'**AES**, che conosci da Sicurezza informatica ([[sic.l04.s9]]); il DES, con la sua chiave di 56 bit, si rompe in circa 10 ore alla velocità della lezione 3.\n**Perché** la frase: viene da quando il DES era davvero lo standard.\n\n### Prova tu\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sicr.l04.x4\",\"titolo\":\"Un cilindro giocattolo\",\"come_si_usa\":\"Un cilindro con 7 lettere (A–G) invece di 26. A cilindro fermo collega A→C, B→A, C→F, D→E, E→B, F→D, G→G. Quando ha ruotato di r posizioni, la lettera entra spostata avanti di r, passa nel collegamento ed esce spostata indietro di r (sempre in giro sulle 7 lettere). Si scrive A otto volte di seguito.\",\"cosa_osservare\":\"1. A ogni posizione cambia **l'intera sostituzione**: 7 posizioni, 7 alfabeti diversi. La A esce ogni volta come un'altra lettera, e **senza un ordine regolare**.\\n2. In una posizione la A esce proprio A: con un cilindro solo che dà alla A sette uscite diverse succede per forza (7 posizioni, 7 lettere possibili).\\n3. Dopo un giro completo (7 posizioni qui, 26 nelle macchine vere) il cilindro torna come all'inizio: per questo servono più cilindri, che scattano come un contachilometri.\\n4. Ogni lettera è **sostituita** e resta al suo posto: è una sostituzione che cambia alfabeto a ogni lettera.\",\"passi\":[{\"nota\":\"Posizione 0: nessuno spostamento. A → C. Poi il cilindro ruota di una posizione.\",\"pannelli\":[{\"titolo\":\"Scritto e uscito\",\"intestazione\":[\"posizione\",\"chiaro\",\"cifrato\"],\"righe\":[[\"0\",\"A\",\"C\"]],\"celle\":[[0,2]]}]},{\"prevedi\":{\"domanda\":\"Posizione 1: la A entra spostata avanti di 1, cioè come B; il collegamento porta B → A; l'uscita torna indietro di 1. Che cosa esce?\",\"opzioni\":[{\"testo\":\"G: da A, indietro di 1, si ricomincia dal fondo\",\"giusta\":true,\"perche\":\"A è la prima lettera: indietro di 1, in giro sulle 7 lettere, si arriva a G.\"},{\"testo\":\"C, come prima: la A diventa sempre C\",\"giusta\":false,\"perche\":\"Questo succede in una monoalfabetica. Qui la rotazione cambia il collegamento visto dalla tastiera.\"},{\"testo\":\"D: ogni volta una lettera più avanti\",\"giusta\":false,\"perche\":\"Sarebbe un Cesare che si sposta di 1. Fai il conto: entra come B, B → A, A indietro di 1 = G.\"}]},\"nota\":\"Posizione 1: A entra come B, B → A, A indietro di 1 = G.\",\"pannelli\":[{\"titolo\":\"Scritto e uscito\",\"intestazione\":[\"posizione\",\"chiaro\",\"cifrato\"],\"righe\":[[\"0\",\"A\",\"C\"],[\"1\",\"A\",\"G\"]],\"celle\":[[1,2]]}]},{\"nota\":\"Posizione 2: A entra come C, C → F, F indietro di 2 = D. Posizione 3: entra come D, D → E, E indietro di 3 = B. Posizione 4: entra come E, E → B, B indietro di 4 = E. Posizione 5: entra come F, F → D, D indietro di 5 = F.\",\"pannelli\":[{\"titolo\":\"Scritto e uscito\",\"intestazione\":[\"posizione\",\"chiaro\",\"cifrato\"],\"righe\":[[\"0\",\"A\",\"C\"],[\"1\",\"A\",\"G\"],[\"2\",\"A\",\"D\"],[\"3\",\"A\",\"B\"],[\"4\",\"A\",\"E\"],[\"5\",\"A\",\"F\"]],\"celle\":[[2,2],[3,2],[4,2],[5,2]]}]},{\"prevedi\":{\"domanda\":\"Posizione 6: la A entra come G, e il collegamento porta G → G. G indietro di 6: che cosa esce?\",\"opzioni\":[{\"testo\":\"A: proprio la lettera scritta\",\"giusta\":true,\"perche\":\"G è la settima lettera: indietro di 6 si torna ad A. In questa posizione la A non viene cambiata.\"},{\"testo\":\"G: il collegamento porta G in G\",\"giusta\":false,\"perche\":\"Manca l'ultimo passo: l'uscita torna indietro di 6 posizioni. G indietro di 6 = A.\"}]},\"nota\":\"Esce A. Sette posizioni, sette uscite diverse: C G D B E F A, senza un ordine regolare. Le uscite possibili sono 7 come le posizioni, quindi una delle sette è per forza la A stessa.\",\"pannelli\":[{\"titolo\":\"Scritto e uscito\",\"intestazione\":[\"posizione\",\"chiaro\",\"cifrato\"],\"righe\":[[\"0\",\"A\",\"C\"],[\"1\",\"A\",\"G\"],[\"2\",\"A\",\"D\"],[\"3\",\"A\",\"B\"],[\"4\",\"A\",\"E\"],[\"5\",\"A\",\"F\"],[\"6\",\"A\",\"A\"]],\"celle\":[[6,2]]}]},{\"prevedi\":{\"domanda\":\"Ottava A: il cilindro ha fatto un giro completo ed è di nuovo in posizione 0. Che cosa esce?\",\"opzioni\":[{\"testo\":\"C, come la prima volta\",\"giusta\":true,\"perche\":\"Stessa posizione, stessi collegamenti: la sostituzione si ripete. Con un solo cilindro il ciclo è corto.\"},{\"testo\":\"Una lettera nuova\",\"giusta\":false,\"perche\":\"Le posizioni sono solo 7: dopo un giro i collegamenti sono quelli dell'inizio.\"}]},\"nota\":\"Esce di nuovo C: un cilindro solo ha 7 alfabeti (26 nelle macchine vere). Con un secondo cilindro che scatta a ogni giro del primo gli alfabeti diventano 7 × 7; con tre cilindri da 26 terminali, 26 × 26 × 26 = 17 576.\",\"pannelli\":[{\"titolo\":\"Scritto e uscito\",\"intestazione\":[\"posizione\",\"chiaro\",\"cifrato\"],\"righe\":[[\"0\",\"A\",\"C\"],[\"1\",\"A\",\"G\"],[\"2\",\"A\",\"D\"],[\"3\",\"A\",\"B\"],[\"4\",\"A\",\"E\"],[\"5\",\"A\",\"F\"],[\"6\",\"A\",\"A\"],[\"0\",\"A\",\"C\"]],\"celle\":[[7,2]],\"toni\":{\"C\":\"giallo\"}}]}]}\n```"
+    },
+    {
+      "id": "sicr.l04.s8",
+      "livello": "ragionamento",
+      "titolo": "Le tecniche a confronto",
+      "testo": "Ogni tecnica chiude un punto debole della precedente. La domanda per confrontarle è sempre la stessa: **che cosa resta del chiaro** nel cifrato?\n\n| tecnica | famiglia | chiave | che cosa resta per l'analisi |\n| --- | --- | --- | --- |\n| Cesare | sostituzione | 26 spostamenti | le frequenze delle lettere, e solo 26 chiavi: basta la forza bruta |\n| monoalfabetica | sostituzione | $26! \\approx 4 \\times 10^{26}$ mappature | le frequenze delle **lettere** |\n| Playfair | sostituzione a coppie | parola chiave e tabella 5 × 5 | le frequenze dei **digrammi**, molta struttura |\n| Vernam | sostituzione bit per bit (XOR) | molto lunga, ma può ripetersi | poco: analisi molto complessa ma praticabile |\n| One-Time Pad | sostituzione | casuale, lunga quanto il messaggio, mai riusata | **niente**: inviolabile |\n| Rail Fence | trasposizione | il numero di righe (qui 2) | le frequenze delle lettere, uguali al chiaro |\n| trasposizione di righe | trasposizione | l'ordine delle colonne | le frequenze delle lettere, uguali al chiaro |\n| macchine a rotazione | sostituzione che cambia a ogni lettera (per il docente: trasposizione) | posizione dei cilindri | molto meno: 17 576 alfabeti con 3 cilindri |\n\n**In generale:** una sostituzione **fissa** (sempre la stessa lettera nella stessa lettera) conserva le frequenze; una trasposizione conserva le lettere stesse. Per nascondere le frequenze bisogna **cambiare la sostituzione** mentre si cifra (macchine a rotazione, Vernam) o, al massimo, usare una chiave casuale che non si ripete mai (One-Time Pad).\n\n### Prova tu: riconoscere dal cifrato\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sicr.l04.x5\",\"titolo\":\"Sostituzione o trasposizione?\",\"come_si_usa\":\"Per ogni coppia chiaro → cifrato chiediti: cambiano le lettere o cambia solo il loro posto? Attento ai casi in cui le lettere sono le stesse.\",\"cosa_osservare\":\"1. Se nel cifrato compare una lettera (o un numero di bit a 1) che nel chiaro non c'era, è sicuramente una **sostituzione**.\\n2. Se le lettere sono **le stesse** del chiaro, guarda le lettere ripetute: in una sostituzione fissa la stessa lettera diventa **sempre** la stessa. Stesse lettere, e la T che diventa una volta R e una volta T: è una **trasposizione** (una sostituzione che cambia alfabeto, come le macchine a rotazione, farebbe comparire quasi sempre lettere nuove).\\n3. Con testi lunghi, stesse lettere con le stesse frequenze vuol dire trasposizione; su parole brevi può capitare per caso anche a una sostituzione.\",\"categorie\":[\"Sostituzione\",\"Trasposizione\"],\"elementi\":[{\"testo\":\"CIAO → FLDR\",\"in\":\"Sostituzione\",\"perche\":\"F, L, D, R non stanno in CIAO: lettere nuove, quindi sostituzione (è un Cesare con chiave 3).\"},{\"testo\":\"TORTA → RTATO\",\"in\":\"Trasposizione\",\"indizio\":\"Che cosa diventano le due T?\",\"perche\":\"Stesse lettere. E la prima T diventa R, la seconda T resta T: una sostituzione fissa non può mandare la stessa lettera in due lettere diverse. Trasposizione.\"},{\"testo\":\"TORTA → XQZXB\",\"in\":\"Sostituzione\",\"perche\":\"Compaiono lettere che in TORTA non ci sono: non può essere una trasposizione.\"},{\"testo\":\"MAMMA → AMMAM\",\"in\":\"Trasposizione\",\"indizio\":\"La M diventa sempre la stessa lettera?\",\"perche\":\"Stesse lettere; la prima M diventa A, la seconda M diventa M: non è una sostituzione fissa. Trasposizione.\"},{\"testo\":\"BANANA → CBOBOB\",\"in\":\"Sostituzione\",\"perche\":\"Lettere nuove (C, O), e ogni lettera va sempre nella stessa: A → B, N → O, B → C.\"},{\"testo\":\"1011 → 0001\",\"in\":\"Sostituzione\",\"indizio\":\"Quanti 1 ci sono prima e dopo?\",\"perche\":\"Prima tre 1, dopo uno solo: spostare i bit non cambierebbe quanti sono. È una sostituzione bit per bit, come Vernam con la chiave 1010.\"},{\"testo\":\"ESSERE → SSEERE\",\"in\":\"Trasposizione\",\"perche\":\"Stesse lettere; la E diventa una volta S e una volta E: non è una sostituzione fissa.\"}]}\n```"
+    },
+    {
+      "id": "sicr.l04.s9",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "Le formule: Vernam $c_i = p_i \\oplus k_i$ e $p_i = c_i \\oplus k_i$; One-Time Pad con le lettere $C = (P + K) \\bmod 26$ e $P = (C - K) \\bmod 26$; monoalfabetica $26! \\approx 4 \\times 10^{26}$ chiavi; 3 cilindri, $26^3 = 17\\,576$ alfabeti.\n\n| se leggi… | ricorda |\n| --- | --- |\n| monoalfabetica | come Cesare, ma con una mappatura **arbitraria**: $26!$ chiavi invece di 26 |\n| monoalfabetica e forza bruta | la forza bruta è impraticabile, ma le **frequenze** la tradiscono (se si conosce la lingua) |\n| Playfair | lavora sui **digrammi**, tabella **5 × 5**, I/J nella stessa casella |\n| Playfair, la coppia cifrata | dipende dalla **posizione relativa** delle due lettere: riga, colonna, rettangolo |\n| Vernam | chiave lunga quanto il testo e **XOR**; si decifra con la **stessa** operazione |\n| chiave = chiaro in Vernam | cifrato tutto **zeri** |\n| known cyphertext, chosen plaintext | solo testo cifrato, testo in chiaro scelto |\n| One-Time Pad inviolabile | chiave **lunga quanto il messaggio (o il cifrato) e usata una sola volta**, e casuale |\n| limiti del One-Time Pad | generare chiavi casuali; distribuirle, una per messaggio |\n| permutazione | è la **trasposizione** (la frase con «sostituzione» nella dispensa è un refuso) |\n| Rail Fence | **trasposizione**: diagonali, poi lettura per righe |\n| trasposizione di righe | scrivi per righe, leggi per colonne nell'ordine della chiave |\n| macchine a rotazione | 26 terminali di ingresso e 26 di uscita per cilindro; **ogni** cifra inserita cambia lo stato; più cilindri, più complessità |\n| macchine a rotazione: che famiglia? | per il docente esempio di **trasposizione**; in realtà sostituiscono |\n| DES «attualmente più utilizzato» | è la frase del docente; oggi lo standard è l'AES |"
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sicr.l04.e01",
+      "livello": "medio",
+      "dopo_sezione": "sicr.l04.s1",
+      "testo": "Una monoalfabetica ha $26! \\approx 4{,}03 \\times 10^{26}$ chiavi.\n\n(a) Darth prova $10^{12}$ chiavi al secondo, come nel laboratorio della lezione 3. Quanto dura **in media** la forza bruta, in **milioni di anni**? (Un anno ≈ $3{,}156 \\times 10^7$ secondi.)\n(b) Allora un messaggio in italiano cifrato con una monoalfabetica è al sicuro?",
+      "suggerimento": "(a) In media si prova metà delle chiavi. (b) La forza bruta è l'unico attacco?",
+      "passi": [
+        "(a) Tentativi medi: $4{,}03 \\times 10^{26} / 2 \\approx 2{,}02 \\times 10^{26}$. Diviso $10^{12}$: $2{,}02 \\times 10^{14}$ secondi. Diviso $3{,}156 \\times 10^7$: circa $6{,}4 \\times 10^6$ anni, cioè **6,4 milioni di anni**.",
+        "(b) No: la monoalfabetica conserva le frequenze delle lettere, e chi conosce la lingua ricostruisce la mappatura senza provare chiavi."
+      ],
+      "soluzione": "(a) circa 6,4 milioni di anni; (b) no, per l'analisi delle frequenze.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) milioni di anni",
+            "tipo": "numero",
+            "accettate": [
+              6.4
+            ],
+            "tolleranza": 0.2,
+            "errori": {
+              "12.8": "Hai usato tutte le chiavi. In media se ne prova metà.",
+              "6400000": "Il risultato va in milioni di anni: 6 400 000 anni sono 6,4 milioni."
+            }
+          },
+          {
+            "etichetta": "(b) al sicuro?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì, per milioni di anni",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "Sì, per milioni di anni": "Milioni di anni contro la forza bruta. Ma che cosa conserva la monoalfabetica del testo in chiaro?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l04.e02",
+      "livello": "base",
+      "dopo_sezione": "sicr.l04.s2",
+      "testo": "Cifra la parola **DIFESA** con la Playfair e la tabella MONARCHY della sezione. Scrivi le tre coppie cifrate di seguito, senza spazi. Per ogni coppia indica anche la regola usata.",
+      "suggerimento": "Le coppie sono di, fe, sa. Per ognuna trova le due lettere nella tabella: stessa riga, stessa colonna o rettangolo?",
+      "passi": [
+        "di: D (seconda riga, quinta colonna) e I (terza riga, quarta colonna): rettangolo. D prende la lettera della sua riga nella colonna della I: B; I prende la lettera della sua riga nella colonna della D: K. **BK**.",
+        "fe: F e E stanno nella terza riga (E F G I/J K): stessa riga, ognuna con quella a destra: F → G, E → F. **GF**.",
+        "sa: S (quarta riga) e A (prima riga) stanno nella quarta colonna: stessa colonna, ognuna con quella sotto: S → X, A → B. **XB**."
+      ],
+      "soluzione": "BKGFXB (rettangolo, riga, colonna).",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Cifrato",
+            "tipo": "testo",
+            "accettate": [
+              "bkgfxb"
+            ],
+            "errori": {
+              "kbgfxb": "Nel rettangolo ogni lettera resta nella sua riga: la D (seconda riga) diventa B, non K.",
+              "bkgfbx": "Nella colonna ognuna prende la lettera sotto di sé, nell'ordine della coppia: S → X e A → B.",
+              "bkekxb": "Nella riga si va a destra, non a sinistra: F → G, E → F.",
+              "bkgfix": "Nella colonna si va sotto, non sopra: S → X, A → B."
+            }
+          },
+          {
+            "etichetta": "Regola per «di»",
+            "tipo": "scelta",
+            "opzioni": [
+              "Stessa riga",
+              "Stessa colonna",
+              "Rettangolo"
+            ],
+            "accettate": [
+              "Rettangolo"
+            ]
+          },
+          {
+            "etichetta": "Regola per «fe»",
+            "tipo": "scelta",
+            "opzioni": [
+              "Stessa riga",
+              "Stessa colonna",
+              "Rettangolo"
+            ],
+            "accettate": [
+              "Stessa riga"
+            ]
+          },
+          {
+            "etichetta": "Regola per «sa»",
+            "tipo": "scelta",
+            "opzioni": [
+              "Stessa riga",
+              "Stessa colonna",
+              "Rettangolo"
+            ],
+            "accettate": [
+              "Stessa colonna"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l04.e03",
+      "livello": "base",
+      "dopo_sezione": "sicr.l04.s3",
+      "testo": "Con la cifratura di Vernam:\n\n(a) cifra $p = 10110010$ con la chiave $k = 01101100$;\n(b) per tornare al chiaro, quale operazione fai sul cifrato?",
+      "suggerimento": "XOR bit per bit: 1 dove i bit sono diversi, 0 dove sono uguali.",
+      "passi": [
+        "(a) 1⊕0 = 1, 0⊕1 = 1, 1⊕1 = 0, 1⊕0 = 1, 0⊕1 = 1, 0⊕1 = 1, 1⊕0 = 1, 0⊕0 = 0: **11011110**.",
+        "(b) Di nuovo XOR con la stessa chiave: $11011110 \\oplus 01101100 = 10110010$."
+      ],
+      "soluzione": "(a) 11011110; (b) XOR con la stessa chiave.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) cifrato",
+            "tipo": "bit",
+            "accettate": [
+              "11011110"
+            ],
+            "errori": {
+              "11111110": "Hai fatto un OR: dove tutti e due i bit valgono 1, l'XOR dà 0.",
+              "00100000": "Hai fatto un AND: l'XOR dà 1 dove i bit sono diversi."
+            }
+          },
+          {
+            "etichetta": "(b) per decifrare",
+            "tipo": "scelta",
+            "opzioni": [
+              "XOR con la stessa chiave",
+              "XOR con la chiave invertita",
+              "Un'operazione diversa, l'inversa dell'XOR"
+            ],
+            "accettate": [
+              "XOR con la stessa chiave"
+            ],
+            "errori": {
+              "XOR con la chiave invertita": "Prova: k ⊕ k vale sempre 0, quindi c ⊕ k = p ⊕ k ⊕ k = p. Non serve invertire niente.",
+              "Un'operazione diversa, l'inversa dell'XOR": "L'XOR è l'inverso di sé stesso: si decifra con la stessa operazione."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l04.e04",
+      "livello": "base",
+      "dopo_sezione": "sicr.l04.s5",
+      "testo": "(a) Decifra il cifrato Rail Fence **VVLPZAIAAIZ** (due righe). Scrivi le lettere senza spazi.\n(b) Quante lettere ha la prima riga?",
+      "suggerimento": "Quante lettere ci sono? Come si dividono tra le due righe?",
+      "passi": [
+        "(b) 11 lettere: la prima riga ne ha 6 (VVLPZA), la seconda 5 (IAAIZ).",
+        "(a) Alterno: V I V A L A P I Z Z A: **vivalapizza**, cioè «viva la pizza»."
+      ],
+      "soluzione": "(a) vivalapizza; (b) 6.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) chiaro",
+            "tipo": "testo",
+            "accettate": [
+              "vivalapizza"
+            ],
+            "errori": {
+              "vvlpzaiaaiz": "Hai ricopiato il cifrato: dividilo in due righe (6 + 5) e alterna le lettere."
+            }
+          },
+          {
+            "etichetta": "(b) lettere della prima riga",
+            "tipo": "numero",
+            "accettate": [
+              6
+            ],
+            "errori": {
+              "5": "Con un numero dispari di lettere la prima riga ne ha una in più: le posizioni 1, 3, 5, 7, 9, 11."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l04.f01",
+      "livello": "difficile",
+      "titolo": "Il terzo messaggio",
+      "testo": "Riprendi il One-Time Pad della sezione 4: il cifrato **HCWY** dà CASA con la chiave FCEY e SEME con la chiave PYKU.\n\n(a) Trova la chiave che da HCWY fa uscire **LUNA**.\n(b) Quante chiavi diverse di quattro lettere esistono? E quanti testi in chiaro diversi si possono ottenere da HCWY?\n(c) Un altro mittente non vuole scambiare chiavi lunghe. Con il destinatario si accorda su un **seme** segreto di 128 bit; a ogni messaggio un generatore produce dal seme una sequenza lunga quanto il messaggio, mai usata prima (è il keystream di Sicurezza informatica, [[sic.l04.s12]]). È un One-Time Pad inviolabile?",
+      "suggerimento": "(a) Parti dalla formula di cifratura e ricavane la chiave, lettera per lettera. (b) Ogni lettera della chiave ha 26 possibilità. (c) Quante sono davvero le sequenze che il generatore può produrre?",
+      "passi": [
+        "(a) Da $C = (P + K) \\bmod 26$ viene $K = (C - P) \\bmod 26$. H − L = 7 − 11 = −4 → 22 = W; C − U = 2 − 20 = −18 → 8 = I; W − N = 22 − 13 = 9 = J; Y − A = 24 − 0 = 24 = Y. Chiave **WIJY**. Controllo: (11 + 22) mod 26 = 7 = H, e così via.",
+        "(b) $26^4 = 456\\,976$ chiavi, e ognuna dà un chiaro diverso: da HCWY si ottengono **tutte** le 456 976 sequenze di quattro lettere, ognuna con la sua chiave. Le parole sensate sono tutte ugualmente possibili.",
+        "(c) No. La sequenza sembra casuale, ma è **calcolata dal seme**: le chiavi possibili non sono tutte le sequenze lunghe quanto il messaggio, sono solo $2^{128}$, una per seme. Chi prova tutti i semi la rigenera: resiste per il tempo che serve, cioè è sicurezza **computazionale**, non incondizionata."
+      ],
+      "soluzione": "(a) WIJY; (b) 456 976 chiavi e 456 976 chiari; (c) no, è sicuro solo computazionalmente.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) chiave",
+            "tipo": "testo",
+            "accettate": [
+              "wijy"
+            ],
+            "errori": {
+              "esrc": "Hai fatto chiaro − cifrato. La chiave è cifrato − chiaro: per la prima lettera 7 − 11 = −4 → 22 = W."
+            }
+          },
+          {
+            "etichetta": "(b) quante chiavi",
+            "tipo": "numero",
+            "accettate": [
+              456976
+            ],
+            "errori": {
+              "104": "Hai sommato 26 + 26 + 26 + 26: ogni lettera della chiave si combina con tutte le altre, quindi si moltiplica.",
+              "17576": "Questo è 26³: le lettere della chiave sono quattro."
+            }
+          },
+          {
+            "etichetta": "(b) quanti testi in chiaro",
+            "tipo": "numero",
+            "accettate": [
+              456976
+            ],
+            "errori": {
+              "2": "CASA e SEME sono solo due esempi: ogni chiave diversa dà un chiaro diverso."
+            }
+          },
+          {
+            "etichetta": "(c) inviolabile?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì: lunga quanto il messaggio e usata una volta",
+              "No: è sicuro solo computazionalmente"
+            ],
+            "accettate": [
+              "No: è sicuro solo computazionalmente"
+            ],
+            "errori": {
+              "Sì: lunga quanto il messaggio e usata una volta": "Lunghezza e uso unico ci sono. Ma quante sequenze diverse può produrre il generatore? Una per seme: 2 alla 128, e chi le prova tutte rigenera la chiave."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l04.f02",
+      "livello": "difficile",
+      "titolo": "Il messaggio all'alba",
+      "testo": "Decifra il cifrato **TOAXACLBAALYTCLA**, ottenuto con una trasposizione di righe con chiave **2413** (le cifre stanno sopra le colonne, da sinistra a destra). Scrivi il chiaro senza spazi, comprese le eventuali lettere di riempimento in fondo.",
+      "suggerimento": "Quante colonne, quante righe? Il primo pezzo va nella colonna marcata 1: quale è?",
+      "passi": [
+        "Chiave di 4 cifre: 4 colonne; 16 lettere: 4 righe. Pezzi da 4: TOAX, ACLB, AALY, TCLA.",
+        "Colonne da sinistra: marcate 2, 4, 1, 3. TOAX (pezzo 1) va nella **terza** colonna; ACLB (pezzo 2) nella **prima**; AALY (pezzo 3) nella **quarta**; TCLA (pezzo 4) nella **seconda**.",
+        "Righe: A T T A / C C O A / L L A L / B A X Y. Chiaro: **attaccoallalbaxy**, cioè «attacco all'alba» più xy di riempimento."
+      ],
+      "soluzione": "attaccoallalbaxy",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Chiaro",
+            "tipo": "testo",
+            "accettate": [
+              "attaccoallalbaxy",
+              "attaccoallalba"
+            ],
+            "errori": {
+              "toaxaclbaalytcla": "Hai ricopiato il cifrato: taglialo in pezzi da 4 e mettili nelle colonne.",
+              "taatocacalllxbya": "Hai messo i pezzi nelle colonne da sinistra a destra. Il pezzo 1 va nella colonna marcata 1, che è la terza.",
+              "attaaocclallyxab": "Hai messo il primo pezzo nella colonna 2, il secondo nella 4…: il numero sopra una colonna dice il suo turno, non quale colonna riempire. Il pezzo 1 va nella colonna marcata 1."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l04.f03",
+      "livello": "difficile",
+      "titolo": "La chiave usata due volte",
+      "testo": "Un mittente usa la stessa chiave Vernam di 4 bit per due messaggi. Darth intercetta $C_1 = 1100$ e $C_2 = 0101$, e scopre per un'altra via che il primo messaggio in chiaro era $P_1 = 1010$.\n\n(a) Quanto vale $C_1 \\oplus C_2$?\n(b) Qual è il secondo messaggio $P_2$?\n(c) Qual è la chiave?",
+      "suggerimento": "Che cosa succede alla chiave se fai XOR tra due cifrati fatti con la stessa chiave?",
+      "passi": [
+        "(a) $1100 \\oplus 0101 = 1001$.",
+        "(b) $C_1 \\oplus C_2 = P_1 \\oplus k \\oplus P_2 \\oplus k = P_1 \\oplus P_2$, quindi $P_2 = 1001 \\oplus P_1 = 1001 \\oplus 1010 = 0011$.",
+        "(c) $k = C_1 \\oplus P_1 = 1100 \\oplus 1010 = 0110$. Controllo: $P_2 \\oplus k = 0011 \\oplus 0110 = 0101 = C_2$.",
+        "La chiave usata due volte ha regalato tutto: è la seconda condizione del One-Time Pad."
+      ],
+      "soluzione": "(a) 1001; (b) 0011; (c) 0110.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) C₁ ⊕ C₂",
+            "tipo": "bit",
+            "accettate": [
+              "1001"
+            ],
+            "errori": {
+              "1101": "Hai fatto un OR: dove tutti e due i bit valgono 1, l'XOR dà 0."
+            }
+          },
+          {
+            "etichetta": "(b) P₂",
+            "tipo": "bit",
+            "accettate": [
+              "0011"
+            ],
+            "errori": {
+              "1001": "Questo è P₁ ⊕ P₂, non P₂: fai ancora XOR con P₁."
+            }
+          },
+          {
+            "etichetta": "(c) chiave",
+            "tipo": "bit",
+            "accettate": [
+              "0110"
+            ],
+            "errori": {
+              "1001": "Questo è C₁ ⊕ C₂. La chiave è C₁ ⊕ P₁.",
+              "0101": "Questo è C₂ ricopiato. La chiave si trova da una coppia completa: C₁ ⊕ P₁."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Perché una monoalfabetica con 26! chiavi è più debole di quanto sembri? Spiegalo come lo diresti a un collega.",
+      "Che cosa rende il One-Time Pad inviolabile, e perché nessuna delle condizioni basta da sola?",
+      "Come riconosci, guardando solo una coppia chiaro → cifrato, se è stata usata una trasposizione o una sostituzione?"
+    ],
+    "quiz": [
+      {
+        "id": "sicr.l04.q1",
+        "domanda": "Che cosa distingue una monoalfabetica dal cifrario di Cesare?",
+        "opzioni": [
+          "la mappatura è arbitraria, quindi le chiavi sono 26! invece di 26",
+          "usa due chiavi diverse, una per cifrare e una per decifrare",
+          "cifra le lettere a coppie invece che una alla volta, con una tabella",
+          "è inattaccabile, perché le chiavi sono troppe da provare"
+        ],
+        "corretta": 0,
+        "spiegazione": "Ogni lettera può andare in qualsiasi altra: 26! mappature. Non è inattaccabile: le frequenze la tradiscono."
+      },
+      {
+        "id": "sicr.l04.q2",
+        "domanda": "Perché l'analisi delle frequenze funziona contro una monoalfabetica?",
+        "opzioni": [
+          "perché le chiavi possibili sono solo 26, come nel cifrario di Cesare classico",
+          "perché ogni lettera in chiaro diventa sempre la stessa lettera cifrata",
+          "perché l'algoritmo è segreto e quindi debole",
+          "perché il cifrato è più corto del testo in chiaro"
+        ],
+        "corretta": 1,
+        "spiegazione": "Una sostituzione fissa conserva quante volte compare ogni lettera: una lettera frequente nel chiaro resta frequente nel cifrato."
+      },
+      {
+        "id": "sicr.l04.q3",
+        "domanda": "Quale di queste tecniche cifra due lettere alla volta?",
+        "opzioni": [
+          "la monoalfabetica",
+          "la Rail Fence",
+          "la Playfair",
+          "la cifratura di Vernam"
+        ],
+        "corretta": 2,
+        "spiegazione": "La Playfair lavora sui digrammi: ogni coppia di lettere diventa un'altra coppia."
+      },
+      {
+        "id": "sicr.l04.q4",
+        "domanda": "Nella tabella MONARCHY, la C sta nella seconda riga, prima colonna; la K nella terza riga, quinta colonna. Quale regola si applica alla coppia «ck»?",
+        "opzioni": [
+          "stessa riga: ognuna con la lettera a destra",
+          "stessa colonna: ognuna con la lettera sotto",
+          "nessuna: la coppia resta com'è",
+          "rettangolo: ognuna resta nella sua riga, nella colonna dell'altra"
+        ],
+        "corretta": 3,
+        "spiegazione": "Righe e colonne diverse: rettangolo. C → D (seconda riga, quinta colonna), K → E (terza riga, prima colonna): DE."
+      },
+      {
+        "id": "sicr.l04.q5",
+        "domanda": "Nella tabella MONARCHY, la coppia «cd» sta nella seconda riga (C H Y B D). Che cosa diventa?",
+        "opzioni": [
+          "HC",
+          "CD",
+          "YB",
+          "MC"
+        ],
+        "corretta": 0,
+        "spiegazione": "Stessa riga: ognuna con quella a destra. C → H; D è l'ultima, quindi si ricomincia dalla C: HC."
+      },
+      {
+        "id": "sicr.l04.q6",
+        "domanda": "Nella cifratura di Vernam:",
+        "opzioni": [
+          "si cifra e si decifra con lo XOR e la stessa chiave",
+          "si cifra con OR e si decifra con AND",
+          "si cifra con lo XOR e si decifra con una chiave diversa",
+          "si lavora su blocchi di 64 bit alla volta"
+        ],
+        "corretta": 0,
+        "spiegazione": "c = p ⊕ k e p = c ⊕ k: la stessa operazione, perché k ⊕ k = 0."
+      },
+      {
+        "id": "sicr.l04.q7",
+        "domanda": "Con Vernam, il cifrato di 4 bit è 0000. Che cosa puoi dire di chiave e chiaro?",
+        "opzioni": [
+          "sono tutti e due 0000",
+          "che la chiave è 1111",
+          "niente: qualunque coppia dà 0000",
+          "che sono uguali tra loro"
+        ],
+        "corretta": 3,
+        "spiegazione": "Lo XOR dà 0 solo dove i bit sono uguali: se tutti i bit del cifrato sono 0, chiave e chiaro sono uguali bit per bit. Non per forza 0000: anche 1010 e 1010 danno 0000."
+      },
+      {
+        "id": "sicr.l04.q8",
+        "domanda": "Messaggio di 100 lettere: quale chiave rende inviolabile il One-Time Pad?",
+        "opzioni": [
+          "100 lettere casuali, già usate per un altro messaggio",
+          "100 lettere casuali, mai usate prima né dopo",
+          "10 lettere casuali, ripetute dieci volte",
+          "le prime 100 lettere di un romanzo, usate una volta"
+        ],
+        "corretta": 1,
+        "spiegazione": "Servono tutte e tre le cose: lunga quanto il messaggio, usata una sola volta, casuale. Ogni altra opzione ne manca una."
+      },
+      {
+        "id": "sicr.l04.q9",
+        "domanda": "Qual è uno dei limiti pratici del One-Time Pad?",
+        "opzioni": [
+          "si può rompere con l'analisi delle frequenze",
+          "funziona solo con l'alfabeto inglese di 26 lettere",
+          "serve una chiave casuale nuova, lunga quanto il messaggio, per ogni messaggio",
+          "decifrare richiede molto più tempo che cifrare, perché la chiave va ricostruita ogni volta"
+        ],
+        "corretta": 2,
+        "spiegazione": "Generare e distribuire tante chiavi casuali, una per messaggio e della stessa lunghezza, è il problema."
+      },
+      {
+        "id": "sicr.l04.q10",
+        "domanda": "Quale di queste tecniche non cambia le lettere del messaggio, ma solo il loro ordine?",
+        "opzioni": [
+          "la Rail Fence",
+          "la Playfair",
+          "la cifratura di Vernam",
+          "la monoalfabetica"
+        ],
+        "corretta": 0,
+        "spiegazione": "La Rail Fence è una trasposizione: scrive in diagonale e legge per righe. Le altre sostituiscono."
+      },
+      {
+        "id": "sicr.l04.q11",
+        "domanda": "Un cifrato lungo ha esattamente le stesse lettere del chiaro, con le stesse frequenze, in un altro ordine. Che cosa è stato usato, quasi certamente?",
+        "opzioni": [
+          "una sostituzione monoalfabetica",
+          "una trasposizione",
+          "la cifratura di Cesare",
+          "una cifratura di Vernam"
+        ],
+        "corretta": 1,
+        "spiegazione": "Su un testo lungo solo la trasposizione conserva tutte le lettere. Su una parola breve può capitare per caso anche a una sostituzione (AB → BA), ma non su un testo intero."
+      },
+      {
+        "id": "sicr.l04.q12",
+        "domanda": "Nella trasposizione di righe, la chiave stabilisce:",
+        "opzioni": [
+          "quale lettera sostituisce ogni lettera",
+          "quante volte si ripete il messaggio",
+          "l'ordine in cui si leggono le colonne",
+          "la parola chiave della tabella 5 × 5"
+        ],
+        "corretta": 2,
+        "spiegazione": "Si scrive per righe e si legge per colonne, nell'ordine dato dai numeri della chiave."
+      },
+      {
+        "id": "sicr.l04.q13",
+        "domanda": "Una macchina a rotazione cifra AAA come BYK. Perché la stessa lettera dà tre lettere diverse?",
+        "opzioni": [
+          "perché le lettere vengono spostate di posto nel messaggio",
+          "perché a ogni lettera il primo cilindro ruota e la sostituzione cambia",
+          "perché ogni messaggio ha una chiave diversa",
+          "perché ogni cilindro ha 26 terminali di uscita"
+        ],
+        "corretta": 1,
+        "spiegazione": "Ogni carattere inserito fa ruotare il primo cilindro, come un contachilometri: lo stato cambia e con lui la sostituzione."
+      },
+      {
+        "id": "sicr.l04.q14",
+        "domanda": "Con tre cilindri da 26 terminali, quanti alfabeti di sostituzione usa la macchina?",
+        "opzioni": [
+          "78, cioè 26 + 26 + 26",
+          "26, uno per ogni posizione del primo cilindro",
+          "26! ≈ 4 × 10²⁶",
+          "17 576, cioè 26 × 26 × 26"
+        ],
+        "corretta": 3,
+        "spiegazione": "Le posizioni si combinano come le cifre di un contachilometri: 26 × 26 × 26 = 17 576."
+      }
+    ]
+  }
+}
