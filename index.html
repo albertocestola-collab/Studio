@@ -903,6 +903,21 @@ textarea.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;f
 .lab-bit.fxb{animation:fxring 1.1s ease-out}
 .lab-r b.fxb{display:inline-block;animation:fxpop .4s ease-out}
 .lab-dot.cur.mv{animation:labmv .35s ease-out}
+/* v41 (direzione artistica, tappa 4): riprendere e chiudere */
+.nov-more{font-weight:700;color:var(--ok);text-decoration:underline;text-underline-offset:3px;padding:0 2px}
+.close-card{border-left:6px solid var(--ok)}
+.close-card .what{font-family:var(--f-display);font-size:21px;font-weight:800;line-height:1.25}
+.cl-list{display:grid;gap:6px;margin:2px 0 4px}
+.cl-r{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--surface-2);min-height:48px}
+.cl-r .t{flex:1;min-width:0}.cl-r .ok{color:var(--ok);font-weight:800}
+.wk-nav{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.wk-nav .num{font-weight:700}
+.wk-tot{font-size:16px}
+.wk-d{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}
+.wk-d .dl{font-weight:700;color:var(--muted)}.wk-d .dl small{display:block;font-size:12.5px;font-weight:600}
+.wk-nav .btn{min-width:44px;min-height:44px;padding:0;justify-content:center}.wk-d.today .dl{color:var(--accent)}
+.wk-d .dv{min-width:0}.wk-d .dv.none{color:var(--muted)}
+.wk-d .dv small{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
 
 /* ---------- v39 (direzione artistica, tappa 2): il tuo modo di studiare ---------- */
 /* grandezza del testo delle lezioni (solo il testo di studio: lezione e riquadro di ripasso) */
@@ -988,6 +1003,27 @@ const IC={
 const SMOOTH=()=>{const m=document.documentElement.dataset.moto;if(m==='no')return 'auto';if(m==='si')return 'smooth';
   return window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'};
 /* v39 (direzione artistica, tappa 2): il tuo modo di studiare. Salvato in localStorage st-modo (letto anche dallo script in testa). */
+/* v41 (tappa 4): riprendi da qui. Per ogni lezione l'app ricorda la sezione aperta e quanto eri sceso dentro di lei
+   (impostazioni «dove»: {id lezione: {s: sezione, y: pixel dall'inizio della sezione, ts}}, le ultime 40 lezioni). */
+const doveGet=id=>{const d=obj(S.imp.dove)[id];return d&&typeof d.s==='string'?d:null};
+let doveT=0;
+function doveSave(){const id=S.route.arg;if(S.tab!=='esami'||!id||!S.open||!S.arg.has(id))return;
+  const h=document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(S.open)}"]`),acc=h&&h.closest('.acc');if(!acc)return;
+  const y=Math.round(window.scrollY-(acc.getBoundingClientRect().top+window.scrollY)),D={...obj(S.imp.dove)},old=D[id];
+  if(old&&old.s===S.open&&Math.abs((old.y||0)-y)<40)return;
+  D[id]={s:S.open,y:Math.max(-400,Math.min(y,200000)),ts:Date.now()};
+  const ks=Object.keys(D).sort((a,b)=>(D[b].ts||0)-(D[a].ts||0));for(const k of ks.slice(40))delete D[k];
+  setImp('dove',D)}
+window.addEventListener('scroll',()=>{clearTimeout(doveT);if(S.tab==='esami'&&S.route.arg)doveT=setTimeout(doveSave,800)},{passive:true});
+/* i minuti della lezione: per sezione e quelli che mancano (le sezioni non lette) */
+function topicTime(a){const secs=sortedSections(a),ids=new Set(secs.map(s=>s.id)),n={};
+  for(const x of arr(a.esercizi))if(x.dopo_sezione&&ids.has(x.dopo_sezione))n[x.dopo_sezione]=(n[x.dopo_sezione]||0)+1;
+  const tm={per:{},left:0,tot:0};for(const s of secs){const m=secMin(s,n[s.id]||0);tm.per[s.id]=m;tm.tot+=m;if(!isRead(s.id))tm.left+=m}return tm}
+/* la riga «riprendi» delle schede di Adesso */
+function doveHint(a){const secs=sortedSections(a);if(!secs.length)return '';const d=doveGet(a.id),tm=topicTime(a);
+  let i=d?secs.findIndex(s=>s.id===d.s&&!isRead(s.id)):-1;const here=i>=0;if(!here)i=secs.findIndex(s=>!isRead(s.id));
+  if(i<0)return 'Tutte le sezioni lette ✓';
+  return `${here?'Riprendi da dove eri: ':'Si parte dalla '}sezione ${i+1} di ${secs.length} · mancano circa ${fmtMin(tm.left)}`}
 /* v40: FX = gli effetti del gesto appena fatto. fx('chiave') li prenota; render() li rende validi per un solo disegno */
 let FX=new Set(),FXN=new Set();const fx=k=>FXN.add(k);
 const LS_MODO='st-modo';
@@ -2632,7 +2668,11 @@ function novitaText(n){
 }
 function novCard(){
   const n=S.imp.ultime_novita;if(!n||(!arr(n.voci).length&&!n.passaggio))return '';
-  return `<section class="nov" role="status"><span class="nov-t">${n.passaggio?'':'<b>Aggiornate da Claude:</b> '}${novitaText(n)}</span><button class="nov-x" data-act="nov-close" aria-label="Chiudi la riga delle novità">✕</button></section>`;
+  /* v41: in una riga; «vedi» apre l'elenco */
+  const V=arr(n.voci),nl=V.filter(x=>x.k==='lezione').length,no=V.length-nl;
+  const short=[nl?pl(nl,'lezione','lezioni'):'',no?pl(no,'altra cosa','altre cose'):''].filter(Boolean).join(' e ');
+  const body=n.passaggio||S.novOpen?novitaText(n):`${esc(short)} · <button class="nov-more" data-act="nov-open">vedi</button>`;
+  return `<section class="nov" role="status"><span class="nov-t">${n.passaggio?'':'<b>Aggiornate da Claude:</b> '}${body}</span><button class="nov-x" data-act="nov-close" aria-label="Chiudi la riga delle novità">✕</button></section>`;
 }
 
 /* ---------- export dei progressi ---------- */
@@ -3225,6 +3265,7 @@ function planNowCard(st){
       <div class="what">${esc(x.a.titolo)}</div>
       ${x.a.cosa?md(x.a.cosa):''}
       <div class="muted small">${t?`Oggi ${fmtMin(x.min)} · ${secHint(x,t)}`:x.min<tot?`Oggi ${fmtMin(x.min)} su ${fmtMin(tot)}`+(x.fine?': la finisci':': il resto nei prossimi giorni'):fmtMin(x.min)}</div>
+      ${t&&doveGet(t.id)?`<div class="muted small">${esc(doveHint(t))}</div>`:''}
       ${t?`<span class="bar"><b style="width:${Math.round(fr*100)}%"></b></span>`:''}
       <div class="btnrow">${t?`<button class="btn primary big" data-act="open-topic" data-id="${esc(t.id)}">Apri</button><button class="btn ghost" data-act="att-toggle" data-id="${esc(x.a.id)}">Segna fatto</button>`
         :`<button class="btn primary big" data-act="att-toggle" data-id="${esc(x.a.id)}">Fatto</button>`}</div></section>`;
@@ -3285,7 +3326,7 @@ function renderAdesso(){
   const st=planState();
   if(st){
     const tot=st.oggi.reduce((s,i)=>s+i.min,0),done=st.oggi.reduce((s,i)=>s+i.doneMin,0);
-    v.innerHTML=`<h1 class="page-h">Adesso</h1>${upd}${simNowCard()}${planNowCard(st)}${fixNowCard()}
+    v.innerHTML=`<h1 class="page-h">Adesso</h1>${simNowCard()}${planNowCard(st)}${upd}${fixNowCard()}
     ${st.oggi.length?`<section class="card stack-s"><div class="day-h"><span class="eyebrow">Il piano di oggi</span><span class="muted small num">${fmtMin(done)} di ${fmtMin(tot)} consigliati</span></div>
       <span class="bar"><b style="width:${tot?Math.round(done/tot*100):0}%"></b></span>
       <div class="pl-list">${st.oggi.map(x=>planRow(x,st.sem.length>1,true)).join('')}</div>
@@ -3297,18 +3338,19 @@ function renderAdesso(){
     <p class="note">Il piano si ricalcola da solo ogni volta che leggi una sezione o spunti un'attività.</p>`;
     return;
   }
-  const a=resumeTopic();let h='<h1 class="page-h">Adesso</h1>'+upd+simNowCard()+deadlineCard()+fixNowCard();
+  const a=resumeTopic();let h='<h1 class="page-h">Adesso</h1>'+simNowCard();
   if(a){const e=S.esami.get(a.esame_id),st=topicStats(a);
     h+=`<section class="card now stack-s"><div class="eyebrow">Riprendi · ${esc(e?e.nome:'')}</div>
       <div class="what">${esc(a.titolo)}</div>
       ${a.prossimo_passo?md(a.prossimo_passo):''}
-      ${st.tot?`<div class="muted small">${st.read} di ${st.tot} sezioni lette</div>`:''}
+      ${st.tot?`<div class="muted small">${esc(doveHint(a))}</div>`:''}
       <button class="btn primary big" data-act="open-topic" data-id="${esc(a.id)}">Apri</button></section>`;
   }else{
     h+=`<section class="card now stack-s"><div class="eyebrow">Contenuti</div>
       <div class="what">Le lezioni non ci sono ancora</div>
       <p class="muted" style="margin:0">L'esame c'è: le lezioni arrivano da sole quando Claude le pubblica.</p></section>`;
   }
+  h+=upd+deadlineCard()+fixNowCard();
   const act=activeExams();
   h+=`<section class="card"><div class="eyebrow" style="margin-bottom:8px">Esami in corso · ${fmtH(weeklyHours())} h a settimana</div>${act.length?act.slice(0,5).map(e=>
     `<div class="examrow"><b>${esc(e.nome)}</b><span class="muted small num">${esc(shortDate(e.data_esame))} · ${untilText(e.data_esame)}</span></div>`).join('')
@@ -3487,7 +3529,7 @@ function quizHTML(a,quiz){
     <div class="stack-s">${limited('qz:'+a.id,quiz,q=>card(q,quiz.indexOf(q)),10)}</div>`;
 }
 function spiegaloHTML(a,spg){
-  return `<h2 class="sec-h">Spiegalo con parole tue</h2><p class="note" style="margin:0">Scrivi come lo spiegheresti a un compagno. Quando hai finito, in Dati tocca «Copia le mie spiegazioni per Claude» e incollale in chat: Claude ti dice se il ragionamento torna.</p>
+  return `<h2 class="sec-h" id="h-spg">Spiegalo con parole tue</h2><p class="note" style="margin:0">Scrivi come lo spiegheresti a un compagno. Quando hai finito, in Dati tocca «Copia le mie spiegazioni per Claude» e incollale in chat: Claude ti dice se il ragionamento torna.</p>
     <div class="stack-s">${spg.map((t,i)=>{const k=a.id+':'+i,r=S.prog.get('sp:'+k);
       return `<section class="card stack-s"><div>${md(String(t))}</div>
         <textarea class="sp-in" data-k="${esc(k)}" placeholder="Scrivi qui…" rows="3">${esc(S.spDraft[k]!=null?S.spDraft[k]:(r?r.testo:''))}</textarea>
@@ -3555,6 +3597,23 @@ function exFineHTML(a,fine){
 function topicNeighbours(a,e){if(!e)return [null,null];
   const list=examTopics(e).map(p=>S.arg.get(p.id)).filter(x=>x&&arr(x.sezioni).length),i=list.findIndex(x=>x.id===a.id);
   return i<0?[null,null]:[list[i-1]||null,list[i+1]||null]}
+/* v41 (tappa 4): finita la spiegazione, una scheda calma dice che cosa hai fatto e che cosa resta della lezione */
+function closeCard(a,e,secs,tm){
+  const exs=arr(a.esercizi),quiz=arr(obj(a.verifica).quiz),spg=arr(obj(a.verifica).spiegalo);
+  const exOk=exs.filter(x=>exDone(x)==='fatto').length,qd=quiz.filter(q=>qzRec(q.id)),qOk=qd.filter(q=>qzRec(q.id).esito==='giusta').length;
+  const spOk=spg.filter((t,i)=>S.prog.get('sp:'+a.id+':'+i)).length;
+  const rows=[],todo=[];
+  if(exs.length){const f=exOk>=exs.length;rows.push(['Esercizi',f?`<span class="ok">✓ tutti e ${exs.length}</span>`:`${exOk} di ${exs.length} risolti`,'h-ese']);if(!f)todo.push(['h-ese','Gli esercizi'])}
+  if(quiz.length){const f=qd.length>=quiz.length;rows.push(['Quiz',qd.length?`${qOk} giuste su ${qd.length}${f?'':` (${quiz.length} domande)`}`:`${pl(quiz.length,'domanda','domande')}, da fare`,'h-quiz']);if(!f)todo.push(['h-quiz','Il quiz'])}
+  if(spg.length){const f=spOk>=spg.length;rows.push(['Spiegalo',f?'<span class="ok">✓ scritto</span>':`${spOk} di ${spg.length} scritti`,'h-spg']);if(!f)todo.push(['h-spg','Lo «spiegalo»'])}
+  const nx=topicNeighbours(a,e)[1];
+  const next=todo.length?`<button class="btn primary big" data-act="goto" data-to="${todo[0][0]}">Adesso: ${esc(todo[0][1].toLowerCase())}</button>`
+    :nx?`<button class="btn primary big" data-act="open-topic" data-id="${esc(nx.id)}">Lezione dopo: ${esc(nx.titolo)}</button>`:'';
+  return `<section class="card close-card stack-s" id="h-fine" role="status"><div class="eyebrow">${todo.length?'Spiegazione finita':'Lezione chiusa ✓'}</div>
+    <div class="what">Hai letto tutte le ${secs.length} sezioni${tm.tot?` · circa ${fmtMin(tm.tot)}`:''}</div>
+    ${rows.length?`<div class="cl-list">${rows.map(r=>`<div class="cl-r"><span class="t"><b>${r[0]}</b> · ${r[1]}</span><button class="btn small ghost" data-act="goto" data-to="${r[2]}">Vai</button></div>`).join('')}</div>`:''}
+    ${spg.length&&spOk<spg.length?`<p class="muted small" style="margin:0">Lo «spiegalo» fissa quello che hai letto: scrivilo adesso, anche in due righe, finché lo hai fresco.</p>`:''}
+    ${next}</section>`}
 function topicBar(a,e,secs,tm){
   const [pv,nx]=topicNeighbours(a,e),oi=secs.findIndex(s=>s.id===S.open),rd=secs.filter(s=>isRead(s.id)).length;
   const exs=arr(a.esercizi),secIds=new Set(secs.map(s=>s.id)),fine=exs.filter(x=>!(x.dopo_sezione&&secIds.has(x.dopo_sezione)));
@@ -3584,11 +3643,13 @@ function tbClose(){const p=$('#tb-pop');if(p&&!p.hidden){p.hidden=true;const b=d
 function renderTopic(v,a){
   const e=S.esami.get(a.esame_id),secs=sortedSections(a);
   if(S.open===null||!secs.some(s=>s.id===S.open)){const u=secs.find(s=>!isRead(s.id));S.open=u?u.id:'';}
+  /* v41: la sezione aperta si vede sempre, anche se è oltre la sesta (dietro «Mostra altri») */
+  if(S.open&&secs.findIndex(s=>s.id===S.open)>=6)S.more.add('sez:'+a.id);
   const exs=arr(a.esercizi),secIds=new Set(secs.map(s=>s.id));
   /* esercizi da fare subito dopo una sezione: teoria e pratica si alternano */
   const after={};for(const x of exs)if(x.dopo_sezione&&secIds.has(x.dopo_sezione))(after[x.dopo_sezione]=after[x.dopo_sezione]||[]).push(x);
   /* v38: i minuti di ogni sezione e quelli che mancano (le sezioni non lette) */
-  const tm={per:{},left:0};for(const s of secs){const m=secMin(s,(after[s.id]||[]).length);tm.per[s.id]=m;if(!isRead(s.id))tm.left+=m}
+  const tm=topicTime(a);
   let h=topicBar(a,e,secs,tm);
   /* v38 (direzione artistica, tappa 1): l'inizio della lezione in una riga. Mappa, «Ti servono», «Da verificare» e fonte
      sono chip che si aprono uno alla volta (S.lh[id lezione]); il prossimo passo è una frase; poi subito la sezione da leggere. */
@@ -3619,6 +3680,7 @@ function renderTopic(v,a){
         ${open?`<div class="acc-b">${md(s.testo)}
           ${mine.length?`<div class="tryit"><div class="eyebrow">Mettiti alla prova</div><div class="stack-s">${mine.map(x=>exCard(x)).join('')}</div></div>`:''}
           <button class="btn readbtn${read?' on':''}" style="margin-top:12px;width:100%" data-act="read" data-id="${esc(s.id)}">${read?'Letto ✓':'Ho letto'}</button></div>`:''}</div>`},6)+`</div>`;
+    if(done)h+=closeCard(a,e,secs,tm);
   }
   const techs=arr(a.tecniche);
   if(techs.length){
@@ -3670,9 +3732,7 @@ function renderVittorie(){
   /* le attività del piano spuntate a mano (per esempio una lezione studiata sulla dispensa del portale) */
   const attT={};const P=pianoS();if(P)for(const b of arr(P.binari))for(const a of arr(b.attivita))attT[a.id]=a.titolo;
   const acts=[...S.prog.values()].filter(r=>r.tipo==='attivita'||r.tipo==='simulazione'||(r.tipo==='esercizio'&&r.esito==='fatto'));
-  v.innerHTML=`<h1 class="page-h">Vittorie</h1>
-  <div class="kpis"><div class="kpi"><b>${reads.filter(r=>r.data===today).length}</b><span>sezioni lette oggi</span></div>
-    <div class="kpi"><b>${reads.length}</b><span>sezioni lette in tutto</span></div></div>
+  v.innerHTML=`<h1 class="page-h">Vittorie</h1>${weekCard()}
   <section class="card"><div class="eyebrow" style="margin-bottom:6px">Ultime cose fatte</div>
     ${reads.length||acts.length?limited('wins',reads.concat(acts).sort((a,b)=>b.ts-a.ts),r=>{
       if(r.tipo==='esercizio'){const f=refFind(r.rif);return `<div class="win"><span class="d num">${esc(shortDate(r.data))}</span><span class="w">Risolto l'esercizio <b>${esc(r.rif.split('.').pop())}</b>${f?' · '+esc(f.a.titolo):''}</span></div>`}
@@ -3682,8 +3742,39 @@ function renderVittorie(){
       return `<div class="win"><span class="d num">${esc(shortDate(r.data))}</span><span class="w">Letto <b>${esc(t?t[0]:r.rif)}</b>${t?' · '+esc(t[1]):''}</span></div>`})
       :'<div class="empty">Qui comparirà quello che fai. Ogni sezione letta conta.</div>'}
   </section>
-  <p class="note">Tempo studiato, serie di giorni ed esercizi risolti arrivano con i prossimi aggiornamenti.</p>`;
+  <p class="note">Qui conta solo quello che hai fatto: i giorni vuoti non sono un errore, e il fine settimana è libero.</p>`;
 }
+/* v41 (tappa 4): la tua settimana, da lunedì a venerdì. Niente serie di giorni, niente punti: solo che cosa hai fatto.
+   I minuti sono stimati dalle sezioni lette (gli stessi della lezione). */
+function weekCard(){
+  const off=Math.min(0,S.wk||0),d0=new Date();d0.setHours(12,0,0,0);d0.setDate(d0.getDate()-(d0.getDay()+6)%7+off*7);
+  const days=[...Array(7).keys()].map(i=>{const x=new Date(d0);x.setDate(d0.getDate()+i);return keyOf(x)}),today=todayKey(),inW=new Set(days);
+  const min={},secA={};for(const a of S.arg.values()){const tm=topicTime(a);Object.assign(min,tm.per);for(const s of arr(a.sezioni))secA[s.id]=a}
+  const D={};for(const k of days)D[k]={sez:0,min:0,ex:0,qz:0,qok:0,att:0,sim:0};
+  for(const r of S.prog.values()){const x=D[r.data];if(!x)continue;
+    if(r.tipo==='lettura'&&secA[r.rif]){x.sez++;x.min+=min[r.rif]||0}
+    else if(r.tipo==='esercizio'&&r.esito==='fatto')x.ex++;
+    else if(r.tipo==='quiz'){x.qz++;if(r.esito==='giusta')x.qok++}
+    else if(r.tipo==='attivita')x.att++;else if(r.tipo==='simulazione')x.sim++}
+  const txt=x=>{const p=[];if(x.sez)p.push(pl(x.sez,'sezione','sezioni'));if(x.ex)p.push(pl(x.ex,'esercizio','esercizi'));
+    if(x.qz)p.push(`quiz ${x.qok}/${x.qz}`);if(x.att)p.push(pl(x.att,'attività','attività'));if(x.sim)p.push(pl(x.sim,'simulazione','simulazioni'));return p.join(' · ')};
+  const sum=k=>days.reduce((s,d)=>s+D[d][k],0),tMin=sum('min'),tS=sum('sez'),tE=sum('ex');
+  const NG=['Lun','Mar','Mer','Gio','Ven'],row=(k,i)=>{const x=D[k],t=txt(x),fut=k>today;
+    return `<div class="wk-d${k===today?' today':''}"><span class="dl">${NG[i]} ${+k.slice(8)}${k===today?'<small>oggi</small>':''}</span>
+      <span class="dv${t?'':' none'}">${t?`${esc(t)}${x.min?`<small>circa ${fmtMin(x.min)} di lettura</small>`:''}`:fut?'':'—'}</span></div>`};
+  const we=days.slice(5).map(k=>txt(D[k])).filter(Boolean);
+  /* le lezioni chiuse questa settimana: tutte le sezioni lette, l'ultima in questi giorni */
+  const closed=[];for(const a of S.arg.values()){const ss=arr(a.sezioni);if(!ss.length)continue;let last='';
+    for(const s of ss){const r=S.prog.get('let:'+s.id);if(!r){last='';break}if(r.data>last)last=r.data}
+    if(last&&inW.has(last))closed.push(a)}
+  const lbl=off===0?'Questa settimana':off===-1?'La settimana scorsa':`Settimana del ${+days[0].slice(8)} ${dayDate(days[0]).split(' ').slice(-1)[0]}`;
+  return `<section class="card stack-s"><div class="wk-nav"><button class="btn small ghost" data-act="wk" data-d="-1" aria-label="Settimana prima">${IC.left}</button>
+      <span class="eyebrow">${lbl}</span><button class="btn small ghost" data-act="wk" data-d="1" aria-label="Settimana dopo"${off<0?'':' disabled'}>${IC.right}</button></div>
+    <div class="wk-tot">${tS||tE?`<b>${pl(tS,'sezione letta','sezioni lette')}</b>${tMin?`, circa <b>${fmtMin(tMin)}</b>`:''}${tE?` · ${pl(tE,'esercizio risolto','esercizi risolti')}`:''}`:`<span class="muted">${off===0?'Ancora niente in questa settimana: la prima sezione che leggi compare qui.':'Niente in questa settimana.'}</span>`}</div>
+    <div>${days.slice(0,5).map(row).join('')}</div>
+    ${we.length?`<div class="muted small">Nel fine settimana: ${esc(we.join(' · '))}</div>`:''}
+    ${closed.length?`<div class="stack-s" style="gap:4px"><span class="eyebrow">Lezioni chiuse</span>${closed.map(a=>`<button class="row" data-act="open-topic" data-id="${esc(a.id)}"><span class="txt"><span class="t">✓ ${esc(a.titolo)}</span><span class="m">${esc(examName(a.esame_id))}</span></span>${IC.right}</button>`).join('')}</div>`:''}
+  </section>`}
 
 function renderDati(){
   const v=$('#v-dati'),reg=regS(),bad=arr(S.remote.bad);
@@ -3818,6 +3909,8 @@ const ACT={
   'copy-sp':async b=>{const sp=buildSpiegazioni(b.dataset.all==='1');if(!sp.count)return;
     if(await copyText(sp.text)){await setImp('ultime_spiegazioni',{ts:Date.now(),data:todayKey()});toast('Copiato: incollalo a Claude');render()}
     else toast('Non riesco a copiare')},
+  'nov-open':()=>{S.novOpen=true;render()},
+  wk:b=>{S.wk=Math.min(0,(S.wk||0)+(+b.dataset.d||0));render()},
   'nov-close':async()=>{await setImp('ultime_novita',null);render()},
   /* la lezione che stai leggendo è stata aggiornata (o tolta): «Ricarica» mostra la versione nuova */
   'upd-reload':()=>{applyPend();S.open=null;render()},
@@ -3848,7 +3941,13 @@ const ACT={
     }else toast('Qui non posso condividere file: usa Copia')},
   'open-exam':b=>{S.route={esame:b.dataset.id,arg:null};render();window.scrollTo(0,0)},
   'open-topic':b=>{const a=S.arg.get(b.dataset.id);if(!a)return;S.route={esame:a.esame_id,arg:a.id};S.open=null;S.tab='esami';lsSet(LS_TAB,'esami');
-    setImp('ultimo',a.id);render();window.scrollTo(0,0)},
+    setImp('ultimo',a.id);
+    /* v41: si torna alla sezione e alla riga di prima, se quella sezione non è ancora letta */
+    const d=doveGet(a.id),secs=sortedSections(a),i=d?secs.findIndex(s=>s.id===d.s&&!isRead(s.id)):-1;
+    if(i>=0){S.open=d.s;if(i>=6)S.more.add('sez:'+a.id)}
+    render();window.scrollTo(0,0);
+    if(i>=0){const h=document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(d.s)}"]`),acc=h&&h.closest('.acc');
+      if(acc&&(i>0||(d.y||0)>150)){window.scrollTo(0,Math.max(0,acc.getBoundingClientRect().top+window.scrollY+(d.y||0)));toast(`Riprendi da qui: sezione ${i+1}`)}}},
   back:()=>{if(S.route.arg)S.route.arg=null;else if(S.route.gloss)S.route.gloss=null;else if(S.route.labs)S.route.labs=null;else S.route.esame=null;render();window.scrollTo(0,0)},
   /* pagina Laboratori (v37): data-id è l'id dell'esame, oppure * per tutti */
   'open-labs':b=>{closeSheet();const id=b.dataset.id;S.route={esame:id==='*'?null:id,arg:null,labs:id};S.tab='esami';lsSet(LS_TAB,'esami');render();window.scrollTo(0,0)},
@@ -3891,9 +3990,12 @@ const ACT={
   goto:b=>{const el=document.getElementById(b.dataset.to);if(el)el.scrollIntoView({block:'start',behavior:SMOOTH()})},
   read:async b=>{const id=b.dataset.id,now=await toggleRead(id);
     if(now){fx('read:'+id);fx('time');const a=S.arg.get(S.route.arg),secs=a?sortedSections(a):[];const i=secs.findIndex(s=>s.id===id);
-      const nx=secs.slice(i+1).find(s=>!isRead(s.id));S.open=nx?nx.id:'';toast(nx?'Fatto. Avanti con la prossima':'Spiegazione completata')}
+      const nx=secs.slice(i+1).find(s=>!isRead(s.id));S.open=nx?nx.id:'';
+      /* v41: la sezione dopo la sesta è dietro «Mostra altri»: si mostra, se no si aprirebbe nascosta */
+      if(nx&&secs.indexOf(nx)>=6)S.more.add('sez:'+a.id);toast(nx?'Fatto. Avanti con la prossima':'Spiegazione completata')}
     render();
-    if(S.open){const el=document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(S.open)}"]`);if(el)el.scrollIntoView({block:'start',behavior:SMOOTH()})}},
+    if(S.open){const el=document.querySelector(`[data-act="toggle-sec"][data-id="${CSS.escape(S.open)}"]`);if(el)el.scrollIntoView({block:'start',behavior:SMOOTH()})}
+    else if(now){const c=$('#h-fine');if(c)c.scrollIntoView({block:'center',behavior:SMOOTH()})}},
   'tech-step':b=>{S.tech[b.dataset.id]=(S.tech[b.dataset.id]||0)+1;render()},
   'ex-try':b=>{S.ex[b.dataset.id]=1;render()},
   /* sezione Esercizi (v30): cambia esercizio e tiene la scheda in vista; apre o chiude gli esercizi della spiegazione */

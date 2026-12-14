@@ -1,7 +1,7 @@
 // Fa funzionare l'app anche senza connessione: tiene una copia dei file (KaTeX e font compresi).
 // La pagina dell'app (v36) si chiede prima al sito: F5 o riaprire l'app danno subito la versione nuova, senza banner.
 // La copia serve solo senza rete o se il sito non risponde entro 3 secondi. I tuoi dati stanno in IndexedDB e non passano da qui.
-const CACHE = 'studio-v40';
+const CACHE = 'studio-v41';
 const ATTESA_MAX = 3000;
 const FILES = [
   './', './index.html', './manifest.webmanifest',
