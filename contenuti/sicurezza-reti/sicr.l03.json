@@ -1,0 +1,812 @@
+{
+  "schema_version": 2,
+  "tipo": "lezione",
+  "esame_id": "sicr",
+  "id": "sicr.l03",
+  "titolo": "Lezione 3: Crittografia simmetrica",
+  "fonte": "Dispensa prof. R. Caldelli, lezione 3 «Crittografia simmetrica» (10 pagine). Libro indicato dal docente: W. Stallings, Crittografia e sicurezza delle reti, 2ª ed., McGraw-Hill, capitolo 2.",
+  "incerto": [
+    "Dispensa p. 3: l'analisi crittografica come tecniche per decifrare «senza conoscere i dettagli dell'algoritmo»; p. 5: l'attaccante può conoscere E e D. Letta come «senza la chiave» (riquadro in s1). Non controllata la frase originale del libro di Stallings.",
+    "Kerckhoffs (s3) non è nella dispensa: nome dato solo per riconoscere il principio.",
+    "Tabella dei tempi (s7): controllati tutti i conti (2^31 µs = 35,8 min; 2^55 µs = 1142 anni; 2^55 / 10^6 µs = 10,0 ore; 2^127 µs = 5,4 × 10^24 anni; 2^167 µs = 5,9 × 10^36 anni). La dispensa scrive «~10^24», «~10^36» ecc.: stesso esponente.",
+    "One-Time Pad «nella lezione 4»: la dispensa 4 lo nomina (controllato con una ricerca nel testo), non ancora letta per intero. La riga che lo descrive in s6 è nostra.",
+    "Il calcolo con i negativi nel mod (aggiungere 26) non è nella dispensa, che definisce il mod solo con un esempio positivo: aggiunto perché serve a decifrare.",
+    "Le definizioni di testo cifrato scelto e testo scelto vengono dalla tabella del docente (figura in inglese a p. 7), tradotte da noi.",
+    "Esempi nostri: DADO/GDGR, ZAINO, LUNA/HQJW, VELA/AJQF, MELA/QIPE, le situazioni della classifica, degli esercizi e del laboratorio. Tutti i cifrati e i conti sono calcolati dallo script che genera la lezione (assert).",
+    "Il 14/12/2026, con il sì di Alberto, lette le 10 domande del test di fine lezione 3 prima di scrivere (senza rispondere): tutti gli argomenti sono coperti; i quiz usano gli stessi concetti con parole e numeri diversi."
+  ],
+  "prossimo_passo": "Leggi la mappa e le sezioni 1–3: molto lo conosci già da Sicurezza informatica, fermati sui riquadri «Al test». Poi la sezione 5 con la classifica dei cinque attacchi.",
+  "mappa": "**Dove sei:** la prima lezione sulla **crittografia**, il primo meccanismo della lista di X.800 ([[sicr.l02.s8]]). Qui la crittografia **simmetrica**: le parole di base, il modello, come la si attacca e quanto costa attaccarla, e il cifrario più semplice di tutti, quello di Giulio Cesare.\n\n```text\n Lezione 3: crittografia simmetrica\n ├─ parole: cifratura, decifratura,\n │  testo in chiaro, testo cifrato,\n │  criptologia\n ├─ il modello: 5 elementi, 3 requisiti\n ├─ 3 aspetti che classificano\n │  un sistema crittografico\n ├─ come si attacca\n │  ├─ analisi crittografica (5 tipi)\n │  └─ forza bruta (quanto tempo)\n ├─ sicurezza incondizionata\n │  e computazionale\n └─ la cifratura di Giulio Cesare\n```\n\n**Che cosa ritrovi da Sicurezza informatica.** La lezione 4 di quel corso ([[sic.l04]]) ha già i cinque ingredienti, i requisiti, la criptoanalisi e la forza bruta, e il cifrario di Cesare come esempio. Qui li richiamiamo e ci fermiamo su ciò che il prof. Caldelli dice **in più** o **in modo diverso**: i cinque tipi di attacco, la sicurezza incondizionata, la tabella dei tempi con altre velocità, Cesare con l'aritmetica modulare.\n\n**Che cosa viene dopo:** la lezione 4, le tecniche di sostituzione e di trasposizione.",
+  "prerequisiti": [
+    {
+      "rif": "sic.l04.s2",
+      "perche": "I cinque ingredienti della cifratura simmetrica, con Cesare come esempio: qui tornano come «modello»."
+    },
+    {
+      "rif": "sic.l04.s4",
+      "perche": "Criptoanalisi e forza bruta: qui la criptoanalisi si divide in cinque tipi."
+    },
+    {
+      "rif": "sicr.l02.s10",
+      "perche": "Il modello per la sicurezza di rete: trasformazione più informazione segreta. La cifratura simmetrica ne è il caso più semplice."
+    }
+  ],
+  "termini": [
+    {
+      "id": "sicr.l03.g.simmetrica",
+      "termine": "crittografia simmetrica",
+      "inglese": "symmetric encryption",
+      "tipo": "ufficiale",
+      "docente": "Sistema crittografico in cui crittografia e decrittografia sono eseguite utilizzando la stessa chiave; detta anche convenzionale o a chiave unica.",
+      "spiegato_in": "sicr.l03.s1"
+    },
+    {
+      "id": "sicr.l03.g.cifratura",
+      "termine": "cifratura (crittografia)",
+      "inglese": "encryption",
+      "tipo": "ufficiale",
+      "docente": "Processo di conversione del testo in chiaro in testo cifrato.",
+      "spiegato_in": "sicr.l03.s1"
+    },
+    {
+      "id": "sicr.l03.g.decifratura",
+      "termine": "decifratura (decrittografia)",
+      "inglese": "decryption",
+      "tipo": "ufficiale",
+      "docente": "Estrazione del testo in chiaro dal testo cifrato.",
+      "spiegato_in": "sicr.l03.s1"
+    },
+    {
+      "id": "sicr.l03.g.chiaro",
+      "termine": "testo in chiaro",
+      "inglese": "plaintext",
+      "tipo": "ufficiale",
+      "docente": "Messaggio originale.",
+      "spiegato_in": "sicr.l03.s1"
+    },
+    {
+      "id": "sicr.l03.g.cifrato",
+      "termine": "testo cifrato",
+      "inglese": "ciphertext",
+      "tipo": "ufficiale",
+      "docente": "Messaggio codificato.",
+      "spiegato_in": "sicr.l03.s1"
+    },
+    {
+      "id": "sicr.l03.g.criptologia",
+      "termine": "criptologia",
+      "inglese": "cryptology",
+      "tipo": "ufficiale",
+      "docente": "L'insieme della crittografia (sistemi crittografici) e dell'analisi crittografica.",
+      "spiegato_in": "sicr.l03.s1"
+    },
+    {
+      "id": "sicr.l03.g.analisi",
+      "termine": "analisi crittografica",
+      "inglese": "cryptanalysis",
+      "tipo": "ufficiale",
+      "docente": "Tecniche utilizzate per decifrare un messaggio cifrato senza conoscere i dettagli dell'algoritmo di cifratura.",
+      "nota": "Da leggere come «senza la chiave»: l'algoritmo l'attaccante può conoscerlo (stessa dispensa, p. 5).",
+      "spiegato_in": "sicr.l03.s1"
+    },
+    {
+      "id": "sicr.l03.g.sostituzione",
+      "termine": "sostituzione",
+      "inglese": "substitution",
+      "tipo": "ufficiale",
+      "docente": "Mappatura di un elemento su un altro.",
+      "spiegato_in": "sicr.l03.s4"
+    },
+    {
+      "id": "sicr.l03.g.trasposizione",
+      "termine": "trasposizione",
+      "inglese": "transposition",
+      "tipo": "ufficiale",
+      "docente": "Cambiamento di posizione degli elementi.",
+      "spiegato_in": "sicr.l03.s4"
+    },
+    {
+      "id": "sicr.l03.g.solo-cifrato",
+      "termine": "solo testo cifrato",
+      "inglese": "ciphertext only",
+      "tipo": "ufficiale",
+      "docente": "Attacco in cui l'attaccante dispone solo del testo cifrato.",
+      "nota": "Come in tutti gli attacchi, conosce anche l'algoritmo.",
+      "spiegato_in": "sicr.l03.s5"
+    },
+    {
+      "id": "sicr.l03.g.chiaro-noto",
+      "termine": "testo in chiaro noto",
+      "inglese": "known plaintext",
+      "tipo": "ufficiale",
+      "docente": "Attacco in cui l'attaccante può analizzare una o più coppie di testo in chiaro e corrispondente testo cifrato.",
+      "spiegato_in": "sicr.l03.s5"
+    },
+    {
+      "id": "sicr.l03.g.chiaro-scelto",
+      "termine": "testo in chiaro scelto",
+      "inglese": "chosen plaintext",
+      "tipo": "ufficiale",
+      "docente": "Attacco in cui l'attaccante può scegliere un certo testo in chiaro e vedere quale sia il testo cifrato da esso generato.",
+      "spiegato_in": "sicr.l03.s5"
+    },
+    {
+      "id": "sicr.l03.g.cifrato-scelto",
+      "termine": "testo cifrato scelto",
+      "inglese": "chosen ciphertext",
+      "tipo": "ufficiale",
+      "docente": "Attacco in cui il criptoanalista sceglie un testo cifrato e ottiene il testo decifrato con la chiave segreta (tabella del docente).",
+      "spiegato_in": "sicr.l03.s5"
+    },
+    {
+      "id": "sicr.l03.g.testo-scelto",
+      "termine": "testo scelto",
+      "inglese": "chosen text",
+      "tipo": "ufficiale",
+      "docente": "Attacco in cui il criptoanalista ha sia un testo in chiaro scelto con il suo cifrato, sia un cifrato scelto con il suo decifrato (tabella del docente).",
+      "spiegato_in": "sicr.l03.s5"
+    },
+    {
+      "id": "sicr.l03.g.forza-bruta",
+      "termine": "attacco a forza bruta",
+      "inglese": "brute-force attack",
+      "tipo": "ufficiale",
+      "docente": "L'attaccante prova ogni possibile chiave su un testo cifrato finché non ne ottiene uno in chiaro che sia intelligibile; in media deve provare metà delle chiavi.",
+      "spiegato_in": "sicr.l03.s7"
+    },
+    {
+      "id": "sicr.l03.g.incondizionata",
+      "termine": "incondizionatamente sicuro",
+      "inglese": "unconditionally secure",
+      "tipo": "ufficiale",
+      "docente": "L'attaccante, indipendentemente dal tempo a sua disposizione, non può decifrare il testo cifrato perché non contiene le informazioni ricercate.",
+      "spiegato_in": "sicr.l03.s6"
+    },
+    {
+      "id": "sicr.l03.g.otp",
+      "termine": "One-Time Pad",
+      "inglese": "one-time pad",
+      "tipo": "ufficiale",
+      "docente": "L'unico algoritmo incondizionatamente sicuro.",
+      "nota": "Chiave casuale, lunga quanto il messaggio e usata una volta sola: si vede nella lezione 4.",
+      "spiegato_in": "sicr.l03.s6"
+    },
+    {
+      "id": "sicr.l03.g.computazionale",
+      "termine": "computazionalmente sicuro",
+      "inglese": "computationally secure",
+      "tipo": "ufficiale",
+      "docente": "Algoritmo che soddisfa almeno uno dei due criteri: il costo della violazione supera il valore delle informazioni crittografate; il tempo richiesto per la violazione è superiore alla vita utile delle informazioni.",
+      "spiegato_in": "sicr.l03.s6"
+    },
+    {
+      "id": "sicr.l03.g.cesare",
+      "termine": "cifratura di Giulio Cesare",
+      "inglese": "Caesar cipher",
+      "tipo": "ufficiale",
+      "docente": "Tecnica di sostituzione: ciascuna lettera è sostituita con la lettera che si trova a tre posizioni di distanza nell'alfabeto, usato in forma ciclica; C = E(k, p) = (p + k) mod 26.",
+      "spiegato_in": "sicr.l03.s8"
+    },
+    {
+      "id": "sicr.l03.g.mod",
+      "termine": "a mod n",
+      "inglese": "modulo",
+      "tipo": "ufficiale",
+      "docente": "Il resto della divisione tra a e n (p.e. 28 mod 26 = 2).",
+      "nota": "Per un a negativo si aggiunge n, fino ad avere un numero tra 0 e n − 1: −2 mod 26 = 24.",
+      "spiegato_in": "sicr.l03.s8"
+    }
+  ],
+  "sezioni": [
+    {
+      "id": "sicr.l03.s1",
+      "livello": "definizione",
+      "titolo": "Le parole di base, e la criptologia",
+      "testo": "La **crittografia simmetrica** (detta anche **convenzionale** o **a chiave unica**) è un sistema crittografico in cui cifratura e decifratura usano **la stessa chiave**. È stata l'**unica** forma di crittografia fino agli **anni '70**, quando è nata quella a chiave pubblica ([[sic.l06]]), ed è ancora oggi **la più usata**.\n\n| termine | definizione del docente |\n| --- | --- |\n| **cifratura** (crittografia) | processo di conversione del **testo in chiaro** in **testo cifrato** |\n| **decifratura** (decrittografia) | estrazione del testo in chiaro **dal** testo cifrato |\n| **testo in chiaro** (*plaintext*) | il messaggio **originale** |\n| **testo cifrato** (*ciphertext*) | il messaggio **codificato** |\n\nAttenzione al nome «simmetrica»: **non** vuol dire che cifratura e decifratura funzionano allo stesso modo, né che il cifrato ha una forma simmetrica. Vuol dire una cosa sola: **la chiave è la stessa** dalle due parti.\n\n### Criptologia\nLa **criptologia** è l'insieme di due discipline:\n\n```text\n           CRIPTOLOGIA\n          ┌─────┴─────┐\n   CRITTOGRAFIA    ANALISI\n   (sistemi        CRITTOGRAFICA\n   crittografici)  (come si\n                   decifra senza\n                   la chiave)\n```\n\n- la **crittografia**: i sistemi per cifrare;\n- l'**analisi crittografica** (o criptoanalisi): le tecniche per decifrare un messaggio cifrato **senza avere la chiave**.\n\n**In generale:** criptologia = crittografia + analisi crittografica. Né l'una né l'altra da sola è la criptologia.\n\n**Al test:** la dispensa definisce l'analisi crittografica come le tecniche per decifrare un messaggio «**senza conoscere i dettagli dell'algoritmo** di cifratura».\n**In realtà:** due pagine dopo la stessa dispensa dice che l'attaccante **può conoscere** gli algoritmi di cifratura e decifratura (sezione 2), e il terzo requisito (sezione 3) dice che l'algoritmo non deve essere segreto. Quello che manca al criptoanalista è **la chiave**, non l'algoritmo.\n**Perché** la frase va letta così: altrimenti contraddirebbe il modello dello stesso docente. Al test, se ti chiedono che cos'è l'analisi crittografica, riconosci la frase del docente; se ti chiedono **che cosa sa** l'attaccante, l'algoritmo lo conosce."
+    },
+    {
+      "id": "sicr.l03.s2",
+      "livello": "definizione",
+      "titolo": "Il modello di cifratura simmetrica: cinque elementi",
+      "testo": "Il modello di cifratura simmetrica ha **cinque elementi**. Li conosci da [[sic.l04.s2]] come «cinque ingredienti»: sono gli stessi.\n\n| elemento | in simboli | che cosa fa |\n| --- | --- | --- |\n| **testo in chiaro** | $X$ | il messaggio originale, l'ingresso |\n| **algoritmo di crittografia** | $E$ | trasforma $X$ usando la chiave: $Y = E(K, X)$ |\n| **chiave segreta** | $K$ | **indipendente** dal testo in chiaro **e** dall'algoritmo |\n| **testo cifrato** | $Y$ | l'uscita, che viaggia sul canale |\n| **algoritmo di decrittografia** | $D$ | l'inverso di $E$: $X = D(K, Y)$ |\n\n«Indipendente» è una parola che conta: la chiave non si ricava dal messaggio né dall'algoritmo. Si sceglie a parte.\n\n### Il modello completo, con l'attaccante\n```text\n       sorgente\n           │ X\n           ▼\n      ┌─────────┐    sorgente\n      │ E(K, X) │◄─K─┬ della chiave\n      └────┬────┘    │\n           │ Y       │ K\n  Darth ◄──┤         │ (canale\n           │         │ sicuro)\n           ▼         │\n      ┌─────────┐    │\n      │ D(K, Y) │◄───┘\n      └────┬────┘\n           │ X\n           ▼\n      destinazione\n```\n\n- Il mittente cifra $X$ con $K$ e manda $Y$ sul canale di trasmissione, che è **non sicuro**: è il tratto da cui legge Darth, il **criptoanalista**.\n- Il destinatario ha ricevuto $K$ in precedenza su un **canale sicuro**, e decifra.\n- Il **criptoanalista** osserva il canale non sicuro e prova a **stimare** il testo in chiaro e **soprattutto la chiave**. Il cappello nei simboli $\\hat{X}$ e $\\hat{K}$ vuol dire proprio «stima»: è quello che l'attaccante **crede** che siano $X$ e $K$.\n- L'attaccante **può conoscere** gli algoritmi $E$ e $D$.\n\nPerché soprattutto la chiave? Con un testo in chiaro l'attaccante legge **un** messaggio; con la chiave li legge **tutti**, passati e futuri ([[sic.l04.s4]]).\n\nAttenzione: la **terza parte fidata** non è uno dei cinque elementi del modello. Può comparire nel **secondo requisito** (sezione 3), come aiuto per distribuire la chiave, ma il modello non la contiene."
+    },
+    {
+      "id": "sicr.l03.s3",
+      "livello": "definizione",
+      "titolo": "I tre requisiti",
+      "testo": "Il modello deve soddisfare tre requisiti.\n\n1. **Algoritmo di crittografia «forte».** Un estraneo **non** deve riuscire a decifrare il testo cifrato né a scoprire la chiave **anche se possiede più testi cifrati e i relativi testi in chiaro**.\n2. **Chiave segreta ottenuta e custodita in modo sicuro.** Mittente e destinatario devono averne una copia ottenuta in modo sicuro, e devono mantenerla sicura. Per farlo si può ricorrere anche a una **terza parte** (la terza parte fidata del modello di rete, [[sicr.l02.s10]]).\n3. **Non è necessario mantenere segreto l'algoritmo.** La sicurezza è **intrinseca** nell'algoritmo, non una conseguenza della sua segretezza. Non pubblicare la tecnica di cifratura può essere un accorgimento **in più**, ma non può essere l'elemento **determinante**.\n\n### Due docenti, stessi requisiti\nIn Sicurezza informatica ([[sic.l04.s3]]) i requisiti erano **due**: il terzo era detto di passaggio («dà per scontato che l'attaccante conosca l'algoritmo»). Il prof. Caldelli lo scrive come requisito a sé. Per il test di questo corso sono **tre**.\n\n### La regola, scritta per intero\nMessi insieme, il primo e il terzo requisito dicono: l'attaccante può conoscere l'algoritmo, molti cifrati e perfino coppie chiaro-cifrato, ma **non la chiave**, e non deve comunque riuscire.\n\n**In generale:** la sicurezza di un sistema simmetrico deve dipendere **solo** dalla segretezza della chiave. Nei libri questo principio porta il nome del crittografo **Kerckhoffs** (il nome non serve al test).\n\n### Il caso che lo fa capire\nUn'azienda inventa un algoritmo e lo tiene segreto, convinta di essere al sicuro. Un dipendente che se ne va lo porta via, o qualcuno lo ricostruisce osservando il programma. Da quel momento la protezione dipende solo dalla chiave: se l'algoritmo era debole, è finita, e **cambiare algoritmo** costa moltissimo. Con un algoritmo pubblico e forte, il giorno in cui una chiave è scoperta basta **cambiare la chiave**."
+    },
+    {
+      "id": "sicr.l03.s4",
+      "livello": "definizione",
+      "titolo": "Tre aspetti indipendenti di un sistema crittografico",
+      "testo": "Un sistema crittografico si descrive con **tre aspetti**, **indipendenti** tra loro:\n\n| aspetto | le due possibilità |\n| --- | --- |\n| **1. le operazioni** per passare dal testo in chiaro al cifrato | **sostituzione**: ogni elemento è sostituito da un altro · **trasposizione**: gli elementi cambiano **posizione** |\n| **2. il numero di chiavi** | **simmetrico**: una chiave sola · **asimmetrico** (a chiave pubblica): **due** chiavi ([[sic.l06]]) |\n| **3. come si elabora il testo in chiaro** | **a blocchi**: un blocco alla volta ([[sic.l04.s6]]) · **a flussi**: in modo continuo, un elemento alla volta ([[sic.l04.s12]]) |\n\n### Sostituzione e trasposizione, sullo stesso testo\n| | sostituzione (Cesare, chiave 3) | trasposizione (lettere in ordine inverso) |\n| --- | --- | --- |\n| chiaro | `DADO` | `DADO` |\n| cifrato | `GDGR` | `ODAD` |\n| che cosa cambia | **quali** lettere ci sono | **dove** stanno le lettere |\n| che cosa resta | le **posizioni** | le **lettere** (stesse lettere, stesso numero di volte) |\n\nIl caso che le separa: conta le lettere del cifrato. Una trasposizione non può far comparire lettere nuove: ritrovi esattamente quelle del chiaro (due D, una A, una O), solo in un altro ordine. Quindi, se nel cifrato compaiono lettere che nel chiaro non c'erano, **non** è una trasposizione. Il contrario non vale sempre: una sostituzione che scambia A e B trasforma `AB` in `BA`, con le stesse lettere. Le tecniche le vedrai nella lezione 4.\n\n### Perché «indipendenti»\nVuol dire che la scelta su un aspetto non obbliga le altre: esistono sistemi simmetrici a blocchi e simmetrici a flussi, e un sistema a blocchi può usare sostituzioni, trasposizioni o tutte e due. Per descrivere un sistema servono **tutte e tre** le risposte."
+    },
+    {
+      "id": "sicr.l03.s5",
+      "livello": "definizione",
+      "titolo": "Analisi crittografica: cinque tipi di attacco",
+      "testo": "Chi attacca un sistema crittografico di solito cerca **la chiave segreta**. Gli approcci sono due, che conosci da [[sic.l04.s4]]:\n\n| | **analisi crittografica** | **forza bruta** |\n| --- | --- | --- |\n| su che cosa si basa | la **natura dell'algoritmo**, più altre conoscenze (per esempio **coppie** di testo in chiaro e cifrato) | non sfrutta le caratteristiche dell'algoritmo: lo **usa** soltanto, per provare le chiavi (quindi **deve conoscerlo**) |\n| come procede | ragiona sulle caratteristiche dell'algoritmo per dedurre la chiave | prova **ogni** chiave possibile finché ottiene un testo in chiaro **intelligibile** (comprensibile) |\n\nTutti e due gli approcci conoscono l'algoritmo: quello che cambia è **come** lo usano.\n\n### I cinque tipi, nell'ordine del docente\nL'analisi crittografica si divide secondo **che cosa ha in mano** il criptoanalista. In tutte e cinque le righe conosce l'**algoritmo** e il **testo cifrato** da rompere; cambia quello che ottiene in più:\n\n| tipo di attacco | che cosa ottiene in più il criptoanalista |\n| --- | --- |\n| **solo testo cifrato** (*ciphertext only*) | niente |\n| **testo in chiaro noto** (*known plaintext*) | **una o più coppie** testo in chiaro / testo cifrato prodotte con la chiave segreta |\n| **testo in chiaro scelto** (*chosen plaintext*) | un testo in chiaro **scelto da lui**, con il cifrato prodotto con la chiave segreta |\n| **testo cifrato scelto** (*chosen ciphertext*) | un testo cifrato **scelto da lui**, con il testo decifrato con la chiave segreta |\n| **testo scelto** (*chosen text*) | tutte e due: chiaro scelto **e** cifrato scelto |\n\nIl docente le ordina così: scendendo nella tabella **crescono le possibilità** dell'attaccante di avere successo. I primi tre sono i casi più frequenti; cifrato scelto e testo scelto sono più rari.\n\nAttenzione: non è vero che ogni riga contiene la precedente. Il **testo cifrato scelto** non è «il chiaro scelto più qualcosa»: è l'**altro verso** (sceglie il cifrato e vede il decifrato). È il **testo scelto** che mette insieme i due versi.\n\n### La distinzione che conta: noto o scelto\nNel testo in chiaro **noto** le coppie **capitano** all'attaccante: per esempio sa che tutte le lettere di una banca cominciano con «Gentile cliente». Nel testo in chiaro **scelto** è lui a **decidere** che cosa viene cifrato, e quindi può scegliere i testi che rivelano di più sulla chiave.\n\nRicollega il primo requisito (sezione 3): un algoritmo forte deve resistere **anche** all'attacco con testo in chiaro noto («anche se possiede più testi cifrati e i relativi testi in chiaro»).\n```strumento\n{\"tipo\":\"classifica\",\"id\":\"sicr.l03.x1\",\"titolo\":\"Che tipo di attacco è?\",\"come_si_usa\":\"Leggi che cosa ha in mano l'attaccante e tocca il tipo di attacco. Chiediti: ha coppie chiaro-cifrato? Le ha decise lui? In quale verso lavora il sistema che usa?\",\"cosa_osservare\":\"1. Il nome dice che cosa ottiene l'attaccante **oltre** all'algoritmo e al cifrato da rompere.\\n2. «Noto»: le coppie gli capitano. «Scelto»: decide lui che cosa far cifrare o decifrare.\\n3. Il verso conta: scegliere il **chiaro** da far cifrare non è scegliere il **cifrato** da far decifrare. Chi può fare tutte e due le cose ha il testo scelto.\",\"categorie\":[\"Solo testo cifrato\",\"Testo in chiaro noto\",\"Testo in chiaro scelto\",\"Testo cifrato scelto\",\"Testo scelto\"],\"elementi\":[{\"testo\":\"Darth ha registrato per un mese il traffico cifrato di un'azienda e sa quale algoritmo usa. Non ha altro.\",\"in\":\"Solo testo cifrato\",\"perche\":\"Ha l'algoritmo e i cifrati, nient'altro: è la situazione con meno possibilità.\"},{\"testo\":\"Un giornale pubblica il testo di un comunicato del ministero; Darth ne aveva intercettato la versione cifrata il giorno prima.\",\"in\":\"Testo in chiaro noto\",\"indizio\":\"Il testo del comunicato l'ha deciso lui?\",\"perche\":\"Ora ha una coppia chiaro-cifrato, ma gli è **capitata**: testo in chiaro noto.\"},{\"testo\":\"Darth manda alla vittima un allegato preparato da lui. Il programma della vittima lo cifra prima di archiviarlo, e Darth intercetta la copia cifrata.\",\"in\":\"Testo in chiaro scelto\",\"indizio\":\"Chi ha deciso il contenuto dell'allegato?\",\"perche\":\"Il testo in chiaro l'ha **scelto lui**, e vede il cifrato prodotto con la chiave segreta: testo in chiaro scelto.\"},{\"testo\":\"Un server decifra i cookie che riceve e, se qualcosa non va, risponde con un errore che mostra il testo decifrato. Darth gli manda cookie modificati da lui.\",\"in\":\"Testo cifrato scelto\",\"indizio\":\"Darth sceglie che cosa far cifrare o che cosa far decifrare?\",\"perche\":\"Sceglie lui il **cifrato** e ottiene il **decifrato** corrispondente: è il verso opposto rispetto al chiaro scelto.\"},{\"testo\":\"Per un'ora Darth può usare un dispositivo che cifra e decifra a richiesta, con una chiave che lui non può leggere.\",\"in\":\"Testo scelto\",\"perche\":\"Può far cifrare testi suoi **e** far decifrare cifrati suoi: tutte e due le possibilità, cioè il testo scelto.\"},{\"testo\":\"Darth può far cifrare al sistema tutti i testi che vuole, ma il sistema non decifra mai niente per lui.\",\"in\":\"Testo in chiaro scelto\",\"indizio\":\"In quale verso lavora il sistema per Darth?\",\"perche\":\"Un solo verso, dal chiaro (scelto da lui) al cifrato: testo in chiaro scelto. Per il testo scelto servirebbero tutti e due i versi.\"},{\"testo\":\"Darth trova in un cestino il foglio stampato di un messaggio che aveva già intercettato cifrato.\",\"in\":\"Testo in chiaro noto\",\"perche\":\"Coppia chiaro-cifrato, ma non scelta da lui: testo in chiaro noto.\"},{\"testo\":\"Darth ha intercettato il cifrato di un file compresso e sa soltanto che è stato cifrato con AES.\",\"in\":\"Solo testo cifrato\",\"perche\":\"Sapere l'algoritmo (AES) è normale: lo sa ogni attaccante. Del testo in chiaro non sa niente: solo testo cifrato.\"}]}\n```"
+    },
+    {
+      "id": "sicr.l03.s6",
+      "livello": "definizione",
+      "titolo": "Sicurezza incondizionata e computazionale",
+      "testo": "Quanto deve essere sicuro un algoritmo? Il docente dice che in generale si **richiede** che sia **incondizionatamente sicuro**; in realtà questo non si ottiene quasi mai, e **al più** si soddisfano due criteri più modesti.\n\n| | **incondizionatamente sicuro** | **computazionalmente sicuro** |\n| --- | --- | --- |\n| che cosa vuol dire | l'attaccante, **qualunque sia il tempo** a disposizione, non può decifrare: il cifrato **non contiene** le informazioni cercate | soddisfa **almeno uno** dei due criteri qui sotto |\n| esiste? | **solo** il **One-Time Pad** | è il livello degli algoritmi reali |\n\nIl **One-Time Pad**, in una riga: la chiave è casuale, lunga quanto il messaggio e usata una volta sola; così, a chi non ha la chiave, ogni testo in chiaro della stessa lunghezza sembra ugualmente possibile. I dettagli nella lezione 4.\n\nI due criteri della sicurezza computazionale:\n1. il **costo** della violazione **supera il valore** delle informazioni cifrate;\n2. il **tempo** richiesto per la violazione **supera la vita utile** delle informazioni.\n\n### Il quantificatore: «almeno uno»\nBasta **uno** dei due. Un algoritmo è computazionalmente sicuro per certe informazioni se rompere costa più di quanto valgono, **oppure** se ci vuole più tempo di quanto restano utili. Non servono tutti e due.\n\n### Il caso che lo fa vedere\nL'ordine «compra 100 azioni alle 10:00» è utile per pochi minuti: se rompere la cifratura richiede una settimana, quando Darth lo legge non serve più a niente. Criterio 2 soddisfatto: **computazionalmente sicuro**, anche se la violazione costasse poco.\n\nLa stessa cifratura, usata per la cartella clinica di una persona, può non bastare più: quell'informazione resta delicata per decenni, quindi il criterio 2 cade. Resta sicura solo se violarla **costa** più di quanto vale (criterio 1).\n\n**In generale:** la sicurezza computazionale **non è una proprietà del solo algoritmo**: dipende anche da **che cosa** si protegge (quanto vale, per quanto tempo serve).\n\n### Da non confondere: «computazionalmente impossibile»\nPer le funzioni hash ([[sic.l05.s8]]) hai incontrato «computazionalmente impossibile»: vuol dire che **nessuno**, con i calcolatori di oggi, ci riesce in un tempo umano, qualunque cosa ci sia in gioco. È una proprietà assoluta. Il caso che le separa: una cifratura che si rompe in 3 giorni è computazionalmente sicura per il codice di un parcheggio che cambia ogni ora, ma nessuno direbbe che romperla è «computazionalmente impossibile»."
+    },
+    {
+      "id": "sicr.l03.s7",
+      "livello": "ragionamento",
+      "titolo": "La forza bruta in numeri",
+      "testo": "Nell'attacco a forza bruta l'attaccante prova ogni chiave possibile su un testo cifrato, finché ottiene un testo in chiaro intelligibile. **In media** deve provare **metà** delle chiavi: la chiave giusta può essere in qualunque punto dell'elenco, quindi in media sta a metà.\n\nCon una chiave di $n$ bit le chiavi possibili sono $2^n$, e i tentativi medi sono $2^n / 2 = 2^{n-1}$. Il docente misura la velocità in **crittografie al µs**: ogni crittografia è un tentativo, cioè una chiave provata.\n\n| bit della chiave | chiavi possibili | tentativi medi | a 1 crittografia/µs | a $10^6$ crittografie/µs |\n| ---: | --- | --- | --- | --- |\n| 32 | $2^{32} \\approx 4{,}3 \\times 10^9$ | $2^{31}$ | 35,8 minuti | 2,15 millisecondi |\n| 56 | $2^{56}$ | $2^{55}$ | 1142 anni | circa 10 ore |\n| 128 | $2^{128}$ | $2^{127}$ | $5{,}4 \\times 10^{24}$ anni | $5{,}4 \\times 10^{18}$ anni |\n| 168 | $2^{168}$ | $2^{167}$ | $5{,}9 \\times 10^{36}$ anni | $5{,}9 \\times 10^{30}$ anni |\n\nIl docente scrive le ultime due righe come ordini di grandezza («~$10^{24}$», «~$10^{18}$», «~$10^{36}$», «~$10^{30}$»): i valori sopra sono i conti esatti, con lo stesso esponente.\n\nIl **µs** (microsecondo) è un milionesimo di secondo. «1 crittografia al µs» vuol dire un milione di chiavi al secondo; «$10^6$ al µs» vuol dire $10^{12}$ chiavi al secondo.\n\n### Il conto della riga dei 56 bit, passo per passo\n1. Tentativi medi: $2^{55} \\approx 3{,}603 \\times 10^{16}$.\n2. A 1 al µs servono $3{,}603 \\times 10^{16}$ µs $= 3{,}603 \\times 10^{10}$ secondi. Un anno ha circa $3{,}156 \\times 10^7$ secondi: $3{,}603 \\times 10^{10} / 3{,}156 \\times 10^7 \\approx 1142$ anni.\n3. A $10^6$ al µs si va un milione di volte più veloci: $3{,}603 \\times 10^{16} / 10^6 = 3{,}603 \\times 10^{10}$ µs $= 36\\,030$ secondi $\\approx$ **10 ore**.\n\nAttenzione a un dettaglio della tabella del docente: la colonna dei tempi usa i tentativi **medi** ($2^{55}$), non tutte le chiavi ($2^{56}$). Con tutte le chiavi i tempi raddoppiano (20 ore).\n\n### Lo stesso conto in Sicurezza informatica\nIn [[sic.l04.s5]] il prof. Ntouskos usava un supercomputer da $10^{13}$ chiavi al secondo, e per DES trovava **circa 1 ora** in media. Qui $10^6$ al µs sono $10^{12}$ al secondo, dieci volte più lenti: **10 ore**. Non c'è contraddizione: **stesso conto, velocità diverse**. Al test di questo corso valgono le velocità della tabella qui sopra.\n\n**In generale:** ogni bit in più nella chiave **raddoppia** il tempo della forza bruta; ogni fattore 10 nella velocità lo **divide** per 10. A 56 bit la velocità conta: mille volte più veloce porta 1142 anni a poco più di un anno. A 128 bit no: da $5{,}4 \\times 10^{24}$ a $5{,}4 \\times 10^{21}$ anni, sempre impossibile. Per questo si allunga la chiave invece di sperare che gli attaccanti restino lenti.\n\n### Prova tu: la retta dei tempi\n```strumento\n{\"tipo\":\"laboratorio\",\"modulo\":\"grafico\",\"id\":\"sicr.l03.lab1\",\"titolo\":\"Bit della chiave contro velocità dell'attaccante\",\"come_si_usa\":\"La curva è il tempo medio della forza bruta, in anni, per ogni lunghezza di chiave. Sposta $n$ (i bit) con la maniglia sulla curva e $v$ con il cursore: l'attaccante prova $10^v$ chiavi al secondo. L'asse verticale e la lettura sotto il grafico contano le potenze di 10: 0 vuol dire 1 anno, 2 vuol dire 100 anni, 3,06 vuol dire $10^{3{,}06} \\\\approx 1142$ anni, −3 circa 9 ore.\",\"cosa_osservare\":\"1. Ogni bit in più alza la curva di 0,3 (= $\\\\log_{10} 2$): **raddoppia** il tempo. Per questo la curva è una retta.\\n2. Ogni fattore 10 di velocità abbassa tutta la retta di 1: equivale a circa **3,3 bit** in meno.\\n3. Mille volte più veloce (10 bit in meno) non salva l'attaccante davanti a 128 bit: la retta resta altissima.\",\"finestra\":{\"x\":[0,180],\"y\":[-15,50]},\"proporzione\":0.62,\"assi\":{\"x\":\"$n$ (bit)\",\"y\":\"$\\\\log_{10}$(anni)\"},\"parametri\":[{\"nome\":\"v\",\"simbolo\":\"v\",\"min\":0,\"max\":18,\"valore\":6,\"passo\":1},{\"nome\":\"b\",\"simbolo\":\"n\",\"min\":8,\"max\":180,\"valore\":56,\"passo\":1,\"maniglia\":{\"asse\":\"x\",\"curva\":\"t\"}}],\"curve\":[{\"nome\":\"t\",\"tipo\":\"funzione\",\"f\":\"(x-1)*log10(2)-v-log10(31557600)\",\"colore\":3,\"etichetta\":\"tempo medio\",\"etichetta_x\":150}],\"linee\":[{\"y\":2,\"tratto\":\"tratteggiato\",\"etichetta\":\"100 anni\"}],\"letture\":[{\"testo\":\"$\\\\log_{10}$ del tempo medio in anni\",\"valore\":\"t(b)\"}],\"sfide\":[{\"testo\":\"Con $n = 56$ bit, porta la velocità a $10^{12}$ chiavi al secondo (cioè $10^6$ crittografie al µs): $v = 12$.\",\"imposta\":{\"b\":56},\"blocca\":[\"b\"],\"quando\":{\"param\":{\"v\":[12,12]}},\"poi\":\"La lettura dà circa −2,9: $10^{-2{,}9}$ anni, cioè circa **10 ore**, come nella tabella.\"},{\"testo\":\"Tieni $v = 12$ e porta la chiave a 128 bit.\",\"imposta\":{\"v\":12},\"blocca\":[\"v\"],\"quando\":{\"param\":{\"b\":[128,128]}},\"poi\":\"Circa 18,7: $5 \\\\times 10^{18}$ anni. 72 bit in più hanno alzato la retta di $72 \\\\times 0{,}3 \\\\approx 21{,}7$.\"},{\"testo\":\"Sempre a $v = 12$: qual è la chiave **più corta** per cui la forza bruta media dura più di 100 anni? Trova il primo $n$ sopra la riga dei 100 anni.\",\"imposta\":{\"v\":12,\"b\":56},\"blocca\":[\"v\"],\"quando\":{\"param\":{\"b\":[73,73]}},\"poi\":\"**73 bit**: con 72 la lettura è 1,87 (circa 75 anni), con 73 è 2,18 (circa 150 anni). Un bit in più ha raddoppiato il tempo.\"},{\"testo\":\"Ora l'attaccante diventa mille volte più veloce. Dove supera i 100 anni la retta, adesso?\",\"imposta\":{\"v\":15,\"b\":73},\"domanda\":{\"opzioni\":[{\"testo\":\"Circa 83 bit: 10 bit in più\",\"giusta\":true,\"perche\":\"Mille volte è un fattore $10^3$: abbassa la retta di 3, e per risalire di 3 servono $3 / 0{,}3 = 10$ bit.\"},{\"testo\":\"Circa 76 bit: 3 bit in più\",\"giusta\":false,\"perche\":\"3 bit alzano la retta di 0,9, non di 3. Ogni fattore 10 di velocità vale circa 3,3 bit.\"},{\"testo\":\"Circa 146 bit: il doppio dei bit\",\"giusta\":false,\"perche\":\"Raddoppiare i bit eleva al quadrato il numero di chiavi: molto più del necessario. Ne bastano 10 in più.\"},{\"testo\":\"Circa 1073 bit: mille bit in più\",\"giusta\":false,\"perche\":\"La velocità moltiplica il tempo, i bit lo fanno raddoppiare: mille volte è circa $2^{10}$, cioè 10 bit.\"}]}}]}\n```"
+    },
+    {
+      "id": "sicr.l03.s8",
+      "livello": "ragionamento",
+      "titolo": "La cifratura di Giulio Cesare",
+      "testo": "È una tecnica di **sostituzione**: ogni lettera è sostituita dalla lettera che si trova **tre posizioni più avanti** nell'alfabeto, usato **in forma ciclica** (dopo la Z si ricomincia dalla A). L'esempio del docente, con l'alfabeto inglese di 26 lettere:\n\n```text\n chiaro:   meet me after the toga party\n cifrato:  PHHW PH DIWHU WKH WRJD SDUWB\n```\n\nAnche per le parole italiane degli esempi usiamo l'alfabeto inglese di 26 lettere, come il docente (con J, K, W, X, Y).\n\n### La formula\nNumeriamo le lettere da 0 a 25 (A = 0, B = 1, …, Z = 25). Per ogni lettera $p$ del testo in chiaro e una chiave $k$:\n\n$$C = E(k, p) = (p + k) \\bmod 26 \\qquad p = D(k, C) = (C - k) \\bmod 26$$\n\n**a mod n** è il **resto** della divisione di $a$ per $n$: per esempio $28 \\bmod 26 = 2$. Nell'esempio del docente $k = 3$.\n\nDue lettere dell'esempio, calcolate:\n- **m** = 12: $(12 + 3) \\bmod 26 = 15$ = **P**. Nessun giro: 15 sta già tra 0 e 25.\n- **y** (in *party*) = 24: $(24 + 3) \\bmod 26 = 27 \\bmod 26 = 1$ = **B**. Qui il modulo fa ricominciare l'alfabeto.\n\n### Decifrare quando il conto va sotto zero\nPer decifrare la **B** con $k = 3$: $1 - 3 = -2$. Il resto di $-2$ diviso 26, preso tra 0 e 25, si ottiene **aggiungendo 26**: $-2 + 26 = 24$ = **y**. È lo stesso giro dell'alfabeto, all'indietro.\n\n**In generale:** se $C - k$ è negativo, $(C - k) \\bmod 26 = C - k + 26$. Il risultato deve sempre stare tra 0 e 25.\n\n### La chiave dalla coppia chiaro-cifrato\nSe conosci una lettera in chiaro e la sua cifrata, la chiave è $k = (C - p) \\bmod 26$: una sola coppia basta. Le chiavi si scrivono tra 0 e 25, quindi uno spostamento all'indietro diventa un numero grande: indietro di 1 è $k = -1 + 26 = 25$.\n\n### Quante chiavi, e perché la forza bruta funziona così bene\nGli spostamenti possibili sono **26**, da $k = 0$ a $k = 25$; $k = 0$ lascia il testo com'è, quindi in pratica si provano le 25 chiavi da $k = 1$ in poi. Provandole in ordine, la chiave 3 del docente si trova **al terzo tentativo**. La forza bruta qui è **efficace** e **praticabile** per tre motivi:\n1. gli algoritmi di cifratura e decifratura sono **noti**: la forza bruta deve conoscerli per provare le chiavi (ed è normale: terzo requisito);\n2. gli spostamenti sono **solo 26** (25 utili): una chiave di **5 bit** ($2^5 = 32 > 26$), molto meno dei 56 o 128 bit della sezione 7;\n3. la **lingua** del testo in chiaro è **nota e riconoscibile** (qui l'inglese). Se fosse ignota o molto complessa, riconoscere il chiaro giusto sarebbe molto più difficile.\n\nAl test ricordati soprattutto del terzo: **conoscere la lingua del messaggio dà un vantaggio** alla forza bruta, perché è così che l'attaccante riconosce la chiave giusta. E del primo: non è vero che la forza bruta «non ha bisogno di conoscere l'algoritmo».\n\n### Prova tu: forza bruta su un cifrato nuovo\n```strumento\n{\"tipo\":\"passi\",\"id\":\"sicr.l03.x2\",\"titolo\":\"Forza bruta su Cesare: prova le chiavi\",\"come_si_usa\":\"Darth ha intercettato il cifrato QIPE e sa che è un cifrario di Cesare. Premi «Passo successivo»: a volte l'app ti chiede prima che cosa succederà.\",\"cosa_osservare\":\"1. Ogni tentativo è un conto: (C − k) mod 26 per ogni lettera.\\n2. Nessuno dice a Darth quando ha finito: si ferma quando il risultato è **intelligibile**, cioè riconosce una parola.\\n3. Se il testo in chiaro fosse in una lingua che Darth non conosce, o fossero dati compressi, «MELA» non avrebbe niente di speciale: la forza bruta funziona perché il chiaro si **riconosce**.\",\"passi\":[{\"nota\":\"Il cifrato e le posizioni delle lettere (A = 0). Darth prova k = 1, 2, 3, … in ordine.\",\"pannelli\":[{\"titolo\":\"Tentativi\",\"righe\":[\"cifrato:   Q  I  P  E\",\"posizioni: 16 8  15 4\"],\"evidenzia\":[0]}]},{\"prevedi\":{\"domanda\":\"Che cosa esce con k = 1?\",\"opzioni\":[{\"testo\":\"PHOD\",\"giusta\":true,\"perche\":\"Ogni posizione meno 1: Q(16)→15 = P, I(8)→7 = H, P(15)→14 = O, E(4)→3 = D.\"},{\"testo\":\"RJQF\",\"giusta\":false,\"perche\":\"Hai spostato in avanti: quello è cifrare. Decifrare è (C − k), all'indietro.\"},{\"testo\":\"MELA\",\"giusta\":false,\"perche\":\"Con k = 1 si torna indietro di una sola posizione: da Q si arriva a P, non a M.\"}]},\"nota\":\"k = 1: PHOD. Non è una parola: avanti.\",\"pannelli\":[{\"titolo\":\"Tentativi\",\"righe\":[\"cifrato:   Q  I  P  E\",\"posizioni: 16 8  15 4\",\"k = 1  →  P H O D   (no)\"],\"cambiate\":[2]}]},{\"nota\":\"k = 2: ogni posizione meno 2. OGNC: niente.\",\"pannelli\":[{\"titolo\":\"Tentativi\",\"righe\":[\"cifrato:   Q  I  P  E\",\"posizioni: 16 8  15 4\",\"k = 1  →  P H O D   (no)\",\"k = 2  →  O G N C   (no)\"],\"cambiate\":[3]}]},{\"nota\":\"k = 3: NFMB. Ancora niente.\",\"pannelli\":[{\"titolo\":\"Tentativi\",\"righe\":[\"cifrato:   Q  I  P  E\",\"posizioni: 16 8  15 4\",\"k = 1  →  P H O D   (no)\",\"k = 2  →  O G N C   (no)\",\"k = 3  →  N F M B   (no)\"],\"cambiate\":[4]}]},{\"prevedi\":{\"domanda\":\"Darth prova k = 4. Come capisce se è la chiave giusta?\",\"opzioni\":[{\"testo\":\"Legge il risultato: se è una parola, ha finito\",\"giusta\":true,\"perche\":\"È il testo «intelligibile» della definizione: la forza bruta si ferma quando il chiaro si riconosce.\"},{\"testo\":\"Il sistema gli segnala che la chiave è giusta\",\"giusta\":false,\"perche\":\"Nessuno lo avvisa: Darth ha solo il cifrato. Deve riconoscere il testo da solo.\"},{\"testo\":\"Deve provare tutte le chiavi e scegliere alla fine\",\"giusta\":false,\"perche\":\"Può fermarsi appena trova un testo leggibile: per questo in media ne prova metà.\"}]},\"nota\":\"k = 4: M(12) E(4) L(11) A(0) = MELA. È una parola: Darth si ferma al quarto tentativo, e ora ha anche la chiave.\",\"pannelli\":[{\"titolo\":\"Tentativi\",\"righe\":[\"cifrato:   Q  I  P  E\",\"posizioni: 16 8  15 4\",\"k = 1  →  P H O D   (no)\",\"k = 2  →  O G N C   (no)\",\"k = 3  →  N F M B   (no)\",\"k = 4  →  M E L A   (sì!)\"],\"cambiate\":[5],\"evidenzia\":[5]}]}]}\n```"
+    },
+    {
+      "id": "sicr.l03.s9",
+      "livello": "riepilogo",
+      "titolo": "Riepilogo e trappole del test",
+      "testo": "Le formule da sapere: $Y = E(K, X)$ e $X = D(K, Y)$; per Cesare $C = (p + k) \\bmod 26$ e $p = (C - k) \\bmod 26$; con $n$ bit, $2^n$ chiavi e in media $2^{n-1}$ tentativi.\n\n| se leggi… | ricorda |\n| --- | --- |\n| «simmetrica» | **stessa chiave**; non «funzionano allo stesso modo», non «due chiavi simmetriche» |\n| criptologia | crittografia **e** analisi crittografica, insieme |\n| elementi del modello | testo in chiaro, algoritmo di crittografia, chiave segreta (indipendente), testo cifrato, algoritmo di decrittografia |\n| terza parte fidata nel modello | **non** è tra i 5 elementi (può aiutare a distribuire la chiave) |\n| «l'algoritmo deve essere segreto» | **falso**: deve restare segreta la **chiave** |\n| tre aspetti indipendenti | sostituzione o trasposizione; una o due chiavi; a blocchi o a flussi |\n| testo in chiaro noto | una o più **coppie** chiaro-cifrato, che gli capitano |\n| testo in chiaro scelto | l'attaccante **sceglie il chiaro** da far cifrare |\n| testo cifrato scelto | l'altro verso: **sceglie il cifrato** da far decifrare |\n| incondizionatamente sicuro | solo il **One-Time Pad** |\n| computazionalmente sicuro | basta **uno** dei due criteri (costo > valore, tempo > vita utile) |\n| 56 bit a $10^6$ crittografie al µs | circa **10 ore** (a 1 al µs: 1142 anni) |\n| forza bruta e algoritmo | la forza bruta **deve conoscere** l'algoritmo per provare le chiavi |\n| forza bruta su Cesare | funziona perché le chiavi sono 26 e **la lingua è riconoscibile** |\n| chiave di Cesare all'indietro | si scrive tra 0 e 25: indietro di 1 è $k = 25$ |"
+    }
+  ],
+  "esercizi": [
+    {
+      "id": "sicr.l03.e01",
+      "livello": "base",
+      "dopo_sezione": "sicr.l03.s4",
+      "testo": "Due sistemi da classificare.\n\n(a) Un telefono cifra le chiamate. Ogni byte della voce, appena arriva, viene combinato con un byte prodotto da un generatore che parte dalla chiave; il risultato prende il posto del byte originale. Chi riceve ha la stessa chiave e lo stesso generatore.\n\n(b) Bob pubblica sul suo sito un numero con cui chiunque può cifrare i messaggi per lui; per decifrarli usa un altro numero, che non dice a nessuno.",
+      "suggerimento": "Per ogni aspetto fatti la domanda giusta: i byte cambiano valore o cambiano posto? Quante chiavi diverse ci sono? Si aspetta un gruppo intero o si lavora un elemento alla volta?",
+      "passi": [
+        "(a) Operazioni: ogni byte è sostituito da un altro valore nella stessa posizione: **sostituzione**.",
+        "(a) Chiavi: mittente e destinatario hanno la stessa chiave: **simmetrico**.",
+        "(a) Elaborazione: un byte alla volta, appena arriva: **a flussi**.",
+        "(b) Due numeri diversi, uno per cifrare (pubblico) e uno per decifrare (privato): **asimmetrico**."
+      ],
+      "soluzione": "(a) sostituzione, simmetrico, a flussi; (b) asimmetrico.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) operazioni",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sostituzione",
+              "Trasposizione"
+            ],
+            "accettate": [
+              "Sostituzione"
+            ],
+            "errori": {
+              "Trasposizione": "Il byte nuovo prende il posto di quello vecchio, nella stessa posizione. Che cosa è cambiato: il valore o il posto?"
+            }
+          },
+          {
+            "etichetta": "(a) chiavi",
+            "tipo": "scelta",
+            "opzioni": [
+              "Simmetrico",
+              "Asimmetrico"
+            ],
+            "accettate": [
+              "Simmetrico"
+            ],
+            "errori": {
+              "Asimmetrico": "Chi riceve ha la stessa chiave di chi manda. Asimmetrico vuol dire due chiavi diverse."
+            }
+          },
+          {
+            "etichetta": "(a) elaborazione",
+            "tipo": "scelta",
+            "opzioni": [
+              "A blocchi",
+              "A flussi"
+            ],
+            "accettate": [
+              "A flussi"
+            ],
+            "errori": {
+              "A blocchi": "Il telefono non aspetta un gruppo di byte: lavora su ognuno appena arriva."
+            }
+          },
+          {
+            "etichetta": "(b) chiavi",
+            "tipo": "scelta",
+            "opzioni": [
+              "Simmetrico",
+              "Asimmetrico"
+            ],
+            "accettate": [
+              "Asimmetrico"
+            ],
+            "errori": {
+              "Simmetrico": "Il numero per cifrare e quello per decifrare sono diversi: quante chiavi ci sono?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l03.e02",
+      "livello": "medio",
+      "dopo_sezione": "sicr.l03.s6",
+      "testo": "Una cifratura si può rompere in **3 giorni** con un computer che costa **2000 €** di noleggio. Per ciascuna informazione protetta, è computazionalmente sicura?\n\n(a) La posizione di una nave militare, che cambia ogni ora; per un nemico vale un milione di euro.\n(b) Il progetto di un prodotto che uscirà fra due anni; per un concorrente vale 500 000 €.\n(c) Un buono sconto da 10 € valido un mese.",
+      "suggerimento": "Per ognuno controlla i due criteri: il costo supera il valore? Il tempo supera la vita utile? Quanti ne servono?",
+      "passi": [
+        "(a) Costo 2000 € < un milione: criterio 1 no. Tempo 3 giorni > 1 ora: criterio 2 sì. Ne basta uno: **sicura**.",
+        "(b) Costo 2000 € < 500 000 €: criterio 1 no. Tempo 3 giorni < 2 anni: criterio 2 no. **Non sicura.**",
+        "(c) Costo 2000 € > 10 €: criterio 1 sì. Basta questo, anche se 3 giorni < un mese. **Sicura.**"
+      ],
+      "soluzione": "(a) sì; (b) no; (c) sì.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sicura",
+              "Non sicura"
+            ],
+            "accettate": [
+              "Sicura"
+            ],
+            "errori": {
+              "Non sicura": "Il costo è basso rispetto al valore, d'accordo. Ma dopo 3 giorni dove sarà la nave? Quanti criteri servono?"
+            }
+          },
+          {
+            "etichetta": "(b)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sicura",
+              "Non sicura"
+            ],
+            "accettate": [
+              "Non sicura"
+            ],
+            "errori": {
+              "Sicura": "Controlla tutti e due i criteri: 2000 € contro 500 000 €, 3 giorni contro 2 anni."
+            }
+          },
+          {
+            "etichetta": "(c)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sicura",
+              "Non sicura"
+            ],
+            "accettate": [
+              "Sicura"
+            ],
+            "errori": {
+              "Non sicura": "Il tempo (3 giorni) è meno della vita utile, ma il costo supera il valore. Quanti criteri servono?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l03.e03",
+      "livello": "medio",
+      "dopo_sezione": "sicr.l03.s7",
+      "testo": "Una vecchia serratura elettronica usa una chiave di **40 bit**. Darth fa $10^6$ crittografie al µs. Quanto tempo gli serve **in media**, in secondi? (Arrotonda a due decimali; ti serve $2^{39} \\approx 5{,}5 \\times 10^{11}$.)",
+      "suggerimento": "Prima di dividere, chiediti in che unità sono i tuoi due numeri.",
+      "passi": [
+        "Tentativi medi: $2^{40}/2 = 2^{39} \\approx 5{,}5 \\times 10^{11}$.",
+        "Velocità: $10^6$ al µs, e in un secondo ci sono $10^6$ µs: $10^{12}$ al secondo.",
+        "Tempo: $5{,}5 \\times 10^{11} / 10^{12} = 0{,}55$ secondi."
+      ],
+      "soluzione": "Circa 0,55 secondi.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Secondi",
+            "tipo": "numero",
+            "accettate": [
+              0.55
+            ],
+            "tolleranza": 0.01,
+            "errori": {
+              "1.1": "Hai usato tutte le chiavi (2⁴⁰). In media se ne prova metà.",
+              "550000": "Hai diviso per 10⁶, cioè per le crittografie al µs: il risultato è in µs. Converti in secondi.",
+              "0.00055": "Controlla la conversione: 10⁶ al µs sono 10¹² al secondo, non 10¹⁵."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l03.e04",
+      "livello": "base",
+      "dopo_sezione": "sicr.l03.s8",
+      "testo": "(a) Cifra **ZAINO** con il cifrario di Cesare e chiave $k = 3$ (scrivi le lettere senza spazi).\n(b) Il testo in chiaro **LUNA** diventa **HQJW**. Qual è la chiave $k$ (tra 0 e 25)?",
+      "suggerimento": "(a) Z = 25: che cosa fa il mod 26? (b) Ti basta una lettera: $k = (C - p) \\bmod 26$.",
+      "passi": [
+        "(a) Z = 25 → $(25 + 3) \\bmod 26 = 2$ = C; A = 0 → 3 = D; I = 8 → 11 = L; N = 13 → 16 = Q; O = 14 → 17 = R. Risultato: **CDLQR**.",
+        "(b) L = 11, H = 7: $k = (7 - 11) \\bmod 26 = -4 + 26 = 22$. Controllo con un'altra lettera: A = 0 → $(0 + 22) \\bmod 26 = 22$ = W. Torna: **k = 22**."
+      ],
+      "soluzione": "(a) CDLQR; (b) k = 22.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) cifrato",
+            "tipo": "testo",
+            "accettate": [
+              "cdlqr"
+            ],
+            "errori": {
+              "wxfkl": "Hai spostato all'indietro: cifrare è p + k."
+            }
+          },
+          {
+            "etichetta": "(b) chiave k",
+            "tipo": "numero",
+            "accettate": [
+              22
+            ],
+            "errori": {
+              "4": "Hai fatto p − C invece di C − p: da L a H si va indietro di 4.",
+              "-4": "Giusto lo spostamento, ma la chiave si scrive tra 0 e 25: aggiungi 26."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l03.f01",
+      "livello": "difficile",
+      "titolo": "La serratura della bicicletta",
+      "testo": "Un'azienda vende lucchetti elettronici per biciclette. L'algoritmo di cifratura l'ha inventato lei e lo tiene segreto; la chiave è di **16 bit**. Un appassionato smonta un lucchetto e pubblica l'algoritmo su internet.\n\n(a) L'azienda si difende: «Abbiamo anche una chiave segreta, quindi rispettiamo tutti i requisiti». Quale requisito non ha rispettato?\n(b) Ora che l'algoritmo è noto, quanto impiega in media la forza bruta a 1 crittografia al µs, in millisecondi? ($2^{15} = 32\\,768$)\n(c) L'azienda propone di mandare a ogni cliente una chiave nuova, sempre di 16 bit. Basta?",
+      "suggerimento": "(a) Su che cosa contava l'azienda per la sicurezza? (b) Quanti tentativi in media, e quanti microsecondi fa un millisecondo? (c) Quanto resiste una chiave nuova della stessa lunghezza?",
+      "passi": [
+        "(a) Il terzo requisito: la sicurezza deve essere intrinseca nell'algoritmo; tenerlo segreto può essere solo un accorgimento in più. Qui era l'elemento **determinante**.",
+        "(b) $2^{15} = 32\\,768$ tentativi a 1 al µs: $32\\,768$ µs ≈ **32,8 millisecondi**.",
+        "(c) No: anche la chiave nuova è di 16 bit e cade in 33 millisecondi. Serve un algoritmo pubblico e forte con una chiave lunga, cioè cambiare l'algoritmo, la cosa costosa che il terzo requisito evita."
+      ],
+      "soluzione": "(a) il terzo (algoritmo non necessariamente segreto); (b) circa 32,8 ms; (c) no.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a)",
+            "tipo": "scelta",
+            "opzioni": [
+              "Algoritmo forte",
+              "Chiave custodita in modo sicuro",
+              "Algoritmo non necessariamente segreto"
+            ],
+            "accettate": [
+              "Algoritmo non necessariamente segreto"
+            ],
+            "errori": {
+              "Algoritmo forte": "Anche quello è in pericolo, ma l'errore dell'azienda è nel ruolo che dà alla segretezza dell'algoritmo.",
+              "Chiave custodita in modo sicuro": "Le chiavi non sono state rubate: il problema è che l'azienda contava sul segreto dell'algoritmo."
+            }
+          },
+          {
+            "etichetta": "(b) millisecondi",
+            "tipo": "numero",
+            "accettate": [
+              32.8
+            ],
+            "tolleranza": 0.1,
+            "errori": {
+              "65.5": "Hai provato tutte le chiavi (2¹⁶). In media se ne prova metà.",
+              "32768": "Questi sono microsecondi: in un millisecondo ce ne sono mille."
+            }
+          },
+          {
+            "etichetta": "(c) basta una chiave nuova?",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "Sì": "Quanti bit ha la chiave nuova? Quanto resiste alla forza bruta, ora che l'algoritmo è pubblico?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l03.f02",
+      "livello": "difficile",
+      "titolo": "Una coppia basta",
+      "testo": "Darth intercetta il cifrato **AJQF**, prodotto con il cifrario di Cesare. Da un altro canale scopre soltanto che la **prima lettera** del testo in chiaro è **V**.\n\n(a) Che tipo di attacco sta facendo?\n(b) Qual è la chiave?\n(c) Qual è il testo in chiaro?\n(d) Il cifrario di Cesare rispetta il primo requisito (algoritmo «forte»)?",
+      "suggerimento": "(a) La coppia V → A l'ha scelta lui? (b) Quale formula lega chiave, lettera in chiaro e lettera cifrata? (c) Attento ai numeri negativi.",
+      "passi": [
+        "(a) Darth conosce una coppia chiaro-cifrato (V → A) che gli è capitata: **testo in chiaro noto**.",
+        "(b) A = 0, V = 21: $k = (0 - 21) \\bmod 26 = -21 + 26 = 5$.",
+        "(c) A = 0 → $(0 - 5) \\bmod 26 = 21$ = V; J = 9 → 4 = E; Q = 16 → 11 = L; F = 5 → 0 = A. Testo: **VELA**.",
+        "(d) No: il primo requisito chiede che la chiave non si scopra **anche** con coppie chiaro-cifrato. A Cesare basta **una lettera**."
+      ],
+      "soluzione": "(a) testo in chiaro noto; (b) k = 5; (c) VELA; (d) no.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "(a) attacco",
+            "tipo": "scelta",
+            "opzioni": [
+              "Solo testo cifrato",
+              "Testo in chiaro noto",
+              "Testo in chiaro scelto",
+              "Forza bruta"
+            ],
+            "accettate": [
+              "Testo in chiaro noto"
+            ],
+            "errori": {
+              "Testo in chiaro scelto": "Darth ha deciso lui che la prima lettera fosse V?",
+              "Solo testo cifrato": "Oltre al cifrato, Darth sa qualcosa del chiaro.",
+              "Forza bruta": "Non prova le chiavi una per una: la ricava dalla coppia."
+            }
+          },
+          {
+            "etichetta": "(b) chiave k",
+            "tipo": "numero",
+            "accettate": [
+              5
+            ],
+            "errori": {
+              "21": "Hai fatto p − C, cioè 21 − 0. La chiave è C − p: (0 − 21) mod 26.",
+              "-21": "Giusto il conto, ma il risultato va riportato tra 0 e 25: aggiungi 26."
+            }
+          },
+          {
+            "etichetta": "(c) testo in chiaro",
+            "tipo": "testo",
+            "accettate": [
+              "vela"
+            ],
+            "errori": {
+              "fovk": "Hai cifrato di nuovo (+5) invece di decifrare (−5)."
+            }
+          },
+          {
+            "etichetta": "(d) algoritmo forte",
+            "tipo": "scelta",
+            "opzioni": [
+              "Sì",
+              "No"
+            ],
+            "accettate": [
+              "No"
+            ],
+            "errori": {
+              "Sì": "Il primo requisito chiede di resistere a chi ha coppie chiaro-cifrato. Quante lettere sono bastate a Darth?"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sicr.l03.f03",
+      "livello": "difficile",
+      "titolo": "Dove sbaglia il collega",
+      "testo": "Un collega calcola la forza bruta su una chiave di **64 bit**, con un attaccante che fa $10^3$ crittografie al µs:\n\n1. Le chiavi possibili sono $2^{64}$.\n2. In media bisogna provarne metà: $2^{63} \\approx 9{,}2 \\times 10^{18}$.\n3. $10^3$ crittografie al µs sono $10^3$ crittografie al secondo.\n4. Quindi il tempo medio è $9{,}2 \\times 10^{18} / 10^3 = 9{,}2 \\times 10^{15}$ secondi, cioè circa 292 milioni di anni.\n\nQuale passo è sbagliato? E qual è il tempo medio giusto, in anni? (Un anno ha circa $3{,}156 \\times 10^7$ secondi.)",
+      "suggerimento": "Quanti microsecondi ci sono in un secondo?",
+      "passi": [
+        "Passi 1 e 2: giusti.",
+        "Passo 3: è l'errore. In un secondo ci sono $10^6$ µs, quindi $10^3$ al µs sono $10^3 \\times 10^6 = 10^9$ al secondo.",
+        "Il conto giusto: $9{,}2 \\times 10^{18} / 10^9 = 9{,}2 \\times 10^9$ secondi; diviso $3{,}156 \\times 10^7$ fa circa **292 anni**."
+      ],
+      "soluzione": "Il passo 3; circa 292 anni.",
+      "risposta": {
+        "caselle": [
+          {
+            "etichetta": "Passo sbagliato",
+            "tipo": "scelta",
+            "opzioni": [
+              "Passo 1",
+              "Passo 2",
+              "Passo 3",
+              "Passo 4"
+            ],
+            "accettate": [
+              "Passo 3"
+            ],
+            "errori": {
+              "Passo 2": "In media si prova metà delle chiavi: è la regola della tabella del docente.",
+              "Passo 4": "Il conto del passo 4 è giusto con il numero del passo 3: l'errore viene prima.",
+              "Passo 1": "Con 64 bit le chiavi sono proprio 2⁶⁴."
+            }
+          },
+          {
+            "etichetta": "Anni",
+            "tipo": "numero",
+            "accettate": [
+              292
+            ],
+            "tolleranza": 3,
+            "errori": {
+              "585": "Hai provato tutte le chiavi. In media se ne prova metà.",
+              "292000000": "È il numero del collega: hai usato i suoi 10³ al secondo. Correggi prima il passo 3."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "verifica": {
+    "spiegalo": [
+      "Che differenza c'è tra testo in chiaro noto e testo in chiaro scelto? Fai un esempio tuo per ciascuno.",
+      "Perché l'algoritmo di cifratura può essere pubblico, e la chiave no? Che cosa succede il giorno in cui uno dei due viene scoperto?",
+      "Calcola senza guardare: quanto tempo serve in media per una chiave di 56 bit a 10⁶ crittografie al µs? Scrivi i passaggi."
+    ],
+    "quiz": [
+      {
+        "id": "sicr.l03.q1",
+        "domanda": "In un sistema di cifratura simmetrica, che cosa hanno in comune mittente e destinatario?",
+        "opzioni": [
+          "la stessa chiave segreta",
+          "lo stesso testo cifrato, ma chiavi diverse",
+          "una chiave pubblica e una privata",
+          "un algoritmo segreto che solo loro conoscono"
+        ],
+        "corretta": 0,
+        "spiegazione": "Simmetrico vuol dire una sola chiave, la stessa dalle due parti. Due chiavi (pubblica e privata) sono il sistema asimmetrico; l'algoritmo può essere pubblico."
+      },
+      {
+        "id": "sicr.l03.q2",
+        "domanda": "Una ricercatrice studia sia come costruire cifrari sia come romperli. In quale disciplina lavora?",
+        "opzioni": [
+          "solo nella crittografia",
+          "solo nell'analisi crittografica",
+          "nella criptologia",
+          "nella crittografia simmetrica"
+        ],
+        "corretta": 2,
+        "spiegazione": "La criptologia è l'insieme di crittografia (costruire sistemi) e analisi crittografica (romperli). Le altre ne coprono solo una parte."
+      },
+      {
+        "id": "sicr.l03.q3",
+        "domanda": "Nel modello simmetrico, la chiave segreta è:",
+        "opzioni": [
+          "scelta in base al testo in chiaro da cifrare",
+          "contenuta nell'algoritmo di cifratura, come una costante",
+          "pubblica, come lo è l'algoritmo di decrittografia",
+          "indipendente dal testo in chiaro e dall'algoritmo"
+        ],
+        "corretta": 3,
+        "spiegazione": "La chiave si sceglie a parte: non dipende né dal messaggio né dall'algoritmo, e deve restare segreta."
+      },
+      {
+        "id": "sicr.l03.q4",
+        "domanda": "Un'azienda pubblica il proprio algoritmo di cifratura. Che cosa deve restare segreto perché il sistema resti sicuro?",
+        "opzioni": [
+          "solo la chiave",
+          "anche l'algoritmo di decrittografia",
+          "le coppie chiaro-cifrato già prodotte",
+          "nulla: un algoritmo forte basta da solo"
+        ],
+        "corretta": 0,
+        "spiegazione": "Il segreto è la chiave. L'algoritmo può essere pubblico, e un algoritmo forte resiste anche a chi ha coppie chiaro-cifrato."
+      },
+      {
+        "id": "sicr.l03.q5",
+        "domanda": "Nel modello con il criptoanalista, che cosa cerca soprattutto l'attaccante?",
+        "opzioni": [
+          "il testo cifrato Y",
+          "la chiave segreta K",
+          "l'algoritmo di cifratura E",
+          "l'algoritmo di decifratura D"
+        ],
+        "corretta": 1,
+        "spiegazione": "Prova a stimare X e soprattutto K: con la chiave legge tutti i messaggi. Y lo vede già sul canale; E e D può già conoscerli."
+      },
+      {
+        "id": "sicr.l03.q6",
+        "domanda": "I tre aspetti indipendenti di un sistema crittografico riguardano:",
+        "opzioni": [
+          "la chiave, il canale sicuro e la terza parte fidata",
+          "operazioni, numero di chiavi, modo di elaborare il testo",
+          "l'algoritmo, il testo cifrato e il testo in chiaro di partenza",
+          "sostituzione, cifratura, decifratura"
+        ],
+        "corretta": 1,
+        "spiegazione": "Sostituzione o trasposizione; una o due chiavi; a blocchi o a flussi."
+      },
+      {
+        "id": "sicr.l03.q7",
+        "domanda": "La trasposizione consiste nel:",
+        "opzioni": [
+          "sostituire ogni elemento con un altro",
+          "usare due chiavi diverse",
+          "elaborare un blocco alla volta",
+          "cambiare la posizione degli elementi"
+        ],
+        "corretta": 3,
+        "spiegazione": "Gli elementi restano gli stessi e cambiano posto. Sostituire è l'altra operazione."
+      },
+      {
+        "id": "sicr.l03.q8",
+        "domanda": "Nell'attacco con testo in chiaro noto il criptoanalista ha, oltre all'algoritmo e al cifrato:",
+        "opzioni": [
+          "una o più coppie chiaro-cifrato prodotte con la chiave",
+          "un testo in chiaro scelto da lui, con il suo testo cifrato",
+          "solo la lunghezza della chiave segreta usata dal mittente",
+          "un cifrato scelto da lui e il suo decifrato"
+        ],
+        "corretta": 0,
+        "spiegazione": "Le coppie gli capitano, non le sceglie. Scegliere il chiaro è il testo in chiaro scelto; scegliere il cifrato è il testo cifrato scelto."
+      },
+      {
+        "id": "sicr.l03.q9",
+        "domanda": "Un algoritmo è incondizionatamente sicuro se:",
+        "opzioni": [
+          "violarlo costa più di quanto valgono i dati che protegge",
+          "violarlo richiede più tempo della vita utile dei dati",
+          "nessun tempo basta, perché il cifrato non contiene l'informazione",
+          "usa una chiave di almeno 128 bit, che nessun computer prova tutta"
+        ],
+        "corretta": 2,
+        "spiegazione": "Le prime due sono i criteri della sicurezza computazionale. Incondizionata vuol dire che il cifrato non contiene l'informazione cercata: esiste solo per il One-Time Pad."
+      },
+      {
+        "id": "sicr.l03.q10",
+        "domanda": "Un algoritmo è computazionalmente sicuro se soddisfa:",
+        "opzioni": [
+          "tutti e due i criteri di costo e di tempo",
+          "almeno uno dei criteri di costo e di tempo",
+          "il criterio di costo, mai quello di tempo",
+          "nessun criterio: basta che la chiave sia abbastanza lunga"
+        ],
+        "corretta": 1,
+        "spiegazione": "Basta uno: il costo supera il valore, oppure il tempo supera la vita utile."
+      },
+      {
+        "id": "sicr.l03.q11",
+        "domanda": "Con il cifrario di Cesare e chiave k, la decifratura di una lettera C è:",
+        "opzioni": [
+          "(C + k) mod 26",
+          "(k − C) mod 26",
+          "(C − k) mod 26",
+          "C mod (26 − k)"
+        ],
+        "corretta": 2,
+        "spiegazione": "Si torna indietro di k posizioni, nell'alfabeto ciclico: (C − k) mod 26. (C + k) è la cifratura."
+      },
+      {
+        "id": "sicr.l03.q12",
+        "domanda": "Perché la forza bruta sul cifrario di Cesare è praticabile?",
+        "opzioni": [
+          "perché non serve conoscere l'algoritmo per provare le chiavi",
+          "perché la chiave è lunga 56 bit, come quella di DES",
+          "perché ogni lettera è cifrata con un algoritmo diverso",
+          "perché le chiavi sono poche e la lingua del chiaro si riconosce"
+        ],
+        "corretta": 3,
+        "spiegazione": "26 chiavi (5 bit) e un chiaro riconoscibile. L'algoritmo invece serve: senza, non si possono provare le chiavi. E l'algoritmo è uno solo per tutte le lettere."
+      },
+      {
+        "id": "sicr.l03.q13",
+        "domanda": "Alice e Bob usano la cifratura simmetrica. Senza quale di questi il modello funziona lo stesso?",
+        "opzioni": [
+          "un ente che li aiuta a scambiarsi la chiave",
+          "l'algoritmo con cui Bob torna al testo in chiaro",
+          "la chiave condivisa da tutti e due",
+          "il messaggio trasformato che viaggia sul canale"
+        ],
+        "corretta": 0,
+        "spiegazione": "La terza parte può aiutare a distribuire la chiave (secondo requisito), ma non è uno dei 5 elementi. Gli altri tre sono l'algoritmo di decrittografia, la chiave e il testo cifrato."
+      },
+      {
+        "id": "sicr.l03.q14",
+        "domanda": "Chiave di 56 bit, attaccante da 10¹² chiavi al secondo: quanto dura in media la forza bruta?",
+        "opzioni": [
+          "circa 1 ora",
+          "circa 10 ore",
+          "circa 20 ore",
+          "circa 1142 anni"
+        ],
+        "corretta": 1,
+        "spiegazione": "2⁵⁵ ≈ 3,6 × 10¹⁶ tentativi medi, diviso 10¹² al secondo: 36 000 secondi, 10 ore. 20 ore è con tutte le chiavi; 1 ora è a 10¹³ al secondo; 1142 anni a 10⁶ al secondo."
+      }
+    ]
+  }
+}
