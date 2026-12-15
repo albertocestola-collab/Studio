@@ -3401,9 +3401,11 @@ const periodoDi=(P,k)=>arr(P.periodi).find(x=>x&&(!x.dal||k>=x.dal)&&isDate(x.al
 function capFor(P,k){const p=periodoDi(P,k);return p?+p.minuti_giorno:(+P.minuti_giorno||90)}
 /* il testo «quanto al giorno»: con i periodi dice fino a quando vale e cosa viene dopo */
 function minText(P,today){
-  const per=arr(P.periodi).filter(x=>x&&isDate(x.al)&&x.al>=today&&+x.minuti_giorno>=15).sort((a,b)=>a.al.localeCompare(b.al));
+  /* v45: i periodi di un giorno solo (giorni più corti, sabati in più) non si elencano: si vedono nella settimana */
+  const all=arr(P.periodi).filter(x=>x&&isDate(x.al)&&x.al>=today&&+x.minuti_giorno>=15),per=all.filter(x=>x.dal!==x.al).sort((a,b)=>a.al.localeCompare(b.al));
   if(!per.length)return `<b>${fmtMin(+P.minuti_giorno||90)} al giorno</b>`;
   return per.map(x=>`<b>${fmtMin(+x.minuti_giorno)} al giorno</b> ${x.dal&&x.dal>today?'dal '+esc(shortDate(x.dal))+' ':''}fino a ${esc(dayDate(x.al))}`).join(', ')+`, poi <b>${fmtMin(+P.minuti_giorno||90)}</b>`}
+const oneDays=(P,today)=>arr(P.periodi).filter(x=>x&&isDate(x.al)&&x.al>=today&&x.dal===x.al&&+x.minuti_giorno>=15).length;
 const studyDays=P=>arr(P.giorni_settimana).length?P.giorni_settimana:[1,2,3,4,5];
 /* v45: un periodo può avere i suoi giorni di studio (per esempio anche il sabato prima di una prova) */
 const isStudyDay=(k,P)=>{const p=periodoDi(P,k),g=p&&arr(p.giorni_settimana).length?p.giorni_settimana:studyDays(P);return g.includes(parseKey(k).getDay())&&!arr(P.liberi).includes(k)};
@@ -3773,7 +3775,7 @@ function renderPiano(){const v=$('#v-piano'),st=planState();
   if(!st){v.innerHTML=`<h1 class="page-h">Piano</h1><section class="card"><p style="margin:0">Il piano di studio arriva da solo quando Claude lo pubblica.</p></section>`;return}
   const pv=PV_LBL[S.pv]?S.pv:'sett',g=studyDays(st.P),gn=g.length===5&&[1,2,3,4,5].every(x=>g.includes(x))?'dal lunedì al venerdì':g.map(x=>GSH[x]).join(', ');
   const body=pv==='sett'?weekHTML(st):pv==='giorni'?daysHTML(st):pv==='percorso'?percorsoHTML(st.P):impegniHTML(st);
-  v.innerHTML=`<div class="pv-top"><div><h1 class="page-h">Piano</h1><p class="muted" style="margin:6px 0 0">Tempo consigliato: ${minText(st.P,st.today)}, ${esc(gn)}.</p></div>
+  v.innerHTML=`<div class="pv-top"><div><h1 class="page-h">Piano</h1><p class="muted" style="margin:6px 0 0">Tempo consigliato: ${minText(st.P,st.today)}, ${esc(gn)}.${(n=>n?` ${n===1?'Un giorno ha':n+' giorni hanno'} un tempo diverso: li vedi nella settimana.`:'')(oneDays(st.P,st.today))}</p></div>
     <div class="seg pv-seg" role="group" aria-label="Viste del piano">${Object.entries(PV_LBL).map(([k,t])=>`<button data-act="piano-go" data-v="${k}" aria-pressed="${pv===k}">${t}</button>`).join('')}</div></div>
     ${pv==='giorni'?`<section class="card stack-s"><div class="eyebrow">Come va</div>${planSemHTML(st,true)}</section>`:''}
     ${body}
