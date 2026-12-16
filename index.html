@@ -3039,7 +3039,7 @@ const MLONG=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','a
 const GLONG=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
 const guidaS=()=>{const g=S.imp.guida_esami;return g&&typeof g==='object'&&!Array.isArray(g)?g:null};
 const longDate=k=>{const d=parseKey(k);return GLONG[d.getDay()]+' '+d.getDate()+' '+MLONG[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')};
-const perDays=ps=>ps.map(q=>parseKey(q.dal).getDate()+'–'+parseKey(q.al).getDate());
+const perDays=ps=>ps.map(q=>parseKey(q.dal).getDate()+(q.al===q.dal?'':'–'+parseKey(q.al).getDate()));
 const perText=ps=>{const d=parseKey(ps[0].dal);return perDays(ps).join(' o ')+' '+MLONG[d.getMonth()]+' '+d.getFullYear()};
 const isN=v=>typeof v==='number'&&isFinite(v);
 /* tutte le prove degli esami in corso, in ordine di data; per le finali conta il primo periodo non ancora passato */
@@ -3487,7 +3487,9 @@ const LMIN=new WeakMap();
 function lessonMin(t){let m=LMIN.get(t);if(m)return m;
   const tm=topicTime(t),ids=new Set(arr(t.sezioni).map(s=>s.id)),fine=arr(t.esercizi).filter(x=>!(x&&x.dopo_sezione&&ids.has(x.dopo_sezione))).length,nq=arr(obj(t.verifica).quiz).length;
   m={tot:tm.tot+fine*6+Math.ceil(nq*0.6),sec:tm.tot||1,per:tm.per};LMIN.set(t,m);return m}
-const attMin=a=>{const t=attTopic(a);return t?lessonMin(t).tot:(+a.minuti||0)};
+/* v47: livello «veloce» = una lezione da fare col quiz e il riepilogo: valgono i minuti scritti nel piano, non quelli della lezione intera */
+const isVel=a=>a.livello==='veloce';
+const attMin=a=>{const t=isVel(a)?null:attTopic(a);return t?lessonMin(t).tot:(+a.minuti||0)};
 /* quanto è fatto di un'attività (0…1); con «before» conta solo quello fatto prima di quel giorno */
 function attFrac(a,before){
   const r=S.prog.get('att:'+a.id);if(r&&(!before||r.data<before))return 1;
@@ -3565,12 +3567,15 @@ function planState(){
   }
   /* 3. semaforo: ci sta tutto prima della prova? (contano solo i giorni in cui si studia davvero, impegni compresi) */
   const studyBetween=(a,b)=>{let n=0;for(let d=addDays(a,1);d<=b;d=addDays(d,1))if(D(d).cap>=10)n++;return n};
-  const sem=tracks.map(t=>{
+  /* v47: un binario di sole prenotazioni non ha semaforo: c'è già in «Da non perdere» */
+  const sem=tracks.filter(t=>!arr(t.b.attivita).every(a=>isS(a.prenota))).map(t=>{
     const all=arr(t.b.attivita),tot=all.reduce((s,a)=>s+attMin(a),0),done=all.reduce((s,a)=>s+attMin(a)*attFrac(a),0);
     const first=[...(oggi.length?[{k:today,items:oggi}]:[]),...days].find(d=>d.items.some(x=>x.t.b.id===t.b.id));
     const short=trackLeft(t),f=fine[t.b.id];
     let col,txt;
-    if(short>0){
+    /* v47: un binario facoltativo («solo se avanza tempo») non diventa mai rosso */
+    if(t.b.facoltativo&&f!=='fatto'){col='opt';txt=short>0?`per ora non ci sta, e va bene così: restano fuori circa ${fmtMin(short)}.`:`ci sta, finisci ${f===today?'oggi':dayDate(f)}.`}
+    else if(short>0){
       const avail=Math.max(1,studyBetween(today,t.entro)),extra=Math.ceil(short/avail/5)*5;
       col='red';txt=`Non ci sta tutto prima della prova: restano fuori circa ${fmtMin(short)}. Servirebbero ${extra} minuti in più al giorno, oppure chiedi a Claude di rivedere il piano.`;
     }else if(f==='fatto'){col='ok';txt='Tutto fatto per questa prova.'}
@@ -3581,10 +3586,11 @@ function planState(){
   });
   return {P,D,cap,today,studyToday,oggi,days,sem,tracks};
 }
-const SEM_LBL={ok:'In linea',warn:'Poco margine',red:'Non ci sta'};
-const semChip=c=>`<span class="chip ${c==='ok'?'ok':c==='warn'?'warn':'red'}">${SEM_LBL[c]}</span>`;
+const SEM_LBL={ok:'In linea',warn:'Poco margine',red:'Non ci sta',opt:'Facoltativo'};
+const semChip=c=>`<span class="chip ${c==='ok'?'ok':c==='warn'?'warn':c==='opt'?'':'red'}">${SEM_LBL[c]}</span>`;
 /* per un argomento dell'app: quante sezioni circa stanno nei minuti di oggi, e a che punto sei */
-function secHint(x,t){const st=topicStats(t),n=Math.max(1,Math.min(st.tot,Math.round(x.min/attMin(x.a)*st.tot)));
+function secHint(x,t){if(isVel(x.a))return `veloce: prima il quiz · ${topicStats(t).read} di ${topicStats(t).tot} lette`;
+  const st=topicStats(t),n=Math.max(1,Math.min(st.tot,Math.round(x.min/attMin(x.a)*st.tot)));
   return (x.fine?'fino alla fine':`circa ${pl(n,'sezione','sezioni')}`)+` · ${st.read} di ${st.tot} lette`}
 function planItemMeta(x,showEx){
   const t=attTopic(x.a),tot=attMin(x.a),bits=[];
@@ -3637,7 +3643,7 @@ function planNowCard(st){
    v45: il conto alla rovescia è quello della prossima prova (prenotata, se l'hai segnata), con il suo nome */
 function examCards(st){const act=activeExams(),by=new Map();
   for(const s of st.sem){const g=by.get(s.t.e.id)||[];g.push(s);by.set(s.t.e.id,g)}
-  const rank={ok:0,warn:1,red:2};
+  const rank={opt:-1,ok:0,warn:1,red:2};
   return [...by.values()].map(g=>{const e=g[0].t.e,i=act.findIndex(x=>x.id===e.id),nx=examNext(e),k=nx?nx.k:examDate(e),d=isDate(k)?diffDays(todayKey(),k):null;
     const done=g.reduce((a,s)=>a+s.done,0),tot=g.reduce((a,s)=>a+s.tot,0),pc=tot?Math.round(done/tot*100):0;
     const worst=g.reduce((w,s)=>rank[s.col]>rank[w]?s.col:w,'ok');
