@@ -2308,8 +2308,9 @@ function tx(stores,fn){return new Promise((res,rej)=>{
   t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('Salvataggio annullato'));
 })}
 const getAll=store=>reqP(db.transaction(store).objectStore(store).getAll());
-const put=(store,val)=>tx([store],t=>t.objectStore(store).put(val));
-const del=(store,key)=>tx([store],t=>t.objectStore(store).delete(key));
+/* v48: ogni salvataggio dei progressi avvisa la cartella dei dati; una cancellazione lascia un segno (vedi «cartella dei dati») */
+const put=(store,val)=>{if(store==='progressi')syTouch();return tx([store],t=>t.objectStore(store).put(val))};
+const del=(store,key)=>{if(store==='progressi')return syForget(key);return tx([store],t=>t.objectStore(store).delete(key))};
 
 /* ---------- stato ---------- */
 const S={esami:new Map(),arg:new Map(),prog:new Map(),imp:{},
@@ -2325,7 +2326,9 @@ async function loadAll(){
   S.esami=new Map(e.map(x=>[x.id,x]));S.arg=new Map(a.map(x=>[x.id,x]));
   S.prog=new Map(p.map(x=>[x.id,x]));S.imp=Object.fromEntries(i.map(x=>[x.k,x.v]));
 }
-async function setImp(k,v){S.imp[k]=v;await put('impostazioni',{k,v})}
+async function setImp(k,v){const old=S.imp[k];S.imp[k]=v;
+  if(SY_KEYS.includes(k)&&syStamp(k,old,v)){syTouch();await tx(['impostazioni'],t=>{const o=t.objectStore('impostazioni');o.put({k,v});o.put({k:'sy_meta',v:S.imp.sy_meta})});return}
+  await put('impostazioni',{k,v})}
 const isRead=id=>S.prog.has('let:'+id);
 async function toggleRead(id){
   const key='let:'+id;
@@ -3767,7 +3770,7 @@ function impegniHTML(st){const P=st.P,mine=myImp().sort((a,b)=>a.dal.localeCompa
   const row=(x,mio)=>`<div class="imp-it"><span class="imp-w"><b>${esc(impWhen(x))}</b><span class="muted small">${esc(x.nota||'Impegno')} · ${esc(impWhat(x))}</span></span>${mio?`<button class="btn small ghost" data-act="imp-del" data-id="${esc(x.id)}" aria-label="Togli l'impegno ${esc(impWhen(x))}">Togli</button>`:'<span class="chip">da Claude</span>'}</div>`;
   const sc=scadenze();
   return `<section class="card stack-s"><div class="eyebrow">I tuoi impegni</div>
-    <p class="muted small" style="margin:0">Un giorno in cui non puoi studiare, o hai meno tempo: il piano lo salta (o lo accorcia) e sposta il resto sui giorni dopo. Restano su questo dispositivo e vanno a Claude con l'export dei progressi.</p>
+    <p class="muted small" style="margin:0">Un giorno in cui non puoi studiare, o hai meno tempo: il piano lo salta (o lo accorcia) e sposta il resto sui giorni dopo. Claude li legge dalla cartella su OneDrive o con l'export.</p>
     ${fut.length?`<div class="imp-list">${fut.map(x=>row(x,true)).join('')}</div>`:'<div class="muted">Nessun impegno segnato.</div>'}
     <div class="btnrow"><button class="btn primary" data-act="imp-add">Aggiungi un impegno</button></div>
     ${old.length?`<details class="pv-det"><summary><b>Impegni passati</b><span class="muted small">${old.length}</span></summary><div class="imp-list">${old.map(x=>row(x,true)).join('')}</div></details>`:''}</section>
@@ -3819,7 +3822,7 @@ function esitoSheet(eid,pid){const e0=S.esami.get(eid),pr=e0&&arr(e0.prove).find
     <div class="radios">${opt('superata','Superata')}${opt('in_verifica','Fatta: aspetto il voto')}${opt('non_superata','Non superata')}${opt('saltata','Non l\'ho fatta')}</div>
     <div class="grid2c"><label class="lbl">Risposte giuste <span class="muted small">(se lo sai)</span><input class="field" type="text" inputmode="numeric" id="es-voto" value="${es.voto!=null?esc(es.voto):''}" autocomplete="off"></label>
       <label class="lbl">Su<input class="field" type="text" inputmode="numeric" id="es-su" value="${esc(su)}" autocomplete="off"></label></div>
-    <p class="note">Resta su questo dispositivo e va a Claude con l'export. Quando Claude legge il voto sul portale, vale quello.</p>
+    <p class="note">Resta tra i tuoi dati: Claude lo legge dalla cartella su OneDrive o con l'export. Quando Claude legge il voto sul portale, vale quello.</p>
     <div class="foot">${x.es&&x.es.da==='tu'?`<button class="btn ghost" data-act="esito-del" data-e="${esc(eid)}" data-p="${esc(pid)}">Togli</button>`:'<button class="btn ghost" data-act="close">Annulla</button>'}<button class="btn primary" data-act="esito-save" data-e="${esc(eid)}" data-p="${esc(pid)}">Salva</button></div></div>`)}
 async function planSaved(k,v,msg){await setImp(k,v);await setImp('piano_ts',Date.now());closeSheet();toast(msg||'Il piano si è aggiornato');render()}
 
@@ -3841,7 +3844,7 @@ function renderAdesso(){
     /* v45: oggi non posso / oggi ho poco tempo: un impegno per oggi, il piano si sposta subito */
     const myToday=c.imps.filter(x=>x.mio);
     const todayBtns=c.study&&!c.prove.length?(myToday.length?'':`<div class="btnrow imp-btns"><button class="btn small ghost" data-act="imp-poco">Oggi ho poco tempo</button><button class="btn small ghost" data-act="imp-oggi">Oggi non posso</button></div>`):'';
-    v.innerHTML=`<h1 class="page-h">Adesso</h1>${simNowCard()}<div class="home"><div class="h-now">${planNowCard(st)}${upd}${fixNowCard()}</div><div class="h-side">
+    v.innerHTML=`<h1 class="page-h">Adesso</h1>${syNowCard()}${simNowCard()}<div class="home"><div class="h-now">${planNowCard(st)}${upd}${fixNowCard()}</div><div class="h-side">
     ${st.oggi.length?`<section class="card stack-s"><div class="day-h"><span class="eyebrow">Il piano di oggi</span><span class="muted small num">${fmtMin(done)} di ${fmtMin(tot)} consigliati</span></div>
       <span class="bar"><b style="width:${tot?Math.round(done/tot*100):0}%"></b></span>
       ${c.imps.length?todayImpHTML(st):''}
@@ -3854,7 +3857,7 @@ function renderAdesso(){
     <p class="note">Il piano si ricalcola da solo ogni volta che leggi una sezione o spunti un'attività.</p>`;
     return;
   }
-  const a=resumeTopic();let h='<h1 class="page-h">Adesso</h1>'+simNowCard();
+  const a=resumeTopic();let h='<h1 class="page-h">Adesso</h1>'+syNowCard()+simNowCard();
   if(a){const e=S.esami.get(a.esame_id),st=topicStats(a);
     h+=`<section class="card now stack-s"><div class="eyebrow">Riprendi · ${esc(e?e.nome:'')}</div>
       <div class="what">${esc(a.titolo)}</div>
@@ -4325,6 +4328,7 @@ function renderDati(){
   <section class="card stack-s" id="modo"><div class="eyebrow">Il tuo modo di studiare</div>
     <p style="margin:0">Stile, grandezza del testo, righe e movimento stanno nelle <b>Impostazioni</b>${matchMedia('(min-width:1100px)').matches?', in basso nella barra a sinistra, da ogni pagina':''}.</p>
     <div class="btnrow"><button class="btn primary" data-act="settings">Apri le impostazioni</button></div></section>
+  <section class="card stack-s"><div class="eyebrow">Copia automatica su OneDrive</div><div class="stack-s" id="sy-box">${syBoxHTML()}</div></section>
   <section class="card stack-s"><div class="eyebrow">Da Claude all'app</div>
     <p style="margin:0">I contenuti arrivano da soli: quando Claude corregge o aggiunge una lezione, l'app la scarica e sostituisce quella vecchia. I tuoi progressi restano.</p>
     <div class="muted small">${esc(remoteStatus())} Nell'app: ${pl(sito,'file dal sito','file dal sito')}${mano.length?` e ${pl(mano.length,'importato a mano','importati a mano')}`:''}.</div>
@@ -4337,13 +4341,13 @@ function renderDati(){
     ${mano.length?`<div class="stack-s">${limited('mano',mano,([k,x])=>`<div class="examrow"><span style="min-width:0;overflow-wrap:anywhere"><b>${esc(nome(x))}</b><br><span class="muted small">${esc(TN[x.tipo]||x.tipo)} · importato a mano</span></span><span class="muted small num">${x.ts?esc(shortDate(keyOf(new Date(x.ts)))):''}</span></div>`)}</div>`:''}</section>
   <section class="card stack-s"><div class="eyebrow">Dall'app a Claude</div>
     <div class="muted small">${last?`Ultimo export il ${esc(shortDate(last.data))}. `:''}${pending?pl(pending,'novità','novità')+' da mandare.':'Nessuna novità dall\'ultimo export.'}</div>
-    <button class="btn big${pending?' primary':''}" data-act="export">Esporta i progressi</button>
+    ${S.imp.sy_dir?'<div class="muted small">Con la cartella collegata Claude li legge già da lì: l\'export serve solo se te lo chiede.</div>':''}<button class="btn big${pending&&!S.imp.sy_dir?' primary':''}" data-act="export">Esporta i progressi</button>
     <div class="muted small">Le tue spiegazioni «spiegalo», con la domanda e la lezione: incollale a Claude e ti dice se il ragionamento torna. ${spNew?pl(spNew,'nuova','nuove')+' da mandare.':spAll?'Nessuna nuova dall\'ultima copia.':'Non ne hai ancora scritte: le trovi in fondo alle lezioni.'}</div>
     ${spNew?'<button class="btn" data-act="copy-sp">Copia le mie spiegazioni per Claude</button>':''}${spAll?`<button class="btn ghost" data-act="copy-sp" data-all="1">${spNew?'Copia tutte':'Copia di nuovo tutte'} (${spAll})</button>`:''}</section>
   <section class="card stack-s"><div class="eyebrow">Spazio usato</div><div id="storage" class="muted">Calcolo…</div></section>
   ${isStandalone()||!matchMedia('(pointer:fine)').matches?'':`<section class="card stack-s"><div class="eyebrow">Installala sul PC</div>
     <div class="muted small">In Chrome o Edge clicca l'icona di installazione a destra nella barra dell'indirizzo (un monitor con una freccia). L'app si apre in una finestra sua e funziona anche senza internet.</div></section>`}
-  <p class="note">Archivio e backup completo arrivano con la tappa 4. Fino ad allora, i tuoi dati stanno solo in questa app, su questo dispositivo: il PC e il telefono hanno ognuno i suoi.</p>`;
+  ${S.imp.sy_dir?'':'<p class="note">I tuoi dati stanno solo in questa app, su questo dispositivo: il PC e il telefono hanno ognuno i suoi.</p>'}`;
   fillStorage();
 }
 async function fillStorage(){
@@ -4441,6 +4445,11 @@ const ACT={
     else toast('Non riesco a copiare')},
   'nov-open':()=>{S.novOpen=true;render()},
   wk:b=>{S.wk=Math.min(0,(S.wk||0)+(+b.dataset.d||0));render()},
+  /* cartella dei dati (v48) */
+  'sy-connect':()=>syConnect(),
+  'sy-resume':async()=>{try{if(await syPerm(S.imp.sy_dir,true)!=='granted'){toast('Senza permesso non posso salvare nella cartella');return}}catch(e){}await syRun();if(S.sy.st==='ok')toast('Salvato nella cartella')},
+  'sy-now':async()=>{SYR.tries=0;await syRun();if(S.sy.st==='ok')toast('Salvato nella cartella')},
+  'sy-off':async()=>{delete S.imp.sy_dir;S.sy={st:'',msg:'',bad:[],ts:0};await del('impostazioni','sy_dir');toast('Scollegata. I file nella cartella restano');render()},
   'nov-close':async()=>{await setImp('ultime_novita',null);render()},
   /* la lezione che stai leggendo è stata aggiornata (o tolta): «Ricarica» mostra la versione nuova */
   'upd-reload':()=>{applyPend();S.open=null;render()},
@@ -4746,6 +4755,155 @@ async function migrate(){
   S.esami=new Map();S.arg=new Map();delete S.imp.pacchetti;S.imp.file=reg;S.imp.formato=2;if(had)S.imp.passaggio=now;
 }
 
+/* ---------- cartella dei dati su OneDrive (v48, tappa 1 di guida/proposte/2026-12-17-dati-privati-e-onedrive.md) ----------
+   Al PC (Chrome o Edge) l'app tiene una copia dei tuoi dati nella cartella «studio-dati», scelta da te una volta. Niente rete, niente account:
+   l'app scrive un file e OneDrive lo porta in giro. Regole:
+   - ogni dispositivo scrive SOLO il suo file (dispositivi/<nome>.json), così OneDrive non crea copie in conflitto;
+   - prima di scrivere legge tutti i file e li unisce ai dati di qui: per ogni voce vale la più recente, un esercizio «fatto» resta fatto;
+   - una cancellazione lascia un segno con l'ora (impostazioni.sy_meta), altrimenti la voce tornerebbe da un altro dispositivo;
+   - prima di cambiare i dati di qui salva com'erano in copie/ (una al giorno);
+   - un file che non si legge si salta e si dice: non fa mai cancellare niente. Senza cartella l'app funziona come prima.
+   Voce = «progressi/<id>» oppure «<impostazione>/<id>»: {ts, v}; senza v vuol dire cancellata. */
+const SY_DIR='studio-dati',SY_MAPS=['prenotazioni','esiti','scelte_esami','requisiti_spunte'],SY_KEYS=[...SY_MAPS,'impegni','ordine_esami'];
+const SY_TIPI=['lettura','esercizio','quiz','spiegalo','attivita','simulazione'];
+const SYR={busy:false,again:false,timer:0,tries:0};
+S.sy={st:'',msg:'',bad:[],ts:0};
+const syOK=()=>typeof window.showDirectoryPicker==='function';
+const syKeyOK=k=>typeof k==='string'&&/^[\w.:|\/-]{1,240}$/.test(k)&&!k.split('/').includes('__proto__');
+const syTs=n=>typeof n==='number'&&isFinite(n)&&n>0?n:0;
+const syList=(k,v)=>k==='impegni'?arr(v).filter(x=>x&&x.id).map(x=>[String(x.id),x]):k==='ordine_esami'?(arr(v).length?[['tutto',v]]:[]):Object.entries(obj(v));
+/* una voce delle impostazioni arrivata da un file: solo le forme che l'app conosce */
+function syValOK(k,v){
+  if(k==='impegni')return isDate(obj(v).dal)&&typeof v.id==='string'&&(v.al==null||isDate(v.al))&&(v.nota==null||typeof v.nota==='string')&&(v.minuti==null||typeof v.minuti==='number');
+  if(k==='prenotazioni')return isDate(obj(v).data);
+  if(k==='esiti')return Object.hasOwn(ESITO_LBL,String(obj(v).stato))&&isDate(v.data)&&['voto','su'].every(x=>v[x]==null||typeof v[x]==='number');
+  if(k==='requisiti_spunte')return v===true;
+  if(k==='ordine_esami')return Array.isArray(v)&&v.every(x=>typeof x==='string'&&ID_RE.test(x));
+  if(k==='scelte_esami'){const o=obj(v);return Object.keys(o).length>0&&(o.data_esame==null||isDate(o.data_esame))&&(o.ore_settimanali==null||typeof o.ore_settimanali==='number')&&(o.pausa==null||typeof o.pausa==='boolean')}
+  return false}
+const syRecOK=r=>r&&typeof r==='object'&&syKeyOK(r.id)&&SY_TIPI.includes(r.tipo)&&isDate(r.data)&&syTs(r.ts)>0;
+/* segna l'ora delle voci cambiate in un'impostazione; true se è cambiato qualcosa */
+function syStamp(k,old,now){
+  const a=new Map(syList(k,old)),b=new Map(syList(k,now)),m={...obj(S.imp.sy_meta)},ts=Date.now();let ch=false;
+  for(const id of new Set([...a.keys(),...b.keys()]))if(JSON.stringify(a.get(id))!==JSON.stringify(b.get(id))){m[k+'/'+id]=ts;ch=true}
+  if(ch)S.imp.sy_meta=m;return ch}
+function syForget(key){S.imp.sy_meta={...obj(S.imp.sy_meta),['progressi/'+key]:Date.now()};syTouch();
+  return tx(['progressi','impostazioni'],t=>{t.objectStore('progressi').delete(key);t.objectStore('impostazioni').put({k:'sy_meta',v:S.imp.sy_meta})})}
+/* da «progressi + impostazioni + segni» alle voci; vale per i dati di qui e per quelli di un file */
+function syState(prog,imp,meta){
+  const out=new Map();
+  for(const r of prog)if(syRecOK(r))out.set('progressi/'+r.id,{ts:r.ts,v:r});
+  for(const k of SY_KEYS)for(const [id,v] of syList(k,imp[k])){const key=k+'/'+id;if(syKeyOK(key)&&syValOK(k,v))out.set(key,{ts:syTs(meta[key]),v})}
+  for(const key of Object.keys(meta)){const ts=syTs(meta[key]);if(ts&&!out.has(key)&&syKeyOK(key)&&['progressi',...SY_KEYS].includes(key.split('/')[0]))out.set(key,{ts})}
+  return out}
+const syLocal=()=>syState(S.prog.values(),S.imp,obj(S.imp.sy_meta));
+function syBest(a,b){
+  const f=x=>!!(x.v&&x.v.tipo==='esercizio'&&x.v.esito==='fatto');
+  if(f(a)!==f(b))return f(a)?a:b;
+  if(a.ts!==b.ts)return a.ts>b.ts?a:b;
+  if(!a.v!==!b.v)return a.v?a:b;
+  return JSON.stringify(a.v)>=JSON.stringify(b.v)?a:b}
+function syMerge(list){const out=new Map();for(const m of list)for(const [k,x] of m)out.set(k,out.has(k)?syBest(out.get(k),x):x);return out}
+const sySame=(a,b)=>!!a===!!b&&(!a||(a.ts===b.ts&&JSON.stringify(a.v)===JSON.stringify(b.v)));
+function syDiff(a,b){const out=[];for(const k of new Set([...a.keys(),...b.keys()]))if(!sySame(a.get(k),b.get(k)))out.push(k);return out}
+/* il contenuto del file di un dispositivo: leggibile anche da Claude */
+function syFile(m,dev){
+  const o={studio_dati:1,dispositivo:dev.nome,aggiornato:new Date().toISOString(),progressi:[]},segni={};
+  for(const k of SY_KEYS)o[k]=k==='impegni'||k==='ordine_esami'?[]:{};
+  for(const [key,x] of m){const i=key.indexOf('/'),k=key.slice(0,i),id=key.slice(i+1);
+    if(k==='progressi'){if(x.v)o.progressi.push(x.v);else segni[key]=x.ts;continue}
+    if(x.ts)segni[key]=x.ts;if(!x.v)continue;
+    if(k==='impegni')o.impegni.push(x.v);else if(k==='ordine_esami')o.ordine_esami=x.v;else o[k][id]=x.v}
+  o.progressi.sort((a,b)=>a.ts-b.ts||(a.id<b.id?-1:1));o.impegni.sort((a,b)=>a.dal.localeCompare(b.dal)||(a.id<b.id?-1:1));
+  o.segni=segni;return JSON.stringify(o,null,1)}
+function syParse(text){const o=JSON.parse(text);if(!o||o.studio_dati!==1||!Array.isArray(o.progressi))throw new Error('formato');return syState(o.progressi,o,obj(o.segni))}
+/* mette nell'app le voci unite: prima la memoria (subito, senza attese in mezzo), poi il database */
+async function syApply(m,keys){
+  const puts=[],dels=[],touched=new Set();
+  for(const key of keys){const i=key.indexOf('/'),k=key.slice(0,i),id=key.slice(i+1),x=m.get(key);
+    if(k!=='progressi'){touched.add(k);continue}
+    if(x&&x.v){S.prog.set(id,x.v);puts.push(x.v)}else{S.prog.delete(id);dels.push(id)}}
+  const o=JSON.parse(syFile(m,{nome:''}));
+  for(const k of touched)S.imp[k]=o[k];
+  S.imp.sy_meta=o.segni;
+  await tx(['progressi','impostazioni'],t=>{const p=t.objectStore('progressi'),s=t.objectStore('impostazioni');
+    puts.forEach(r=>p.put(r));dels.forEach(id=>p.delete(id));
+    for(const k of touched)s.put({k,v:S.imp[k]});s.put({k:'sy_meta',v:S.imp.sy_meta})})}
+async function syDev(){
+  let d=obj(S.imp.sy_dispositivo);
+  if(!/^[a-z0-9-]{3,40}$/.test(d.nome||'')){const r=crypto.getRandomValues(new Uint8Array(2));
+    d={nome:'pc-'+(/Edg\//.test(navigator.userAgent)?'edge':'chrome')+'-'+[...r].map(x=>x.toString(16).padStart(2,'0')).join('')};await setImp('sy_dispositivo',d)}
+  return d}
+async function syWrite(dir,name,text){const h=await dir.getFileHandle(name,{create:true}),w=await h.createWritable();
+  try{await w.write(text);await w.close()}catch(e){try{await w.abort()}catch(_){}throw e}}
+async function syExists(dir,name){try{await dir.getFileHandle(name);return true}catch(e){if(e&&e.name==='NotFoundError')return false;throw e}}
+async function syPerm(h,ask){const o={mode:'readwrite'};if(!h.queryPermission)return 'granted';
+  let p=await h.queryPermission(o);if(p!=='granted'&&ask&&h.requestPermission)p=await h.requestPermission(o);return p}
+async function syOnce(){
+  const root=S.imp.sy_dir;if(!root)return;
+  if(await syPerm(root,false)!=='granted'){S.sy.st='perm';return}
+  const dev=await syDev(),mine=dev.nome+'.json',dir=await root.getDirectoryHandle('dispositivi',{create:true}),files=[],bad=[];
+  let own=null;
+  for await(const [name,h] of dir.entries()){
+    if(h.kind!=='file'||!/\.json$/i.test(name))continue;
+    let text;
+    try{text=await(await h.getFile()).text()}catch(e){if(name===mine)throw e;if(!e||e.name!=='NotFoundError')bad.push(name);continue}
+    if(name===mine&&!text.trim())continue;
+    try{const m=syParse(text);files.push(m);if(name===mine)own=m}
+    catch(e){bad.push(name);if(name===mine)await syWrite(await root.getDirectoryHandle('copie',{create:true}),'illeggibile-'+Date.now()+'-'+mine,text)}
+  }
+  const before=syLocal();let nuove=0;
+  if(syDiff(before,syMerge([before,...files])).length){
+    const cp=await root.getDirectoryHandle('copie',{create:true}),n=todayKey()+'-'+mine;
+    if(before.size&&!await syExists(cp,n))await syWrite(cp,n,syFile(before,dev));
+    /* si rifà il conto adesso: mentre scrivevo la copia potresti aver segnato qualcosa */
+    const now=syLocal(),m=syMerge([now,...files]),keys=syDiff(now,m);
+    nuove=keys.filter(k=>JSON.stringify(obj(now.get(k)).v)!==JSON.stringify(obj(m.get(k)).v)).length;
+    await syApply(m,keys)}
+  const fin=syMerge([syLocal(),...files]);
+  if(!own||syDiff(own,fin).length)await syWrite(dir,mine,syFile(fin,dev));
+  S.sy.st='ok';S.sy.msg='';S.sy.bad=bad;S.sy.ts=Date.now();SYR.tries=0;
+  if(nuove)S.sy.nuove=nuove}
+async function syRun(){
+  if(!S.imp.sy_dir||!syOK()||!db)return;
+  if(SYR.busy){SYR.again=true;return}
+  clearTimeout(SYR.timer);SYR.timer=0;SYR.busy=true;const st0=S.sy.st;
+  try{do{SYR.again=false;await(navigator.locks?navigator.locks.request('studio-dati',syOnce):syOnce())}while(SYR.again)}
+  catch(e){const n=e&&e.name;
+    if(n==='NotAllowedError')S.sy.st='perm';
+    else{S.sy.st='err';S.sy.msg=n==='NotFoundError'?'Non trovo più la cartella: forse è stata spostata o rinominata. Collegala di nuovo.':'Adesso non riesco a usare la cartella: forse OneDrive la sta aggiornando.';
+      if(n!=='NotFoundError'&&SYR.tries++<5)SYR.timer=setTimeout(syRun,20000)}}
+  finally{SYR.busy=false}
+  syShow(st0)}
+/* dopo un salvataggio: un attimo di pausa, così dieci tocchi di fila fanno una scrittura sola */
+function syTouch(){if(!S.imp.sy_dir||!syOK())return;if(SYR.busy){SYR.again=true;return}clearTimeout(SYR.timer);SYR.timer=setTimeout(syRun,1500)}
+function syShow(st0){
+  const box=$('#sy-box');if(box)box.innerHTML=syBoxHTML();
+  const t=document.activeElement,scrive=(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))||!$('#backdrop').hidden;
+  if(S.sy.nuove){const n=S.sy.nuove;S.sy.nuove=0;toast(pl(n,'novità arrivata','novità arrivate')+' dalla cartella dei dati');if(!scrive)render()}
+  else if(S.tab==='adesso'&&S.sy.st!==st0&&!scrive)render()}
+async function syConnect(){
+  let h;try{h=await window.showDirectoryPicker({id:SY_DIR,mode:'readwrite',startIn:'desktop'})}catch(e){if(e&&e.name==='AbortError')return;S.sy.st='err';S.sy.msg='Il browser non mi ha lasciato aprire la cartella.';syShow();return}
+  /* solo la cartella giusta: così i tuoi dati non finiscono per sbaglio in una cartella pubblica */
+  if(h.name!==SY_DIR){S.sy.st=S.imp.sy_dir?S.sy.st:'';S.sy.msg=`Hai scelto «${h.name}». Mi serve la cartella «${SY_DIR}»: riprova e apri proprio quella.`;syShow();return}
+  if(await syPerm(h,true)!=='granted'){S.sy.msg='Senza il permesso di modificare i file non posso salvare. Riprova e scegli «Consenti».';syShow();return}
+  S.sy.msg='';await setImp('sy_dir',h);await syRun();if(S.sy.st==='ok')toast('Cartella collegata')}
+const syWhen=ts=>{const d=new Date(ts),k=keyOf(d);return (k===todayKey()?'oggi':'il '+shortDate(k))+' alle '+pad(d.getHours())+':'+pad(d.getMinutes())};
+function syBoxHTML(){
+  const y=S.sy,on=!!S.imp.sy_dir,msg=y.msg?`<div class="msg wrn">${esc(y.msg)}</div>`:'';
+  if(!syOK())return `<p style="margin:0">Da qui non si può ancora: serve Chrome o Edge sul PC. I dati di questo dispositivo restano qui.</p>`;
+  if(!on)return `<p style="margin:0">L'app salva da sola i tuoi progressi in una cartella di OneDrive: se il PC si rompe non perdi niente, e Claude vede a che punto sei senza che tu incolli nulla.</p>${msg}
+    <p class="muted small" style="margin:0">Nella finestra che si apre vai in Desktop → app studio → private e scegli <b>${SY_DIR}</b>. Poi «Consenti». Si fa una volta sola.</p>
+    <button class="btn primary big" data-act="sy-connect">Collega la cartella</button>`;
+  if(y.st==='perm')return `<p style="margin:0">Il browser chiede di nuovo il permesso per la cartella. I tuoi progressi intanto sono al sicuro nell'app.</p>${msg}
+    <button class="btn primary big" data-act="sy-resume">Riprendi il salvataggio</button><button class="btn ghost" data-act="sy-off">Scollega</button>`;
+  return `<p style="margin:0">${y.st==='ok'?`<b>Tutto salvato</b>, ${esc(syWhen(y.ts))}. Non devi fare niente.`:y.st==='err'?'I tuoi progressi sono nell\'app, ma la copia nella cartella è in attesa.':'Controllo la cartella…'}</p>${msg}
+    ${y.bad.length?`<div class="msg wrn">Non riesco a leggere ${y.bad.length===1?'questo file':'questi file'}: ${y.bad.map(esc).join(', ')}. ${y.bad.length===1?"L'ho saltato":'Li ho saltati'}, non ho cancellato niente. Dillo a Claude.</div>`:''}
+    <div class="btnrow">${y.st==='err'&&y.msg.startsWith('Non trovo')?'<button class="btn primary" data-act="sy-connect">Collega di nuovo</button>':''}<button class="btn" data-act="sy-now">Salva adesso</button><button class="btn ghost" data-act="sy-off">Scollega</button></div>`}
+/* in Adesso si vede solo se serve un tuo tocco */
+const syNowCard=()=>S.imp.sy_dir&&syOK()&&(S.sy.st==='perm'||(S.sy.st==='err'&&S.sy.msg.startsWith('Non trovo')))?`<section class="card stack-s"><div class="eyebrow">Copia su OneDrive in pausa</div>
+  <p style="margin:0">${S.sy.st==='perm'?'Basta un tocco, poi «Consenti».':esc(S.sy.msg)}</p><button class="btn" data-act="${S.sy.st==='perm'?'sy-resume':'sy-connect'}">${S.sy.st==='perm'?'Riprendi il salvataggio':'Collega la cartella'}</button></section>`:'';
+
 /* ---------- avvio ---------- */
 async function start(){
   renderBanner();
@@ -4761,6 +4919,9 @@ async function start(){
   checkAndShow();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-S.remote.ts>15*60*1000)checkAndShow()});
   window.addEventListener('online',()=>checkAndShow());
+  /* cartella dei dati: all'apertura, quando torni (al massimo una volta al minuto) e, se c'è qualcosa in attesa, quando esci */
+  syRun();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'?Date.now()-S.sy.ts>60000:SYR.timer)syRun()});
 }
 /* versione nuova dell'app (v36): nessun banner. Il service worker chiede la pagina prima al sito,
    quindi basta ricaricare (F5) o riaprire l'app per avere la versione nuova; i dati sono nel database e restano. */
